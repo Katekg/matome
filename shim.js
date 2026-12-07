@@ -73,7 +73,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v21';
+  var CACHE = 'matome-v22';
   try {
     var rc = window.caches;
     if (rc) {
@@ -318,7 +318,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '21', updOff = false, updLast = 0, updNew = false;
+  var SVER = '22', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -362,7 +362,7 @@
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
-  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり'], ['sanpo', 'さんぽっどキャスト']];
+  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり'], ['sanpo', 'さんぽっどキャスト'], ['shomo', '消耗品帳']];
   function narrow() { return window.innerWidth < 600; }
   // スマホ幅では場所を取らないよう、顔の印だけの小さいボタンにする（誰かまだ分からない間は四角4つの絵）
   function paint() {
@@ -401,7 +401,8 @@
     hibi: ['上の「今日の一言」に書いて「書く」を押すと、今日の日記になります', '下に並ぶ日にちを押すと、その日の一言を書けます', '右下の ＋ で、映画・本・店などの記録を足せます（★や写真も付けられます）', '「記録」で探し、「地図」で場所を見られます'],
     squat: ['下の ⟳ を押すと、ニュースを集めます（1分ほど）。そのあとは自動で増えます', '記事に 👍 や ☆ を付けると、好みに合う記事が上に出るようになります', '運動は「開始」を押してスクワット。スマホが動きで数えます（＋ − でも直せます）', '⚙︎ で回数や音を変えられます'],
     sakuhin: ['「観たい」の「＋ 作品を追加」で、気になる作品を足します', '「追いかけ」で曜日を開き、候補から「この曜日に見る」を選ぶと、毎週見る作品になります', '見たら「見た」を押します。新しい話は毎朝、自動で確かめます', '「設定」で、契約している配信サイトと好みを入れられます'],
-    kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「消耗品」は、買ったら「買った」で記録します。なくなる日の目安が出ます', '「ライフ」は、これから先のお金の見通しです'],
+    kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「ライフ」は、これから先のお金の見通しです', '消耗品は、別のアプリ「消耗品帳」に分かれました（トップの一番下から行けます）'],
+    shomo: ['洗剤や電球など、なくなったら買う物を並べておくアプリです', '買ったら「買った」で記録します。次になくなる日の目安が出ます', '予算の数字は、家計予算帳とつながっています'],
     sanpo: ['「ポッドキャスト」を押すと、今日の一覧が出ます。聞きたい回を押すと、そこから続けて流れます', '👍 や「興味なし」を付けると、好みに合う番組が増えます', '「好み診断」に答えると、興味のある分野から選びます（何度でもやり直せます）', '気に入った番組は「＋ 番組を登録」。新しい回がいつも一覧に入ります', '「散歩のルート」は、歩く距離を選ぶと、出発点からぐるっと1周して戻る道を作ります。最初に1回だけ、出発点を決めます'],
     kondate: ['「献立」の 1〜5 を上から順に押すと、1週間の献立と買い物リストができます', '買い物リストは「在庫」に出ます', '上の日にちを押すと、その日の朝・昼・夜が見られます', '「レシピ」で作り方を探せます']
   };

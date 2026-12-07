@@ -2,7 +2,7 @@
    同時に裏で新しい版を取りに行き、次に開いたときから新しい版になる（stale-while-revalidate）。
    開いたアプリの分だけ覚える（最初から全部は読み込まない）。データ（Apps Script への通信）は扱わない。
    本番の6アプリと同じ katekg.github.io にあるので、名前が matome- で始まるキャッシュだけを触る。 */
-var CACHE = 'matome-v21';
+var CACHE = 'matome-v22';
 var SHELL = ['./', 'index.html', 'shim.js', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

@@ -5,6 +5,9 @@
 - `index.html` … 入口（6つのアイコン、合言葉の入力、誰として開いているか）
 - `shim.js` … 各アプリの画面の最初に読む共通の部品（通信先、端末の保存場所の分け方、アプリ切り替えの一覧、アプリごとの小さな見た目の直し、押したらすぐ見た目を変える仕組み）
 - `hibi/ kondate/ kakeibo/ sakuhin/ squat/ shiori/` … 各アプリの画面。**ここが正本**（元の6つのリポジトリは引っ越しの案内だけ）
+- `shomo/` … 消耗品帳（8つ目）。**家計予算帳と同じビルドの写し**で、データ・サーバー・端末の保存場所も家計予算帳のまま（`data-app="kakeibo" data-face="shomo"`）。`kakeibo/index.html` を直したら、必ず次で作り直す：
+  `sed 's|data-app="kakeibo"></script>|data-app="kakeibo" data-face="shomo"></script>|; s|<title>家計予算帳</title>|<title>消耗品帳</title>|; s|web-app-title" content="家計予算帳"|web-app-title" content="消耗品帳"|' kakeibo/index.html > shomo/index.html`
+- パソコン版の「左の柱」は `shim.js` が全アプリに出す（`html.pc` かつ幅820px以上。印は `html.mt-rail`）。アプリごとの位置のずらしは `shim.js` の `RAILFIX`。
 - `sw.js` … 画面のファイルを端末に覚えておく部品（1つだけ）
 - データの窓口は Apps Script（合言葉つき）。合言葉やキーはこのリポジトリに入れない
 
