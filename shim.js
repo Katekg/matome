@@ -127,7 +127,11 @@
     var lay = document.querySelector('.layb');
     var box = lay && (lay.closest('.lay') || lay.parentNode);
     if (box && box.parentNode) {
-      if (btn.nextSibling !== box) { btn.style.position = ''; btn.style.top = ''; btn.style.left = ''; btn.style.zIndex = ''; box.parentNode.insertBefore(btn, box); }
+      if (btn.nextSibling !== box) box.parentNode.insertBefore(btn, box);
+      // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く
+      var pos = getComputedStyle(box).position, st = btn.style;
+      if (pos === 'absolute' || pos === 'fixed') { st.position = pos; st.left = (box.offsetLeft + box.offsetWidth + 4) + 'px'; st.top = box.offsetTop + 'px'; st.zIndex = '5'; st.marginRight = '0'; }
+      else if (st.position) { st.position = ''; st.top = ''; st.left = ''; st.zIndex = ''; st.marginRight = '6px'; }
     } else if (!btn.isConnected && Date.now() - t0 > 2500) {
       btn.dataset.float = '1';
       btn.style.position = 'fixed'; btn.style.zIndex = '99990'; btn.style.left = '8px'; btn.style.top = 'calc(env(safe-area-inset-top, 0px) + 6px)';
@@ -138,6 +142,7 @@
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     setTimeout(place, 2600);
+    window.addEventListener('resize', place); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
     askWho();
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
