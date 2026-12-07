@@ -612,7 +612,7 @@ $('btnSettings').onclick=function(){
   $('modal').classList.add('on');sheet0=sheetSnap();
   $('sTh').oninput=function(){$('vTh').textContent=this.value};$('sGap').oninput=function(){$('vGap').textContent=this.value};$('sVol').oninput=function(){$('vVol').textContent=Math.round(this.value*100)+'%'};
   $('sClose').onclick=leaveModal;
-  $('sCopyShare').onclick=function(){var u='https:\/\/script.google.com/macros/s/AKfycbwNI3o_SQlAEg6QOA8x-m5Z5_gJYafdnEuoc-S9KV3_zmqd4LfdDd3nK_B2eOW_exK2aw/exec?key='+(D.shareKey||'')+'&add=';if(!D.shareKey){toast('もう一度アプリを開き直してから押してください');return}navigator.clipboard.writeText(u).then(function(){toast('コピーしました')},function(){prompt('このURLをコピーしてください',u)})};
+  $('sCopyShare').onclick=function(){var u='https:\/\/script.google.com/macros/s/AKfycbyh6XAWBGTHyFzrJsyDwvudGmvQUwKUL2Leb9HTE5vggZA9ZC5SvG3cs4RuDQbTSd9VxA/exec?key='+(D.shareKey||'')+'&add=';if(!D.shareKey){toast('もう一度アプリを開き直してから押してください');return}navigator.clipboard.writeText(u).then(function(){toast('コピーしました')},function(){prompt('このURLをコピーしてください',u)})};
   $('sReset').onclick=function(){if(!confirm('今日のスクワットの回数を0に戻しますか？'))return;W={set:1,reps:0,done:false};saveW();lsSet('sn_ach',null);updateGoals();closeModal()};
   $('sSave').onclick=function(){
     var o={level:Number($('sLevel').value),likeGoal:Number($('sLike').value)||5,threshold:Number($('sTh').value),gap:Number($('sGap').value),sound:$('sSound').checked,volume:Number($('sVol').value)};
