@@ -1426,6 +1426,7 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 .schart .sb i { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); } .schart .sb i.neg { background: color-mix(in srgb, var(--alert, #c0392b) 55%, transparent); } .schart .sb b { font-size: .58rem; color: var(--ink); font-weight: 600; } .schart .sb.on i { background: var(--accent); }
 /* 2026-12-06：パソコン版の見え方（共通ルール）。<html> に pc の印が付いたときだけ効く。スマホ版の見た目は変えない。
    上の小さいアイコン（スマホ・パソコン）で切り替え、選んだ方を端末に覚える（localStorage kakeiLayout）。選んでいなければ幅900px以上でパソコン版 */
+.ihd .info { align-self: center; } .ihd .info .infop { left: auto; right: 0; transform: none; }
 .xfh { display: inline-flex; align-items: center; gap: 8px; }
 .xfbtn { font: inherit; font-size: .7rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; min-height: 0; line-height: 1.4; }
 .xfsec { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-lg, 16px); background: var(--surface); }
@@ -4011,7 +4012,7 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     <div class="icard imsg ${msg[0]}"${msg[1] ? "" : ' style="display:none"'}><i>!</i><span class="topmsg ${msg[0]}" data-ym="${ym}">${msg[1] ? esc(msg[1]) : ""}</span></div>
     <h3 class="ihd">${hv("収入", a.inc)}<small>${Number(prevYmOf(ym).slice(5))}月に入った分</small></h3>
     <button class="icard ip icl" style="--n:${(incCells.match(/class="ipc"/g) || []).length}" data-act="incact">${incCells}</button>
-    <h3 class="ihd">${hv("支出", a.spend)}</h3>
+    <h3 class="ihd">${hv("支出", a.spend)}${info("<b>ポイントのつけ方</b><br>・「後から○円分つく」と金額がはっきりしている還元は、還元分を引いた額でつける（10万円の買い物で2万円分つくなら8万円）。ポイントがついたときは何も記録しない<br>・それ以外の買い物は、購入額どおりにつける<br>・ポイントで払った買い物は、値引き前の額でつける<br>・楽天モバイルの支払いだけは別。ポイントで払った分は記録せず、残高やカードで払った分だけつける（普段もらうポイントの使い道にして、合計を合わせるため）<br>・予定どおりつかなかった・失効したポイントは、元の費目に足し直す")}</h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${spend}</div></div>
     <h3 class="ihd">${hv("貯蓄", savTot)}<small class="xfh"><button type="button" class="xfbtn" data-act="dcmv">移す額</button>${Number(ym.slice(5))}月末</small></h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${save}</div><div class="ig imv" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${move}</div></div>
