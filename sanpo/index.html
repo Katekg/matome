@@ -271,11 +271,11 @@ function parseSubsCsv(text) {
   text.split(/\r?\n/).forEach(function (l) { var m = l.match(/^(UC[\w-]{20,}),[^,]*,?(.*)$/); if (m && !seen[m[1]]) { seen[m[1]] = 1; out.push({ id: m[1], name: m[2].replace(/^"|"$/g, '') }); } });
   return out;
 }
-function parseTakeout(text) {
-  var cnt = {}, name = {}, add = function (id, n) { cnt[id] = (cnt[id] || 0) + 1; if (n) name[id] = n; }, m;
-  try { JSON.parse(text).forEach(function (x) { var s = x.subtitles && x.subtitles[0]; m = s && s.url && s.url.match(/channel\/(UC[\w-]+)/); if (m) add(m[1], s.name); }); }
-  catch (e) { var re = /youtube\.com\/channel\/(UC[\w-]+)"[^>]*>([^<]*)</g; while ((m = re.exec(text))) add(m[1], m[2]); }
-  return Object.keys(cnt).map(function (id) { return { id: id, name: name[id] || '', n: cnt[id] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 100);
+function parseTakeout(text) {   // 新しい順に並んでいるので、最近の1万本だけ数える（昔の好みに引っぱられないように）
+  var cnt = {}, name = {}, k = 0, MAX = 10000, add = function (id, n) { cnt[id] = (cnt[id] || 0) + 1; if (n) name[id] = n; k++; }, m;
+  if (/^\s*\[/.test(text.slice(0, 50))) { try { JSON.parse(text).some(function (x) { var s = x.subtitles && x.subtitles[0]; m = s && s.url && s.url.match(/channel\/(UC[\w-]+)/); if (m) add(m[1], s.name); return k >= MAX; }); } catch (e) {} }
+  else { var re = /youtube\.com\/channel\/(UC[\w-]+)"[^>]*>([^<]*)</g; while (k < MAX && (m = re.exec(text))) add(m[1], m[2]); }
+  return Object.keys(cnt).map(function (id) { return { id: id, name: name[id] || '', n: cnt[id] }; }).sort(function (a, b) { return b.n - a.n; });
 }
 function raisedMsg(r) { return r.raised && r.raised.length ? '「' + r.raised.map(fieldName).join('・') + '」を興味ありにしました' : ''; }
 $('yt').addEventListener('click', function (e) {
@@ -296,6 +296,9 @@ $('yt').addEventListener('change', function (e) {
   Promise.all(files.map(function (f) { return new Promise(function (ok) { var rd = new FileReader(); rd.onload = function () { ok({ name: f.name, text: String(rd.result || '') }); }; rd.onerror = function () { ok({ name: f.name, text: '' }); }; rd.readAsText(f); }); })).then(function (list) {
     var d = { subs: [], hist: [] };
     list.forEach(function (x) { if (/\.csv$/i.test(x.name)) d.subs = d.subs.concat(parseSubsCsv(x.text)); else d.hist = d.hist.concat(parseTakeout(x.text)); });
+    var seen = {}; d.hist.forEach(function (c) { seen[c.id] = c.n; });
+    d.subs.sort(function (a, b) { return (seen[b.id] || 0) - (seen[a.id] || 0); });   // 登録が多いときは、最近よく見ているチャンネルを先に
+    d.subs = d.subs.slice(0, 400); d.hist = d.hist.slice(0, 100);
     if (!d.subs.length && !d.hist.length) return toast('このファイルからは読み取れませんでした（登録チャンネル.csv か watch-history を選んでください）');
     toast('好みを読み込んでいます…');
     api('ytTakeout', [d]).then(function (r) { D.yt = r.yt; D.prefs = r.prefs; lsSet('data', D); paint(); toast('登録 ' + r.subs + '・履歴 ' + r.hist + ' チャンネルを読み込みました。' + raisedMsg(r)); },
