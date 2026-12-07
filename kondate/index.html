@@ -866,7 +866,7 @@ const layHtml = () => { const m = layoutMode(); return `<div class="layrow"><spa
 function applyLayout() {
   const was = isPc(); document.documentElement.classList.toggle("pc", layoutMode() === "pc");
   document.querySelectorAll(".layb").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.lay === layoutMode())));
-  if (was !== isPc() && typeof fitDay === "function" && typeof S !== "undefined" && S.tab === "menu") try { fitDay(); } catch (e) {}
+  if (was !== isPc() && typeof fitDay === "function") try { if (S.tab === "menu") fitDay(); } catch (e) {}
 }
 applyLayout(); window.addEventListener("resize", applyLayout);
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".layb"); if (!b) return; try { localStorage.setItem(LAYOUT_KEY, b.dataset.lay); } catch (x) {} applyLayout(); });
