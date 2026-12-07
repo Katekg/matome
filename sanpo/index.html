@@ -405,7 +405,7 @@ function stopPos() {
   if ($('rtPos')) $('rtPos').textContent = '今いる場所を出す';
 }
 function posErr(e) {
-  if (e && e.code === 1) { toast('位置情報が許可されていません'); $('rtMsg').innerHTML = '位置情報が許可されていません。iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」を開き、「Safari Webサイト」（または「さんぽっどキャスト」）を「このAppの使用中」にしてから、このアプリを開き直してください。<br>許可しなくても、地図を指で動かして出発点を決められます。'; }
+  if (e && e.code === 1) { toast('位置情報が許可されていません'); $('rtMsg').innerHTML = '位置情報が許可されていません。iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」を開き、「Safari Webサイト」（または「さんぽっどキャスト」）を「このAppの使用中」にしてから、このアプリを開き直してください。<br>許可しなくても、地図を指で動かして出発点を決められます。<br><span style="font-size:11px">調べる用：' + esc((e.message || '') + '／' + (navigator.standalone ? 'ホーム画面' : 'ブラウザ') + '／' + ((navigator.userAgent.match(/CriOS|FxiOS|EdgiOS|Version\/[\d.]+|OS [\d_]+/g) || []).join(' '))) + '</span>'; if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function (r) { $('rtMsg').insertAdjacentHTML('beforeend', '<span style="font-size:11px">／状態：' + esc(r.state) + '</span>'); }, function () { }); }
   else toast('今いる場所が分かりませんでした');
 }
 $('rtKm').addEventListener('click', function (e) { var b = e.target.closest('[data-km]'); if (!b) return; RT.km = Number(b.dataset.km); lsSet('rtKm', RT.km); paintKm(); paintRoute(); });
