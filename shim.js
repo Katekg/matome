@@ -13,6 +13,14 @@
   var NS = 'mt1:', P = NS + APP + ':';
   var RS;
   try { RS = window.localStorage; } catch (e) { RS = null; }
+  // 2026-12-07：日々記録帳・スクワットニュース・作品鑑賞帳は、🧑🏻 と 👩🏼 でデータを別々にする。
+  // サーバーが合言葉で見分けて別のタブを読み書きするので、この端末に覚えておく分（前回のデータ・送り待ち）も人ごとに分ける
+  var SPLIT = { hibi: 1, squat: 1, sakuhin: 1 }, WHO_B = '👩🏼';
+  function slotNow() { try { return SPLIT[APP] && RS && RS.getItem(NS + 'who') === WHO_B ? 'B:' : ''; } catch (e) { return ''; } }
+  var SLOT = slotNow();
+  P += SLOT;
+  // 開いている途中で「誰か」が変わったら（合言葉を入れ直した・初めて分かった）、その人の分で開き直す
+  function slotCheck() { if (SPLIT[APP] && slotNow() !== SLOT) { try { location.reload(); } catch (e) { } } }
   // アプリごとの「合言葉の保存名」。json は JSON の文字列として保存するアプリ
   var KEYNAMES = { hibiKey: 'json', shioriKey: 'raw', snKey: 'raw', sakuhinKey: 'raw', kkKey: 'raw', kdKey: 'raw' };
 
@@ -60,7 +68,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v3';
+  var CACHE = 'matome-v4';
   try {
     var rc = window.caches;
     if (rc) {
@@ -304,7 +312,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '4', updOff = false, updLast = 0, updNew = false;
+  var SVER = '5', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -333,10 +341,10 @@
   function askWho() {
     if (asking || !core.key() || core.who()) return;
     asking = true;
-    post('core', 'who').then(function (j) { asking = false; if (j && j.ok && j.r && j.r.who) { RS.setItem(NS + 'who', j.r.who); paint(); } }, function () { asking = false; });
+    post('core', 'who').then(function (j) { asking = false; if (j && j.ok && j.r && j.r.who) { RS.setItem(NS + 'who', j.r.who); paint(); slotCheck(); } }, function () { asking = false; });
   }
   core.askWho = askWho; core.post = post;
-  core.setWho = function (w) { if (w) RS.setItem(NS + 'who', w); paint(); };
+  core.setWho = function (w) { if (w) RS.setItem(NS + 'who', w); paint(); slotCheck(); };
 
   // ---- 入口に戻るボタン（誰かの印つき）。スマホ／パソコン切り替えアイコン（.layb）の横に置く ----
   var HOME_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>';
