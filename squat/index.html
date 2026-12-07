@@ -357,7 +357,7 @@ function rowHtml(a){
 }
 function renderList(){
   var it=listItems();
-  $('list').innerHTML=it.length?it.map(rowHtml).join(''):'<div class="empty">'+(filter==='all'?'まだ記事がありません。⟳ で取得できます':'ここに出る記事はまだありません')+'</div>';
+  $('list').innerHTML=it.length?it.map(rowHtml).join(''):'<div class="empty">'+(filter==='all'?'まだ記事がありません。下の ⟳ を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
   var n=[];
   if(!D.hasKey)n.push('<div class="note">Geminiのキーがまだ設定されていないため、記事を要約できません。</div>');
   $('notes').innerHTML=n.join('');

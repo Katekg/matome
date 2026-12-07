@@ -68,7 +68,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v6';
+  var CACHE = 'matome-v7';
   try {
     var rc = window.caches;
     if (rc) {
@@ -312,7 +312,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '6', updOff = false, updLast = 0, updNew = false;
+  var SVER = '7', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -379,13 +379,50 @@
       var on = a[0] === APP;
       h += '<a href="' + ROOT + a[0] + '/" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:16px;corner-shape:squircle;text-decoration:none;color:#222;font-size:11px;font-weight:600;text-align:center;background:' + (on ? '#eef1f6' : 'transparent') + '"><img src="' + ROOT + a[0] + '/icon-192.png" alt="" width="52" height="52" style="border-radius:13px;corner-shape:squircle;display:block"><span>' + a[1] + '</span></a>';
     });
-    h += '</div><a href="' + ROOT + '" style="display:block;margin-top:12px;padding:11px;border-radius:14px;corner-shape:squircle;background:#f1f1f3;color:#222;text-align:center;text-decoration:none;font-weight:600">入口の画面へ</a></div>';
+    h += '</div>';
+    if (HELP[APP]) h += '<button type="button" id="mtHelpBtn" style="display:block;width:100%;box-sizing:border-box;border:0;margin:12px 0 0;padding:11px;border-radius:14px;corner-shape:squircle;background:#f1f1f3;color:#222;text-align:center;font:600 14px/1.4 -apple-system,sans-serif;cursor:pointer">？ このアプリの使い方</button>';
+    h += '<a href="' + ROOT + '" style="display:block;margin-top:' + (HELP[APP] ? '8px' : '12px') + ';padding:11px;border-radius:14px;corner-shape:squircle;background:#f1f1f3;color:#222;text-align:center;text-decoration:none;font-weight:600">入口の画面へ</a></div>';
     w.innerHTML = h;
-    w.addEventListener('click', function (e) { if (e.target === w) closeSheet(); });
+    w.addEventListener('click', function (e) { if (e.target === w) closeSheet(); else if (e.target.closest('#mtHelpBtn')) openHelp(); });
     document.body.appendChild(w);
   }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeSheet(); closeHelp(); } });
   core.openSheet = openSheet;
+  // ---- 使い方（初めての人向けの短い案内・2026-12-07）----
+  // 顔の印 →「このアプリの使い方」でいつでも開ける。👩🏼には、各アプリを初めて開いたときに1回だけ自動で出す。
+  // 文は短く（1アプリ4行まで）。画面の言葉を変えたら、ここも合わせる。旅のしおりは自分の「？」があるので入れない
+  var HELP = {
+    hibi: ['上の「今日の一言」に書いて「書く」を押すと、今日の日記になります', '下に並ぶ日にちを押すと、その日の一言を書けます', '右下の ＋ で、映画・本・店などの記録を足せます（★や写真も付けられます）', '「記録」で探し、「地図」で場所を見られます'],
+    squat: ['下の ⟳ を押すと、ニュースを集めます（1分ほど）。そのあとは自動で増えます', '記事に 👍 や ☆ を付けると、好みに合う記事が上に出るようになります', '運動は「開始」を押してスクワット。スマホが動きで数えます（＋ − でも直せます）', '⚙︎ で回数や音を変えられます'],
+    sakuhin: ['「観たい」の「＋ 作品を追加」で、気になる作品を足します', '「追いかけ」で曜日を開き、候補から「この曜日に見る」を選ぶと、毎週見る作品になります', '見たら「見た」を押します。新しい話は毎朝、自動で確かめます', '「設定」で、契約している配信サイトと好みを入れられます'],
+    kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「消耗品」は、買ったら「買った」で記録します。なくなる日の目安が出ます', '「ライフ」は、これから先のお金の見通しです'],
+    kondate: ['「献立」の 1〜5 を上から順に押すと、1週間の献立と買い物リストができます', '買い物リストは「在庫」に出ます', '上の日にちを押すと、その日の朝・昼・夜が見られます', '「レシピ」で作り方を探せます']
+  };
+  function closeHelp() { var x = document.getElementById('mtHelp'); if (x) x.remove(); }
+  function openHelp() {
+    var list = HELP[APP]; if (!list || document.getElementById('mtHelp')) return;
+    closeSheet();
+    var pc = !narrow(), w = document.createElement('div'), name = '';
+    APPS.forEach(function (a) { if (a[0] === APP) name = a[1]; });
+    w.id = 'mtHelp';
+    w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.36);display:flex;justify-content:center;align-items:' + (pc ? 'center' : 'flex-end') + ';font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent';
+    var h = '<div role="dialog" aria-label="使い方" style="background:#fff;color:#222;width:100%;max-width:' + (pc ? '420px' : '480px') + ';box-sizing:border-box;border-radius:' + (pc ? '24px' : '24px 24px 0 0') + ';corner-shape:squircle;padding:18px 18px calc(env(safe-area-inset-bottom, 0px) + 16px);box-shadow:0 8px 40px rgba(0,0,0,.25)">';
+    h += '<b style="display:block;font-size:16px;margin-bottom:10px">' + name + 'の使い方</b>';
+    list.forEach(function (t, i) { h += '<div style="display:flex;gap:10px;margin:0 0 9px"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#eef1f6;color:#444;font:700 12px/22px -apple-system,sans-serif;text-align:center;margin-top:1px">' + (i + 1) + '</span><span>' + t + '</span></div>'; });
+    h += '<div style="font-size:12px;color:#777;margin:10px 0 12px">もう一度見るときは、' + (core.who() || '顔') + ' の印 →「このアプリの使い方」</div>';
+    h += '<button type="button" style="display:block;width:100%;border:0;margin:0;padding:12px;border-radius:14px;corner-shape:squircle;background:#2c2b3a;color:#fff;font:600 15px/1.2 -apple-system,sans-serif;cursor:pointer">わかった</button></div>';
+    w.innerHTML = h;
+    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('button')) closeHelp(); });
+    document.body.appendChild(w);
+    try { RS.setItem(P + 'mtHelpSeen', '1'); } catch (e) { }
+  }
+  // 👩🏼が初めて開いたアプリでは、1回だけ自動で出す（合言葉の入力画面などが出ているときは出さない）
+  function firstHelp() {
+    if (!HELP[APP] || !core.key() || core.who() !== WHO_B || RS.getItem(P + 'mtHelpSeen')) return;
+    if (document.querySelector('dialog[open],#keyGate,#keygate')) return;
+    openHelp();
+  }
+  core.openHelp = openHelp;
   function place() {
     if (APP === 'home' || !document.body) return;
     if (!btn) { btn = make(); paint(); }
@@ -418,6 +455,7 @@
     setTimeout(place, 2600);
     window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
     askWho(); checkUpd();
+    setTimeout(firstHelp, 900);
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 

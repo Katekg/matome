@@ -81,7 +81,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
   <button id="who" class="sq"><b id="whoMark">…</b><span id="whoText">確かめています</span><i>変える</i></button>
   <main>
     <div class="grid" id="grid"></div>
-    <p class="note">6つのアプリを1つにまとめたアプリです。各アプリの上（家計予算帳は左下）にある顔の印を押すと、別のアプリに切り替えられます。</p>
+    <p class="note">アプリの中で顔の印（家計予算帳は左下）を押すと、別のアプリに移れます。使い方もそこから見られます。</p>
   </main>
 </div>
 <dialog id="keydlg"><form class="sheet" id="keyform" method="dialog">
@@ -93,7 +93,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '6';
+var VER = '7';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
