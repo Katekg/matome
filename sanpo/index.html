@@ -247,7 +247,7 @@ function paintYt() {
     var vs = y.videos || [];
     h = '<div class="card sq">' + (y.url ? '<a class="btn wide" href="' + esc(y.url) + '" target="_blank" rel="noopener">▶︎ YouTubeで再生リストを開く</a>' +
       '<p style="margin:8px 0 0">' + vs.length + '本（' + esc((y.builtAt || '').slice(5, 16).replace('-', '/').replace('T', ' ')) + ' に作成）。名前は「さんぽッドキャスト」。限定公開なので、どのチャンネルでも開けます。</p>' : '<p>まだ再生リストがありません。下のボタンで作ります（30秒ほど）。</p>') +
-      '<button class="btn sub wide" style="margin-top:8px" data-y="build" data-busy="作っています…（30秒ほど）">' + (y.url ? '⟳ 中身を入れ替える（1日3回まで）' : '再生リストを作る') + '</button></div>' +
+      '<button class="btn sub wide" style="margin-top:8px" data-y="build" data-busy="作っています…（1〜2分かかります）">' + (y.url ? '⟳ 中身を入れ替える（1日3回まで）' : '再生リストを作る') + '</button></div>' +
       vs.map(function (v) {
         return '<div class="ep sq" data-id="' + esc(v.id) + '"><a class="epmain" style="text-decoration:none;color:inherit" href="https://www.youtube.com/watch?v=' + esc(v.id) + (y.playlist ? '&list=' + esc(y.playlist) : '') + '" target="_blank" rel="noopener">' +
           '<img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:96px;height:54px"><div><b>' + esc(v.title) + '</b><span>' + esc([v.ch, mins(v.sec)].filter(Boolean).join('・')) + '</span>' +
