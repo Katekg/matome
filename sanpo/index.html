@@ -156,14 +156,7 @@ html.pc #toast{bottom:190px}
       </div>
     </section>
 
-    <section id="yt" hidden>
-      <div class="card sq">
-        <h2>YouTubeは準備中です</h2>
-        <p>つなぐと、登録チャンネルや高評価から好みをつかみ、流し聞き向きの動画を集めた再生リストを自動で作ります。押すとYouTubeアプリで開きます。</p>
-        <p>つなぐには、本人のYouTubeの許可（同意）が1回必要です。準備ができたら、ここに「つなぐ」ボタンが出ます。</p>
-        <p>それまでは、ポッドキャストと好み診断が使えます。</p>
-      </div>
-    </section>
+    <section id="yt" hidden></section>
   </main>
 </div>
 
@@ -244,7 +237,62 @@ function paint() {
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
   }).join('') : '<p class="msg">まだありません。上でさがすか、一覧の「＋ 番組を登録」で足せます。</p>';
+  paintYt();
 }
+function paintYt() {
+  var y = (D && D.yt) || {}, h = '';
+  if (y.mine === false) h = '<div class="card sq"><h2>YouTubeは、いまは 🧑🏻 の分だけです</h2><p>サーバーが 🧑🏻 のYouTubeアカウントとして動いているためです。ポッドキャストと好み診断は、同じように使えます。</p></div>';
+  else if (!y.ready) h = '<div class="card sq"><h2>YouTubeとつなぐ</h2><p>登録チャンネルと高評価から好みをつかみ、流し聞き向きの動画を集めた再生リストを自動で作ります。見るのはYouTubeアプリです。</p>' +
+    '<button class="btn wide" data-y="link" data-busy="つないでいます…">YouTubeとつなぐ</button></div>';
+  else {
+    var vs = y.videos || [];
+    h = '<div class="card sq">' + (y.url ? '<a class="btn wide" href="' + esc(y.url) + '" target="_blank" rel="noopener">▶︎ YouTubeで再生リストを開く</a>' +
+      '<p style="margin:8px 0 0">' + vs.length + '本（' + esc((y.builtAt || '').slice(5, 16).replace('-', '/').replace('T', ' ')) + ' に作成）。再生リストの名前は「さんぽッドキャスト」です。</p>' : '<p>まだ再生リストがありません。下のボタンで作ります（30秒ほど）。</p>') +
+      '<button class="btn sub wide" style="margin-top:8px" data-y="build" data-busy="作っています…（30秒ほど）">' + (y.url ? '⟳ 中身を入れ替える（1日3回まで）' : '再生リストを作る') + '</button></div>' +
+      vs.map(function (v) {
+        return '<div class="ep sq" data-id="' + esc(v.id) + '"><a class="epmain" style="text-decoration:none;color:inherit" href="https://www.youtube.com/watch?v=' + esc(v.id) + (y.playlist ? '&list=' + esc(y.playlist) : '') + '" target="_blank" rel="noopener">' +
+          '<img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:96px;height:54px"><div><b>' + esc(v.title) + '</b><span>' + esc([v.ch, mins(v.sec)].filter(Boolean).join('・')) + '</span>' +
+          (v.other ? '<i class="chip">いつもと違う分野：' + esc(fieldName(v.field)) + '</i>' : '') + '</div></a>' +
+          '<div class="eprow" style="padding-left:12px"><button data-y="up" aria-pressed="' + (v.rate > 0) + '">👍 いいね</button><button data-y="down" aria-pressed="' + (v.rate < 0) + '">興味なし</button></div></div>';
+      }).join('') +
+      '<div class="card sq"><h2>再生履歴を読み込む（しなくても使えます）</h2><p>YouTubeの再生履歴は自動では読めません。Google Takeout で「YouTube → 履歴」を書き出したファイル（watch-history）を選ぶと、よく見るチャンネルを好みに足します。ファイルはこの端末の中で数え、送るのはチャンネルの上位100だけです。' +
+      (y.takeoutAt ? '<br>前に読み込んだ日：' + esc(y.takeoutAt.slice(0, 10)) : '') + '</p><input type="file" id="tkFile" accept=".json,.html,application/json,text/html" style="font-size:14px;max-width:100%"></div>' +
+      '<button class="btn sub wide" data-y="link" data-busy="読み直しています…">登録チャンネルと高評価を読み直す（' + (y.channels || 0) + 'チャンネル）</button>';
+  }
+  $('yt').innerHTML = h;
+}
+function parseTakeout(text) {
+  var cnt = {}, name = {}, add = function (id, n) { cnt[id] = (cnt[id] || 0) + 1; if (n) name[id] = n; }, m;
+  try { JSON.parse(text).forEach(function (x) { var s = x.subtitles && x.subtitles[0]; m = s && s.url && s.url.match(/channel\/(UC[\w-]+)/); if (m) add(m[1], s.name); }); }
+  catch (e) { var re = /youtube\.com\/channel\/(UC[\w-]+)"[^>]*>([^<]*)</g; while ((m = re.exec(text))) add(m[1], m[2]); }
+  return Object.keys(cnt).map(function (id) { return { id: id, name: name[id] || '', n: cnt[id] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 100);
+}
+function raisedMsg(r) { return r.raised && r.raised.length ? '「' + r.raised.map(fieldName).join('・') + '」を興味ありにしました' : ''; }
+$('yt').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-y]'); if (!b) return; var act = b.dataset.y;
+  if (act === 'link') api('ytLink').then(function (r) { D.yt = r.yt; D.prefs = r.prefs; lsSet('data', D); paint(); toast('登録 ' + r.subs + '・高評価 ' + r.liked + ' を読みました。' + raisedMsg(r)); },
+    function (x) { toast('つなげませんでした：' + x.message); });
+  else if (act === 'build') api('ytBuild').then(function (y) { D.yt = y; lsSet('data', D); paint(); toast('再生リストを作りました（' + y.videos.length + '本）'); }, function (x) { toast(x.message); });
+  else {
+    var v = null; D.yt.videos.forEach(function (x) { if (x.id === b.closest('.ep').dataset.id) v = x; }); if (!v) return;
+    var val = act === 'up' ? (v.rate > 0 ? 0 : 1) : (v.rate < 0 ? 0 : -1);
+    v.rate = val; lsSet('data', D); paintYt();
+    api('ytRate', [v.id, val]).catch(function () { toast('保存できませんでした'); });
+  }
+});
+$('yt').addEventListener('change', function (e) {
+  var f = e.target.id === 'tkFile' && e.target.files && e.target.files[0]; if (!f) return;
+  var rd = new FileReader();
+  toast('ファイルを読んでいます…');
+  rd.onerror = function () { toast('ファイルを読めませんでした'); };
+  rd.onload = function () {
+    var list = parseTakeout(String(rd.result || ''));
+    if (!list.length) return toast('このファイルからは履歴を読み取れませんでした（watch-history のファイルを選んでください）');
+    api('ytTakeout', [list]).then(function (r) { D.yt = r.yt; D.prefs = r.prefs; lsSet('data', D); paint(); toast(r.n + 'チャンネルを好みに足しました。' + raisedMsg(r)); },
+      function (x) { toast('読み込めませんでした：' + x.message); });
+  };
+  rd.readAsText(f);
+});
 function epById(id) { var x = null; D.eps.forEach(function (e) { if (e.id === id) x = e; }); return x; }
 
 $('home').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
