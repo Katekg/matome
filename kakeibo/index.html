@@ -4915,8 +4915,9 @@ function fitTop(){ if (fitIOS()) return;
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }
 async function save(fn, ok){
   if (!db){ toast("claude.ai で開くと保存できます"); return false; }
-  try { await fn(); toast(ok); return true; }
-  catch (e){ toast(e?.code === "stale" ? "ほかの画面で先に変更されていたので、保存をやめて読み込み直しました。もう一度入れてください" : e?.code === "invalid_argument" ? "保存する権限がありません。共有の設定を確認してください" : "保存できませんでした。もう一度お試しください"); return false; }
+  const done = window.MATOME?.tapBusy ? MATOME.tapBusy() : () => {};   // 2026-12-07：押したボタンを「⟳ 保存中…」にする（生活改善帳の共通の仕組み。shim.js）
+  try { await fn(); done(true); toast(ok); return true; }
+  catch (e){ done(false); toast(e?.code === "stale" ? "ほかの画面で先に変更されていたので、保存をやめて読み込み直しました。もう一度入れてください" : e?.code === "invalid_argument" ? "保存する権限がありません。共有の設定を確認してください" : "保存できませんでした。もう一度お試しください"); return false; }
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act],[data-tab]"); if (!b) return;

@@ -60,7 +60,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v1';
+  var CACHE = 'matome-v2';
   try {
     var rc = window.caches;
     if (rc) {
@@ -84,10 +84,206 @@
     }
   } catch (e) { }
 
+  // ---- 押したらすぐ見た目を変える（6アプリ共通・2026-12-07）----
+  // 1. 押せる物を押した瞬間に色を少し暗くする（iPhoneでも必ず効くよう、:active ではなく自前で付ける）
+  // 2. 押したことでサーバーとの通信が始まったら、押したボタンを自動で「⟳ 保存中…／読み込み中…」にし、終わるまで二重に押せなくする。
+  //    終わったら「✓ 保存しました」を短く出して元に戻す。失敗したら赤く「✕ 失敗しました」を出して元に戻す
+  //    アプリが自分でボタンの文字を変えている所（「保存中…」など）には重ねない
+  // 新しいボタンを足すとき：通信するボタンは何も書かなくてよい。文字を変えたいときだけ data-busy="反映中…" data-done="✓ 反映しました" を付ける。
+  // 通信がすぐ始まらない処理は var done = MATOME.tapBusy();（押したボタンを自動で選ぶ）か MATOME.busy(ボタン, '保存中…'); … done(true か false)。MATOME.wait(約束, '保存中…') でも包める
+  var UICSS = '[data-mt-press]{box-shadow:inset 0 0 0 999px rgba(0,0,0,.1)!important;filter:brightness(.93)!important;transition:none!important}' +
+    '[data-mt-busy]{cursor:progress!important}' +
+    'mt-busy{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:.4em;margin:0;padding:0 4px;border-radius:inherit;font:inherit;font-weight:600;line-height:1.1;letter-spacing:0;text-indent:0;white-space:nowrap;overflow:hidden;pointer-events:none;box-shadow:inset 0 0 0 999px rgba(0,0,0,.07);-webkit-text-fill-color:currentColor;opacity:1}' +
+    'mt-busy i{flex:none;display:block;box-sizing:border-box;width:1em;height:1em;min-width:12px;min-height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:mtspin .8s linear infinite}' +
+    'mt-busy[data-s=ok]{box-shadow:none}mt-busy[data-s=ng]{background:#b3261e!important;color:#fff!important;box-shadow:none}' +
+    '@keyframes mtspin{to{transform:rotate(360deg)}}' +
+    '#mtPill{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:rgba(40,40,46,.92);color:#fff;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}' +
+    '#mtPill i{display:block;box-sizing:border-box;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:mtspin .8s linear infinite}';
+  // アプリが自分で大きな「読み込み中」を出している間は、ボタンには重ねない
+  var OWN = { kondate: '#busy:not([hidden])' };
+  var CLICKSEL = 'button,a[href],summary,[role=button],[role=tab],[onclick],[data-act],[data-tab],input[type=button],input[type=submit],input[type=checkbox],input[type=radio]';
+  function clickable(t) {
+    if (!t || t.nodeType !== 1 || !t.closest) return null;
+    var el = t.closest(CLICKSEL);
+    if (!el) {   // 印のない押せる物（指の形のカーソルが付いている物）
+      var n = t, i = 0;
+      try { for (; n && n !== document.body && n.nodeType === 1 && i < 6; n = n.parentNode, i++) { if (getComputedStyle(n).cursor === 'pointer') el = n; else if (el) break; } } catch (e) { }
+    }
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true' || el.id === 'mtSheet') return null;
+    return el;
+  }
+  function ownText(el) { var s = '', c = el.childNodes; for (var i = 0; i < c.length; i++) if (c[i].nodeName !== 'MT-BUSY') s += c[i].textContent; return s; }
+
+  // 押した感触
+  var prEl = null, prAt = 0, prTimer = 0, prWait = null, prXY = null;
+  function pressOn(el) { if (prEl && prEl !== el) prEl.removeAttribute('data-mt-press'); prEl = el; prAt = performance.now(); el.setAttribute('data-mt-press', ''); }
+  function pressOff(now) { var el = prEl; if (!el) return; prEl = null; setTimeout(function () { if (prEl !== el) el.removeAttribute('data-mt-press'); }, now ? 0 : Math.max(0, 150 - (performance.now() - prAt))); }
+  function big(el) { var r = el.getBoundingClientRect(); return r.width * r.height > window.innerWidth * window.innerHeight * 0.45; }
+  window.addEventListener('pointerdown', function (e) {
+    clearTimeout(prTimer); prWait = null;
+    var el = clickable(e.target); if (!el || big(el)) return;
+    if (e.pointerType === 'touch') { prWait = el; prXY = [e.clientX, e.clientY]; prTimer = setTimeout(function () { prWait = null; pressOn(el); }, 50); }   // なぞって動かし始めただけのときは光らせない
+    else pressOn(el);
+  }, true);
+  window.addEventListener('pointermove', function (e) { if (prXY && (prWait || prEl) && e.pointerType === 'touch' && Math.abs(e.clientX - prXY[0]) + Math.abs(e.clientY - prXY[1]) > 12) { clearTimeout(prTimer); prWait = null; pressOff(true); } }, true);
+  window.addEventListener('pointerup', function () { clearTimeout(prTimer); if (prWait) { pressOn(prWait); prWait = null; } pressOff(); }, true);
+  window.addEventListener('pointercancel', function () { clearTimeout(prTimer); prWait = null; pressOff(true); }, true);
+  document.addEventListener('touchstart', function () { }, { passive: true });   // iPhoneで各アプリの :active も効くようにする
+
+  // いま押された物（押したことで始まった通信を、そのボタンに結び付けるため）
+  var tap = null;
+  function noteTap(el) { if (!el) return; var t = tap = { el: el, txt: ownText(el), live: true, at: 0 }; setTimeout(function () { t.live = false; t.at = performance.now(); }, 0); }
+  function curTap() { return tap && (tap.live || performance.now() - tap.at < 80) ? tap : null; }
+  window.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null;
+    if (t && t.closest('[data-mt-busy]')) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // 終わるまで二重に押せない
+    var el = clickable(t); noteTap(el);
+    if (!el) return;
+    // 画面を移るリンク（入口のアイコン・アプリ切り替え）と「更新する」は、押した直後から読み込み中にする
+    var a = el.closest('a[href]'), upd = el.closest('#updBar button:not(.updX),#update');
+    if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && (!a.target || a.target === '_self') && !a.hasAttribute('download')) {
+      var h = a.getAttribute('href') || '';
+      if (h.charAt(0) !== '#' && a.origin === location.origin && a.id !== 'mtHome') setTimeout(function () { if (!e.defaultPrevented) busy(a, '読み込み中…', { max: 12000 }); }, 0);
+    } else if (upd) setTimeout(function () { busy(upd, '更新中…', { max: 8000, txt: tap && tap.el === upd ? tap.txt : null }); }, 0);
+  }, true);
+  window.addEventListener('submit', function (e) {
+    var f = e.target, b = e.submitter || (f && f.querySelector && f.querySelector('button[type=submit],button:not([type]),input[type=submit]'));
+    if (b && !(tap && tap.live && tap.el === b)) noteTap(b);
+  }, true);
+  window.addEventListener('change', function (e) { var t = e.target; if (t && /^(SELECT|INPUT)$/.test(t.tagName) && !(tap && tap.live)) noteTap(t.closest('label') || t); }, true);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) jobs.slice().forEach(function (j) { end(j, true); }); });   // 戻るで帰ってきたとき
+
+  // ボタンを「読み込み中」にする
+  var jobs = [], pill = null, watch = 0;
+  function layers(el) {   // ボタンの地の色（透けている色は、後ろの色と重ねる）
+    var out = [], n = el;
+    try {
+      for (; n && n.nodeType === 1; n = n.parentNode) {
+        var c = getComputedStyle(n).backgroundColor, m = /^rgba?\(([^)]+)\)/.exec(c), p = m ? m[1].split(/[,\/\s]+/).filter(Boolean) : null, al = !m ? 1 : (p.length > 3 ? parseFloat(p[3]) : 1);
+        if (c === 'transparent' || al === 0) continue;
+        if (al >= 1) { out.push(c); return out; }
+        out.push('linear-gradient(' + c + ',' + c + ')');
+      }
+    } catch (e) { }
+    out.push('#fff'); return out;
+  }
+  function setText(j, txt, s) {
+    var ov = j.ov; if (!ov) return;
+    var mark = s ? '' : '<i></i>';
+    ov.setAttribute('data-s', s || '');
+    ov.innerHTML = mark + '<span></span>'; ov.lastChild.textContent = txt;
+    if (ov.scrollWidth > ov.clientWidth + 1) { ov.style.fontSize = '11px'; if (ov.scrollWidth > ov.clientWidth + 1) { ov.style.fontSize = ''; ov.innerHTML = s ? '<span>' + txt.charAt(0) + '</span>' : mark; } }
+  }
+  function paintPill() {
+    var j = jobs.filter(function (x) { return !x.el && !x.dead && !x.ending; })[0];
+    if (!j) { if (pill) { pill.remove(); pill = null; } return; }
+    if (!pill) { pill = document.createElement('div'); pill.id = 'mtPill'; pill.setAttribute('role', 'status'); (document.body || document.documentElement).appendChild(pill); }
+    pill.innerHTML = '<i></i><span></span>'; pill.lastChild.textContent = j.label;
+  }
+  function strip(j) {
+    var el = j.el; if (!el) return;
+    if (j.ov && j.ov.parentNode) j.ov.parentNode.removeChild(j.ov);
+    el.removeAttribute('data-mt-busy'); el.removeAttribute('aria-busy');
+    if (j.pos != null) el.style.position = j.pos;
+    el._mtJob = null; j.el = null; j.ov = null;
+  }
+  function end(j, quiet) {
+    var i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1);
+    clearTimeout(j.timer); strip(j); paintPill();
+    if (!jobs.length) { clearInterval(watch); watch = 0; }
+  }
+  function tick() {
+    jobs.slice().forEach(function (j) {
+      if (j.dead || !j.el) return;
+      if (!j.el.isConnected) { j.el = null; j.ov = null; if (j.ending || j.auto) end(j); }             // 画面が描き直されてボタンが消えた → 自動で付けた分はそこで終わり。自分で呼んだ分は上の小さい帯で知らせる
+      else if (!j.ending && (ownText(j.el) !== j.txt || !j.ov || j.ov.parentNode !== j.el || ownShown())) { strip(j); j.dead = true; }   // アプリが自分で表示を変えた → 重ねない
+    });
+    paintPill();
+  }
+  function ownShown() { try { return !!(OWN[APP] && document.querySelector(OWN[APP])); } catch (e) { return false; } }
+  var DONE = [[/保存/, '✓ 保存しました'], [/追加/, '✓ 追加しました'], [/反映/, '✓ 反映しました'], [/消|削除/, '✓ 消しました'], [/記録/, '✓ 記録しました'], [/送/, '✓ 送りました'], [/確かめ/, ''], [/読み込み|更新|開いて/, '']];
+  function noop() { }
+  function busy(el, label, o) {
+    if (typeof el === 'string') { o = label; label = el; el = null; }
+    o = o || {};
+    var tp = curTap(), txt0 = o.txt;
+    if (!el && tp) el = tp.el;
+    if (el && tp && tp.el === el && txt0 == null) txt0 = tp.txt;
+    if (el && el._mtJob && !el._mtJob.ending) { var jj = el._mtJob; jj.n++; return finisher(jj); }      // 同じボタンで通信が重なったら、全部終わるまで続ける
+    if (el && (!el.isConnected || (txt0 != null && ownText(el) !== txt0) || ownShown())) return noop;   // アプリが自分で表示を変えている
+    if (el && el._mtJob) end(el._mtJob);
+    label = label || (el && el.getAttribute('data-busy')) || '読み込み中…';
+    var j = { el: el || null, label: label, n: 1, ok: true, done: o.done, ov: null, pos: null, dead: false, ending: false, auto: !!o.auto };
+    if (el) {
+      j.done = j.done != null ? j.done : el.getAttribute('data-done');
+      if (/^(INPUT|SELECT|TEXTAREA|IMG)$/.test(el.tagName)) j.el = null;   // 中に文字を重ねられない物は、上の小さい帯で知らせる
+      else {
+        el._mtJob = j; j.txt = ownText(el);
+        el.setAttribute('data-mt-busy', ''); el.setAttribute('aria-busy', 'true');
+        try { if (getComputedStyle(el).position === 'static') { j.pos = el.style.position; el.style.position = 'relative'; } } catch (e) { }
+        var ov = j.ov = document.createElement('mt-busy'), ls = layers(el);
+        ov.style.background = ls.slice(0, -1).concat([ls[ls.length - 1]]).join(',');
+        try { ov.style.color = getComputedStyle(el).color; } catch (e) { }
+        el.appendChild(ov); setText(j, label);
+      }
+    }
+    if (j.done == null) { j.done = ''; for (var i = 0; i < DONE.length; i++) if (DONE[i][0].test(label)) { j.done = DONE[i][1]; break; } }
+    jobs.push(j); paintPill();
+    if (!watch) watch = setInterval(tick, 200);
+    setTimeout(tick, 0); setTimeout(tick, 60);
+    j.timer = setTimeout(function () { end(j); }, o.max || 90000);
+    return finisher(j);
+  }
+  function finisher(j) {
+    var used = false;
+    return function (ok, msg) {
+      if (used) return; used = true;
+      if (ok === false) { j.ok = false; if (msg) j.ng = msg; } else if (msg) j.done = msg;
+      if (--j.n > 0) return;
+      if (j.dead || !j.el || !j.el.isConnected) return end(j);
+      var t = j.ok ? j.done : (j.ng || '✕ 失敗しました');
+      if (!t) return end(j);
+      j.ending = true; setText(j, t, j.ok ? 'ok' : 'ng');
+      clearTimeout(j.timer); j.timer = setTimeout(function () { end(j); }, j.ok ? 800 : 1700);
+    };
+  }
+  function wait(p, label, el) { var d = busy(el || null, label); return Promise.resolve(p).then(function (v) { d(true); return v; }, function (e) { d(false); throw e; }); }
+  // 通信の名前から、出す言葉を決める
+  function labelOf(fn) {
+    fn = String(fn || '');
+    if (/^(get|load|list|read|photo|who|search|ai|refresh|process|check|find)/i.test(fn)) return fn === 'who' ? '確かめています…' : '読み込み中…';
+    if (/^(del|remove)/i.test(fn)) return '消しています…';
+    if (/^add/i.test(fn)) return '追加中…';
+    return '保存中…';
+  }
+  // 押した直後に始まった通信なら、押したボタンを読み込み中にする。返す関数に、うまくいったか（true／false）を渡す
+  // 押した瞬間に画面を先に変え、サーバーへは裏で送っている保存（待たせない操作）には付けない
+  var QUIET = {
+    hibi: /^(save|del)$/, shiori: /^saveEvent$/, sakuhin: /^saveDay$/,
+    squat: /^(rate|setStar|setRead|readSignal|ignored|saveWorkout|addMarker)$/,
+    kondate: /^(saveStock|deleteStock|savePlans|deletePlans|saveSetting|markCooked|saveRecipes|saveEquipment|deleteEquipment)$/
+  };
+  function autoBusy(fn) {
+    var tp = curTap(); if (!tp || (QUIET[APP] && QUIET[APP].test(String(fn)))) return null;
+    if (/^(INPUT|SELECT|TEXTAREA|IMG)$/.test(tp.el.tagName)) return null;
+    var d = busy(tp.el, tp.el.getAttribute('data-busy') || labelOf(fn), { auto: true });
+    return d === noop ? null : d;
+  }
+  function settle(fin, r) { try { r.clone().json().then(function (j) { fin(!(j && j.ok === false)); }, function () { fin(true); }); } catch (e) { fin(true); } }
+  // 押したボタンを保存中にする（押した直後でなければ何もしない）。保存の共通関数の最初で呼び、返ってきた関数に結果（true／false）を渡す
+  function tapBusy(label) {
+    var tp = curTap(); if (!tp) return noop;
+    var t = tp.txt || '';
+    return busy(tp.el, label || tp.el.getAttribute('data-busy') || (/消す|削除|外す/.test(t) ? '消しています…' : /追加|足す/.test(t) ? '追加中…' : '保存中…'));
+  }
+  core.busy = busy; core.wait = wait; core.tapBusy = tapBusy;
+
   // ---- 通信先をまとめたサーバーに向ける ----
   var rf = window.fetch.bind(window);
   function post(app, fn, args) {
-    return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: app, fn: fn, key: core.key(), args: args || [] }) }).then(function (r) { return r.json(); });
+    var fin = autoBusy(fn);
+    return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: app, fn: fn, key: core.key(), args: args || [] }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (fin) fin(!(j && j.ok === false)); return j; }, function (e) { if (fin) fin(false); throw e; });
   }
   window.fetch = function (u, o) {
     try {
@@ -95,7 +291,8 @@
         var b = JSON.parse(o.body), t0 = performance.now(), fn = b.fn;
         b.app = APP;
         var o2 = {}; for (var k in o) o2[k] = o[k]; o2.body = JSON.stringify(b);
-        return rf(API, o2).then(function (r) { core.times.push({ fn: fn, ms: Math.round(performance.now() - t0), at: Math.round(t0) }); return r; });
+        var fin = autoBusy(fn);
+        return rf(API, o2).then(function (r) { core.times.push({ fn: fn, ms: Math.round(performance.now() - t0), at: Math.round(t0) }); if (fin) settle(fin, r); return r; }, function (e) { if (fin) fin(false); throw e; });
       }
     } catch (e) { }
     return rf(u, o);
@@ -177,7 +374,7 @@
     shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}}'
   };
   function start() {
-    if (FIXCSS[APP]) { var stl = document.createElement('style'); stl.textContent = FIXCSS[APP]; document.head.appendChild(stl); }
+    var stl = document.createElement('style'); stl.textContent = UICSS + (FIXCSS[APP] || ''); document.head.appendChild(stl);
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     setTimeout(place, 2600);

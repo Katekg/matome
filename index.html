@@ -89,11 +89,11 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
   <p>2人それぞれの合言葉があります。入れた合言葉で、誰として開いているかが決まります。</p>
   <input id="keyin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx">
   <div id="err"></div>
-  <div class="row"><button type="button" class="btn sub" id="keycancel">やめる</button><button class="btn">開く</button></div>
+  <div class="row"><button type="button" class="btn sub" id="keycancel">やめる</button><button class="btn" data-busy="確かめています…">開く</button></div>
 </form></dialog>
 <script>
 'use strict';
-var VER = '2';
+var VER = '3';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
