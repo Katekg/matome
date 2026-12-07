@@ -242,12 +242,11 @@ function paint() {
 function paintYt() {
   var y = (D && D.yt) || {}, h = '';
   if (y.mine === false) h = '<div class="card sq"><h2>YouTubeは、いまは 🧑🏻 の分だけです</h2><p>サーバーが 🧑🏻 のYouTubeアカウントとして動いているためです。ポッドキャストと好み診断は、同じように使えます。</p></div>';
-  else if (!y.ready) h = '<div class="card sq"><h2>YouTubeとつなぐ</h2><p>登録チャンネルと高評価から好みをつかみ、流し聞き向きの動画を集めた再生リストを自動で作ります。見るのはYouTubeアプリです。</p>' +
-    '<button class="btn wide" data-y="link" data-busy="つないでいます…">YouTubeとつなぐ</button></div>';
+  else if (!y.ready) h = takeoutCard(y, true);
   else {
     var vs = y.videos || [];
     h = '<div class="card sq">' + (y.url ? '<a class="btn wide" href="' + esc(y.url) + '" target="_blank" rel="noopener">▶︎ YouTubeで再生リストを開く</a>' +
-      '<p style="margin:8px 0 0">' + vs.length + '本（' + esc((y.builtAt || '').slice(5, 16).replace('-', '/').replace('T', ' ')) + ' に作成）。再生リストの名前は「さんぽッドキャスト」です。</p>' : '<p>まだ再生リストがありません。下のボタンで作ります（30秒ほど）。</p>') +
+      '<p style="margin:8px 0 0">' + vs.length + '本（' + esc((y.builtAt || '').slice(5, 16).replace('-', '/').replace('T', ' ')) + ' に作成）。名前は「さんぽッドキャスト」。限定公開なので、どのチャンネルでも開けます。</p>' : '<p>まだ再生リストがありません。下のボタンで作ります（30秒ほど）。</p>') +
       '<button class="btn sub wide" style="margin-top:8px" data-y="build" data-busy="作っています…（30秒ほど）">' + (y.url ? '⟳ 中身を入れ替える（1日3回まで）' : '再生リストを作る') + '</button></div>' +
       vs.map(function (v) {
         return '<div class="ep sq" data-id="' + esc(v.id) + '"><a class="epmain" style="text-decoration:none;color:inherit" href="https://www.youtube.com/watch?v=' + esc(v.id) + (y.playlist ? '&list=' + esc(y.playlist) : '') + '" target="_blank" rel="noopener">' +
@@ -255,11 +254,22 @@ function paintYt() {
           (v.other ? '<i class="chip">いつもと違う分野：' + esc(fieldName(v.field)) + '</i>' : '') + '</div></a>' +
           '<div class="eprow" style="padding-left:12px"><button data-y="up" aria-pressed="' + (v.rate > 0) + '">👍 いいね</button><button data-y="down" aria-pressed="' + (v.rate < 0) + '">興味なし</button></div></div>';
       }).join('') +
-      '<div class="card sq"><h2>再生履歴を読み込む（しなくても使えます）</h2><p>YouTubeの再生履歴は自動では読めません。Google Takeout で「YouTube → 履歴」を書き出したファイル（watch-history）を選ぶと、よく見るチャンネルを好みに足します。ファイルはこの端末の中で数え、送るのはチャンネルの上位100だけです。' +
-      (y.takeoutAt ? '<br>前に読み込んだ日：' + esc(y.takeoutAt.slice(0, 10)) : '') + '</p><input type="file" id="tkFile" accept=".json,.html,application/json,text/html" style="font-size:14px;max-width:100%"></div>' +
-      '<button class="btn sub wide" data-y="link" data-busy="読み直しています…">登録チャンネルと高評価を読み直す（' + (y.channels || 0) + 'チャンネル）</button>';
+      takeoutCard(y, false) +
+      '<button class="btn sub wide" data-y="link" data-busy="読んでいます…">サーバー側のチャンネルの登録・高評価も読む（今 ' + (y.channels || 0) + 'チャンネル）</button>';
   }
   $('yt').innerHTML = h;
+}
+function takeoutCard(y, first) {
+  return '<div class="card sq"><h2>' + (first ? 'YouTubeの好みを読み込む' : '好みを読み込み直す') + '</h2>' +
+    (first ? '<p>ふだん使うYouTubeのチャンネルの「登録チャンネル」と「再生履歴」から好みをつかみ、流し聞き向きの動画を集めた再生リストを自動で作ります。見るのはYouTubeアプリです。</p>' : '') +
+    '<p>1. takeout.google.com を開き、右上でふだん使うチャンネルに切り替える<br>2. 「YouTube と YouTube Music」だけを選び、中身を「登録チャンネル」と「履歴」にして書き出す<br>3. 届いたファイルを開き、「登録チャンネル.csv」と「watch-history」を下で選ぶ（2つ一緒に選べます）</p>' +
+    '<p>ファイルはこの端末の中で数え、送るのはチャンネルの一覧だけです。' + (y.takeoutAt ? '前に読み込んだ日：' + esc(y.takeoutAt.slice(0, 10)) : '') + '</p>' +
+    '<input type="file" id="tkFile" multiple accept=".csv,.json,.html,text/csv,application/json,text/html" style="font-size:14px;max-width:100%"></div>';
+}
+function parseSubsCsv(text) {
+  var out = [], seen = {};
+  text.split(/\r?\n/).forEach(function (l) { var m = l.match(/^(UC[\w-]{20,}),[^,]*,?(.*)$/); if (m && !seen[m[1]]) { seen[m[1]] = 1; out.push({ id: m[1], name: m[2].replace(/^"|"$/g, '') }); } });
+  return out;
 }
 function parseTakeout(text) {
   var cnt = {}, name = {}, add = function (id, n) { cnt[id] = (cnt[id] || 0) + 1; if (n) name[id] = n; }, m;
@@ -281,17 +291,16 @@ $('yt').addEventListener('click', function (e) {
   }
 });
 $('yt').addEventListener('change', function (e) {
-  var f = e.target.id === 'tkFile' && e.target.files && e.target.files[0]; if (!f) return;
-  var rd = new FileReader();
+  var files = e.target.id === 'tkFile' && e.target.files ? Array.prototype.slice.call(e.target.files) : []; if (!files.length) return;
   toast('ファイルを読んでいます…');
-  rd.onerror = function () { toast('ファイルを読めませんでした'); };
-  rd.onload = function () {
-    var list = parseTakeout(String(rd.result || ''));
-    if (!list.length) return toast('このファイルからは履歴を読み取れませんでした（watch-history のファイルを選んでください）');
-    api('ytTakeout', [list]).then(function (r) { D.yt = r.yt; D.prefs = r.prefs; lsSet('data', D); paint(); toast(r.n + 'チャンネルを好みに足しました。' + raisedMsg(r)); },
+  Promise.all(files.map(function (f) { return new Promise(function (ok) { var rd = new FileReader(); rd.onload = function () { ok({ name: f.name, text: String(rd.result || '') }); }; rd.onerror = function () { ok({ name: f.name, text: '' }); }; rd.readAsText(f); }); })).then(function (list) {
+    var d = { subs: [], hist: [] };
+    list.forEach(function (x) { if (/\.csv$/i.test(x.name)) d.subs = d.subs.concat(parseSubsCsv(x.text)); else d.hist = d.hist.concat(parseTakeout(x.text)); });
+    if (!d.subs.length && !d.hist.length) return toast('このファイルからは読み取れませんでした（登録チャンネル.csv か watch-history を選んでください）');
+    toast('好みを読み込んでいます…');
+    api('ytTakeout', [d]).then(function (r) { D.yt = r.yt; D.prefs = r.prefs; lsSet('data', D); paint(); toast('登録 ' + r.subs + '・履歴 ' + r.hist + ' チャンネルを読み込みました。' + raisedMsg(r)); },
       function (x) { toast('読み込めませんでした：' + x.message); });
-  };
-  rd.readAsText(f);
+  });
 });
 function epById(id) { var x = null; D.eps.forEach(function (e) { if (e.id === id) x = e; }); return x; }
 
