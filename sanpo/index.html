@@ -217,7 +217,7 @@ function go(v) {
 }
 function paintMsg() {
   var n = D ? D.eps.filter(function (e) { return !done[e.id]; }).length : 0;
-  $('podMsg').textContent = busyRefresh ? '新しい回を集めています…（10秒ほど）' : D ? (n ? '今日の一覧 ' + n + '本。押した所から続けて流れます' : '') : '読み込み中…';
+  $('podMsg').textContent = busyRefresh ? '新しい回を集めています…（30秒ほど）' : D ? (n ? '今日の一覧 ' + n + '本。押した所から続けて流れます' : '') : '読み込み中…';
   $('podSub').textContent = busyRefresh ? '新しい回を集めています…' : n ? '今日の一覧 ' + n + '本。続けて再生します' : 'このアプリの中で、続けて再生します';
 }
 function paint() {
