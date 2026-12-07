@@ -392,10 +392,11 @@ function paintRoute() {
     RT.map.invalidateSize(); RT.map.fitBounds(RT.line.getBounds(), { padding: [18, 18], animate: false });
     $('rtInfo').innerHTML = (RT.cur.m / 1000).toFixed(1) + 'km・約' + RT.cur.min + '分<small>赤い丸が出発点。数字の順に回ります</small>';
     var h = RT.cur.home.join(','), NUM = '①②③④⑤⑥', am = function (p, name) { return 'https://maps.apple.com/place?coordinate=' + p.join(',') + '&name=' + encodeURIComponent(name); };   // 名前つきの場所として開く（Appleマップの履歴に名前で残り、Apple Watchから選べる）
+    var at = RT.cur.at ? new Date(RT.cur.at) : null, tag = at ? ' ' + (at.getMonth() + 1) + '/' + at.getDate() + ' ' + at.getHours() + ':' + ('0' + at.getMinutes()).slice(-2) : '';   // 作った日時を名前に入れて、前のルートの点と見分けられるように
     var turn = RT.cur.shape === 'turn', lab = function (i) { return turn ? '折り返し点' : NUM.charAt(i); };
     RT.wps = RT.cur.way.map(function (w, i) { return L.marker(w, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="wp">' + (turn ? '折' : i + 1) + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(RT.map); });
-    $('rtA').innerHTML = RT.cur.way.map(function (w, i) { return '<a class="btn sub" target="_blank" rel="noopener" href="' + am(w, 'さんぽ' + (turn ? '折り返し' : NUM.charAt(i))) + '">' + lab(i) + '</a>'; }).join('') + '<a class="btn sub" target="_blank" rel="noopener" href="' + am(RT.cur.home, 'さんぽ出発点') + '">出発点</a>';
-    $('rtAMsg').innerHTML = 'ボタンを押すと、その場所が「さんぽ' + (turn ? '折り返し' : '①') + '」のような名前でAppleマップに開きます。そのまま「経路」を押せば、道案内が始まります。<br>Apple Watchだけで歩くときは、出かける前にボタンを' + (turn ? '' : '全部、') + '1回ずつ押しておきます。Watchのマップの「最近の項目」に同じ名前で出るので、' + (turn ? '「さんぽ折り返し」を選び、帰りは「自宅」か「さんぽ出発点」を選びます。' : '①から順に選んで歩きます。');
+    $('rtA').innerHTML = RT.cur.way.map(function (w, i) { return '<a class="btn sub" target="_blank" rel="noopener" href="' + am(w, (turn ? '折り返し' : NUM.charAt(i) + 'さんぽ') + tag) + '">' + lab(i) + '</a>'; }).join('') + '<a class="btn sub" target="_blank" rel="noopener" href="' + am(RT.cur.home, 'さんぽ出発点') + '">出発点</a>';
+    $('rtAMsg').innerHTML = 'ボタンを押すと、その場所が「' + (turn ? '折り返し' : '①さんぽ') + tag + '」という名前でAppleマップに開きます。そのまま「経路」を押せば、道案内が始まります。名前の日付と時刻は、このルートを作った時です。<br>Apple Watchだけで歩くときは、出かける前に' + (turn ? '「折り返し点」を1回' : '数字のボタンを1回ずつ') + '押しておきます。Watchのマップの「最近の項目」に同じ名前で出るので、' + (turn ? 'それを選び、' : '①から順に選び、') + '帰りは「自宅」を選びます（自宅を登録していないときは、「出発点」も押しておきます）。';
     $('rtInfo').querySelector('small').textContent = turn ? '赤い丸が出発点。「折」で折り返します' : '赤い丸が出発点。数字の順に回ります';
     $('rtG').href = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=' + h + '&destination=' + h + '&waypoints=' + encodeURIComponent(RT.cur.way.map(function (w) { return w.join(','); }).join('|'));
   } else if (RT.home) RT.map.setView(RT.home, 15);
@@ -426,7 +427,7 @@ $('rtKm').addEventListener('click', function (e) { var b = e.target.closest('[da
 $('rtShape').addEventListener('click', function (e) { var b = e.target.closest('[data-shape]'); if (!b) return; RT.shape = b.dataset.shape; lsSet('rtShape', RT.shape); paintRoute(); });
 $('rtGo').onclick = function () {
   RT.seed = (RT.seed % 100000) + 1; lsSet('rtSeed', RT.seed);
-  api('getRoute', [RT.km, RT.seed, RT.shape]).then(function (r) { RT.cur = r; lsSet('route', r); paintRoute(); toast('ルートを作りました（' + (r.m / 1000).toFixed(1) + 'km）'); }, function (x) { toast(x.message); });
+  api('getRoute', [RT.km, RT.seed, RT.shape]).then(function (r) { r.at = Date.now(); RT.cur = r; lsSet('route', r); paintRoute(); toast('ルートを作りました（' + (r.m / 1000).toFixed(1) + 'km）'); }, function (x) { toast(x.message); });
 };
 $('rtEdit').onclick = function () { RT.edit = true; stopPos(); paintRoute(); if (RT.map && RT.home) RT.map.setView(RT.home, 17); $('scr').scrollTop = 0; };
 $('rtCancel').onclick = function () { RT.edit = false; paintRoute(); };
