@@ -130,7 +130,10 @@
       if (btn.nextSibling !== box) box.parentNode.insertBefore(btn, box);
       // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く
       var pos = getComputedStyle(box).position, st = btn.style;
-      if (pos === 'absolute' || pos === 'fixed') { st.position = pos; st.left = (box.offsetLeft + box.offsetWidth + 4) + 'px'; st.top = box.offsetTop + 'px'; st.zIndex = '5'; st.marginRight = '0'; }
+      if (pos === 'absolute' || pos === 'fixed') {
+        var r = box.getBoundingClientRect(), op = pos === 'fixed' ? null : box.offsetParent, o = op ? op.getBoundingClientRect() : { left: 0, top: 0 };
+        st.position = pos; st.left = Math.round(r.right - o.left + 4) + 'px'; st.top = Math.round(r.top - o.top + (r.height - 26) / 2) + 'px'; st.zIndex = '5'; st.marginRight = '0';
+      }
       else if (st.position) { st.position = ''; st.top = ''; st.left = ''; st.zIndex = ''; st.marginRight = '6px'; }
     } else if (!btn.isConnected && Date.now() - t0 > 2500) {
       btn.dataset.float = '1';
