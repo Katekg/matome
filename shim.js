@@ -9,7 +9,7 @@
   var cur = document.currentScript;
   var APP = (cur && cur.getAttribute('data-app')) || 'home';
   var ROOT = cur ? cur.src.replace(/shim\.js.*$/, '') : './';
-  var API = 'https://script.google.com/macros/s/__TRIAL_DEPLOY_ID__/exec';
+  var API = 'https://script.google.com/macros/s/AKfycbyh6XAWBGTHyFzrJsyDwvudGmvQUwKUL2Leb9HTE5vggZA9ZC5SvG3cs4RuDQbTSd9VxA/exec';
   var NS = 'mt1:', P = NS + APP + ':';
   var RS;
   try { RS = window.localStorage; } catch (e) { RS = null; }
