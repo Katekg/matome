@@ -133,6 +133,7 @@ html.pc #map{height:min(62vh,640px)}
 .rtInfo small{font-size:12.5px;font-weight:400;color:var(--sub);margin-left:6px}
 .row2{display:flex;gap:8px;margin-bottom:8px}.row2 .btn{flex:1}
 #rtShape{margin-top:-4px}#rtShape .km{font-size:13px}
+details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summary{cursor:pointer;text-decoration:underline}details.rtSc ol{margin:8px 0;padding-left:20px}details.rtSc li{margin-bottom:5px}details.rtSc b{color:var(--ink)}#rtSc{display:block;text-align:center;text-decoration:none}
 .rtA{font-size:13.5px;font-weight:700;margin:14px 0 6px}#rtA .btn{padding-left:4px;padding-right:4px;text-align:center;text-decoration:none}
 .wp{width:24px;height:24px;border-radius:50%;background:#2f7d4f;color:#fff;border:2px solid #fff;font-size:13px;font-weight:700;text-align:center;line-height:20px;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lnk{font-size:13px;color:var(--sub);text-decoration:underline;padding:6px 4px}
@@ -198,6 +199,21 @@ html.pc #map{height:min(62vh,640px)}
         <p class="rtA">Appleマップで歩く（Apple Watch向き）</p>
         <div class="row2" id="rtA"></div>
         <p class="msg"><span id="rtAMsg"></span></p>
+        <div id="rtScBox" hidden>
+          <a class="btn sub wide" id="rtSc">①と②をまとめて登録（ショートカット）</a>
+          <details class="rtSc"><summary>はじめに1回だけ：ショートカットの作り方</summary>
+            <ol>
+              <li>iPhoneの「ショートカット」アプリを開き、右上の「＋」を押す</li>
+              <li>上の名前を押して「名称変更」。名前を <b>さんぽ登録</b> にする（この通りに）</li>
+              <li>「アクションを検索」で <b>入力からURLを取得</b> を足す。青い「入力」を押して「ショートカットの入力」を選ぶ</li>
+              <li><b>各項目を繰り返す</b> を足す（対象が「URL」になっていればよい）</li>
+              <li><b>URLを開く</b> を足し、「各項目を繰り返す」と「繰り返しの終了」の間に入れる。開くものは「繰り返し項目」にする</li>
+              <li><b>待機</b> を足し、「URLを開く」のすぐ下（同じく間）に入れる。2秒にする</li>
+              <li>右上の「完了」を押す</li>
+            </ol>
+            <p>初めて動かすと「許可しますか」と聞かれます。「常に許可」を選ぶと、次から聞かれません。動かすとAppleマップが2回開くので、終わったらこのアプリに戻ってください。</p>
+          </details>
+        </div>
       </div>
       <p class="msg" id="rtMsg"></p>
       <button class="lnk" id="rtEdit" hidden>出発点を変える</button>
@@ -396,6 +412,8 @@ function paintRoute() {
     var turn = RT.cur.shape === 'turn', lab = function (i) { return turn ? '折り返し点' : NUM.charAt(i); };
     RT.wps = RT.cur.way.map(function (w, i) { return L.marker(w, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="wp">' + (turn ? '折' : i + 1) + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(RT.map); });
     $('rtA').innerHTML = RT.cur.way.map(function (w, i) { return '<a class="btn sub" target="_blank" rel="noopener" href="' + am(w, (turn ? '折り返し' : NUM.charAt(i) + 'さんぽ') + tag) + '">' + lab(i) + '</a>'; }).join('') + '<a class="btn sub" target="_blank" rel="noopener" href="' + am(RT.cur.home, 'さんぽ出発点') + '">出発点</a>';
+    $('rtScBox').hidden = turn;   // 行って帰るは点が1つなので、まとめる必要がない
+    $('rtSc').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('さんぽ登録') + '&input=text&text=' + encodeURIComponent(RT.cur.way.map(function (w, i) { return am(w, NUM.charAt(i) + 'さんぽ' + tag); }).join('\n'));
     $('rtAMsg').innerHTML = 'ボタンを押すと、その場所が「' + (turn ? '折り返し' : '①さんぽ') + tag + '」という名前でAppleマップに開きます。そのまま「経路」を押せば、道案内が始まります。名前の日付と時刻は、このルートを作った時です。<br>Apple Watchだけで歩くときは、出かける前に' + (turn ? '「折り返し点」を1回' : '数字のボタンを1回ずつ') + '押しておきます。Watchのマップの「最近の項目」に同じ名前で出るので、' + (turn ? 'それを選び、' : '①から順に選び、') + '帰りは「自宅」を選びます（自宅を登録していないときは、「出発点」も押しておきます）。';
     $('rtInfo').querySelector('small').textContent = turn ? '赤い丸が出発点。「折」で折り返します' : '赤い丸が出発点。数字の順に回ります';
     $('rtG').href = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=' + h + '&destination=' + h + '&waypoints=' + encodeURIComponent(RT.cur.way.map(function (w) { return w.join(','); }).join('|'));
