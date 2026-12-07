@@ -198,14 +198,14 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
         <p class="msg" id="rtAMsg"></p>
         <button class="btn sub wide" id="rtPos" style="margin-bottom:8px">今いる場所を出す</button>
         <div>
-          <details class="rtSc"><summary>ショートカット「散歩の行き先登録」がないとき：作り方</summary>
+          <details class="rtSc"><summary>ショートカット「散歩の経路登録」がないとき：作り方</summary>
             <ol>
               <li>iPhoneの「ショートカット」アプリを開き、右上の「＋」を押す</li>
-              <li>上の名前を押して「名称変更」。名前を <b>散歩の行き先登録</b> にする（この通りに）</li>
+              <li>上の名前を押して「名称変更」。名前を <b>散歩の経路登録</b> にする（この通りに）</li>
               <li>「アクションを検索」で <b>入力からURLを取得</b> を足す。青い「入力」を押して「ショートカットの入力」を選ぶ</li>
               <li><b>各項目を繰り返す</b> を足す（対象が「URL」になっていればよい）</li>
-              <li><b>経路を開く</b>（マップ）を足し、「各項目を繰り返す」と「繰り返しの終了」の間に入れる。行き先は「繰り返し項目」、移動は「徒歩」にする</li>
-              <li><b>待機</b> を足し、「経路を開く」のすぐ下（同じく間）に入れる。4秒にする</li>
+              <li><b>URLを開く</b> を足し、「各項目を繰り返す」と「繰り返しの終了」の間に入れる。開くものは「繰り返し項目」にする</li>
+              <li><b>待機</b> を足し、「URLを開く」のすぐ下（同じく間）に入れる。5秒にする</li>
               <li>右上の「完了」を押す</li>
             </ol>
             <p>初めて動かすと「許可しますか」と聞かれます。「常に許可」を選ぶと、次から聞かれません。</p>
@@ -404,12 +404,10 @@ function paintRoute() {
     RT.line = L.polyline(decodeLine(RT.cur.line), { color: '#2f7d4f', weight: 5, opacity: .85 }).addTo(RT.map);
     RT.map.invalidateSize(); RT.map.fitBounds(RT.line.getBounds(), { padding: [18, 18], animate: false });
     $('rtInfo').innerHTML = (RT.cur.m / 1000).toFixed(1) + 'km・約' + RT.cur.min + '分<small>赤い丸が出発点。数字の順に回ります</small>';
-    var NUM = '①②③④⑤⑥', am = function (p, name) { return 'https://maps.apple.com/place?coordinate=' + p.join(',') + '&name=' + encodeURIComponent(name); };   // 名前つきの場所として開く（Appleマップの履歴に名前で残り、Apple Watchから選べる）
-    var at = RT.cur.at ? new Date(RT.cur.at) : null, tag = at ? ' ' + (at.getMonth() + 1) + '/' + at.getDate() + ' ' + at.getHours() + ':' + ('0' + at.getMinutes()).slice(-2) : '';   // 作った日時を名前に入れて、前のルートの点と見分けられるように
     var turn = RT.cur.shape === 'turn';
     RT.wps = RT.cur.way.map(function (w, i) { return L.marker(w, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="wp">' + (turn ? '折' : i + 1) + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(RT.map); });
-    $('rtSc').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('散歩の行き先登録') + '&input=text&text=' + encodeURIComponent(RT.cur.way.map(function (w, i) { return am(w, (turn ? '折り返し' : NUM.charAt(i) + 'さんぽ') + tag); }).reverse().join('\n'));   // 後ろの点から開く（最後に①が開き、履歴でも①が上に来る）
-    $('rtAMsg').innerHTML = '押すと、Appleマップが開いて、' + (turn ? '折り返し点（「折り返し' + tag + '」）' : '途中の点（「①さんぽ' + tag + '」など）') + 'への徒歩の経路が出ます。経路を出すと、その点がマップの履歴に残ります（日付と時刻は、このルートを作った時）。Apple Watchのマップの「最近の項目」から' + (turn ? 'それを選んで歩き、' : '①、②の順に選んで歩き、') + '帰りは「自宅」を選びます。';
+    $('rtSc').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('散歩の経路登録') + '&input=text&text=' + encodeURIComponent(RT.cur.way.map(function (w) { return 'https://maps.apple.com/directions?destination=' + w.join(',') + '&mode=walking'; }).reverse().join('\n'));   // 経路として開くと履歴に残る（場所を開くだけでは残らない）。後ろの点から開くので、履歴では①が一番上
+    $('rtAMsg').innerHTML = '押すと、Appleマップが開いて、' + (turn ? '折り返し点' : '②、①の順に、途中の点') + 'への徒歩の経路が出ます。これでマップの履歴に残ります。名前は付かず、「〒811-…　現在地から」のような表示です。' + (turn ? 'Apple Watchのマップの「最近の項目」で一番上がそれです。' : 'Apple Watchのマップの「最近の項目」で、一番上が①、その次が②です。') + '帰りは「自宅」を選びます。';
     $('rtInfo').querySelector('small').textContent = turn ? '赤い丸が出発点。「折」で折り返します' : '赤い丸が出発点。数字の順に回ります';
   } else if (RT.home) RT.map.setView(RT.home, 15);
 }
