@@ -36,6 +36,9 @@
     who: function () { return RS.getItem(NS + 'who') || ''; },
     app: APP, root: ROOT, api: API, times: []
   };
+  // 入口の「今のおすすめ」用：このアプリを最後に開いた時刻を、人ごとに覚えておく
+  try { if (APP !== 'home') RS.setItem(NS + 'seen:' + core.who() + ':' + APP, String(Date.now())); } catch (e) { }
+  core.seen = function (app) { try { return Number(RS.getItem(NS + 'seen:' + core.who() + ':' + app)) || 0; } catch (e) { return 0; } };
 
   // ---- 保存場所をこのアプリ用に分ける ----
   var store = {
@@ -68,7 +71,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v15';
+  var CACHE = 'matome-v16';
   try {
     var rc = window.caches;
     if (rc) {
@@ -313,7 +316,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '15', updOff = false, updLast = 0, updNew = false;
+  var SVER = '16', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -357,7 +360,7 @@
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
-  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり'], ['sanpo', 'さんぽッドキャスト']];
+  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり'], ['sanpo', 'さんぽっどキャスト']];
   function narrow() { return window.innerWidth < 600; }
   // スマホ幅では場所を取らないよう、顔の印だけの小さいボタンにする（誰かまだ分からない間は四角4つの絵）
   function paint() {

@@ -3,13 +3,13 @@
 <head><script src="../shim.js" data-app="sanpo"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>さんぽッドキャスト</title>
+<title>さんぽっどキャスト</title>
 <link rel="manifest" href="../manifest.json">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="さんぽッドキャスト">
+<meta name="apple-mobile-web-app-title" content="さんぽっどキャスト">
 <meta name="theme-color" content="#f3f6f1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -124,7 +124,7 @@ html.pc #toast{bottom:190px}
 <div id="scr">
   <header>
     <button class="ib" id="back" aria-label="もどる" hidden>‹</button>
-    <h1 id="ttl">さんぽッドキャスト</h1>
+    <h1 id="ttl">さんぽっどキャスト</h1>
     <button class="ib" id="gear" aria-label="設定">⚙︎</button>
     <span class="lay" id="lay">
       <button class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button>
@@ -212,7 +212,7 @@ function refresh(auto) {
 function go(v) {
   view = v; ['home', 'pod', 'yt'].forEach(function (x) { $(x).hidden = x !== v; });
   $('back').hidden = v === 'home';
-  $('ttl').textContent = v === 'pod' ? 'ポッドキャスト' : v === 'yt' ? 'YouTube' : 'さんぽッドキャスト';
+  $('ttl').textContent = v === 'pod' ? 'ポッドキャスト' : v === 'yt' ? 'YouTube' : 'さんぽっどキャスト';
   $('scr').scrollTop = 0;
 }
 function paintMsg() {
@@ -246,7 +246,7 @@ function paintYt() {
   else {
     var vs = y.videos || [];
     h = '<div class="card sq">' + (y.url ? '<a class="btn wide" href="' + esc(y.url) + '" target="_blank" rel="noopener">▶︎ YouTubeで再生リストを開く</a>' +
-      '<p style="margin:8px 0 0">' + vs.length + '本（' + esc((y.builtAt || '').slice(5, 16).replace('-', '/').replace('T', ' ')) + ' に作成）。名前は「さんぽッドキャスト」。限定公開なので、どのチャンネルでも開けます。</p>' : '<p>まだ再生リストがありません。下のボタンで作ります（30秒ほど）。</p>') +
+      '<p style="margin:8px 0 0">' + vs.length + '本（' + esc((y.builtAt || '').slice(5, 16).replace('-', '/').replace('T', ' ')) + ' に作成）。名前は「さんぽっどキャスト」。限定公開なので、どのチャンネルでも開けます。</p>' : '<p>まだ再生リストがありません。下のボタンで作ります（30秒ほど）。</p>') +
       '<button class="btn sub wide" style="margin-top:8px" data-y="build" data-busy="作っています…（30秒ほど）">' + (y.url ? '⟳ 中身を入れ替える（1日5回まで）' : '再生リストを作る') + '</button></div>' +
       vs.map(function (v) {
         return '<div class="ep sq" data-id="' + esc(v.id) + '"><a class="epmain" style="text-decoration:none;color:inherit" href="https://www.youtube.com/watch?v=' + esc(v.id) + (y.playlist ? '&list=' + esc(y.playlist) : '') + '" target="_blank" rel="noopener">' +
@@ -397,7 +397,7 @@ $('plSeek').addEventListener('change', function () { if (isFinite(A.duration)) A
 // ロック画面・Apple Watch の「再生中」から操作できるようにする
 function meta(ep) {
   if (!('mediaSession' in navigator)) return;
-  try { navigator.mediaSession.metadata = new MediaMetadata({ title: ep.title, artist: ep.show, album: 'さんぽッドキャスト', artwork: ep.art ? [{ src: ep.art, sizes: '512x512' }] : [] }); } catch (e) { }
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: ep.title, artist: ep.show, album: 'さんぽっどキャスト', artwork: ep.art ? [{ src: ep.art, sizes: '512x512' }] : [] }); } catch (e) { }
 }
 function state() {
   if (!('mediaSession' in navigator)) return;
