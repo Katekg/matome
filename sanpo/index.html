@@ -132,6 +132,8 @@ html.pc #map{height:min(62vh,640px)}
 .rtInfo{font-size:17px;font-weight:700;margin:12px 4px 0}
 .rtInfo small{font-size:12.5px;font-weight:400;color:var(--sub);margin-left:6px}
 .row2{display:flex;gap:8px;margin-bottom:8px}.row2 .btn{flex:1}
+.rtA{font-size:13.5px;font-weight:700;margin:14px 0 6px}#rtA .btn{padding-left:4px;padding-right:4px;text-align:center;text-decoration:none}
+.wp{width:24px;height:24px;border-radius:50%;background:#2f7d4f;color:#fff;border:2px solid #fff;font-size:13px;font-weight:700;text-align:center;line-height:20px;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lnk{font-size:13px;color:var(--sub);text-decoration:underline;padding:6px 4px}
 .leaflet-container{font:inherit}
 </style>
@@ -191,6 +193,9 @@ html.pc #map{height:min(62vh,640px)}
       <div id="rtOut" hidden>
         <div class="row2"><button class="btn sub" id="rtPos">今いる場所を出す</button><a class="btn sub" id="rtG" target="_blank" rel="noopener">Googleマップで開く</a></div>
         <p class="msg">Googleマップで開くと、通る道が少し変わることがあります。</p>
+        <p class="rtA">Appleマップで歩く（Apple Watch向き）</p>
+        <div class="row2" id="rtA"></div>
+        <p class="msg">①から順に押すと、そこまでの道案内が始まります。着いたら、このアプリに戻って次を押してください。iPhoneで始めた案内は、Apple Watchにも出ます。<br><a id="rtAll" target="_blank" rel="noopener">1周まとめて開く（ためし。うまく出ないことがあります）</a></p>
       </div>
       <p class="msg" id="rtMsg"></p>
       <button class="lnk" id="rtEdit" hidden>出発点を変える</button>
@@ -376,13 +381,17 @@ function paintRoute() {
   $('rtGo').textContent = RT.km + 'km（約' + Math.round(RT.km * 1000 / 80) + '分）の' + (RT.cur ? '別のルートを作る' : 'ルートを作る');
   if (!RT.map) return;
   if (RT.line) { RT.line.remove(); RT.line = null; } if (RT.start) { RT.start.remove(); RT.start = null; }
+  (RT.wps || []).forEach(function (m) { m.remove(); }); RT.wps = [];
   if (ed) return;
   if (RT.home) RT.start = L.circleMarker(RT.home, { radius: 8, color: '#fff', weight: 3, fillColor: '#b3261e', fillOpacity: 1 }).addTo(RT.map);
   if (RT.cur) {
     RT.line = L.polyline(decodeLine(RT.cur.line), { color: '#2f7d4f', weight: 5, opacity: .85 }).addTo(RT.map);
     RT.map.invalidateSize(); RT.map.fitBounds(RT.line.getBounds(), { padding: [18, 18], animate: false });
-    $('rtInfo').innerHTML = (RT.cur.m / 1000).toFixed(1) + 'km・約' + RT.cur.min + '分<small>赤い丸が出発点です</small>';
-    var h = RT.cur.home.join(',');
+    $('rtInfo').innerHTML = (RT.cur.m / 1000).toFixed(1) + 'km・約' + RT.cur.min + '分<small>赤い丸が出発点。数字の順に回ります</small>';
+    var h = RT.cur.home.join(','), NUM = '①②③④⑤⑥', am = function (p) { return 'https://maps.apple.com/?daddr=' + p.join(',') + '&dirflg=w'; };
+    RT.wps = RT.cur.way.map(function (w, i) { return L.marker(w, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="wp">' + (i + 1) + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(RT.map); });
+    $('rtA').innerHTML = RT.cur.way.map(function (w, i) { return '<a class="btn sub" target="_blank" rel="noopener" href="' + am(w) + '">' + NUM.charAt(i) + 'へ</a>'; }).join('') + '<a class="btn sub" target="_blank" rel="noopener" href="' + am(RT.cur.home) + '">出発点へ</a>';
+    $('rtAll').href = 'https://maps.apple.com/directions?mode=walking&source=' + h + '&destination=' + h + RT.cur.way.map(function (w) { return '&waypoint=' + w.join(','); }).join('');
     $('rtG').href = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=' + h + '&destination=' + h + '&waypoints=' + encodeURIComponent(RT.cur.way.map(function (w) { return w.join(','); }).join('|'));
   } else if (RT.home) RT.map.setView(RT.home, 15);
 }
