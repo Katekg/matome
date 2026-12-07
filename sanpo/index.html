@@ -197,7 +197,7 @@ html.pc #map{height:min(62vh,640px)}
         <p class="msg">Googleマップで開くと、通る道が少し変わることがあります。</p>
         <p class="rtA">Appleマップで歩く（Apple Watch向き）</p>
         <div class="row2" id="rtA"></div>
-        <p class="msg"><span id="rtAMsg"></span><a id="rtAll" target="_blank" rel="noopener">1周まとめて開く（ためし。うまく出ないことがあります）</a></p>
+        <p class="msg"><span id="rtAMsg"></span></p>
       </div>
       <p class="msg" id="rtMsg"></p>
       <button class="lnk" id="rtEdit" hidden>出発点を変える</button>
@@ -391,14 +391,12 @@ function paintRoute() {
     RT.line = L.polyline(decodeLine(RT.cur.line), { color: '#2f7d4f', weight: 5, opacity: .85 }).addTo(RT.map);
     RT.map.invalidateSize(); RT.map.fitBounds(RT.line.getBounds(), { padding: [18, 18], animate: false });
     $('rtInfo').innerHTML = (RT.cur.m / 1000).toFixed(1) + 'km・約' + RT.cur.min + '分<small>赤い丸が出発点。数字の順に回ります</small>';
-    var h = RT.cur.home.join(','), NUM = '①②③④⑤⑥', am = function (p) { return 'https://maps.apple.com/?daddr=' + p.join(',') + '&dirflg=w'; };
+    var h = RT.cur.home.join(','), NUM = '①②③④⑤⑥', am = function (p, name) { return 'https://maps.apple.com/place?coordinate=' + p.join(',') + '&name=' + encodeURIComponent(name); };   // 名前つきの場所として開く（Appleマップの履歴に名前で残り、Apple Watchから選べる）
     var turn = RT.cur.shape === 'turn', lab = function (i) { return turn ? '折り返し点' : NUM.charAt(i); };
     RT.wps = RT.cur.way.map(function (w, i) { return L.marker(w, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="wp">' + (turn ? '折' : i + 1) + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(RT.map); });
-    $('rtA').innerHTML = RT.cur.way.map(function (w, i) { return '<a class="btn sub" target="_blank" rel="noopener" href="' + am(w) + '">' + lab(i) + 'へ</a>'; }).join('') + '<a class="btn sub" target="_blank" rel="noopener" href="' + am(RT.cur.home) + '">出発点へ</a>';
-    $('rtAMsg').innerHTML = turn ? '「折り返し点へ」を押すと、そこまでの道案内が始まります。iPhoneで始めた案内は、Apple Watchにも出ます。着いたら、Appleマップで「自宅」への案内を始めれば、このアプリに戻らずに帰れます（「出発点へ」でも同じ場所に帰れます）。' : '①から順に押すと、そこまでの道案内が始まります。着いたら、このアプリに戻って次を押してください。iPhoneで始めた案内は、Apple Watchにも出ます。<br>';
-    $('rtAll').hidden = turn;
+    $('rtA').innerHTML = RT.cur.way.map(function (w, i) { return '<a class="btn sub" target="_blank" rel="noopener" href="' + am(w, 'さんぽ' + (turn ? '折り返し' : NUM.charAt(i))) + '">' + lab(i) + '</a>'; }).join('') + '<a class="btn sub" target="_blank" rel="noopener" href="' + am(RT.cur.home, 'さんぽ出発点') + '">出発点</a>';
+    $('rtAMsg').innerHTML = 'ボタンを押すと、その場所が「さんぽ' + (turn ? '折り返し' : '①') + '」のような名前でAppleマップに開きます。そのまま「経路」を押せば、道案内が始まります。<br>Apple Watchだけで歩くときは、出かける前にボタンを' + (turn ? '' : '全部、') + '1回ずつ押しておきます。Watchのマップの「最近の項目」に同じ名前で出るので、' + (turn ? '「さんぽ折り返し」を選び、帰りは「自宅」か「さんぽ出発点」を選びます。' : '①から順に選んで歩きます。');
     $('rtInfo').querySelector('small').textContent = turn ? '赤い丸が出発点。「折」で折り返します' : '赤い丸が出発点。数字の順に回ります';
-    $('rtAll').href = 'https://maps.apple.com/directions?mode=walking&source=' + h + '&destination=' + h + RT.cur.way.map(function (w) { return '&waypoint=' + w.join(','); }).join('');
     $('rtG').href = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=' + h + '&destination=' + h + '&waypoints=' + encodeURIComponent(RT.cur.way.map(function (w) { return w.join(','); }).join('|'));
   } else if (RT.home) RT.map.setView(RT.home, 15);
 }
