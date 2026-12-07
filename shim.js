@@ -8,6 +8,8 @@
   'use strict';
   var cur = document.currentScript;
   var APP = (cur && cur.getAttribute('data-app')) || 'home';
+  // data-face：見せ方だけ別のアプリにする印（例：消耗品帳は、データとサーバーは家計予算帳のまま、柱・切り替え・使い方では別のアプリとして出す）
+  var FACE = (cur && cur.getAttribute('data-face')) || APP;
   var ROOT = cur ? cur.src.replace(/shim\.js.*$/, '') : './';
   var API = 'https://script.google.com/macros/s/AKfycbyh6XAWBGTHyFzrJsyDwvudGmvQUwKUL2Leb9HTE5vggZA9ZC5SvG3cs4RuDQbTSd9VxA/exec';
   var NS = 'mt1:', P = NS + APP + ':';
@@ -34,10 +36,10 @@
     key: function () { return RS.getItem(NS + 'key') || ''; },
     setKey: function (k) { if (k) RS.setItem(NS + 'key', k); else RS.removeItem(NS + 'key'); RS.removeItem(NS + 'who'); paint(); },
     who: function () { return RS.getItem(NS + 'who') || ''; },
-    app: APP, root: ROOT, api: API, times: []
+    app: APP, face: FACE, root: ROOT, api: API, times: []
   };
   // 入口の「今のおすすめ」用：このアプリを最後に開いた時刻を、人ごとに覚えておく
-  try { if (APP !== 'home') RS.setItem(NS + 'seen:' + core.who() + ':' + APP, String(Date.now())); } catch (e) { }
+  try { if (APP !== 'home') RS.setItem(NS + 'seen:' + core.who() + ':' + FACE, String(Date.now())); } catch (e) { }
   core.seen = function (app) { try { return Number(RS.getItem(NS + 'seen:' + core.who() + ':' + app)) || 0; } catch (e) { return 0; } };
 
   // ---- 保存場所をこのアプリ用に分ける ----
@@ -71,7 +73,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v18';
+  var CACHE = 'matome-v19';
   try {
     var rc = window.caches;
     if (rc) {
@@ -316,7 +318,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '18', updOff = false, updLast = 0, updNew = false;
+  var SVER = '19', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -380,12 +382,12 @@
     h += '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px"><b style="font-size:15px">アプリを切り替える</b><span style="font-size:12px;color:#666">' + (core.who() ? core.who() + ' として開いています' : '') + '</span></div>';
     h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
     APPS.forEach(function (a) {
-      var on = a[0] === APP;
+      var on = a[0] === FACE;
       h += '<a href="' + ROOT + a[0] + '/" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:16px;corner-shape:squircle;text-decoration:none;color:#222;font-size:11px;font-weight:600;text-align:center;background:' + (on ? '#eef1f6' : 'transparent') + '"><img src="' + ROOT + a[0] + '/icon-192.png" alt="" width="52" height="52" style="border-radius:13px;corner-shape:squircle;display:block"><span>' + a[1] + '</span></a>';
     });
     h += '</div>';
-    if (HELP[APP]) h += '<button type="button" id="mtHelpBtn" style="display:block;width:100%;box-sizing:border-box;border:0;margin:12px 0 0;padding:11px;border-radius:14px;corner-shape:squircle;background:#f1f1f3;color:#222;text-align:center;font:600 14px/1.4 -apple-system,sans-serif;cursor:pointer">？ このアプリの使い方</button>';
-    h += '<a href="' + ROOT + '" style="display:block;margin-top:' + (HELP[APP] ? '8px' : '12px') + ';padding:11px;border-radius:14px;corner-shape:squircle;background:#f1f1f3;color:#222;text-align:center;text-decoration:none;font-weight:600">入口の画面へ</a></div>';
+    if (HELP[FACE]) h += '<button type="button" id="mtHelpBtn" style="display:block;width:100%;box-sizing:border-box;border:0;margin:12px 0 0;padding:11px;border-radius:14px;corner-shape:squircle;background:#f1f1f3;color:#222;text-align:center;font:600 14px/1.4 -apple-system,sans-serif;cursor:pointer">？ このアプリの使い方</button>';
+    h += '<a href="' + ROOT + '" style="display:block;margin-top:' + (HELP[FACE] ? '8px' : '12px') + ';padding:11px;border-radius:14px;corner-shape:squircle;background:#f1f1f3;color:#222;text-align:center;text-decoration:none;font-weight:600">入口の画面へ</a></div>';
     w.innerHTML = h;
     w.addEventListener('click', function (e) { if (e.target === w) closeSheet(); else if (e.target.closest('#mtHelpBtn')) openHelp(); });
     document.body.appendChild(w);
@@ -400,15 +402,15 @@
     squat: ['下の ⟳ を押すと、ニュースを集めます（1分ほど）。そのあとは自動で増えます', '記事に 👍 や ☆ を付けると、好みに合う記事が上に出るようになります', '運動は「開始」を押してスクワット。スマホが動きで数えます（＋ − でも直せます）', '⚙︎ で回数や音を変えられます'],
     sakuhin: ['「観たい」の「＋ 作品を追加」で、気になる作品を足します', '「追いかけ」で曜日を開き、候補から「この曜日に見る」を選ぶと、毎週見る作品になります', '見たら「見た」を押します。新しい話は毎朝、自動で確かめます', '「設定」で、契約している配信サイトと好みを入れられます'],
     kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「消耗品」は、買ったら「買った」で記録します。なくなる日の目安が出ます', '「ライフ」は、これから先のお金の見通しです'],
-    sanpo: ['「ポッドキャスト」を押すと、今日の一覧が出ます。聞きたい回を押すと、そこから続けて流れます', '👍 や「興味なし」を付けると、好みに合う番組が増えます', '「好み診断」に答えると、興味のある分野から選びます（何度でもやり直せます）', '気に入った番組は「＋ 番組を登録」。新しい回がいつも一覧に入ります'],
+    sanpo: ['「ポッドキャスト」を押すと、今日の一覧が出ます。聞きたい回を押すと、そこから続けて流れます', '👍 や「興味なし」を付けると、好みに合う番組が増えます', '「好み診断」に答えると、興味のある分野から選びます（何度でもやり直せます）', '気に入った番組は「＋ 番組を登録」。新しい回がいつも一覧に入ります', '「散歩のルート」は、歩く距離を選ぶと、出発点からぐるっと1周して戻る道を作ります。最初に1回だけ、出発点を決めます'],
     kondate: ['「献立」の 1〜5 を上から順に押すと、1週間の献立と買い物リストができます', '買い物リストは「在庫」に出ます', '上の日にちを押すと、その日の朝・昼・夜が見られます', '「レシピ」で作り方を探せます']
   };
   function closeHelp() { var x = document.getElementById('mtHelp'); if (x) x.remove(); }
   function openHelp() {
-    var list = HELP[APP]; if (!list || document.getElementById('mtHelp')) return;
+    var list = HELP[FACE]; if (!list || document.getElementById('mtHelp')) return;
     closeSheet();
     var pc = !narrow(), w = document.createElement('div'), name = '';
-    APPS.forEach(function (a) { if (a[0] === APP) name = a[1]; });
+    APPS.forEach(function (a) { if (a[0] === FACE) name = a[1]; });
     w.id = 'mtHelp';
     w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.36);display:flex;justify-content:center;align-items:' + (pc ? 'center' : 'flex-end') + ';font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent';
     var h = '<div role="dialog" aria-label="使い方" style="background:#fff;color:#222;width:100%;max-width:' + (pc ? '420px' : '480px') + ';box-sizing:border-box;border-radius:' + (pc ? '24px' : '24px 24px 0 0') + ';corner-shape:squircle;padding:18px 18px calc(env(safe-area-inset-bottom, 0px) + 16px);box-shadow:0 8px 40px rgba(0,0,0,.25)">';
@@ -419,11 +421,11 @@
     w.innerHTML = h;
     w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('button')) closeHelp(); });
     document.body.appendChild(w);
-    try { RS.setItem(P + 'mtHelpSeen', '1'); } catch (e) { }
+    try { RS.setItem(P + 'mtHelpSeen' + (FACE !== APP ? ':' + FACE : ''), '1'); } catch (e) { }
   }
   // 👩🏼が初めて開いたアプリでは、1回だけ自動で出す（合言葉の入力画面などが出ているときは出さない）
   function firstHelp() {
-    if (!HELP[APP] || !core.key() || core.who() !== WHO_B || RS.getItem(P + 'mtHelpSeen')) return;
+    if (!HELP[FACE] || !core.key() || core.who() !== WHO_B || RS.getItem(P + 'mtHelpSeen' + (FACE !== APP ? ':' + FACE : ''))) return;
     if (document.querySelector('dialog[open],#keyGate,#keygate')) return;
     openHelp();
   }
@@ -462,7 +464,7 @@
     var on = railOn();
     if (document.documentElement.classList.contains('mt-rail') !== on) document.documentElement.classList.toggle('mt-rail', on);
     if (!on) return;
-    var w = core.who(), sig = w + '|' + (HELP[APP] ? 1 : 0);
+    var w = core.who(), sig = w + '|' + (HELP[FACE] ? 1 : 0);
     if (rail && rail.isConnected && rail.dataset.sig === sig) return;
     if (!rail) {
       rail = document.createElement('div'); rail.id = 'mtRail'; rail.setAttribute('role', 'navigation'); rail.setAttribute('aria-label', 'アプリを切り替える');
@@ -473,10 +475,10 @@
       });
     }
     var h = '<a class="mtTop" href="' + ROOT + '">生活改善帳</a>';
-    APPS.forEach(function (a) { h += '<a href="' + ROOT + a[0] + '/"' + (a[0] === APP ? ' class="on" aria-current="page"' : '') + '><img src="' + ROOT + a[0] + '/icon-192.png" alt=""><span>' + a[1] + '</span></a>'; });
+    APPS.forEach(function (a) { h += '<a href="' + ROOT + a[0] + '/"' + (a[0] === FACE ? ' class="on" aria-current="page"' : '') + '><img src="' + ROOT + a[0] + '/icon-192.png" alt=""><span>' + a[1] + '</span></a>'; });
     h += '<div class="mtSp"></div>';
     if (w) h += '<div class="mtWho">' + w + ' として開いています</div>';
-    if (HELP[APP]) h += '<button type="button" data-mt="help"><span class="mtIc">？</span><span>このアプリの使い方</span></button>';
+    if (HELP[FACE]) h += '<button type="button" data-mt="help"><span class="mtIc">？</span><span>このアプリの使い方</span></button>';
     h += '<button type="button" data-mt="sp"><span class="mtIc">▯</span><span>スマホ版にする</span></button>';
     rail.innerHTML = h; rail.dataset.sig = sig;
     if (!rail.isConnected) document.body.appendChild(rail);
