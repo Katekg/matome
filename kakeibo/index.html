@@ -1426,7 +1426,8 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 .schart .sb i { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); } .schart .sb i.neg { background: color-mix(in srgb, var(--alert, #c0392b) 55%, transparent); } .schart .sb b { font-size: .58rem; color: var(--ink); font-weight: 600; } .schart .sb.on i { background: var(--accent); }
 /* 2026-12-06：パソコン版の見え方（共通ルール）。<html> に pc の印が付いたときだけ効く。スマホ版の見た目は変えない。
    上の小さいアイコン（スマホ・パソコン）で切り替え、選んだ方を端末に覚える（localStorage kakeiLayout）。選んでいなければ幅900px以上でパソコン版 */
-.ihd .info { align-self: center; } .ihd .info .infop { left: auto; right: 0; transform: none; }
+.howto { display: block; margin: 14px auto 4px; font: inherit; font-size: .82rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+html.pc .ios:has(> .irow2:nth-child(8)) > .howto { grid-column: 1 / -1; grid-row: 7; justify-self: start; }
 .xfh { display: inline-flex; align-items: center; gap: 8px; }
 .xfbtn { font: inherit; font-size: .7rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; min-height: 0; line-height: 1.4; }
 .xfsec { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-lg, 16px); background: var(--surface); }
@@ -3846,6 +3847,15 @@ function lifeKozSheet(){ const ym = TODAY.slice(0, 7), ks = (typeof zanCats === 
     <p class="note">毎月の額は、トップの予算（${ymLabel(ym)}）と同じです。変えるときは、トップの予算で変えてください。表では物価の上がる分をかけ、🧑🏻が${L.oldA1}歳から${L.oldP1}%、${L.oldA2}歳から${L.oldP2}%に減らしています（基本生活費と同じ）。</p>
     <div class="sheet-actions"><button type="button" class="btn" data-act="close">閉じる</button></div>`); }
 /* 2026-11-18：はじめて見る人向けの説明（ライフプラン・消耗品） */
+/* 2026-12-07：家計簿のつけ方（マネーフォワードに記録するときの決まりを1か所にまとめる。決まりが増えたらここに足す） */
+function howtoSheet(){ openSheet(`<h3>家計簿のつけ方</h3><div class="helpb">
+  <p><b>名前のつけ方</b><br>「だれの＋何を_どこから払ったか」で書きます（例：🧑🏻弁当_楽天ペイ）。<br>・🧑🏻／👩🏼＝それぞれの分、👬＝2人の分<br>・先頭の印：⚠️＝まだ明細に出ていない　✅＝自分で確かめた　🟦＝AIが突き合わせた（確認待ち）　🚨＝もれ・二重の疑いがある（要確認）</p>
+  <p><b>カード払い・口座からの引き落とし</b><br>・払ったら、⚠️を付けて「自動反映前集計用」の口座で手入力します。<br>・あとで明細が自動で入ってきたら、明細のほうを計算対象から外し、手入力のほうを✅にして口座を「なし」にします。<br>・「自動反映前集計用」には、これから出ていくお金だけを入れます。収入の見込みは入れません。</p>
+  <p><b>楽天ペイ</b><br>・口座は「楽天ペイ」にして、使った分を手入力します。<br>・チャージは支出として記録しません。<br>・残高がずれたら残高修正で合わせ、その差額は記録しません。</p>
+  <p><b>ポイント</b><br>・「後から○円分つく」と金額がはっきりしている還元は、還元分を引いた額でつけます（10万円の買い物で2万円分つくなら8万円）。ポイントがついたときは何も記録しません。<br>・それ以外の買い物は、購入額どおりにつけます。<br>・ポイントで払った買い物は、値引き前の額でつけます。<br>・楽天モバイルの支払いだけは別です。ポイントで払った分は記録せず、残高やカードで払った分だけつけます（普段もらうポイントの使い道にして、合計を合わせるため）。<br>・予定どおりつかなかった・失効したポイントは、元の費目に足し直します。</p>
+  <p><b>建替</b><br>・2人まとめての「👬建替」は2025年12月で終わりました。今は「🧑🏻建替」「👩🏼建替」を使います。<br>・返ってきたお金は、それぞれの副収入に入れます。</p>
+  <p><b>ドコモ銀行へ移す額</b><br>・楽天銀行の残高 −（楽天カードの負債総額 ＋「自動反映前集計用」の合計）＝ドコモ銀行へ移せる額です。1人ずつ計算します。<br>・「貯蓄」の見出しの「移す額」ボタンで計算できます。給料が入ったあと、月に1回が目安です。</p>
+</div><button type="button" class="btn ghost" data-act="close">閉じる</button>`); }
 function lifeHelp(){ openSheet(`<h3>ライフプランの見方</h3><div class="helpb">
   <p><b>これは何？</b><br>2人がこの先、毎年いくら入ってきて、いくら出ていくかを、${esc(String(lifeDoc().endAge))}歳まで計算した表です。いまの給料・家賃・予定（子ども・車など）から、お金が足りなくならないかを見ます。</p>
   <p><b>まずここを見る</b><br>・一番下の<b>「貯蓄残高」</b>：その年の終わりに残っている貯金。<span class="neg">赤い数字</span>になったら、お金が足りない（赤字）ということです。<br>・<b>「NISA評価額」</b>：積み立てている投資の金額。足りない年はここから少しずつ使う計算です。<br>・数字の単位は<b>万円</b>です（12.3＝12万3千円）。</p>
@@ -4012,13 +4022,14 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     <div class="icard imsg ${msg[0]}"${msg[1] ? "" : ' style="display:none"'}><i>!</i><span class="topmsg ${msg[0]}" data-ym="${ym}">${msg[1] ? esc(msg[1]) : ""}</span></div>
     <h3 class="ihd">${hv("収入", a.inc)}<small>${Number(prevYmOf(ym).slice(5))}月に入った分</small></h3>
     <button class="icard ip icl" style="--n:${(incCells.match(/class="ipc"/g) || []).length}" data-act="incact">${incCells}</button>
-    <h3 class="ihd">${hv("支出", a.spend)}${info("<b>ポイントのつけ方</b><br>・「後から○円分つく」と金額がはっきりしている還元は、還元分を引いた額でつける（10万円の買い物で2万円分つくなら8万円）。ポイントがついたときは何も記録しない<br>・それ以外の買い物は、購入額どおりにつける<br>・ポイントで払った買い物は、値引き前の額でつける<br>・楽天モバイルの支払いだけは別。ポイントで払った分は記録せず、残高やカードで払った分だけつける（普段もらうポイントの使い道にして、合計を合わせるため）<br>・予定どおりつかなかった・失効したポイントは、元の費目に足し直す")}</h3>
+    <h3 class="ihd">${hv("支出", a.spend)}</h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${spend}</div></div>
     <h3 class="ihd">${hv("貯蓄", savTot)}<small class="xfh"><button type="button" class="xfbtn" data-act="dcmv">移す額</button>${Number(ym.slice(5))}月末</small></h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${save}</div><div class="ig imv" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${move}</div></div>
     <div class="irow2 ir11"><div class="icol"><h3 class="ihd">${hv("証券", secTot)}<small>評価額</small></h3>
     <div class="icard ip isec2 icl" style="--n:${(secCells.match(/class="ipc"/g) || []).length}"><button class="ipw" data-act="invlist">${secCells}</button>${tj("🧑🏻") || tj("👩🏼") ? "" : `<button class="isecm" data-act="allocrule" data-id="invest"><span class="yl">+${kY(Math.max(num0(a.inv), num0(invB)))}</span><small>今月の積立（2人）</small></button>`}</div></div>
     ${adv ? `<div class="icol"><h3 class="ihd">${hv("建替中", adv.tot)}</h3><button class="icard ip" data-act="advman">${advCells}</button></div>` : ""}</div>
+    <button type="button" class="howto" data-act="howto">📖 家計簿のつけ方</button>
   </section>`].join(""); }
 function topView(){ if (UI.muji !== false) return topViewMuji();   /* 2026-11-23：iPhoneの純正アプリ風のトップを使う（UI.muji = false で前の画面） */ const html = topView0(), ym = curYm();
   return html.replace(/<section class="fg f5 f4">([\s\S]*?)<\/section>/, (all, body) => {
@@ -5042,6 +5053,7 @@ document.addEventListener("click", e => {
     case "catT": { const k = b.dataset.k; UI.catOpen.has(k) ? UI.catOpen.delete(k) : UI.catOpen.add(k); render(); break; }
     case "catadd": catAddSheet(); break;
     case "lifeHelp": lifeHelp(); break;
+    case "howto": howtoSheet(); break;
     case "lifeGoalEv": lifeGoalEvSheet(b.dataset.ym || TODAY.slice(0, 7)); break;
     case "lifeCell": if (!LIFED.moved) lifeCellSheet(b.dataset.id, b.dataset.col); break;
     case "lifeBal": lifeBalSheet(b.dataset.col); break;
