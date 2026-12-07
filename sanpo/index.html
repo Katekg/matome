@@ -118,6 +118,22 @@ html.pc .ov{align-items:center}
 html.pc .sheet{border-radius:24px;max-height:86%}
 html.pc #pl .in{max-width:980px}
 html.pc #toast{bottom:190px}
+html.pc #route{max-width:760px;margin:0 auto}
+html.pc #map{height:min(62vh,640px)}
+/* 散歩のルート */
+.kms{display:flex;gap:6px;margin:2px 0 10px}
+.km{flex:1;padding:9px 0;text-align:center;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px}
+.km[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+#mapBox{position:relative;margin:12px 0;border:1px solid var(--line);overflow:hidden;background:#e9ede5}
+#map{height:min(52vh,460px);min-height:280px;width:100%;z-index:0}
+#cross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:2;pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:var(--bad)}
+#cross:before{left:16px;top:0;width:2px;height:34px}#cross:after{top:16px;left:0;height:2px;width:34px}
+.rtInfo{font-size:17px;font-weight:700;margin:12px 4px 0}
+.rtInfo small{font-size:12.5px;font-weight:400;color:var(--sub);margin-left:6px}
+.row2{display:flex;gap:8px;margin-bottom:8px}.row2 .btn{flex:1}
+.lnk{font-size:13px;color:var(--sub);text-decoration:underline;padding:6px 4px}
+.leaflet-container{font:inherit}
 </style>
 </head>
 <body>
@@ -136,6 +152,7 @@ html.pc #toast{bottom:190px}
       <p class="ask">今日はどっち？</p>
       <button class="pick sq" data-go="pod"><i>🎧</i><div><b>ポッドキャスト</b><span id="podSub">このアプリの中で、続けて再生します</span></div></button>
       <button class="pick sq" data-go="yt"><i>▶︎</i><div><b>YouTube</b><span>流し聞き向きの再生リストを、YouTubeアプリで開きます</span></div></button>
+      <button class="pick sq" data-go="route"><i>🚶</i><div><b>散歩のルート</b><span>距離を選ぶと、ぐるっと1周の道を作ります</span></div></button>
       <button class="pick small sq" id="diagBtn"><i>🧭</i><div><b>好み診断</b><span id="diagSub">10問ほど答えると、好みに合う番組が出ます</span></div></button>
       <p class="msg" id="homeMsg"></p>
     </section>
@@ -157,6 +174,27 @@ html.pc #toast{bottom:190px}
     </section>
 
     <section id="yt" hidden></section>
+
+    <section id="route" hidden>
+      <div class="card sq" id="rtSet" hidden>
+        <h2>出発点を決める</h2>
+        <p>家など、いつも歩き始める場所を1回だけ決めます。地図を動かして、赤い十字を出発点に合わせてください。場所はサーバーの中にだけ保存します。</p>
+        <div class="row2"><button class="btn sub" id="rtHere">今いる場所へ地図を動かす</button><button class="btn" id="rtSave" data-busy="保存しています…">ここを出発点にする</button></div>
+        <button class="lnk" id="rtCancel" hidden>やめる</button>
+      </div>
+      <div id="rtMain" hidden>
+        <div class="kms" id="rtKm"></div>
+        <button class="btn wide" id="rtGo" data-busy="ルートを作っています…">ルートを作る</button>
+      </div>
+      <p class="rtInfo" id="rtInfo" hidden></p>
+      <div id="mapBox" class="sq"><div id="map"></div><div id="cross" hidden></div></div>
+      <div id="rtOut" hidden>
+        <div class="row2"><button class="btn sub" id="rtPos">今いる場所を出す</button><a class="btn sub" id="rtG" target="_blank" rel="noopener">Googleマップで開く</a></div>
+        <p class="msg">Googleマップで開くと、通る道が少し変わることがあります。</p>
+      </div>
+      <p class="msg" id="rtMsg"></p>
+      <button class="lnk" id="rtEdit" hidden>出発点を変える</button>
+    </section>
   </main>
 </div>
 
@@ -210,9 +248,10 @@ function refresh(auto) {
 
 // ===== 画面 =====
 function go(v) {
-  view = v; ['home', 'pod', 'yt'].forEach(function (x) { $(x).hidden = x !== v; });
+  view = v; ['home', 'pod', 'yt', 'route'].forEach(function (x) { $(x).hidden = x !== v; });
+  if (v === 'route') openRoute(); else stopPos();
   $('back').hidden = v === 'home';
-  $('ttl').textContent = v === 'pod' ? 'ポッドキャスト' : v === 'yt' ? 'YouTube' : 'さんぽっどキャスト';
+  $('ttl').textContent = v === 'pod' ? 'ポッドキャスト' : v === 'yt' ? 'YouTube' : v === 'route' ? '散歩のルート' : 'さんぽっどキャスト';
   $('scr').scrollTop = 0;
 }
 function paintMsg() {
@@ -306,6 +345,94 @@ $('yt').addEventListener('change', function (e) {
   });
 });
 function epById(id) { var x = null; D.eps.forEach(function (e) { if (e.id === id) x = e; }); return x; }
+
+// ===== 散歩のルート =====
+// 地図の部品（Leaflet）は、この画面を開いたときに初めて読み込む。出発点は覚えず、毎回サーバーに聞く。
+// 作ったルートは、歩いている途中で開き直しても消えないように、この端末の中にだけ覚えておく。
+var RT = { map: null, home: null, line: null, start: null, me: null, acc: null, watch: 0, edit: false, km: lsGet('rtKm', 3), seed: lsGet('rtSeed', 1), cur: lsGet('route', null), ready: null };
+var KMS = [1, 2, 3, 4, 5, 6, 8];
+function loadLeaflet() {
+  if (RT.ready) return RT.ready;
+  RT.ready = new Promise(function (ok, ng) {
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'leaflet/leaflet.css'; document.head.appendChild(c);
+    var j = document.createElement('script'); j.src = 'leaflet/leaflet.js'; j.onload = ok; j.onerror = function () { RT.ready = null; ng(new Error('地図を読み込めませんでした')); }; document.head.appendChild(j);
+  });
+  return RT.ready;
+}
+function decodeLine(str) {   // 道の形（polyline 形式、精度5桁）を [緯度, 経度] の並びに戻す
+  var i = 0, lat = 0, lon = 0, out = [], b, sh, r;
+  while (i < str.length) {
+    sh = 0; r = 0; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lat += r & 1 ? ~(r >> 1) : r >> 1;
+    sh = 0; r = 0; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lon += r & 1 ? ~(r >> 1) : r >> 1;
+    out.push([lat / 1e5, lon / 1e5]);
+  }
+  return out;
+}
+function paintKm() { $('rtKm').innerHTML = KMS.map(function (k) { return '<button class="km" data-km="' + k + '" aria-pressed="' + (k === RT.km) + '">' + k + '<small style="font-weight:400;font-size:11px">km</small></button>'; }).join(''); }
+function paintRoute() {
+  var has = !!RT.home, ed = RT.edit || !has;
+  $('rtSet').hidden = !ed; $('cross').hidden = !ed; $('rtCancel').hidden = !has;
+  $('rtMain').hidden = ed; $('rtEdit').hidden = ed; $('rtOut').hidden = $('rtInfo').hidden = ed || !RT.cur;
+  $('rtGo').textContent = RT.km + 'km（約' + Math.round(RT.km * 1000 / 80) + '分）の' + (RT.cur ? '別のルートを作る' : 'ルートを作る');
+  if (!RT.map) return;
+  if (RT.line) { RT.line.remove(); RT.line = null; } if (RT.start) { RT.start.remove(); RT.start = null; }
+  if (ed) return;
+  if (RT.home) RT.start = L.circleMarker(RT.home, { radius: 8, color: '#fff', weight: 3, fillColor: '#b3261e', fillOpacity: 1 }).addTo(RT.map);
+  if (RT.cur) {
+    RT.line = L.polyline(decodeLine(RT.cur.line), { color: '#2f7d4f', weight: 5, opacity: .85 }).addTo(RT.map);
+    RT.map.invalidateSize(); RT.map.fitBounds(RT.line.getBounds(), { padding: [18, 18], animate: false });
+    $('rtInfo').innerHTML = (RT.cur.m / 1000).toFixed(1) + 'km・約' + RT.cur.min + '分<small>赤い丸が出発点です</small>';
+    var h = RT.cur.home.join(',');
+    $('rtG').href = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=' + h + '&destination=' + h + '&waypoints=' + encodeURIComponent(RT.cur.way.map(function (w) { return w.join(','); }).join('|'));
+  } else if (RT.home) RT.map.setView(RT.home, 15);
+}
+function openRoute() {
+  paintKm(); paintRoute(); $('rtMsg').textContent = '地図を読み込んでいます…';
+  Promise.all([loadLeaflet(), RT.home ? null : api('getHome')]).then(function (r) {
+    if (r[1]) RT.home = r[1].set ? [r[1].lat, r[1].lon] : null;
+    if (RT.cur && (!RT.home || RT.cur.home.join() !== RT.home.join())) { RT.cur = null; lsSet('route', null); }   // 出発点が変わっていたら、前のルートは使わない
+    if (!RT.map) {
+      RT.map = L.map('map', { zoomControl: true }).setView(RT.home || [36.2, 138.2], RT.home ? 15 : 5);
+      RT.map.attributionControl.setPrefix(false);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(RT.map);
+    }
+    $('rtMsg').textContent = ''; RT.map.invalidateSize(); paintRoute();
+  }, function (e) { $('rtMsg').textContent = e.message; });
+}
+function stopPos() {
+  if (RT.watch && navigator.geolocation) navigator.geolocation.clearWatch(RT.watch); RT.watch = 0;
+  if (RT.me) { RT.me.remove(); RT.me = null; } if (RT.acc) { RT.acc.remove(); RT.acc = null; }
+  if ($('rtPos')) $('rtPos').textContent = '今いる場所を出す';
+}
+function posErr(e) { toast(e && e.code === 1 ? '位置情報が許可されていません（iPhoneの「設定」→「プライバシー」→「位置情報サービス」で、このアプリを許可してください）' : '今いる場所が分かりませんでした'); }
+$('rtKm').addEventListener('click', function (e) { var b = e.target.closest('[data-km]'); if (!b) return; RT.km = Number(b.dataset.km); lsSet('rtKm', RT.km); paintKm(); paintRoute(); });
+$('rtGo').onclick = function () {
+  RT.seed = (RT.seed % 100000) + 1; lsSet('rtSeed', RT.seed);
+  api('getRoute', [RT.km, RT.seed]).then(function (r) { RT.cur = r; lsSet('route', r); paintRoute(); toast('ルートを作りました（' + (r.m / 1000).toFixed(1) + 'km）'); }, function (x) { toast(x.message); });
+};
+$('rtEdit').onclick = function () { RT.edit = true; stopPos(); paintRoute(); if (RT.map && RT.home) RT.map.setView(RT.home, 17); $('scr').scrollTop = 0; };
+$('rtCancel').onclick = function () { RT.edit = false; paintRoute(); };
+$('rtHere').onclick = function () {
+  if (!navigator.geolocation || !RT.map) return toast('この端末では、今いる場所が使えません');
+  toast('今いる場所を調べています…');
+  navigator.geolocation.getCurrentPosition(function (p) { RT.map.setView([p.coords.latitude, p.coords.longitude], 17); }, posErr, { enableHighAccuracy: true, timeout: 15000 });
+};
+$('rtSave').onclick = function () {
+  if (!RT.map) return; var c = RT.map.getCenter();
+  if (RT.map.getZoom() < 14) return toast('地図をもっと大きくして、出発点に十字を合わせてください');
+  api('setHome', [c.lat, c.lng]).then(function (h) { RT.home = [h.lat, h.lon]; RT.edit = false; RT.cur = null; lsSet('route', null); paintRoute(); toast('出発点を決めました'); }, function (x) { toast(x.message); });
+};
+$('rtPos').onclick = function () {
+  if (RT.watch) return stopPos();
+  if (!navigator.geolocation || !RT.map) return toast('この端末では、今いる場所が使えません');
+  $('rtPos').textContent = '今いる場所を消す'; var first = true;
+  RT.watch = navigator.geolocation.watchPosition(function (p) {
+    var ll = [p.coords.latitude, p.coords.longitude];
+    if (!RT.me) { RT.acc = L.circle(ll, { radius: p.coords.accuracy || 20, color: '#1a73e8', weight: 1, fillOpacity: .1 }).addTo(RT.map); RT.me = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(RT.map); }
+    else { RT.me.setLatLng(ll); RT.acc.setLatLng(ll).setRadius(p.coords.accuracy || 20); }
+    if (first) { first = false; if (!RT.map.getBounds().contains(ll)) RT.map.panTo(ll); }
+  }, function (e) { stopPos(); posErr(e); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+};
 
 $('home').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 $('back').onclick = function () { go('home'); };
