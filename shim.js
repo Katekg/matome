@@ -116,11 +116,41 @@
   var btn = null, t0 = Date.now();
   function make() {
     var a = document.createElement('a');
-    a.id = 'mtHome'; a.href = ROOT; a.title = 'アプリの一覧に戻る'; a.setAttribute('aria-label', 'アプリの一覧に戻る');
+    a.id = 'mtHome'; a.href = ROOT; a.title = 'アプリを切り替える'; a.setAttribute('aria-label', 'アプリを切り替える');
+    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openSheet(); });
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
-  function paint() { if (btn) btn.innerHTML = HOME_SVG + '<span>' + (core.who() || '') + '</span>'; }
+  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり']];
+  function narrow() { return window.innerWidth < 600; }
+  // スマホ幅では場所を取らないよう、顔の印だけの小さいボタンにする（誰かまだ分からない間は四角4つの絵）
+  function paint() {
+    if (!btn) return;
+    var w = core.who(), small = narrow() && w;
+    btn.innerHTML = small ? '<span style="font-size:15px">' + w + '</span>' : HOME_SVG + '<span>' + (w || '') + '</span>';
+    btn.style.padding = small ? '0 4px' : '0 7px';
+    if (!btn.style.position) btn.style.marginRight = small ? '3px' : '6px';
+  }
+  // アプリ切り替えの一覧（入口に戻らずに、別のアプリへ1回で移れる）。背景を押すと閉じる
+  function closeSheet() { var x = document.getElementById('mtSheet'); if (x) x.remove(); }
+  function openSheet() {
+    if (document.getElementById('mtSheet')) return;
+    var pc = !narrow(), w = document.createElement('div'); w.id = 'mtSheet';
+    w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.36);display:flex;justify-content:center;align-items:' + (pc ? 'center' : 'flex-end') + ';font:14px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent';
+    var h = '<div role="dialog" aria-label="アプリを切り替える" style="background:#fff;color:#222;width:100%;max-width:' + (pc ? '380px' : '480px') + ';box-sizing:border-box;border-radius:' + (pc ? '24px' : '24px 24px 0 0') + ';corner-shape:squircle;padding:16px 14px calc(env(safe-area-inset-bottom, 0px) + 16px);box-shadow:0 8px 40px rgba(0,0,0,.25)">';
+    h += '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px"><b style="font-size:15px">アプリを切り替える</b><span style="font-size:12px;color:#666">' + (core.who() ? core.who() + ' として開いています' : '') + '</span></div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
+    APPS.forEach(function (a) {
+      var on = a[0] === APP;
+      h += '<a href="' + ROOT + a[0] + '/" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:16px;corner-shape:squircle;text-decoration:none;color:#222;font-size:11px;font-weight:600;text-align:center;background:' + (on ? '#eef1f6' : 'transparent') + '"><img src="' + ROOT + a[0] + '/icon-192.png" alt="" width="52" height="52" style="border-radius:13px;corner-shape:squircle;display:block"><span>' + a[1] + '</span></a>';
+    });
+    h += '</div><a href="' + ROOT + '" style="display:block;margin-top:12px;padding:11px;border-radius:14px;corner-shape:squircle;background:#f1f1f3;color:#222;text-align:center;text-decoration:none;font-weight:600">入口の画面へ</a></div>';
+    w.innerHTML = h;
+    w.addEventListener('click', function (e) { if (e.target === w) closeSheet(); });
+    document.body.appendChild(w);
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+  core.openSheet = openSheet;
   function place() {
     if (APP === 'home' || !document.body) return;
     if (!btn) { btn = make(); paint(); }
@@ -145,7 +175,7 @@
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     setTimeout(place, 2600);
-    window.addEventListener('resize', place); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
+    window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
     askWho();
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
