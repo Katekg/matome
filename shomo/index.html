@@ -1427,6 +1427,7 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 /* 2026-12-06：パソコン版の見え方（共通ルール）。<html> に pc の印が付いたときだけ効く。スマホ版の見た目は変えない。
    上の小さいアイコン（スマホ・パソコン）で切り替え、選んだ方を端末に覚える（localStorage kakeiLayout）。選んでいなければ幅900px以上でパソコン版 */
 .howrow { display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; } html.shomo .tabs { display: none !important; }
+.howrow .howto { background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 999px !important; padding: 8px 18px !important; color: var(--accent) !important; }
 .howto { display: block; margin: 0; text-decoration: none; font: inherit; font-size: .82rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; cursor: pointer; }
 html.pc .ios:has(> .irow2:nth-child(8)) > .howrow { grid-column: 1 / -1; grid-row: 7; justify-self: start; }
 .xfh { display: inline-flex; align-items: center; gap: 8px; }

@@ -1,4 +1,4 @@
-<!doctype html><html><head><script src="../shim.js" data-app="kakeibo"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>家計予算帳</title><link rel="manifest" href="../manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="家計予算帳"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tabs { grid-template-columns: repeat(3, 1fr) !important; }
+<!doctype html><html><head><script src="../shim.js" data-app="kakeibo"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>家計予算帳</title><link rel="manifest" href="../manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="家計予算帳"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tabs { grid-template-columns: repeat(2, 1fr) !important; }
 .lifehead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .lifewrap { overflow: auto; overscroll-behavior: none; margin-inline: calc(-1 * max(8px, env(safe-area-inset-left, 0px))); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); -webkit-overflow-scrolling: touch; }
 .lifet { border-collapse: separate; border-spacing: 0; font-size: .86rem; font-variant-numeric: tabular-nums; min-width: 100%; }
@@ -1045,7 +1045,7 @@ html.toplock, html.toplock body { overflow: hidden !important; overscroll-behavi
 .advsel .note { margin: 0; } .advsum { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; } .advsel .sheet-actions { margin: 0; }
 .advch { display: grid; gap: 10px; margin: 14px 0; } .prevb { width: 100%; } .prevl li small { display: block; font-size: .7rem; color: var(--muted); }
 .kv li .appv { display: block; font-size: .7rem; color: var(--butter-ink); }
-.tabs { grid-template-columns: repeat(3, 1fr) !important; }
+.tabs { grid-template-columns: repeat(2, 1fr) !important; }
 .lifehead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .lifewrap { overflow: auto; overscroll-behavior: none; margin-inline: calc(-1 * max(8px, env(safe-area-inset-left, 0px))); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); -webkit-overflow-scrolling: touch; }
 .lifet { border-collapse: separate; border-spacing: 0; font-size: .86rem; font-variant-numeric: tabular-nums; min-width: 100%; }
@@ -1426,8 +1426,10 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 .schart .sb i { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); } .schart .sb i.neg { background: color-mix(in srgb, var(--alert, #c0392b) 55%, transparent); } .schart .sb b { font-size: .58rem; color: var(--ink); font-weight: 600; } .schart .sb.on i { background: var(--accent); }
 /* 2026-12-06：パソコン版の見え方（共通ルール）。<html> に pc の印が付いたときだけ効く。スマホ版の見た目は変えない。
    上の小さいアイコン（スマホ・パソコン）で切り替え、選んだ方を端末に覚える（localStorage kakeiLayout）。選んでいなければ幅900px以上でパソコン版 */
-.howto { display: block; margin: 14px auto 4px; font: inherit; font-size: .82rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; cursor: pointer; }
-html.pc .ios:has(> .irow2:nth-child(8)) > .howto { grid-column: 1 / -1; grid-row: 7; justify-self: start; }
+.howrow { display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; } html.shomo .tabs { display: none !important; }
+.howrow .howto { background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 999px !important; padding: 8px 18px !important; color: var(--accent) !important; }
+.howto { display: block; margin: 0; text-decoration: none; font: inherit; font-size: .82rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+html.pc .ios:has(> .irow2:nth-child(8)) > .howrow { grid-column: 1 / -1; grid-row: 7; justify-self: start; }
 .xfh { display: inline-flex; align-items: center; gap: 8px; }
 .xfbtn { font: inherit; font-size: .7rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; min-height: 0; line-height: 1.4; }
 .xfsec { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-lg, 16px); background: var(--surface); }
@@ -1527,7 +1529,6 @@ html.pc #subnav { max-width: 520px; }
   <nav class="tabs bottom" aria-label="画面切り替え">
     <button data-tab="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5Z"/></svg><span>トップ</span></button>
     <button data-tab="life"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>ライフ</span></button>
-    <button data-tab="cons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M9 3v3.5L6.5 10v9.5A1.5 1.5 0 0 0 8 21h8a1.5 1.5 0 0 0 1.5-1.5V10L15 6.5V3"/><path d="M6.5 13h11"/></svg><span>消耗品</span></button>
   </nav>
   <main id="view" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px"><div class="empty">データを読み込んでいます…</div></main>
 </div>
@@ -1578,6 +1579,8 @@ const KINDS = {consumable: "消耗品"};
 const S = {items: {}, purchases: {}, settings: {budgets: {consumable: 10000, food: 30000}, high: .10, low: .02}, ready: 0,
   balances: {}, months: {}, links: null, trfix: null, fixed: null, txappReady: false, advret: {}, advgrp: {}, adv: null, plans: {}, plan: null, txseen: null, sheet: null, market: null, tx: {}, txov: {}, txapp: {}, catmap: null, buckets: null, docomo: {openingYm: null, opening: {}}, alert: null};
 const UI = {tab: "top", txSub: "list", nav: [], cym: null, cfMode: "out", modal: null, mark: false, catOpen: new Set(), sub: "items", kind: "consumable", sim: null, snap: null, ym: null, open: null, histOpen: false, layout: (() => { try { return localStorage.getItem("bookLayout") || "h"; } catch (e) { return "h"; } })()};
+/* 2026-12-07：消耗品帳（shomo/）＝同じ画面のプログラムを、消耗品だけの入口として開く。データとサーバーは家計予算帳と同じ。shomo/index.html は kakeibo/index.html の写し（先頭の印と名前だけ違う）。家計予算帳の側には消耗品のタブを出さない */
+const SHOMO = !!document.querySelector('script[data-face="shomo"]'); if (SHOMO){ UI.tab = "cons"; document.documentElement.classList.add("shomo"); }
 
 /* 口座残高：①証券 ②銀行 ③カード ④月末までの予定。neg=true は未払い・支出なのでマイナスで持つ
    2026-10-19：ドコモ銀行とPayPayカードは画面から外した（hidden）。過去の記録の合計には今も入れる */
@@ -4029,7 +4032,7 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     <div class="irow2 ir11"><div class="icol"><h3 class="ihd">${hv("証券", secTot)}<small>評価額</small></h3>
     <div class="icard ip isec2 icl" style="--n:${(secCells.match(/class="ipc"/g) || []).length}"><button class="ipw" data-act="invlist">${secCells}</button>${tj("🧑🏻") || tj("👩🏼") ? "" : `<button class="isecm" data-act="allocrule" data-id="invest"><span class="yl">+${kY(Math.max(num0(a.inv), num0(invB)))}</span><small>今月の積立（2人）</small></button>`}</div></div>
     ${adv ? `<div class="icol"><h3 class="ihd">${hv("建替中", adv.tot)}</h3><button class="icard ip" data-act="advman">${advCells}</button></div>` : ""}</div>
-    <button type="button" class="howto" data-act="howto">📖 家計簿のつけ方</button>
+    <div class="howrow"><button type="button" class="howto" data-act="howto">📖 家計簿のつけ方</button><a class="howto" href="../shomo/">🧴 消耗品帳</a></div>
   </section>`].join(""); }
 function topView(){ if (UI.muji !== false) return topViewMuji();   /* 2026-11-23：iPhoneの純正アプリ風のトップを使う（UI.muji = false で前の画面） */ const html = topView0(), ym = curYm();
   return html.replace(/<section class="fg f5 f4">([\s\S]*?)<\/section>/, (all, body) => {
@@ -5892,7 +5895,7 @@ function mark(k){ seen.add(k); S.ready = seen.size; softRender(); }
 // 毎朝の自動記録（WindowsのChromeの予約タスク）用：URL末尾 #auto-balance で残高の記録フォームを開く
 let autoOpened = false;
 function openAutoBalance(){
-  if (autoOpened || location.hash !== "#auto-balance") return;
+  if (SHOMO || autoOpened || location.hash !== "#auto-balance") return;
   autoOpened = true; UI.tab = "bal"; render(); balSheet("auto");
 }
 const autoTimer = setInterval(() => { if (S.ready >= 2){ clearInterval(autoTimer); setTimeout(openAutoBalance, 800); } }, 300);
