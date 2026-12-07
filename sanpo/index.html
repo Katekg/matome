@@ -404,7 +404,10 @@ function stopPos() {
   if (RT.me) { RT.me.remove(); RT.me = null; } if (RT.acc) { RT.acc.remove(); RT.acc = null; }
   if ($('rtPos')) $('rtPos').textContent = '今いる場所を出す';
 }
-function posErr(e) { toast(e && e.code === 1 ? '位置情報が許可されていません（iPhoneの「設定」→「プライバシー」→「位置情報サービス」で、このアプリを許可してください）' : '今いる場所が分かりませんでした'); }
+function posErr(e) {
+  if (e && e.code === 1) { toast('位置情報が許可されていません'); $('rtMsg').innerHTML = '位置情報が許可されていません。iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」を開き、「Safari Webサイト」（または「さんぽっどキャスト」）を「このAppの使用中」にしてから、このアプリを開き直してください。<br>許可しなくても、地図を指で動かして出発点を決められます。'; }
+  else toast('今いる場所が分かりませんでした');
+}
 $('rtKm').addEventListener('click', function (e) { var b = e.target.closest('[data-km]'); if (!b) return; RT.km = Number(b.dataset.km); lsSet('rtKm', RT.km); paintKm(); paintRoute(); });
 $('rtGo').onclick = function () {
   RT.seed = (RT.seed % 100000) + 1; lsSet('rtSeed', RT.seed);
