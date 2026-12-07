@@ -1,6 +1,6 @@
 {
- "name": "まとめ（試作）",
- "short_name": "まとめ試作",
+ "name": "生活改善帳",
+ "short_name": "生活改善帳",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

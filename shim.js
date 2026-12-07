@@ -1,6 +1,6 @@
-/* まとめアプリ（試作）— 各アプリの画面の最初に読む共通の部品。
-   1. 通信先を試作サーバーに向け、どのアプリからの通信かの印（app）を付ける
-   2. この端末の保存場所（localStorage・キャッシュ）を試作用に分ける（本番の6アプリと同じ katekg.github.io にあるので、混ざらないように）
+/* 生活改善帳（6つのアプリを1つにまとめたアプリ）— 各アプリの画面の最初に読む共通の部品。
+   1. 通信先をまとめたサーバーに向け、どのアプリからの通信かの印（app）を付ける
+   2. この端末の保存場所（localStorage・キャッシュ）をこのアプリ用に分ける（元の6アプリと同じ katekg.github.io にあるので、混ざらないように）
    3. 合言葉は6アプリで1つを共有する。誰として開いているか（🧑🏻／👩🏼）を覚える
    4. 入口に戻るボタンを、スマホ／パソコン切り替えアイコンの横に出す
    各アプリの画面のコードは、本番のものをそのまま使う。 */
@@ -20,7 +20,7 @@
     document.documentElement.innerHTML = '<body style="font:16px -apple-system,sans-serif;padding:60px 24px;line-height:1.7">' + msg + '<p><a href="' + ROOT + '">入口に戻る</a></p></body>';
     throw new Error('matome shim: ' + msg);
   }
-  if (!RS) stop('この端末では保存場所を使えないため、試作アプリを開けません。');
+  if (!RS) stop('この端末では保存場所を使えないため、このアプリを開けません。');
 
   var core = {
     key: function () { return RS.getItem(NS + 'key') || ''; },
@@ -29,7 +29,7 @@
     app: APP, root: ROOT, api: API, times: []
   };
 
-  // ---- 保存場所を試作用に分ける ----
+  // ---- 保存場所をこのアプリ用に分ける ----
   var store = {
     getItem: function (k) {
       k = String(k);
@@ -57,9 +57,9 @@
     getOwnPropertyDescriptor: function (t, k) { var v = t.getItem(k); return v === null ? undefined : { value: v, writable: true, enumerable: true, configurable: true }; }
   });
   try { Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return fake; } }); } catch (e) { }
-  if (window.localStorage !== fake) stop('保存場所を試作用に分けられなかったため、開くのをやめました（本番のアプリのデータを守るため）。');
+  if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
-  // キャッシュ：試作用（名前が matome- で始まるもの）だけを見せる
+  // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
   var CACHE = 'matome-v1';
   try {
     var rc = window.caches;
@@ -84,7 +84,7 @@
     }
   } catch (e) { }
 
-  // ---- 通信先を試作サーバーに向ける ----
+  // ---- 通信先をまとめたサーバーに向ける ----
   var rf = window.fetch.bind(window);
   function post(app, fn, args) {
     return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: app, fn: fn, key: core.key(), args: args || [] }) }).then(function (r) { return r.json(); });

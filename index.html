@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>まとめ（試作）</title>
+<title>生活改善帳</title>
 <meta name="theme-color" content="#f5f4f0">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="まとめ（試作）">
+<meta name="apple-mobile-web-app-title" content="生活改善帳">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -72,7 +72,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 <body>
 <div id="scr">
   <header>
-    <h1>まとめ<small>試作</small></h1>
+    <h1>生活改善帳</h1>
     <span class="lay" id="lay">
       <button class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button>
       <button class="layb" data-lay="pc" title="パソコン版" aria-label="パソコン版"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
@@ -81,7 +81,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
   <button id="who" class="sq"><b id="whoMark">…</b><span id="whoText">確かめています</span><i>変える</i></button>
   <main>
     <div class="grid" id="grid"></div>
-    <p class="note">これは6つのアプリを1つにまとめた<b>試作</b>です。データは本番の写しで、ここで入れた内容は本番のアプリには入りません。本番の6つのアプリは今までどおり使えます。</p>
+    <p class="note">6つのアプリを1つにまとめたアプリです。各アプリの上（家計予算帳は左下）にある顔の印を押すと、別のアプリに切り替えられます。</p>
   </main>
 </div>
 <dialog id="keydlg"><form class="sheet" id="keyform" method="dialog">
@@ -93,7 +93,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '1';
+var VER = '2';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
