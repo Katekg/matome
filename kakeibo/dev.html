@@ -3285,7 +3285,7 @@ document.addEventListener("focusout", e => { if (UI.tab !== "top" || !e.target.c
 /* 2026-12-07：ドコモ銀行へ移す額。楽天銀行の残高 −（楽天カードの負債総額 ＋ 自動反映前集計用の合計）。人ごとに計算する */
 const XF_P = [["k", "🧑🏻"], ["m", "👩🏼"]], XF_K = ["bank", "card", "pre"];
 const xfNum = v => { const t = String(v == null ? "" : v).replace(/[^0-9]/g, ""); return t === "" ? null : Number(t); };
-function xferRead(){
+function dcmvRead(){
   const o = {};
   XF_P.forEach(([p]) => { const g = k => xfNum(document.querySelector(`.xfin[data-p="${p}"][data-k="${k}"]`)?.value), bank = g("bank"), card = g("card"), pre = g("pre");
     if (bank == null && card == null && pre == null) return;
@@ -3293,25 +3293,25 @@ function xferRead(){
   return o;
 }
 const xfLine = x => x.move >= 0 ? `残す ${yen(x.keep)}<b>ドコモへ移す ${yen(x.move)}</b>` : `残す ${yen(x.keep)}<b class="neg">${yen(-x.move)} 足りません（ドコモから戻す）</b>`;
-function xferShow(){
-  const o = xferRead();
+function dcmvShow(){
+  const o = dcmvRead();
   XF_P.forEach(([p]) => { const el = document.querySelector(`.xfres[data-p="${p}"]`); if (el) el.innerHTML = o[p] ? xfLine(o[p]) : "数字を入れると出ます"; });
   const t = $("xfTot"), ps = Object.keys(o); if (t) t.innerHTML = ps.length === 2 ? (() => { const mv = o.k.move + o.m.move; return mv >= 0 ? `2人の合計：ドコモへ移す <b>${yen(mv)}</b>` : `2人の合計：<b class="neg">${yen(-mv)} 足りません</b>`; })() : "";
 }
-function xferSheet(){
-  const L = S.xfer?.last, ph = (p, k) => L?.[p]?.[k] != null ? "前回 " + Number(L[p][k]).toLocaleString("ja-JP") : "0";
+function dcmvSheet(){
+  const L = S.dcmv?.last, ph = (p, k) => L?.[p]?.[k] != null ? "前回 " + Number(L[p][k]).toLocaleString("ja-JP") : "0";
   const row = (p, k, n, hint) => `<label class="amr"><span class="n">${n}<small class="note" style="display:block">${hint}</small></span><span class="yenw"><input class="yenin bsin xfin" data-p="${p}" data-k="${k}" inputmode="numeric" placeholder="${ph(p, k)}"><span>円</span></span></label>`;
   const blk = ([p, em]) => `<div class="fsec xfsec"><h4>${em}</h4>${row(p, "bank", "楽天銀行の残高", "口座の一覧に出ている金額")}${row(p, "card", "楽天カードの負債総額", "カードを開いた画面の「負債総額」")}${row(p, "pre", "自動反映前集計用の合計", "収入を除いた、これから出ていく額")}<p class="xfres" data-p="${p}">数字を入れると出ます</p></div>`;
   const prev = L ? `<p class="note xfprev">前回（${md(L.date)}）：${XF_P.filter(([p]) => L[p]).map(([p, em]) => `${em} ${L[p].move >= 0 ? "移す " + yen(L[p].move) : "不足 " + yen(-L[p].move)}`).join("・")}</p>` : "";
   openSheet(`<h3>ドコモ銀行へ移す額</h3>
-  <form data-form="xfer" style="display:grid;gap:12px">
+  <form data-form="dcmv" style="display:grid;gap:12px">
     <p class="note">マネーフォワードの数字を入れると、楽天銀行に残す額と、ドコモ銀行へ移せる額が出ます。給料が入ったあと、月に1回が目安です。マイナスの記号は付けなくてかまいません。</p>
     ${prev}${XF_P.map(blk).join("")}
     <p class="xftot" id="xfTot"></p>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">記録する</button></div>
   </form>`);
 }
-document.addEventListener("input", e => { if (e.target.closest?.('form[data-form="xfer"]')) xferShow(); });
+document.addEventListener("input", e => { if (e.target.closest?.('form[data-form="dcmv"]')) dcmvShow(); });
 function balSheet(b){
   const ym = curYm(), bal = bucketBal(ym);
   openSheet(`<h3>貯金の残高を合わせる（${ymLabel(ym)}末）</h3>
@@ -4012,7 +4012,7 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     <button class="icard ip icl" style="--n:${(incCells.match(/class="ipc"/g) || []).length}" data-act="incact">${incCells}</button>
     <h3 class="ihd">${hv("支出", a.spend)}</h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${spend}</div></div>
-    <h3 class="ihd">${hv("貯蓄", savTot)}<small class="xfh"><button type="button" class="xfbtn" data-act="xfer">移す額</button>${Number(ym.slice(5))}月末</small></h3>
+    <h3 class="ihd">${hv("貯蓄", savTot)}<small class="xfh"><button type="button" class="xfbtn" data-act="dcmv">移す額</button>${Number(ym.slice(5))}月末</small></h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${save}</div><div class="ig imv" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${move}</div></div>
     <div class="irow2 ir11"><div class="icol"><h3 class="ihd">${hv("証券", secTot)}<small>評価額</small></h3>
     <div class="icard ip isec2 icl" style="--n:${(secCells.match(/class="ipc"/g) || []).length}"><button class="ipw" data-act="invlist">${secCells}</button>${tj("🧑🏻") || tj("👩🏼") ? "" : `<button class="isecm" data-act="allocrule" data-id="invest"><span class="yl">+${kY(Math.max(num0(a.inv), num0(invB)))}</span><small>今月の積立（2人）</small></button>`}</div></div>
@@ -5216,7 +5216,7 @@ document.addEventListener("click", e => {
     case "layout": UI.layout = b.dataset.k; UI.open = null; try { localStorage.setItem("bookLayout", UI.layout); } catch (e) {} render(); break;
     case "editalloc": allocSheet(id); break;
     case "savmove": savMoveSheet(b.dataset.ym); break;
-    case "xfer": xferSheet(); break;
+    case "dcmv": dcmvSheet(); break;
     case "savtotal": savTotalSheet(); break;
     case "targets": targetSheet(b.dataset.ym); break;
     case "tgym": if (b.dataset.ym) targetSheet(b.dataset.ym); break;
@@ -5446,10 +5446,10 @@ async function submitBody(e, f){
     const {zan: z, used: u} = zanRead(), ym = f.dataset.ym;
     ok = await save(() => db.doc("monthin/" + ym).update({zan: Object.keys(z).length ? z : null, used: Object.keys(u).length ? u : null, updatedAt: new Date().toISOString()}), "保存しました");
     if (ok) return;
-  } else if (kind === "xfer"){
-    const o = xferRead(); if (!Object.keys(o).length){ toast("数字を入れてください"); return; }
+  } else if (kind === "dcmv"){
+    const o = dcmvRead(); if (!Object.keys(o).length){ toast("数字を入れてください"); return; }
     const at = new Date().toISOString(), last = {...o, at, date: TODAY};
-    ok = await save(() => db.doc("settings/xfer").set({last, log: [...(S.xfer?.log || []), last].slice(-12), updatedAt: at}), "移す額を記録しました");
+    ok = await save(() => db.doc("settings/dcmove").set({last, log: [...(S.dcmv?.log || []), last].slice(-12), updatedAt: at}), "移す額を記録しました");
     if (ok){ closeSheet(); return; }
   } else if (kind === "balset"){
     const ym = f.dataset.ym, cur = bucketBal(ym), op = {...(S.buckets?.opening || {})}; let n = 0;
@@ -5871,7 +5871,7 @@ render();
   db.doc("settings/market").onSnapshot(s => { S.market = s.exists ? s.data() : null; softRender(); }, err);
   db.doc("settings/buckets").onSnapshot(s => { S.buckets = s.exists ? s.data() : null; txDirty(); softRender(); }, err);
   db.doc("settings/alert").onSnapshot(s => { S.alert = s.exists ? s.data() : null; softRender(); }, err);
-  db.doc("settings/xfer").onSnapshot(s => { S.xfer = s.exists ? s.data() : null; softRender(); }, err);   /* 2026-12-07：ドコモ銀行へ移す額の記録 */
+  db.doc("settings/dcmove").onSnapshot(s => { S.dcmv = s.exists ? s.data() : null; softRender(); }, err);   /* 2026-12-07：ドコモ銀行へ移す額の記録 */
 })();
 const seen = new Set();
 function mark(k){ seen.add(k); S.ready = seen.size; softRender(); }
