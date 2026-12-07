@@ -130,11 +130,11 @@
       if (btn.nextSibling !== box) box.parentNode.insertBefore(btn, box);
       // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く
       var pos = getComputedStyle(box).position, st = btn.style;
-      if (pos === 'absolute' || pos === 'fixed') {
-        var r = box.getBoundingClientRect(), op = pos === 'fixed' ? null : box.offsetParent, o = op ? op.getBoundingClientRect() : { left: 0, top: 0 };
-        st.position = pos; st.left = Math.round(r.right - o.left + 4) + 'px'; st.top = Math.round(r.top - o.top + (r.height - 26) / 2) + 'px'; st.zIndex = '5'; st.marginRight = '0';
+      if (pos === 'absolute' || pos === 'fixed') {   // 上の段に空きがないので、画面の左下（下のタブの少し上）に浮かせる
+        st.position = 'fixed'; st.left = '10px'; st.top = 'auto'; st.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 84px)'; st.zIndex = '50'; st.marginRight = '0';
+        st.background = 'rgba(255,255,255,.92)'; st.boxShadow = '0 1px 6px rgba(0,0,0,.18)'; st.color = '#333';
       }
-      else if (st.position) { st.position = ''; st.top = ''; st.left = ''; st.zIndex = ''; st.marginRight = '6px'; }
+      else if (st.position) { st.position = ''; st.top = ''; st.left = ''; st.bottom = ''; st.zIndex = ''; st.marginRight = '6px'; st.background = 'rgba(127,127,127,.14)'; st.boxShadow = ''; st.color = 'inherit'; }
     } else if (!btn.isConnected && Date.now() - t0 > 2500) {
       btn.dataset.float = '1';
       btn.style.position = 'fixed'; btn.style.zIndex = '99990'; btn.style.left = '8px'; btn.style.top = 'calc(env(safe-area-inset-top, 0px) + 6px)';
