@@ -15,7 +15,7 @@
   try { RS = window.localStorage; } catch (e) { RS = null; }
   // 2026-12-07：日々記録帳・スクワットニュース・作品鑑賞帳は、🧑🏻 と 👩🏼 でデータを別々にする。
   // サーバーが合言葉で見分けて別のタブを読み書きするので、この端末に覚えておく分（前回のデータ・送り待ち）も人ごとに分ける
-  var SPLIT = { hibi: 1, squat: 1, sakuhin: 1 }, WHO_B = '👩🏼';
+  var SPLIT = { hibi: 1, squat: 1, sakuhin: 1, sanpo: 1 }, WHO_B = '👩🏼';
   function slotNow() { try { return SPLIT[APP] && RS && RS.getItem(NS + 'who') === WHO_B ? 'B:' : ''; } catch (e) { return ''; } }
   var SLOT = slotNow();
   P += SLOT;
@@ -68,7 +68,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v7';
+  var CACHE = 'matome-v8';
   try {
     var rc = window.caches;
     if (rc) {
@@ -271,6 +271,7 @@
   // 押した瞬間に画面を先に変え、サーバーへは裏で送っている保存（待たせない操作）には付けない
   var QUIET = {
     hibi: /^(save|del)$/, shiori: /^saveEvent$/, sakuhin: /^saveDay$/,
+    sanpo: /^(rate|signal)$/,
     squat: /^(rate|setStar|setRead|readSignal|ignored|saveWorkout|addMarker)$/,
     kondate: /^(saveStock|deleteStock|savePlans|deletePlans|saveSetting|markCooked|saveRecipes|saveEquipment|deleteEquipment)$/
   };
@@ -312,7 +313,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '7', updOff = false, updLast = 0, updNew = false;
+  var SVER = '8', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -356,7 +357,7 @@
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
-  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり']];
+  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり'], ['sanpo', 'さんぽッドキャスト']];
   function narrow() { return window.innerWidth < 600; }
   // スマホ幅では場所を取らないよう、顔の印だけの小さいボタンにする（誰かまだ分からない間は四角4つの絵）
   function paint() {
@@ -396,6 +397,7 @@
     squat: ['下の ⟳ を押すと、ニュースを集めます（1分ほど）。そのあとは自動で増えます', '記事に 👍 や ☆ を付けると、好みに合う記事が上に出るようになります', '運動は「開始」を押してスクワット。スマホが動きで数えます（＋ − でも直せます）', '⚙︎ で回数や音を変えられます'],
     sakuhin: ['「観たい」の「＋ 作品を追加」で、気になる作品を足します', '「追いかけ」で曜日を開き、候補から「この曜日に見る」を選ぶと、毎週見る作品になります', '見たら「見た」を押します。新しい話は毎朝、自動で確かめます', '「設定」で、契約している配信サイトと好みを入れられます'],
     kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「消耗品」は、買ったら「買った」で記録します。なくなる日の目安が出ます', '「ライフ」は、これから先のお金の見通しです'],
+    sanpo: ['「ポッドキャスト」を押すと、今日の一覧が出ます。聞きたい回を押すと、そこから続けて流れます', '👍 や「興味なし」を付けると、好みに合う番組が増えます', '「好み診断」に答えると、興味のある分野から選びます（何度でもやり直せます）', '気に入った番組は「＋ 番組を登録」。新しい回がいつも一覧に入ります'],
     kondate: ['「献立」の 1〜5 を上から順に押すと、1週間の献立と買い物リストができます', '買い物リストは「在庫」に出ます', '上の日にちを押すと、その日の朝・昼・夜が見られます', '「レシピ」で作り方を探せます']
   };
   function closeHelp() { var x = document.getElementById('mtHelp'); if (x) x.remove(); }

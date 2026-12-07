@@ -93,7 +93,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '7';
+var VER = '8';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
@@ -101,7 +101,8 @@ var APPS = [
   { id: 'kakeibo', name: '家計予算帳', sub: '予算・明細' },
   { id: 'sakuhin', name: '作品鑑賞帳', sub: '追いかけ・観たい' },
   { id: 'squat', name: 'スクワットニュース', sub: '運動とニュース' },
-  { id: 'shiori', name: '旅のしおり', sub: '旅の日程' }
+  { id: 'shiori', name: '旅のしおり', sub: '旅の日程' },
+  { id: 'sanpo', name: 'さんぽッドキャスト', sub: '歩きながら聞く' }
 ];
 function $(id) { return document.getElementById(id); }
 $('grid').innerHTML = APPS.map(function (a) {
