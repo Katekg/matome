@@ -173,7 +173,8 @@
   }
   // アプリごとの小さな見た目の直し（戻るボタンを足したぶん、スマホ幅で上の段に入りきらない所）
   var FIXCSS = {
-    sakuhin: '@media (max-width:599px){.subrow{flex-wrap:wrap;row-gap:4px}.subrow>.sub{flex:1 0 100%;white-space:nowrap}}'
+    sakuhin: '@media (max-width:599px){.subrow{flex-wrap:wrap;row-gap:4px}.subrow>.sub{flex:1 0 100%;white-space:nowrap}}',
+    shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}}'
   };
   function start() {
     if (FIXCSS[APP]) { var stl = document.createElement('style'); stl.textContent = FIXCSS[APP]; document.head.appendChild(stl); }
