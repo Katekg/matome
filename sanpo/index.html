@@ -201,10 +201,10 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
         <p class="msg"><span id="rtAMsg"></span></p>
         <div id="rtScBox" hidden>
           <a class="btn sub wide" id="rtSc">①と②をまとめて登録（ショートカット）</a>
-          <details class="rtSc"><summary>はじめに1回だけ：ショートカットの作り方</summary>
+          <details class="rtSc"><summary>ショートカット「散歩の点を登録」がないとき：作り方</summary>
             <ol>
               <li>iPhoneの「ショートカット」アプリを開き、右上の「＋」を押す</li>
-              <li>上の名前を押して「名称変更」。名前を <b>さんぽ登録</b> にする（この通りに）</li>
+              <li>上の名前を押して「名称変更」。名前を <b>散歩の点を登録</b> にする（この通りに）</li>
               <li>「アクションを検索」で <b>入力からURLを取得</b> を足す。青い「入力」を押して「ショートカットの入力」を選ぶ</li>
               <li><b>各項目を繰り返す</b> を足す（対象が「URL」になっていればよい）</li>
               <li><b>URLを開く</b> を足し、「各項目を繰り返す」と「繰り返しの終了」の間に入れる。開くものは「繰り返し項目」にする</li>
@@ -413,7 +413,7 @@ function paintRoute() {
     RT.wps = RT.cur.way.map(function (w, i) { return L.marker(w, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="wp">' + (turn ? '折' : i + 1) + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(RT.map); });
     $('rtA').innerHTML = RT.cur.way.map(function (w, i) { return '<a class="btn sub" target="_blank" rel="noopener" href="' + am(w, (turn ? '折り返し' : NUM.charAt(i) + 'さんぽ') + tag) + '">' + lab(i) + '</a>'; }).join('') + '<a class="btn sub" target="_blank" rel="noopener" href="' + am(RT.cur.home, 'さんぽ出発点') + '">出発点</a>';
     $('rtScBox').hidden = turn;   // 行って帰るは点が1つなので、まとめる必要がない
-    $('rtSc').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('さんぽ登録') + '&input=text&text=' + encodeURIComponent(RT.cur.way.map(function (w, i) { return am(w, NUM.charAt(i) + 'さんぽ' + tag); }).join('\n'));
+    $('rtSc').href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('散歩の点を登録') + '&input=text&text=' + encodeURIComponent(RT.cur.way.map(function (w, i) { return am(w, NUM.charAt(i) + 'さんぽ' + tag); }).join('\n'));
     $('rtAMsg').innerHTML = 'ボタンを押すと、その場所が「' + (turn ? '折り返し' : '①さんぽ') + tag + '」という名前でAppleマップに開きます。そのまま「経路」を押せば、道案内が始まります。名前の日付と時刻は、このルートを作った時です。<br>Apple Watchだけで歩くときは、出かける前に' + (turn ? '「折り返し点」を1回' : '数字のボタンを1回ずつ') + '押しておきます。Watchのマップの「最近の項目」に同じ名前で出るので、' + (turn ? 'それを選び、' : '①から順に選び、') + '帰りは「自宅」を選びます（自宅を登録していないときは、「出発点」も押しておきます）。';
     $('rtInfo').querySelector('small').textContent = turn ? '赤い丸が出発点。「折」で折り返します' : '赤い丸が出発点。数字の順に回ります';
     $('rtG').href = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=' + h + '&destination=' + h + '&waypoints=' + encodeURIComponent(RT.cur.way.map(function (w) { return w.join(','); }).join('|'));
