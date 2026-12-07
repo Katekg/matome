@@ -60,7 +60,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v2';
+  var CACHE = 'matome-v3';
   try {
     var rc = window.caches;
     if (rc) {
@@ -98,6 +98,9 @@
     'mt-busy[data-s=ok]{box-shadow:none}mt-busy[data-s=ng]{background:#b3261e!important;color:#fff!important;box-shadow:none}' +
     '@keyframes mtspin{to{transform:rotate(360deg)}}' +
     '#mtPill{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:rgba(40,40,46,.92);color:#fff;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}' +
+    '#updBar,#update{display:none!important}' +   // 各アプリが自分で出す「新しい版があります」は隠し、共通の帯（#mtUpd）を出す
+    '#mtUpd{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99996;box-sizing:border-box;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#2c2b3a;color:#fff;font:700 13px/1.3 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.22)}' +
+    '#mtUpd span{flex:1}#mtUpd button{flex:none;border:0;margin:0;border-radius:10px;padding:7px 12px;font:inherit;background:#fff;color:#2c2b3a;cursor:pointer}#mtUpd .updX{background:transparent;color:#fff;padding:7px 8px}' +
     '#mtPill i{display:block;box-sizing:border-box;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:mtspin .8s linear infinite}';
   // アプリが自分で大きな「読み込み中」を出している間は、ボタンには重ねない
   var OWN = { kondate: '#busy:not([hidden])' };
@@ -140,7 +143,7 @@
     var el = clickable(t); noteTap(el);
     if (!el) return;
     // 画面を移るリンク（入口のアイコン・アプリ切り替え）と「更新する」は、押した直後から読み込み中にする
-    var a = el.closest('a[href]'), upd = el.closest('#updBar button:not(.updX),#update');
+    var a = el.closest('a[href]'), upd = el.closest('#mtUpd button:not(.updX)');
     if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && (!a.target || a.target === '_self') && !a.hasAttribute('download')) {
       var h = a.getAttribute('href') || '';
       if (h.charAt(0) !== '#' && a.origin === location.origin && a.id !== 'mtHome') setTimeout(function () { if (!e.defaultPrevented) busy(a, '読み込み中…', { max: 12000 }); }, 0);
@@ -298,6 +301,33 @@
     return rf(u, o);
   };
 
+  // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
+  // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
+  // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
+  var SVER = '4', updOff = false, updLast = 0, updNew = false;
+  function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
+  function showUpd() {
+    if (updOff || !document.body || document.getElementById('mtUpd')) return;
+    var bar = document.createElement('div'); bar.id = 'mtUpd'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>新しい版があります</span><button type="button">更新する</button><button type="button" class="updX" aria-label="閉じる">×</button>';
+    bar.firstChild.nextSibling.onclick = doUpd;
+    bar.lastChild.onclick = function () { updOff = true; bar.remove(); };
+    document.body.appendChild(bar);
+  }
+  function doUpd() {
+    // 覚えてある古いファイルを捨ててから読み直す（1回で新しい版になる）。アプリに自分の「更新する」があればそれを押す（入力中・保存中の確かめはアプリに任せる）
+    var go = function () { var b = ownUpd(); if (b) b.click(); else location.replace(location.pathname + '?v=' + Date.now()); };
+    try { if (rc) return rc.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('matome-') === 0; }).map(function (k) { return rc.delete(k); })); }).then(go, go); } catch (e) { }
+    go();
+  }
+  function checkUpd() {
+    if (ownUpd()) showUpd();
+    if (updNew || document.hidden || Date.now() - updLast < 60000) return; updLast = Date.now();
+    rf(ROOT + 'version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) { v = v.trim(); if (v && v.length < 12 && v !== SVER) { updNew = true; showUpd(); } }, function () { });
+  }
+  document.addEventListener('visibilitychange', checkUpd); window.addEventListener('focus', checkUpd);
+  setInterval(function () { if (ownUpd()) showUpd(); }, 3000); setInterval(checkUpd, 5 * 60 * 1000);
+
   // ---- 誰として開いているか ----
   var asking = false;
   function askWho() {
@@ -379,7 +409,7 @@
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     setTimeout(place, 2600);
     window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
-    askWho();
+    askWho(); checkUpd();
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 

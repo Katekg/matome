@@ -147,7 +147,7 @@ html.pc #updBar{max-width:640px}
 'use strict';
 var API_URL = 'https://script.google.com/macros/s/AKfycbxBv2xS4q6IVMeQFnFpsowdYezpnJQfNeqxNW1YB1TZulnCm4i4QyCduFUJDdi0VpCpuA/exec';
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) API_URL = '/api';   // 手元での動作確認用
-var VER = '4';
+var VER = '5';
 // 2026-12-06: パソコン版の見え方。上の小さいアイコン（スマホ・パソコン）で切り替える。選んだ方を端末に覚え、選んでいなければ画面の幅（900px以上でパソコン版）で決める
 var LAYOUT_KEY = 'hibiLayout';
 function layoutMode() { var v = null; try { v = localStorage.getItem(LAYOUT_KEY); } catch (e) {} return v === 'pc' || v === 'sp' ? v : (window.innerWidth >= 900 ? 'pc' : 'sp'); }
