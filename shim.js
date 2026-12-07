@@ -71,7 +71,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v17';
+  var CACHE = 'matome-v18';
   try {
     var rc = window.caches;
     if (rc) {
@@ -316,7 +316,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '17', updOff = false, updLast = 0, updNew = false;
+  var SVER = '18', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -428,7 +428,61 @@
     openHelp();
   }
   core.openHelp = openHelp;
+  // ---- パソコン版の「左の柱」（全アプリ共通・2026-12-07）----
+  // <html> に pc の印が付いている間だけ出す。7つのアプリの一覧（今いる所に色）・誰として開いているか・使い方・スマホ版への切り替えを、どのアプリでも同じ場所に置く。
+  // 各アプリにばらばらに置いてある顔の印と切り替えの印は、パソコン版では隠す（スマホ版はそのまま）。
+  var RAILW = 196, rail = null;
+  var RAILCSS = 'html.mt-rail body{margin-left:' + RAILW + 'px!important}html.mt-rail .lay,html.mt-rail .layrow,html.mt-rail #mtHome{display:none!important}' +
+    '#mtRail{position:fixed;left:0;top:0;bottom:0;width:' + RAILW + 'px;z-index:20;box-sizing:border-box;display:none;flex-direction:column;gap:2px;padding:14px 10px 12px;background:rgba(127,127,127,.09);border-right:1px solid rgba(127,127,127,.2);color:#2a2926;font:600 13px/1.3 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;overflow-y:auto;-webkit-tap-highlight-color:transparent}' +
+    'html.mt-rail #mtRail{display:flex}' +
+    '#mtRail a,#mtRail button{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;margin:0;padding:7px 8px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}' +
+    '#mtRail a:hover,#mtRail button:hover{background:rgba(127,127,127,.14)}' +
+    '#mtRail a.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}' +
+    '#mtRail img{flex:none;width:26px;height:26px;border-radius:7px}' +
+    '#mtRail .mtTop{font-size:15px;font-weight:700;padding:4px 8px 10px;letter-spacing:.02em}' +
+    '#mtRail .mtSp{flex:1;min-height:10px}' +
+    '#mtRail .mtWho{padding:6px 8px;font-weight:500;font-size:12px;opacity:.75}' +
+    '#mtRail .mtIc{flex:none;width:26px;text-align:center;font-size:15px}';
+  // 柱のぶん、各アプリの「画面に固定している物」を右へずらす（各アプリは画面の真ん中を基準に置いているので、柱の幅の半分＝98px ずれる）
+  var NAVL = 'left:max(' + (RAILW + 20) + 'px,calc(50% + ' + (RAILW / 2) + 'px - 566px))!important';
+  var RAILFIX = {
+    hibi: 'html.mt-rail #app{left:' + RAILW + 'px!important}html.mt-rail.pc nav{' + NAVL + '}',
+    kondate: 'html.mt-rail.pc .tabs{' + NAVL + '}',
+    kakeibo: 'html.mt-rail.pc .tabs{' + NAVL + '}html.mt-rail.pc.lifewide .tabs{left:' + (RAILW + 16) + 'px!important}',
+    squat: 'html.mt-rail #scr{left:' + RAILW + 'px!important}html.mt-rail.pc .chips{left:max(' + (RAILW + 16) + 'px,calc(50% + ' + (RAILW / 2) + 'px - 574px))!important}' +
+      'html.mt-rail.pc .top{left:calc(50% + ' + (RAILW / 2) + 'px)!important;width:min(820px,calc(100% - ' + RAILW + 'px))!important}' +
+      'html.mt-rail.pc .toast,html.mt-rail.pc #updBar{left:calc(50% + ' + (RAILW / 2) + 'px)!important}',
+    sanpo: 'html.mt-rail #scr,html.mt-rail #pl{left:' + RAILW + 'px!important}',
+    sakuhin: 'html.mt-rail #scr{left:' + RAILW + 'px!important}html.mt-rail.pc .tabs{' + NAVL + '}',
+    shiori: 'html.mt-rail #app{left:' + RAILW + 'px!important}'
+  };
+  function railOn() { return APP !== 'home' && window.innerWidth >= 820 && document.documentElement.classList.contains('pc'); }   // 窓が細いときは出さない（中身が入りきらない）
+  function paintRail() {
+    if (APP === 'home' || !document.body) return;
+    var on = railOn();
+    if (document.documentElement.classList.contains('mt-rail') !== on) document.documentElement.classList.toggle('mt-rail', on);
+    if (!on) return;
+    var w = core.who(), sig = w + '|' + (HELP[APP] ? 1 : 0);
+    if (rail && rail.isConnected && rail.dataset.sig === sig) return;
+    if (!rail) {
+      rail = document.createElement('div'); rail.id = 'mtRail'; rail.setAttribute('role', 'navigation'); rail.setAttribute('aria-label', 'アプリを切り替える');
+      rail.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-mt]'); if (!b) return;
+        if (b.dataset.mt === 'help') openHelp();
+        else if (b.dataset.mt === 'sp') { var x = document.querySelector('.layb[data-lay="sp"]'); if (x) x.click(); setTimeout(paintRail, 0); }
+      });
+    }
+    var h = '<a class="mtTop" href="' + ROOT + '">生活改善帳</a>';
+    APPS.forEach(function (a) { h += '<a href="' + ROOT + a[0] + '/"' + (a[0] === APP ? ' class="on" aria-current="page"' : '') + '><img src="' + ROOT + a[0] + '/icon-192.png" alt=""><span>' + a[1] + '</span></a>'; });
+    h += '<div class="mtSp"></div>';
+    if (w) h += '<div class="mtWho">' + w + ' として開いています</div>';
+    if (HELP[APP]) h += '<button type="button" data-mt="help"><span class="mtIc">？</span><span>このアプリの使い方</span></button>';
+    h += '<button type="button" data-mt="sp"><span class="mtIc">▯</span><span>スマホ版にする</span></button>';
+    rail.innerHTML = h; rail.dataset.sig = sig;
+    if (!rail.isConnected) document.body.appendChild(rail);
+  }
   function place() {
+    paintRail();
     if (APP === 'home' || !document.body) return;
     if (!btn) { btn = make(); paint(); }
     var lay = document.querySelector('.layb');
@@ -454,7 +508,7 @@
     shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}}'
   };
   function start() {
-    var stl = document.createElement('style'); stl.textContent = UICSS + (FIXCSS[APP] || ''); document.head.appendChild(stl);
+    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || ''); document.head.appendChild(stl);
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     setTimeout(place, 2600);

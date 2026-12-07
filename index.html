@@ -48,15 +48,14 @@ main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;padding:0
 .app strong{font-size:14px;font-weight:600}
 .app em{font-style:normal;font-size:11px;color:var(--sub);text-align:center;line-height:1.35}
 .note{flex:none;margin:8px 4px 0;font-size:11px;color:var(--sub);line-height:1.4;text-align:center}
-/* 今のおすすめ（あいている1マス） */
-.todo{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:9px 10px 8px;background:var(--soft);border:1px solid var(--line)}
-.todo h2{flex:none;font-size:11px;font-weight:700;color:var(--acc);letter-spacing:.04em;margin-bottom:2px}
-.todo a{flex:1 1 0;min-height:0;display:flex;align-items:center;gap:7px;text-decoration:none;color:inherit;font-size:12.5px;font-weight:600;line-height:1.25}
-.todo a+a{border-top:1px solid rgba(60,110,158,.16)}
+/* 今のおすすめ（マスの下に、小さく1行で） */
+.todo{flex:none;display:flex;align-items:center;gap:6px;margin-top:8px;min-height:30px;overflow-x:auto;scrollbar-width:none}
+.todo::-webkit-scrollbar{display:none}
+.todo:empty{display:none}
+.todo h2{flex:none;font-size:11px;font-weight:700;color:var(--acc);letter-spacing:.02em;margin-right:2px}
+.todo a{flex:none;display:flex;align-items:center;gap:5px;padding:4px 10px 4px 5px;background:var(--soft);border-radius:999px;text-decoration:none;color:inherit;font-size:12px;font-weight:600;white-space:nowrap}
 .todo a:active{opacity:.55}
-.todo a img{flex:none;width:22px;height:22px;border-radius:6px}
-.todo a span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.todo p{flex:1;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--sub)}
+.todo a img{width:20px;height:20px;border-radius:6px}
 #updBar{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2a2926;color:#fff;font-size:13px}
 #updBar span{flex:1}
 #updBar button{padding:5px 12px;background:#fff;color:#2a2926;border-radius:9px;font-weight:600}
@@ -77,10 +76,8 @@ html.pc header,html.pc #who{max-width:960px;margin-left:auto;margin-right:auto}
 html.pc #who{width:calc(100% - 32px);max-width:928px}
 html.pc .grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(110px,1fr));gap:16px;max-height:720px}
 html.pc .app{gap:8px}
-html.pc .todo{padding:14px 16px}
-html.pc .todo h2{font-size:12px}
-html.pc .todo a{font-size:14px;gap:10px}
-html.pc .todo a img{width:28px;height:28px}
+html.pc .todo{margin-top:12px}
+html.pc .todo a{font-size:13px}
 html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:420px;border-radius:22px}
 </style>
 </head>
@@ -96,6 +93,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
   <button id="who" class="sq"><b id="whoMark">…</b><span id="whoText">確かめています</span><i>変える</i></button>
   <main>
     <div class="grid" id="grid"></div>
+    <div class="todo" id="todo"></div>
     <p class="note">アプリの中の顔の印から、別のアプリに移れます。</p>
   </main>
 </div>
@@ -108,7 +106,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '17';
+var VER = '18';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
@@ -122,9 +120,9 @@ var APPS = [
 function $(id) { return document.getElementById(id); }
 $('grid').innerHTML = APPS.map(function (a) {
   return '<a class="app sq" href="' + a.id + '/"><img src="' + a.id + '/icon-192.png" alt="" loading="lazy"><strong>' + a.name + '</strong><em>' + a.sub + '</em></a>';
-}).join('') + '<div class="todo sq" id="todo"></div>';
+}).join('');
 
-// 今のおすすめ：時間帯と日付で決める（サーバーには聞かない）。そのアプリをその時間帯に開いたら、済んだものとして消す
+// 今のおすすめ（マスの下の1行）：時間帯と日付で決める（サーバーには聞かない）。そのアプリをその時間帯に開いたら、済んだものとして消す
 var TODO = [   // from〜to は時（to が from より小さいものは日付をまたぐ）。day は「月の何日まで」
   { app: 'sanpo', t: '朝の散歩', from: 5, to: 10 },
   { app: 'squat', t: 'ニュースを足す', from: 6, to: 12 },
@@ -145,9 +143,9 @@ function todoNow(now) {
 }
 function paintTodo() {
   var list = todoNow(new Date());
-  $('todo').innerHTML = '<h2>今のおすすめ</h2>' + (list.length ? list.map(function (x) {
+  $('todo').innerHTML = list.length ? '<h2>おすすめ</h2>' + list.map(function (x) {
     return '<a href="' + x.app + '/"><img src="' + x.app + '/icon-192.png" alt=""><span>' + x.t + '</span></a>';
-  }).join('') : '<p>今はとくに<br>ありません</p>');
+  }).join('') : '';
 }
 paintTodo();
 
