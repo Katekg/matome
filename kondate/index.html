@@ -4283,12 +4283,13 @@ function openFoodLog() {
   };
 }
 // 2026-12-01: 買い物リストの「売ってない物がある」。選んだ物は設定「買えない物」に14日残し、その間は在庫に無ければ、その材料を使う料理を選ばない。
+// 2026-12-08: 残す期間を14日 → 次の買い出しの日の前まで、に変更（登録したあと、ずっと出てこなくなるのをやめる。次の買い出しからはまた候補に入る）
 //   選んだ物を使う、これからの食事（とその作り置き）を、決まりで組み直す
-const nbList = () => { try { const v = JSON.parse(SET("買えない物") || "[]"); return Array.isArray(v) ? v.filter(x => x && x.n && x.d >= shiftDay(today(), -14)) : []; } catch (e) { return []; } };
+const nbList = () => { try { const v = JSON.parse(SET("買えない物") || "[]"); return Array.isArray(v) ? v.filter(x => x && x.n && today() < nextWeekOf(weekStartOf(shiftDay(x.d, 1)))) : []; } catch (e) { return []; } };
 const nbHitName = (name, ws) => { const n = normName(name); return ws.some(w => n === w || (w.length >= 2 && n.includes(w)) || (n.length >= 2 && w.includes(n))); };
 const usesNb = (r, ws) => !!r && ws.length > 0 && ingsOf(r).some(i => nbHitName(i.name, ws));
 function openNoBuy(items) {
-  openSheet(`<h2>🚫 売ってない物</h2><p class="note">お店に無かった・買えない物を選んでください。その物を使う料理を、ほかの料理に組み直します（2週間は、その物を使う料理を選びません。在庫にあれば使います）。</p>
+  openSheet(`<h2>🚫 売ってない物</h2><p class="note">お店に無かった・買えない物を選んでください。その物を使う料理を、ほかの料理に組み直します（次の買い出しの日までは、その物を使う料理を選びません。次の買い出しからは、また候補に入ります。在庫にあれば使います）。</p>
     <ul class="list">${items.map((i, n) => `<li><label class="row" style="font-weight:400;color:inherit"><input type="checkbox" data-i="${n}" style="width:auto"><span>${esc(i.name)}<br><small class="note">${esc([...new Set(i.when || [])].join("・"))}</small></span></label></li>`).join("")}</ul>
     <button class="btn wide" id="nbGo" disabled>選んだ物を除いて考え直す</button><button class="btn ghost wide" id="nbNo">やめる</button>`);
   const sel = () => [...document.querySelectorAll("#sheetBody input:checked")].map(c => items[+c.dataset.i]);
