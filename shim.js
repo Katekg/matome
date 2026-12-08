@@ -11,6 +11,22 @@
   // data-face：見せ方だけ別のアプリにする印（例：消耗品帳は、データとサーバーは家計予算帳のまま、柱・切り替え・使い方では別のアプリとして出す）
   var FACE = (cur && cur.getAttribute('data-face')) || APP;
   var ROOT = cur ? cur.src.replace(/shim\.js.*$/, '') : './';
+  // ---- 字の形をUDのゴシック体にそろえる（入口と全アプリ共通・2026-12-08 ユーザー決定）----
+  // Google Fonts の「BIZ UDPGothic」（モリサワ・無料）を、ここから1回だけ読み込む。読み込めない間・読み込めないときは、今までの字（端末の字）で出る（display=swap）。
+  // 画面を出すのを待たせないよう、スタイルシートは「印刷用」として読み始め、読めたら画面用に切り替える。字のファイルは sw.js が端末に覚える（2回目からは電波が弱くてもすぐ出る）。
+  // 数字だけは等幅の「BIZ UDGothic」にする（BIZ UDPGothic は「1」だけ幅が細く、金額のけたが縦にそろわないため）。数字10文字ぶんだけを読み込む（text=）。
+  // 字を変えたくない所ができたら、その要素に class="mt-nofont" を付ける
+  var FONT = '"BIZ UDGothic","BIZ UDPGothic",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';
+  try {
+    var hd = document.head || document.documentElement;
+    var pre = document.createElement('link'); pre.rel = 'preconnect'; pre.href = 'https://fonts.gstatic.com'; pre.crossOrigin = 'anonymous'; hd.appendChild(pre);
+    ['family=BIZ+UDPGothic:wght@400;700', 'family=BIZ+UDGothic:wght@400;700&text=0123456789'].forEach(function (q) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.crossOrigin = 'anonymous'; l.media = 'print';
+      l.onload = function () { l.media = 'all'; };
+      l.href = 'https://fonts.googleapis.com/css2?' + q + '&display=swap'; hd.appendChild(l);
+    });
+    var fst = document.createElement('style'); fst.textContent = '*:not(.mt-nofont){font-family:' + FONT + '!important}'; hd.appendChild(fst);
+  } catch (e) { }
   // ---- 細い画面ではパソコン版を効かせない（入口と全アプリ共通・2026-12-08）----
   // iPhone でパソコン版の印を押してしまうと、横に並べる作りが入りきらず、字や枠が重なっていた。
   // 各アプリは <html> に pc の印を付けてパソコン版にするので、幅が PCMIN 未満の間はその印を付けさせない（＝スマホ版の形のまま）。
@@ -112,7 +128,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v41';
+  var CACHE = 'matome-v42';
   try {
     var rc = window.caches;
     if (rc) {
@@ -371,7 +387,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '41', updOff = false, updLast = 0, updNew = false;
+  var SVER = '42', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
