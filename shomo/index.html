@@ -2867,7 +2867,7 @@ function autoInfo(){ if (AUTOC.l === S.life && AUTOC.t === S.tax && AUTOC.d === 
     // 2026-11-21：税保険等（手払い）も、支払いの月に向けて積み立てる（ライフプランの計算から）
     { let tl = {}; try { tl = lifeModel({}).taxLumps || {}; } catch (e) {} [["miho", "g_zeiho", "👩🏼税保険等"], ["kazu", "g_zeiho_k", "🧑🏻税保険等"]].forEach(([k, id, nm]) => { lp["tax-" + k] = tl[k] || []; v.goals.push({id, name: nm, grp: "irregular", auto: "tax-" + k, start: AUTO_START, target: null}); }); }
     v.lumps = lp; } catch (e) { v = {goals: [], lumps: {}}; } finally { AUTOC.busy = false; }
-  AUTOC = {l: S.life, t: S.tax, d: TODAY, v}; GCACHE = {}; LMC = null; return v; }
+  AUTOC = {l: S.life, t: S.tax, d: TODAY, v}; GCACHE = {}; AGG = {}; LMC = null; return v; }   /* 2026-12-08：AGG（月ごとの集計）も捨てる。計算中（busy）は自動の目標が空なので、その間に作った集計は「👩🏼税保険等」などを👩🏼の枠に入れてしまい、それが残ると特別費と👩🏼の貯蓄がずれた */
 /* 2026-11-25：消耗品は特別費へ。👩🏼消耗品・🧑🏻消耗品の余りは、2人合算の「👬消耗品」の積立に貯める（医療と同じ特別費の貯蓄。中身は2人で1つ）
    毎月の積立＝👩🏼消耗品・🧑🏻消耗品の予算の合計、使った分＝2つのカテゴリの支出の合計。この積立はカテゴリではない（支出は今までどおり👩🏼消耗品・🧑🏻消耗品で入れる） */
 const POOL_GOALS = [{id: "g_cons", name: "👬消耗品", grp: "irregular", cats: [CONS_CAT.miho, CONS_CAT.kazu], start: "2026-11"}];
@@ -5864,7 +5864,10 @@ document.addEventListener("pointerup", wigEnd); document.addEventListener("point
 /* ---------- boot ---------- */
 // 相手のスマホからの更新で、入力中のフォームが消えないようにする
 let pending = false;
-function softRender(){ LMC = null; if (!$("sheetWrap").hidden || ($("view").contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))){ pending = true; return; } render(); }
+/* 2026-12-08：開くとき、データの受け口（30か所あまり）が続けて softRender を呼び、画面を何十回も作り直していた。同じ瞬間の呼び出しは1回にまとめる（次の描画の前＝マイクロタスクで1回だけ作る） */
+let srQ = false;
+function softRender(){ LMC = null; if (srQ) return; srQ = true; queueMicrotask(() => { srQ = false; softRender1(); }); }
+function softRender1(){ if (!$("sheetWrap").hidden || ($("view").contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))){ pending = true; return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (pending && $("sheetWrap").hidden && !$("view").contains(document.activeElement)){ pending = false; render(); } }, 50));
 render();
 (async () => {
