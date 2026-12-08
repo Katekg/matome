@@ -117,9 +117,6 @@ html.toplock .fg.f5 { column-gap: 5px !important; } html.toplock .fg .cb .cn2 { 
 </style></head><body>
 <title>👩🏼‍🤝‍👨🏻家計予算帳</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
 <style>
 /* Layout: one narrow column (phone first), same family as うちのAIレシピ帳. Three tabs (月平均 / 品目 / 見直し); forms open as a bottom sheet.
    Palette: lavender-mist ground, mint for the fixed must-buy share and actions, peach for "not filled in", butter for notices. Type: BIZ UDPGothic throughout. */
@@ -2732,7 +2729,7 @@ const GCOL = {living: "#4f9a7c", irregular: "#cf8a3c", event: "#2a9d8f", miho: "
 const BCOL = {common: GCOL.living, irregular: GCOL.irregular, event: GCOL.event, miho: GCOL.miho, kazu: GCOL.kazu, emergency: GCOL.emergency};
 const INC_PAL = ["#2f7a5f", "#6fbf98", "#5b8dd0", "#de819d", "#b38f22", "#9a97a8"];
 let TXC = null, AGG = {};
-const txDirty = () => { TXC = null; AGG = {}; GCACHE = {}; };
+const txDirty = () => { TXC = null; AGG = {}; GCACHE = {}; LMC = null; };
 /* 2026-10-24：MFの「その他〇〇」の中項目は使わず、未分類として扱う */
 const NEW_UNK = ["その他入金", "その他特別な支出", "ATM引き出し", "カード引き落とし", "電子マネー", "映画・音楽・ゲーム", "カフェ", "食費"];   // 2026-10-25 追加：選択肢から消し、これまでの明細も未分類
 const TO_UNK = ["その他交通費", "その他日用品", "その他衣服・美容", "その他食費", "その他交際費", "日用品", "その他税・社会保障", "所得税・住民税", ...NEW_UNK];
@@ -2870,7 +2867,7 @@ function autoInfo(){ if (AUTOC.l === S.life && AUTOC.t === S.tax && AUTOC.d === 
     // 2026-11-21：税保険等（手払い）も、支払いの月に向けて積み立てる（ライフプランの計算から）
     { let tl = {}; try { tl = lifeModel({}).taxLumps || {}; } catch (e) {} [["miho", "g_zeiho", "👩🏼税保険等"], ["kazu", "g_zeiho_k", "🧑🏻税保険等"]].forEach(([k, id, nm]) => { lp["tax-" + k] = tl[k] || []; v.goals.push({id, name: nm, grp: "irregular", auto: "tax-" + k, start: AUTO_START, target: null}); }); }
     v.lumps = lp; } catch (e) { v = {goals: [], lumps: {}}; } finally { AUTOC.busy = false; }
-  AUTOC = {l: S.life, t: S.tax, d: TODAY, v}; GCACHE = {}; return v; }
+  AUTOC = {l: S.life, t: S.tax, d: TODAY, v}; GCACHE = {}; LMC = null; return v; }
 /* 2026-11-25：消耗品は特別費へ。👩🏼消耗品・🧑🏻消耗品の余りは、2人合算の「👬消耗品」の積立に貯める（医療と同じ特別費の貯蓄。中身は2人で1つ）
    毎月の積立＝👩🏼消耗品・🧑🏻消耗品の予算の合計、使った分＝2つのカテゴリの支出の合計。この積立はカテゴリではない（支出は今までどおり👩🏼消耗品・🧑🏻消耗品で入れる） */
 const POOL_GOALS = [{id: "g_cons", name: "👬消耗品", grp: "irregular", cats: [CONS_CAT.miho, CONS_CAT.kazu], start: "2026-11"}];
@@ -3510,7 +3507,12 @@ function childAllow(e, ym){ const st = childStage(e, ym); if (!st || st.g > 11) 
 /* 2026-11-18：「赤字にならない一番小さい額」を探す案（set.autoInc＝手取りを毎月足す／set.autoKoz＝こづかいを減らしてNISAへ）。千円単位で2分探索 */
 const lifeKozMax = () => Math.round((typeof zanCats === "function" ? zanCats() : []).filter(n => n.includes("こづかい")).reduce((t, n) => t + num0(zanBud(TODAY.slice(0, 7), n)), 0));
 const LIFE_ACT0 = "2026-01";
-function lifeModel(ov){
+/* 2026-12-08：lifeModel は1回約0.2秒かかるのに、トップの一言（topMsg）・自動の目標（autoInfo）・ライフの表などから同じ条件で何度も呼ばれていた。
+   条件（ov・分岐・一時の変更・今日・autoInfo の計算中か）が同じなら、データが変わるまで結果を覚えておく。データが変わったら（softRender・txDirty・autoInfo の計算し直し）捨てる */
+let LMC = null;
+function lifeModel(ov){ let k; try { k = JSON.stringify([ov || null, UI.lifeBr || "", UI.lifeTmp || null, TODAY, !!AUTOC.busy]); } catch (e) { return lifeModel0(ov); }
+  if (!LMC) LMC = new Map(); if (LMC.has(k)) return LMC.get(k); const M = lifeModel0(ov); if (LMC) LMC.set(k, M); return M; }
+function lifeModel0(ov){
   if (!ov){ const L0 = lifeDoc(), key = L0.autoInc ? "incPlus" : L0.autoKoz ? "kozCut" : null;
     if (key){ const ok = v => { const M = lifeModel({[key]: v}); return !M.bal.some(b => b < -1); }, max = key === "kozCut" ? lifeKozMax() : 500000;
       let lo = 0, hi = max, found = ok(0) ? 0 : null; if (found == null){ if (!ok(hi)) found = -hi; else { while (hi - lo > 1000){ const mid = Math.round((lo + hi) / 2 / 1000) * 1000; if (ok(mid)) hi = mid; else lo = mid; } found = hi; } }
@@ -5862,7 +5864,7 @@ document.addEventListener("pointerup", wigEnd); document.addEventListener("point
 /* ---------- boot ---------- */
 // 相手のスマホからの更新で、入力中のフォームが消えないようにする
 let pending = false;
-function softRender(){ if (!$("sheetWrap").hidden || ($("view").contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))){ pending = true; return; } render(); }
+function softRender(){ LMC = null; if (!$("sheetWrap").hidden || ($("view").contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))){ pending = true; return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (pending && $("sheetWrap").hidden && !$("view").contains(document.activeElement)){ pending = false; render(); } }, 50));
 render();
 (async () => {
