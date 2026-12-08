@@ -608,6 +608,9 @@ main.fill .daycard .mcard { flex: 1 1 auto; }
 .nm .nmt { flex: 1; min-width: 0; }
 .nm .nn { flex: 1; min-width: 0; }
 .ckout { flex: none; }
+.nm .ckcat { flex: none; width: auto; max-width: 7.5em; padding: 4px 6px; font-size: 16px; }
+.nm .ckcat.moved { border-color: var(--accent); background: var(--fill); color: var(--fill-ink); }
+li.gone .ckcat { opacity: .35; pointer-events: none; }
 li.gone .nmt { text-decoration: line-through; color: var(--muted); }
 li.gone .qf, li.gone .exl { opacity: .35; pointer-events: none; }
 li.gone .ckout { background: var(--fill); color: var(--fill-ink); border-color: var(--fill); }
@@ -3810,11 +3813,13 @@ function openCheckMode(idx, done) {
   idx = Math.max(0, Math.min(idx, pages.length - 1));
   const c = pages[idx], items = S.stock.filter(s => catOf(s) === c).sort((a, b) => a.name.localeCompare(b.name, "ja")), last = idx === pages.length - 1;
   const has = p => S.stock.some(s => catOf(s) === p);
+  // 2026-12-08: 置き場所がちがう物（瞬冷凍に入っていたマヨネーズなど）を、ここで別の場所へ移せるように
+  const ckCatSel = s => { const v = cats.includes(s.cat) ? s.cat : ""; return `<select class="ckcat" aria-label="置き場所" data-o="${esc(v)}">${v ? "" : `<option value="" selected>（置き場所）</option>`}${cats.map(k => `<option${k === v ? " selected" : ""}>${esc(k)}</option>`).join("")}</select>`; };
   openSheet(`<h2>📋 在庫確認（${idx + 1}/${pages.length}）</h2>
     <div class="ckcats">${pages.map((p, i) => `<button class="chip${i === idx ? " on" : ""}${done.has(p) ? " done" : ""}${has(p) ? "" : " empty"}" data-i="${i}">${esc(p)}</button>`).join("")}</div>
     <h3 style="margin:4px 0">${esc(c)}（${items.length}品）</h3>
     <p class="note">量と期限を確かめてください。使い切った物は「なくなった」。</p>
-    <ul class="list" id="ckList">${items.map((s, i) => `<li class="qrow" data-i="${i}"><span class="nm"><span class="nmt">${esc(s.name)}</span><button type="button" class="chip ckout">なくなった</button></span>${qtyBox(s.qty, "q", i, s.name)}<div class="exl">期限<input type="date" class="ex" value="${esc(s.exp || "")}">${exQuick()}</div></li>`).join("")}</ul>
+    <ul class="list" id="ckList">${items.map((s, i) => `<li class="qrow" data-i="${i}"><span class="nm"><span class="nmt">${esc(s.name)}</span>${ckCatSel(s)}<button type="button" class="chip ckout">なくなった</button></span>${qtyBox(s.qty, "q", i, s.name)}<div class="exl">期限<input type="date" class="ex" value="${esc(s.exp || "")}">${exQuick()}</div></li>`).join("")}</ul>
     ${items.length ? "" : `<p class="note" id="ckEmpty">このカテゴリにはまだ何もありません。</p>`}
     <button class="btn ghost wide" id="ckAdd">＋ ${esc(c)}に追加</button>
     <div class="grid2" style="margin-top:10px"><button class="btn ghost" id="ckPrev" ${idx ? "" : "disabled"}>← 前へ</button><button class="btn" id="ckNext">${last ? "保存して終わる" : "次へ →"}</button></div>
@@ -3828,7 +3833,7 @@ function openCheckMode(idx, done) {
     else if (b.classList.contains("ckout")) { const g = li.classList.toggle("gone"); b.textContent = g ? "戻す" : "なくなった"; }
     else if (b.classList.contains("ckdel")) li.remove();
   });
-  list.addEventListener("change", e => { if (e.target.classList.contains("ex")) e.target.dataset.set = "1"; });
+  list.addEventListener("change", e => { if (e.target.classList.contains("ex")) e.target.dataset.set = "1"; if (e.target.classList.contains("ckcat")) e.target.classList.toggle("moved", e.target.value !== e.target.dataset.o); });
   $("ckAdd").onclick = () => {
     const li = document.createElement("li"); li.className = "qrow new";
     li.innerHTML = `<span class="nm"><input class="nn" placeholder="食材名（新しく追加）"><button type="button" class="chip ckdel" aria-label="取り消す">✕</button></span>${qtyBox("", "nq")}<div class="exl">期限<input type="date" class="ex">${exQuick()}</div>`;
@@ -3841,8 +3846,8 @@ function openCheckMode(idx, done) {
   const go = async to => {
     const ups = [], rems = [];
     list.querySelectorAll("li[data-i]").forEach(li => {
-      const s = items[+li.dataset.i], v = li.classList.contains("gone") ? "" : qtyVal(li.querySelector(".qf")), ex = li.querySelector(".ex").value;
-      if (!v) rems.push(s.id); else if (v !== s.qty || ex !== (s.exp || "")) ups.push({ ...s, qty: v, exp: ex });
+      const s = items[+li.dataset.i], v = li.classList.contains("gone") ? "" : qtyVal(li.querySelector(".qf")), ex = li.querySelector(".ex").value, cs = li.querySelector(".ckcat"), mv = cs && cs.value !== cs.dataset.o;
+      if (!v) rems.push(s.id); else if (v !== s.qty || ex !== (s.exp || "") || mv) ups.push({ ...s, qty: v, exp: ex, ...(mv ? { cat: cs.value } : {}) });
     });
     list.querySelectorAll("li.new").forEach(li => {
       const name = li.querySelector(".nn").value.trim(); if (!name) return;
