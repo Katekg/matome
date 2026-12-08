@@ -846,7 +846,7 @@ html.pc .ovl, html.pc .cook { padding-left: max(14px, calc(50% - 400px)); paddin
 <div class="cook" id="cook" hidden></div>
 <div class="phv" id="phv" hidden></div>
 <div class="busy" id="busy" hidden><div class="spin"></div><div id="busyText">考えています…</div><small>30秒〜1分ほどかかります</small></div>
-<script>/* 画面のプログラムが止まったとき、白い画面のままにせず原因を表示する */window.onerror=function(m,src,l,c){var p=document.createElement("pre");p.style.cssText="position:fixed;z-index:99;top:40px;left:0;right:0;background:#fee;color:#b00;white-space:pre-wrap;font-size:12px;padding:8px";p.textContent="エラーが出ました（この画面を撮ってClaudeに送ってください）\n"+m+" @"+l+":"+c;document.documentElement.appendChild(p);};</script>
+<script>/* 画面のプログラムが止まったとき、白い画面のままにせず原因を表示する */window.onerror=function(m,src,l,c){/* 2026-12-08: 「Script error. @0:0」は、よその場所のプログラム（iPhoneの機能など）のエラーで中身が伏せられた物。このアプリの不具合ではないので出さない */if(/^Script error\.?$/.test(String(m))&&!l)return;var p=document.createElement("pre");p.style.cssText="position:fixed;z-index:99;top:40px;left:0;right:0;background:#fee;color:#b00;white-space:pre-wrap;font-size:12px;padding:8px";p.textContent="エラーが出ました（この画面を撮ってClaudeに送ってください）\n"+m+" @"+l+":"+c;p.onclick=function(){p.remove();};document.documentElement.appendChild(p);};</script>
 <script>
 // 2026-11-30: 新しい版の確認（開いた時・裏から戻った時）。公開ページの画面のプログラムが今のと違えば、上に「新しい版があります［更新する］」を出す。
 //   押すと読み直すだけ（キーなど、この端末に保存した物はそのまま）。版の番号は使わず、プログラムの中身をそのまま比べる
