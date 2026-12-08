@@ -73,7 +73,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v38';
+  var CACHE = 'matome-v39';
   try {
     var rc = window.caches;
     if (rc) {
@@ -332,7 +332,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '38', updOff = false, updLast = 0, updNew = false;
+  var SVER = '39', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -535,7 +535,7 @@
       '.dline .btn{min-height:40px}.rbtn{min-height:32px}.fchip{min-height:34px}.dtitle{min-height:30px}' + HIT('a.watch', '-10px -6px') + HIT('.denb', '-9px -4px'),
     squat: '.adj{width:34px;height:34px;line-height:34px;font-size:17px}.sqbtn{min-height:38px;padding:0 16px;font-size:13px}' + HIT('.st', '-12px -8px -12px -12px') +
       'html:not(.pc) .top h1{font-size:15px;white-space:nowrap}.tag{font-size:11px}',
-    shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}header{gap:3px}header h1{font-size:15px}}',
+    shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}header{gap:3px}header h1{font-size:14.5px}#stamp{padding:3px 5px}header .icon{width:27px}header #mtHome{padding:0 4px!important;margin-right:1px!important}}' + HIT('#tabs button', '-8px 0 -5px'),
     sanpo: '.eprow button{min-height:38px}' + HIT('.ib', '-5px')
   };
   function start() {
