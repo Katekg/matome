@@ -1430,9 +1430,9 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 .howrow .howto { background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 999px !important; padding: 8px 18px !important; color: var(--accent) !important; }
 .howto { display: block; margin: 0; text-decoration: none; font: inherit; font-size: .82rem; font-weight: 600; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; cursor: pointer; }
 /* 2026-12-08：使いやすさの見直し（iPhone 13 mini の幅で、字は11px以上・押す所は高さ40px前後に。見た目はほぼ変えず、透明な当たり判定（::after）で広げる） */
-.ios .mjc small { font-size: 11px !important; white-space: normal; line-height: 1.15; letter-spacing: -.02em; } .ios .mjn { font-size: 11px !important; }
+.ios .mjc small { font-size: 11px !important; white-space: normal; word-break: keep-all; line-height: 1.15; letter-spacing: -.02em; } .ios .mjn { font-size: 11px !important; }
 .ios .iht small, .ios .ihd small, .ios .ipc em, .xfbtn { font-size: 11px !important; }
-.xfbtn { position: relative; } .xfbtn::after { content: ""; position: absolute; inset: -12px -6px; }
+.xfbtn { position: relative; } .xfbtn::after { content: ""; position: absolute; inset: -12px 0 -12px -10px; }
 .ios .mjm { padding-block: 9px !important; margin-block: -7px !important; }
 .lifet thead th small, .lifet td .tg, .lifehead .lt small, .lifehead .lt .info summary { font-size: 11px !important; }
 .lifet .lh .chev2.lchev::after { inset: -11px -10px !important; }
@@ -4017,7 +4017,7 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     else t = m >= 500 ? `<span class="gr">+${kY(m)}</span>` : m <= -500 ? `<span class="neg">−${kY(-m)}</span>` : `<span class="z">0</span>`;
     return `<button class="mjm" data-act="allocrule" data-id="${c.k}">${t}</button>`; }).join("");
   const save = cols.map(c => { const v = svBal(c), behind = isG(c) && goalBehind(ym, c.k, v);
-    return `<button class="mjc" ${""}data-act="${c.inv ? "invlist" : c.k === "adv" ? "balset" : c.k === "event" ? "goals" : c.k === "irregular" ? "goals" : "balset"}" data-id="${c.inv ? "" : c.k === "adv" ? "adv" : c.k === "living" ? "__liv" : c.k === "irregular" ? "irregular" : c.k === "event" ? "event" : c.b}">${nm(c)}<b class="num${v <= -500 || behind ? " neg" : ""}">${kY(v)}</b><small>${c.k === "living" && keep ? `目標 ${kY(keep)}` : behind ? "予定より少ない" : ""}</small></button>`; }).join("");   /* 2026-12-04：500円未満のマイナスは0と同じ色。赤の理由（予定の積立より少ない）を下に */
+    return `<button class="mjc" ${""}data-act="${c.inv ? "invlist" : c.k === "adv" ? "balset" : c.k === "event" ? "goals" : c.k === "irregular" ? "goals" : "balset"}" data-id="${c.inv ? "" : c.k === "adv" ? "adv" : c.k === "living" ? "__liv" : c.k === "irregular" ? "irregular" : c.k === "event" ? "event" : c.b}">${nm(c)}<b class="num${v <= -500 || behind ? " neg" : ""}">${kY(v)}</b><small>${c.k === "living" && keep ? `目標 ${kY(keep)}` : behind ? "予定より<wbr>少ない" : ""}</small></button>`; }).join("");   /* 2026-12-04：500円未満のマイナスは0と同じ色。赤の理由（予定の積立より少ない）を下に */
   const msg = GCACHE["__msg" + ym] || (setTimeout(() => fillTopMsg(ym), 60), ["", ""]), adv = null;   /* 2026-11-23：建替中の枠はやめて、支出・貯蓄の「建替」の列に */
   /* 2026-11-23：見出しの右に合計、枠の中は内訳（🧑🏻・👩🏼）。合計の枠はやめて、貯蓄の増減は貯蓄の枠の下に（「増減」の文字なし） */
   const hv = (t, v) => `<span class="iht">${t}<b class="ihv num">${kY(v)}</b><small>万円</small></span>`;
