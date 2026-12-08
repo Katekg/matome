@@ -2930,7 +2930,7 @@ function drawMenu() {
   if ($("nbOpen")) $("nbOpen").onclick = e => { S.day = e.currentTarget.dataset.d; openSlot(S.day, e.currentTarget.dataset.m); };
   $("kcal").onclick = () => openNutri(S.day);
   $("app").querySelectorAll(".mcard").forEach(b => b.onclick = () => openSlot(S.day, b.dataset.m));
-  autoSikomi();
+  sikLater();   // 2026-12-08: 画面を出したあと、在庫の下調べを合間に少しずつ進めてから回す（開いた直後に固まらないように。結果は同じ）
   if (future) bindPlanCard(ws);
 }
 // ===== 📋 今日やること（献立から、今日することを順に出す。タップで済みにできる） =====
@@ -3519,7 +3519,17 @@ function openRules() {
 let SF_ = null;
 // 2026-12-02: 残る食材は、ふだんの代用までで調べる（最後の手段の代用はこの結果を見て使うので、ここでは使わない）
 function stockFit() { const lr = LR_; LR_ = true; try { return stockFit0(); } finally { LR_ = lr; } }
-function stockFit0() {
+// 2026-12-08: 中身を「少しずつ進められる形」（function*）にした。画面を開いた直後は stockFitWarm が合間に少しずつ進め、
+//   すぐ答えが要るときは stockFit0 が最後まで一気に回す（答えは同じ）。本のレシピ約4,700件を初めて読むのに約0.5秒かかり、開いた直後に固まっていた
+function stockFit0() { const g = stockFitG(); let x; while (!(x = g.next()).done); return x.value; }
+function stockFitWarm(done) {
+  const g = stockFitG(), step = () => { const lr = LR_; LR_ = true; let x; try { const t = performance.now(); do x = g.next(); while (!x.done && performance.now() - t < 10); } catch (e) { console.warn("stockFitWarm", e); x = { done: true }; } finally { LR_ = lr; }
+    if (x.done) { if (done) done(); } else setTimeout(step, 0); };
+  setTimeout(step, 0);
+}
+let SIKT_ = false;
+const sikLater = () => { if (SIKT_) return; SIKT_ = true; setTimeout(() => stockFitWarm(() => { SIKT_ = false; autoSikomi(); }), 60); };
+function* stockFitG() {
   const key = S.stock.map(s => s.id + s.qty).join(",") + "|" + (S.recipes || []).length; if (SF_ && SF_.key === key) return SF_.v;
   const book = recipeBook().filter(bookOf), daily = new Set(dailyItems().map(it => normName(it.name))), v = { none: [], small: [] };
   // 2026-11-27: 材料名ごとに1回だけ在庫と照らす（在庫ごとに全レシピを回すと、初めて在庫タブを開くときに十数秒かかっていた）
@@ -3527,7 +3537,7 @@ function stockFit0() {
   const hit = n => { if (!hitOf.has(n)) { const m = matchStock(n); hitOf.set(n, m ? m.id : ""); } return hitOf.get(n); };
   const subs = n => { const k = normName(n); if (!subOf2.has(k)) subOf2.set(k, (subsOf(k) || []).filter(o => !o.last).map(o => { const m = matchStock(o.use.split("・")[0], S.stock, true); return m ? m.id : ""; }).filter(Boolean)); return subOf2.get(k); };
   const add = (id, u) => { if (!uses.has(id)) uses.set(id, []); uses.get(id).push(u); };
-  book.forEach(r => ingsOf(r).forEach(i => { const id = hit(i.name); if (id) add(id, { r, amount: i.amount }); subs(i.name).forEach(sid => { if (sid !== id) add(sid, { r, amount: null }); }); }));
+  let c_ = 0; for (const r of book) { ingsOf(r).forEach(i => { const id = hit(i.name); if (id) add(id, { r, amount: i.amount }); subs(i.name).forEach(sid => { if (sid !== id) add(sid, { r, amount: null }); }); }); if (++c_ % 40 === 0) yield; }
   S.stock.filter(s => isDryOrSeas(s) && hasQty(s) && !isRice(s.name) && !/押麦|麦$/.test(normName(s.name)) && !daily.has(normName(s.name)) && !/プロテイン/.test(s.name)).forEach(s => {
     const l = uses.get(s.id) || []; if (!l.length) { v.none.push(s); return; }
     const h = pqAll(s.qty).find(p => conv(p, "g") != null || conv(p, "ml") != null || p.n > 0); if (!h) return;
@@ -4474,7 +4484,9 @@ const VEG_DEF = VEG_LIST.map(x => [x[1], x[2], x[3]]);
 const vegMap0 = () => { try { return JSON.parse(SET("野菜の単位") || "{}") || {}; } catch (e) { return {}; } };
 const vegMap = () => PLC_ ? (PLC_.vm || (PLC_.vm = vegMap0())) : vegMap0();
 // 2026-11-30: カタカナで書いた野菜（ホウレンソウ・シメジ など）も、ひらがなに直して見る
-const vegBase = n => { if (PLC_ && typeof n === "string") { const M = PLC_.vb || (PLC_.vb = new Map()); if (M.has(n)) return M.get(n); const v = vegBase0(n); M.set(n, v); return v; } return vegBase0(n); };
+// 2026-12-08: 名前ごとの答えをずっと覚える（VEG_LIST は変わらない表。開いて最初の画面で、在庫51件 × 材料名1.5万回ぶん正規表現を回し直していて、約0.5秒固まっていた）
+const VB_M = new Map();
+const vegBase = n => { if (typeof n === "string") { let v = VB_M.get(n); if (v === undefined) { v = vegBase0(n); if (VB_M.size > 50000) VB_M.clear(); VB_M.set(n, v); } return v; } if (PLC_ && typeof n === "string") { const M = PLC_.vb || (PLC_.vb = new Map()); if (M.has(n)) return M.get(n); const v = vegBase0(n); M.set(n, v); return v; } return vegBase0(n); };
 const vegBase0 = n => { const n2 = normName(n), n3 = kanaN(n2), L = VEG_LIST.find(x => x[1].test(n) || x[1].test(n2) || x[1].test(n3)); return L ? { name: L[0], u: L[2], d: L[3], pack: L[4] || 0, whole: !!L[5] } : null; };
 function vegOf(name) {
   const n = String(name || "").trim(); if (!n || isRice(n)) return null;
