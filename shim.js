@@ -25,7 +25,9 @@
       l.onload = function () { l.media = 'all'; };
       l.href = 'https://fonts.googleapis.com/css2?' + q + '&display=swap'; hd.appendChild(l);
     });
-    var fst = document.createElement('style'); fst.textContent = '*:not(.mt-nofont){font-family:' + FONT + '!important}'; hd.appendChild(fst);
+    var fst = document.createElement('style'); fst.textContent = '*:not(.mt-nofont){font-family:' + FONT + '!important}'
+      // アプリを開くとき・移るとき、一瞬白くならずに前の画面からふわっと変わる（対応している端末だけ。iPhoneは iOS 18.2 から）。動きを減らす設定の人には出さない
+      + '@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.16s}}'; hd.appendChild(fst);
   } catch (e) { }
   // ---- 細い画面ではパソコン版を効かせない（入口と全アプリ共通・2026-12-08）----
   // iPhone でパソコン版の印を押してしまうと、横に並べる作りが入りきらず、字や枠が重なっていた。
@@ -128,7 +130,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v50';
+  var CACHE = 'matome-v51';
   try {
     var rc = window.caches;
     if (rc) {
@@ -387,7 +389,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '50', updOff = false, updLast = 0, updNew = false;
+  var SVER = '51', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -593,6 +595,22 @@
     shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}header{gap:3px}header h1{font-size:14.5px}#stamp{padding:3px 5px}header .icon{width:27px}header #mtHome{padding:0 4px!important;margin-right:1px!important}}' + HIT('#tabs button', '-8px 0 -5px'),
     sanpo: '.eprow button{min-height:38px}' + HIT('.ib', '-5px')
   };
+  // ---- 先読み：まだ開いたことのないアプリの画面のファイルを、裏で端末に覚えておく（初めて開くとき・電波が弱いときに早く出る）----
+  // 開いて4秒たってから、1つずつ。すでに覚えている物は取りに行かない。通信量を節約する設定・とても遅い回線のときはしない。覚えるのは sw.js（データは扱わない）
+  try {
+    if (location.protocol === 'https:' && window.caches && 'serviceWorker' in navigator) window.addEventListener('load', function () {
+      setTimeout(function () {
+        var cn = navigator.connection || {};
+        if (cn.saveData || /2g/.test(cn.effectiveType || '') || !navigator.serviceWorker.controller) return;
+        var list = [ROOT].concat(APPS.map(function (a) { return ROOT + a[0] + '/'; }), [ROOT + 'sakuhin/app.js']);
+        (function next() {
+          var u = list.shift(); if (!u || document.hidden) return;
+          window.caches.match(u).then(function (hit) { return hit || rf(u); }).catch(function () { }).then(function () { setTimeout(next, 400); });
+        })();
+      }, 4000);
+    });
+  } catch (e) { }
+
   function start() {
     var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || ''); document.head.appendChild(stl);
     place();
