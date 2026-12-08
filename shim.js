@@ -11,6 +11,45 @@
   // data-face：見せ方だけ別のアプリにする印（例：消耗品帳は、データとサーバーは家計予算帳のまま、柱・切り替え・使い方では別のアプリとして出す）
   var FACE = (cur && cur.getAttribute('data-face')) || APP;
   var ROOT = cur ? cur.src.replace(/shim\.js.*$/, '') : './';
+  // ---- 細い画面ではパソコン版を効かせない（入口と全アプリ共通・2026-12-08）----
+  // iPhone でパソコン版の印を押してしまうと、横に並べる作りが入りきらず、字や枠が重なっていた。
+  // 各アプリは <html> に pc の印を付けてパソコン版にするので、幅が PCMIN 未満の間はその印を付けさせない（＝スマホ版の形のまま）。
+  // 選んだ「パソコン版」は覚えたままなので、広い画面で開けばパソコン版になる。細い間は上に小さく知らせ、「スマホ版にする」で選び直せる
+  var PCMIN = 700, pcWant = false, pcBarOff = false, pcBarGone = false, pcBarT = 0;
+  try { pcBarOff = window.sessionStorage.getItem('mtPcBarOff') === '1'; } catch (e) { }
+  function pcNarrow() { return window.innerWidth < PCMIN; }
+  function pcBar() {
+    var b = document.getElementById('mtPcBar'), show = pcWant && pcNarrow() && !pcBarOff && !pcBarGone && !document.getElementById('mtUpd');
+    if (!show) { if (b) b.remove(); return; }
+    if (b || !document.body) return;
+    b = document.createElement('div'); b.id = 'mtPcBar'; b.setAttribute('role', 'status');
+    b.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99995;box-sizing:border-box;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:14px;background:#2c2b3a;color:#fff;font:600 12px/1.35 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent';
+    b.innerHTML = '<span style="flex:1">画面が細いので、スマホ版の形で出しています</span><button type="button" data-a="sp" style="flex:none;border:0;margin:0;border-radius:10px;padding:9px 11px;font:inherit;background:#fff;color:#2c2b3a;cursor:pointer;white-space:nowrap">スマホ版にする</button><button type="button" data-a="x" aria-label="閉じる" style="flex:none;border:0;margin:0;background:none;color:#fff;font:inherit;font-size:15px;padding:9px 8px;cursor:pointer">✕</button>';
+    b.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t) return;
+      if (t.getAttribute('data-a') === 'sp') { var x = document.querySelector('.layb[data-lay="sp"]'); if (x) x.click(); else { pcWant = false; } }
+      else { pcBarOff = true; try { window.sessionStorage.setItem('mtPcBarOff', '1'); } catch (er) { } }
+      setTimeout(pcBar, 0);
+    });
+    document.body.appendChild(b);
+    clearTimeout(pcBarT); pcBarT = setTimeout(function () { pcBarGone = true; pcBar(); }, 7000);   // 上の段を隠し続けないよう、7秒で消える（パソコン版の印を押し直すと、また出る）
+  }
+  document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.layb[data-lay="pc"]')) { pcBarGone = false; setTimeout(pcBar, 0); } }, true);
+  try {
+    var CL = document.documentElement.classList, clT = CL.toggle, clA = CL.add;
+    CL.toggle = function (n, f) {
+      if (n !== 'pc') return arguments.length > 1 ? clT.call(CL, n, f) : clT.call(CL, n);
+      pcWant = arguments.length > 1 ? !!f : !CL.contains('pc');
+      setTimeout(pcBar, 0);
+      return clT.call(CL, 'pc', pcWant && !pcNarrow());
+    };
+    CL.add = function () {
+      var a = [].slice.call(arguments), i = a.indexOf('pc');
+      if (i >= 0) { pcWant = true; setTimeout(pcBar, 0); if (pcNarrow()) a.splice(i, 1); }
+      if (a.length) clA.apply(CL, a);
+    };
+    window.addEventListener('resize', function () { setTimeout(pcBar, 0); });
+  } catch (e) { }
   var API = 'https://script.google.com/macros/s/AKfycbyh6XAWBGTHyFzrJsyDwvudGmvQUwKUL2Leb9HTE5vggZA9ZC5SvG3cs4RuDQbTSd9VxA/exec';
   var NS = 'mt1:', P = NS + APP + ':';
   var RS;
@@ -73,7 +112,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v40';
+  var CACHE = 'matome-v41';
   try {
     var rc = window.caches;
     if (rc) {
@@ -332,7 +371,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '40', updOff = false, updLast = 0, updNew = false;
+  var SVER = '41', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -499,7 +538,7 @@
     if (!rail.isConnected) document.body.appendChild(rail);
   }
   function place() {
-    paintRail();
+    pcBar(); paintRail();
     if (APP === 'home' || !document.body) return;
     if (!btn) { btn = make(); paint(); }
     var lay = document.querySelector('.layb');
