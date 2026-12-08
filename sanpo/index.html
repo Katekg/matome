@@ -119,22 +119,30 @@ html.pc .sheet{border-radius:24px;max-height:86%}
 html.pc #pl .in{max-width:980px}
 html.pc #toast{bottom:190px}
 html.pc #route{max-width:760px;margin:0 auto}
-html.pc #map{height:min(62vh,640px)}
 /* 散歩のルート */
-.kms{display:flex;gap:6px;margin:2px 0 10px}
+.kms{display:flex;gap:6px;margin:2px 0 8px}
 .km{flex:1;padding:9px 0;text-align:center;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px}
 .km[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
-#mapBox{position:relative;margin:12px 0;border:1px solid var(--line);overflow:hidden;background:#e9ede5}
-#map{height:min(52vh,460px);min-height:280px;width:100%;z-index:0}
+/* 1画面に収める：見出しの下を縦に並べ、地図が残りの高さを全部使う（スクロールしない） */
+body.rt #scr{display:flex;flex-direction:column;overflow:hidden}
+body.rt main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+body.rt.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}
+#route{flex:1;min-height:0;display:flex;flex-direction:column}
+#mapBox{position:relative;flex:1;min-height:170px;margin:0 0 8px;border:1px solid var(--line);overflow:hidden;background:#e9ede5}
+#map{position:absolute;inset:0;z-index:0}
+.mapb{position:absolute;right:8px;z-index:2;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--ink);font-size:17px;font-weight:700;display:grid;place-items:center;box-shadow:0 1px 5px rgba(0,0,0,.3)}
+.mapb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+#rtHelp{top:8px}#rtPos{bottom:30px}#rtPos[aria-pressed="true"]{background:#1a73e8;color:#fff}
+.rtRow{display:flex;gap:6px;margin-bottom:8px}.rtRow #rtShape{flex:1.5;margin:0}.rtRow .btn{flex:1;padding:9px 4px;white-space:nowrap}
+#rtMsg:empty{display:none}
+.how{margin:8px 0 10px;padding-left:20px;font-size:13.5px}.how li{margin-bottom:7px}
 #cross{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:2;pointer-events:none}
 #cross:before,#cross:after{content:"";position:absolute;background:var(--bad)}
 #cross:before{left:16px;top:0;width:2px;height:34px}#cross:after{top:16px;left:0;height:2px;width:34px}
-.rtInfo{font-size:17px;font-weight:700;margin:12px 4px 0}
-.rtInfo small{font-size:12.5px;font-weight:400;color:var(--sub);margin-left:6px}
+.rtInfo{position:absolute;left:8px;top:8px;z-index:2;max-width:calc(100% - 62px);font-size:14px;font-weight:700;padding:5px 11px;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 1px 5px rgba(0,0,0,.25);pointer-events:none}
 .row2{display:flex;gap:8px;margin-bottom:8px}.row2 .btn{flex:1}
-#rtShape{margin-top:-4px}#rtShape .km{font-size:13px}
-details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summary{cursor:pointer;text-decoration:underline}details.rtSc ol{margin:8px 0;padding-left:20px}details.rtSc li{margin-bottom:5px}details.rtSc b{color:var(--ink)}#rtSc{display:block;text-align:center;text-decoration:none;box-sizing:border-box;margin-bottom:6px}
-.rtA{font-size:13.5px;font-weight:700;margin:14px 0 6px}#rtA .btn{padding-left:4px;padding-right:4px;text-align:center;text-decoration:none}
+#rtShape .km{font-size:13px}
+details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summary{cursor:pointer;text-decoration:underline}details.rtSc ol{margin:8px 0;padding-left:20px}details.rtSc li{margin-bottom:5px}details.rtSc b{color:var(--ink)}#rtSc{display:block;text-align:center;text-decoration:none;box-sizing:border-box;padding:13px}
 .wp{width:24px;height:24px;border-radius:50%;background:#2f7d4f;color:#fff;border:2px solid #fff;font-size:13px;font-weight:700;text-align:center;line-height:20px;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lnk{font-size:13px;color:var(--sub);text-decoration:underline;padding:6px 4px}
 .leaflet-container{font:inherit}
@@ -156,7 +164,7 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
       <p class="ask">今日はどっち？</p>
       <button class="pick sq" data-go="pod"><i>🎧</i><div><b>ポッドキャスト</b><span id="podSub">このアプリの中で、続けて再生します</span></div></button>
       <button class="pick sq" data-go="yt"><i>▶︎</i><div><b>YouTube</b><span>流し聞き向きの再生リストを、YouTubeアプリで開きます</span></div></button>
-      <button class="pick sq" data-go="route"><i>🚶</i><div><b>散歩のルート</b><span>距離を選ぶと、ぐるっと1周の道を作ります</span></div></button>
+      <button class="pick sq" data-go="route"><i>🚶</i><div><b>散歩のルート</b><span>距離を選ぶと、歩く道を作ってAppleマップに渡します</span></div></button>
       <button class="pick small sq" id="diagBtn"><i>🧭</i><div><b>好み診断</b><span id="diagSub">10問ほど答えると、好みに合う番組が出ます</span></div></button>
       <p class="msg" id="homeMsg"></p>
     </section>
@@ -182,38 +190,21 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
     <section id="route" hidden>
       <div class="card sq" id="rtSet" hidden>
         <h2>出発点を決める</h2>
-        <p>家など、いつも歩き始める場所を1回だけ決めます。地図を動かして、赤い十字を出発点に合わせてください。場所はサーバーの中にだけ保存します。</p>
-        <div class="row2"><button class="btn sub" id="rtHere">今いる場所へ地図を動かす</button><button class="btn" id="rtSave" data-busy="保存しています…">ここを出発点にする</button></div>
+        <p>地図を動かして、赤い十字を出発点（家など）に合わせます。場所はサーバーの中にだけ保存します。</p>
+        <div class="row2"><button class="btn sub" id="rtHere">今いる場所へ</button><button class="btn" id="rtSave" data-busy="保存しています…">ここを出発点に</button></div>
         <button class="lnk" id="rtCancel" hidden>やめる</button>
       </div>
       <div id="rtMain" hidden>
         <div class="kms" id="rtKm"></div>
-        <div class="kms" id="rtShape"><button class="km" data-shape="turn">行って帰る</button><button class="km" data-shape="loop">ぐるっと1周</button></div>
-        <button class="btn wide" id="rtGo" data-busy="ルートを作っています…">ルートを作る</button>
+        <div class="rtRow"><div class="kms" id="rtShape"><button class="km" data-shape="turn">行って帰る</button><button class="km" data-shape="loop">ぐるっと1周</button></div><button class="btn" id="rtGo" data-busy="作っています…">ルートを作る</button></div>
       </div>
-      <p class="rtInfo" id="rtInfo" hidden></p>
-      <div id="mapBox" class="sq"><div id="map"></div><div id="cross" hidden></div></div>
-      <div id="rtOut" hidden>
-        <a class="btn wide" id="rtSc">Appleマップに登録する</a>
-        <p class="msg" id="rtAMsg"></p>
-        <button class="btn sub wide" id="rtPos" style="margin-bottom:8px">今いる場所を出す</button>
-        <div>
-          <details class="rtSc"><summary>「ぐるっと1周」で使うショートカット「散歩の経路登録」がないとき：作り方</summary>
-            <ol>
-              <li>iPhoneの「ショートカット」アプリを開き、右上の「＋」を押す</li>
-              <li>上の名前を押して「名称変更」。名前を <b>散歩の経路登録</b> にする（この通りに）</li>
-              <li>「アクションを検索」で <b>入力からURLを取得</b> を足す。青い「入力」を押して「ショートカットの入力」を選ぶ</li>
-              <li><b>各項目を繰り返す</b> を足す（対象が「URL」になっていればよい）</li>
-              <li><b>URLを開く</b> を足し、「各項目を繰り返す」と「繰り返しの終了」の間に入れる。開くものは「繰り返し項目」にする</li>
-              <li><b>待機</b> を足し、「URLを開く」のすぐ下（同じく間）に入れる。5秒にする</li>
-              <li>右上の「完了」を押す</li>
-            </ol>
-            <p>初めて動かすと「許可しますか」と聞かれます。「常に許可」を選ぶと、次から聞かれません。</p>
-          </details>
-        </div>
+      <div id="mapBox" class="sq"><div id="map"></div><div id="cross" hidden></div>
+        <p class="rtInfo" id="rtInfo" hidden></p>
+        <button class="mapb" id="rtHelp" aria-label="使い方">？</button>
+        <button class="mapb" id="rtPos" aria-label="今いる場所を出す" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button>
       </div>
+      <a class="btn wide" id="rtSc" hidden>Appleマップに登録する</a>
       <p class="msg" id="rtMsg"></p>
-      <button class="lnk" id="rtEdit" hidden>出発点を変える</button>
     </section>
   </main>
 </div>
@@ -269,6 +260,7 @@ function refresh(auto) {
 // ===== 画面 =====
 function go(v) {
   view = v; ['home', 'pod', 'yt', 'route'].forEach(function (x) { $(x).hidden = x !== v; });
+  document.body.classList.toggle('rt', v === 'route');   // 散歩のルートは1画面に固定する
   if (v === 'route') openRoute(); else stopPos();
   $('back').hidden = v === 'home';
   $('ttl').textContent = v === 'pod' ? 'ポッドキャスト' : v === 'yt' ? 'YouTube' : v === 'route' ? '散歩のルート' : 'さんぽっどキャスト';
@@ -389,30 +381,28 @@ function decodeLine(str) {   // 道の形（polyline 形式、精度5桁）を [
   return out;
 }
 function paintKm() { $('rtKm').innerHTML = KMS.map(function (k) { return '<button class="km" data-km="' + k + '" aria-pressed="' + (k === RT.km) + '">' + k + '<small style="font-weight:400;font-size:11px">km</small></button>'; }).join(''); }
+function fitRoute() { if (RT.map && RT.line) RT.map.fitBounds(RT.line.getBounds(), { paddingTopLeft: [18, 46], paddingBottomRight: [18, 22], animate: false }); }   // 上の距離の札に道が隠れないよう、上を広めに空ける
 function paintRoute() {
   [].forEach.call($('rtShape').children, function (b) { b.setAttribute('aria-pressed', b.dataset.shape === RT.shape); });
   var has = !!RT.home, ed = RT.edit || !has;
   $('rtSet').hidden = !ed; $('cross').hidden = !ed; $('rtCancel').hidden = !has;
-  $('rtMain').hidden = ed; $('rtEdit').hidden = ed; $('rtOut').hidden = $('rtInfo').hidden = ed || !RT.cur;
-  $('rtGo').textContent = RT.km + 'km（約' + Math.round(RT.km * 1000 / 80) + '分）の' + (RT.cur ? '別のルートを作る' : 'ルートを作る');
+  $('rtMain').hidden = ed; $('rtSc').hidden = $('rtPos').hidden = ed || !RT.cur; $('rtInfo').hidden = ed;
+  $('rtGo').textContent = RT.cur ? '別のルート' : 'ルートを作る'; $('rtGo').classList.toggle('sub', !!RT.cur);   // ルートができたら、主役のボタンは「Appleマップに登録する」
+  $('rtInfo').textContent = RT.cur ? (RT.cur.m / 1000).toFixed(1) + 'km・約' + RT.cur.min + '分' : '目安：' + RT.km + 'km・約' + Math.round(RT.km * 1000 / 80) + '分';
   if (!RT.map) return;
+  RT.map.invalidateSize();
   if (RT.line) { RT.line.remove(); RT.line = null; } if (RT.start) { RT.start.remove(); RT.start = null; }
   (RT.wps || []).forEach(function (m) { m.remove(); }); RT.wps = [];
   if (ed) return;
   if (RT.home) RT.start = L.circleMarker(RT.home, { radius: 8, color: '#fff', weight: 3, fillColor: '#b3261e', fillOpacity: 1 }).addTo(RT.map);
   if (RT.cur) {
     RT.line = L.polyline(decodeLine(RT.cur.line), { color: '#2f7d4f', weight: 5, opacity: .85 }).addTo(RT.map);
-    RT.map.invalidateSize(); RT.map.fitBounds(RT.line.getBounds(), { padding: [18, 18], animate: false });
-    $('rtInfo').innerHTML = (RT.cur.m / 1000).toFixed(1) + 'km・約' + RT.cur.min + '分<small>赤い丸が出発点。数字の順に回ります</small>';
+    RT.map.invalidateSize(); fitRoute();
     var turn = RT.cur.shape === 'turn';
     RT.wps = RT.cur.way.map(function (w, i) { return L.marker(w, { interactive: false, icon: L.divIcon({ className: '', html: '<div class="wp">' + (turn ? '折' : i + 1) + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(RT.map); });
     var dr = RT.cur.way.map(function (w) { return 'https://maps.apple.com/directions?destination=' + w.join(',') + '&mode=walking'; });
     // 経路として開くと、押すだけでマップの履歴に残る（名前は付かない）。1点なら直接開く。2点はショートカットで②→①の順に開き、①の経路が出たまま終わる
     $('rtSc').href = turn ? dr[0] : 'shortcuts://run-shortcut?name=' + encodeURIComponent('散歩の経路登録') + '&input=text&text=' + encodeURIComponent(dr.slice().reverse().join('\n'));
-    $('rtAMsg').innerHTML = turn
-      ? '押すと、Appleマップで折り返し点への徒歩の経路が出ます。そのまま歩き始められます。マップの履歴にも残ります（「〒811-…　現在地から」のような表示）。帰りは「自宅」を選びます。'
-      : '押すと、Appleマップで②、①の順に徒歩の経路が出て、<b>①の経路が出たまま</b>終わります。そのまま①へ歩き始められます。①に着いたら、Apple Watchのマップの「最近の項目」の<b>上から2番目</b>が②です（名前は付かず、「〒811-…　現在地から」のような表示）。帰りは「自宅」を選びます。';
-    $('rtInfo').querySelector('small').textContent = turn ? '赤い丸が出発点。「折」で折り返します' : '赤い丸が出発点。数字の順に回ります';
   } else if (RT.home) RT.map.setView(RT.home, 15);
 }
 function openRoute() {
@@ -421,8 +411,9 @@ function openRoute() {
     if (r[1]) RT.home = r[1].set ? [r[1].lat, r[1].lon] : null;
     if (RT.cur && (!RT.home || RT.cur.home.join() !== RT.home.join())) { RT.cur = null; lsSet('route', null); }   // 出発点が変わっていたら、前のルートは使わない
     if (!RT.map) {
-      RT.map = L.map('map', { zoomControl: true }).setView(RT.home || [36.2, 138.2], RT.home ? 15 : 5);
-      RT.map.attributionControl.setPrefix(false);
+      RT.map = L.map('map', { zoomControl: false }).setView(RT.home || [36.2, 138.2], RT.home ? 15 : 5);
+      RT.map.attributionControl.setPrefix(false); L.control.zoom({ position: 'bottomleft' }).addTo(RT.map);
+      if (window.ResizeObserver) new ResizeObserver(function () { RT.map.invalidateSize(); if (!RT.edit) fitRoute(); }).observe($('mapBox'));   // 地図の大きさが変わったら（再生の帯が出た・画面を回した）道を収め直す
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(RT.map);
     }
     $('rtMsg').textContent = ''; RT.map.invalidateSize(); paintRoute();
@@ -431,10 +422,11 @@ function openRoute() {
 function stopPos() {
   if (RT.watch && navigator.geolocation) navigator.geolocation.clearWatch(RT.watch); RT.watch = 0;
   if (RT.me) { RT.me.remove(); RT.me = null; } if (RT.acc) { RT.acc.remove(); RT.acc = null; }
-  if ($('rtPos')) $('rtPos').textContent = '今いる場所を出す';
+  if ($('rtPos')) { $('rtPos').setAttribute('aria-pressed', 'false'); $('rtPos').setAttribute('aria-label', '今いる場所を出す'); }
 }
 function posErr(e) {
-  if (e && e.code === 1) { toast('位置情報が許可されていません'); $('rtMsg').innerHTML = '位置情報が許可されていません。iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」を開き、「Safari Webサイト」（または「さんぽっどキャスト」）を「このAppの使用中」にしてから、このアプリを開き直してください。<br>許可しなくても、地図を指で動かして出発点を決められます。<br><span style="font-size:11px">調べる用：' + esc((e.message || '') + '／' + (navigator.standalone ? 'ホーム画面' : 'ブラウザ') + '／' + ((navigator.userAgent.match(/CriOS|FxiOS|EdgiOS|Version\/[\d.]+|OS [\d_]+/g) || []).join(' '))) + '</span>'; if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function (r) { $('rtMsg').insertAdjacentHTML('beforeend', '<span style="font-size:11px">／状態：' + esc(r.state) + '</span>'); }, function () { }); }
+  // 長い説明は重ねて出す（1画面の並びを押し広げないため）
+  if (e && e.code === 1) { var sh = openOv('<h2>位置情報が許可されていません</h2><p class="lead" id="posWhy">iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」を開き、「Safari Webサイト」（または「さんぽっどキャスト」）を「このAppの使用中」にしてから、このアプリを開き直してください。<br>許可しなくても、地図を指で動かして出発点を決められます。<br><span style="font-size:11px">調べる用：' + esc((e.message || '') + '／' + (navigator.standalone ? 'ホーム画面' : 'ブラウザ') + '／' + ((navigator.userAgent.match(/CriOS|FxiOS|EdgiOS|Version\/[\d.]+|OS [\d_]+/g) || []).join(' '))) + '</span></p><div class="foot"><button class="btn" data-x="close">閉じる</button></div>'); sh.querySelector('[data-x]').onclick = function () { closeOv(true); }; if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function (r) { if ($('posWhy')) $('posWhy').insertAdjacentHTML('beforeend', '<span style="font-size:11px">／状態：' + esc(r.state) + '</span>'); }, function () { }); }
   else toast('今いる場所が分かりませんでした');
 }
 $('rtKm').addEventListener('click', function (e) { var b = e.target.closest('[data-km]'); if (!b) return; RT.km = Number(b.dataset.km); lsSet('rtKm', RT.km); paintKm(); paintRoute(); });
@@ -443,7 +435,19 @@ $('rtGo').onclick = function () {
   RT.seed = (RT.seed % 100000) + 1; lsSet('rtSeed', RT.seed);
   api('getRoute', [RT.km, RT.seed, RT.shape]).then(function (r) { r.at = Date.now(); RT.cur = r; lsSet('route', r); paintRoute(); toast('ルートを作りました（' + (r.m / 1000).toFixed(1) + 'km）'); }, function (x) { toast(x.message); });
 };
-$('rtEdit').onclick = function () { RT.edit = true; stopPos(); paintRoute(); if (RT.map && RT.home) RT.map.setView(RT.home, 17); $('scr').scrollTop = 0; };
+function editHome() { RT.edit = true; stopPos(); paintRoute(); if (RT.map && RT.home) RT.map.setView(RT.home, 17); }
+// 説明は「？」で重ねて出す（画面を1枚に収めるため、ふだんは出さない）
+$('rtHelp').onclick = function () {
+  var turn = (RT.cur ? RT.cur.shape : RT.shape) === 'turn';
+  var sh = openOv('<h2>散歩のルートの使い方</h2><ol class="how">'
+    + '<li>歩く距離と形（行って帰る／ぐるっと1周）を選んで、<b>ルートを作る</b>を押します。もう一度押すと、別の道になります</li>'
+    + '<li>地図の赤い丸が出発点です。' + (turn ? '「折」の丸で折り返します' : '数字の丸を①②の順に回ります') + '</li>'
+    + '<li><b>Appleマップに登録する</b>を押すと、' + (turn ? 'Appleマップで折り返し点への徒歩の経路が出ます。そのまま歩き始められます' : 'Appleマップで②、①の順に徒歩の経路が出て、①の経路が出たまま終わります。そのまま①へ歩き始められます。①に着いたら、Apple Watchのマップの「最近の項目」の上から2番目が②です') + '。マップの履歴には「〒811-…　現在地から」のように残ります。帰りは「自宅」を選びます</li>'
+    + '<li>地図の右下の丸いボタンを押すと、今いる場所が青い丸で出ます</li></ol>'
+    + '<details class="rtSc"><summary>「ぐるっと1周」で使うショートカット「散歩の経路登録」がないとき：作り方</summary><ol><li>iPhoneの「ショートカット」アプリを開き、右上の「＋」を押す</li><li>上の名前を押して「名称変更」。名前を <b>散歩の経路登録</b> にする（この通りに）</li><li>「アクションを検索」で <b>入力からURLを取得</b> を足す。青い「入力」を押して「ショートカットの入力」を選ぶ</li><li><b>各項目を繰り返す</b> を足す（対象が「URL」になっていればよい）</li><li><b>URLを開く</b> を足し、「各項目を繰り返す」と「繰り返しの終了」の間に入れる。開くものは「繰り返し項目」にする</li><li><b>待機</b> を足し、「URLを開く」のすぐ下（同じく間）に入れる。5秒にする</li><li>右上の「完了」を押す</li></ol><p>初めて動かすと「許可しますか」と聞かれます。「常に許可」を選ぶと、次から聞かれません。</p></details>'
+    + '<div class="foot"><button class="btn sub" data-x="edit"' + (RT.home && !RT.edit ? '' : ' hidden') + '>出発点を変える</button><button class="btn" data-x="close">閉じる</button></div>');
+  sh.addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (!b) return; closeOv(true); if (b.dataset.x === 'edit') editHome(); });
+};
 $('rtCancel').onclick = function () { RT.edit = false; paintRoute(); };
 $('rtHere').onclick = function () {
   if (!navigator.geolocation || !RT.map) return toast('この端末では、今いる場所が使えません');
@@ -458,7 +462,7 @@ $('rtSave').onclick = function () {
 $('rtPos').onclick = function () {
   if (RT.watch) return stopPos();
   if (!navigator.geolocation || !RT.map) return toast('この端末では、今いる場所が使えません');
-  $('rtPos').textContent = '今いる場所を消す'; var first = true;
+  $('rtPos').setAttribute('aria-pressed', 'true'); $('rtPos').setAttribute('aria-label', '今いる場所を消す'); var first = true;
   RT.watch = navigator.geolocation.watchPosition(function (p) {
     var ll = [p.coords.latitude, p.coords.longitude];
     if (!RT.me) { RT.acc = L.circle(ll, { radius: p.coords.accuracy || 20, color: '#1a73e8', weight: 1, fillOpacity: .1 }).addTo(RT.map); RT.me = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(RT.map); }
