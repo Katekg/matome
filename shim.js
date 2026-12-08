@@ -73,7 +73,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v36';
+  var CACHE = 'matome-v37';
   try {
     var rc = window.caches;
     if (rc) {
@@ -114,6 +114,9 @@
     '#updBar,#update{display:none!important}' +   // 各アプリが自分で出す「新しい版があります」は隠し、共通の帯（#mtUpd）を出す
     '#mtUpd{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99996;box-sizing:border-box;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#2c2b3a;color:#fff;font:700 13px/1.3 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.22)}' +
     '#mtUpd span{flex:1}#mtUpd button{flex:none;border:0;margin:0;border-radius:10px;padding:7px 12px;font:inherit;background:#fff;color:#2c2b3a;cursor:pointer}#mtUpd .updX{background:transparent;color:#fff;padding:7px 8px}' +
+    // 2026-12-08: 顔の印（アプリ切り替え）と、スマホ／パソコン切り替えの印は小さいので、見た目はそのままで「押せる範囲」だけ広げる（指で押す目安の44pxに近づける）
+    '#mtHome{position:relative}#mtHome::after{content:"";position:absolute;inset:-9px -3px -9px -10px}' +
+    '.layb{position:relative}.layb::after{content:"";position:absolute;inset:-11px 0}' +
     '#mtPill i{display:block;box-sizing:border-box;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:mtspin .8s linear infinite}';
   // アプリが自分で大きな「読み込み中」を出している間は、ボタンには重ねない
   var OWN = { kondate: '#busy:not([hidden])' };
@@ -318,7 +321,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '36', updOff = false, updLast = 0, updNew = false;
+  var SVER = '37', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -359,7 +362,7 @@
     var a = document.createElement('a');
     a.id = 'mtHome'; a.href = ROOT; a.title = 'アプリを切り替える'; a.setAttribute('aria-label', 'アプリを切り替える');
     a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openSheet(); });
-    a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
+    a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
   var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり'], ['sanpo', 'さんぽっどキャスト'], ['shomo', '消耗品帳']];
@@ -369,7 +372,7 @@
     if (!btn) return;
     var w = core.who(), small = narrow() && w;
     btn.innerHTML = small ? '<span style="font-size:15px">' + w + '</span>' : HOME_SVG + '<span>' + (w || '') + '</span>';
-    btn.style.padding = small ? '0 4px' : '0 7px';
+    btn.style.padding = small ? '0 6px' : '0 7px';
     if (!btn.style.position) btn.style.marginRight = small ? '3px' : '6px';
   }
   // アプリ切り替えの一覧（入口に戻らずに、別のアプリへ1回で移れる）。背景を押すと閉じる
@@ -495,7 +498,8 @@
       // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く
       var pos = getComputedStyle(box).position, st = btn.style;
       if (pos === 'absolute' || pos === 'fixed') {   // 上の段に空きがないので、画面の左下（下のタブの少し上）に浮かせる
-        st.position = 'fixed'; st.left = '10px'; st.top = 'auto'; st.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 84px)'; st.zIndex = '50'; st.marginRight = '0';
+        var tb = document.querySelector('.tabs'), tr = tb && getComputedStyle(tb).position === 'fixed' ? tb.getBoundingClientRect() : null;   // 2026-12-08: 下のタブが画面の途中にあるとき（中身が短い月）は、タブに重ならないようタブのすぐ上に置く
+        st.position = 'fixed'; st.left = '10px'; st.top = 'auto'; st.bottom = tr && tr.height && tr.top > 120 ? Math.round(window.innerHeight - tr.top + 8) + 'px' : 'calc(env(safe-area-inset-bottom, 0px) + 84px)'; st.zIndex = '50'; st.marginRight = '0';
         st.background = 'rgba(255,255,255,.92)'; st.boxShadow = '0 1px 6px rgba(0,0,0,.18)'; st.color = '#333';
       }
       else if (st.position) { st.position = ''; st.top = ''; st.left = ''; st.bottom = ''; st.zIndex = ''; st.marginRight = '6px'; st.background = 'rgba(127,127,127,.14)'; st.boxShadow = ''; st.color = 'inherit'; }
@@ -506,9 +510,22 @@
     }
   }
   // アプリごとの小さな見た目の直し（戻るボタンを足したぶん、スマホ幅で上の段に入りきらない所）
+  // 2026-12-08: 実際の使い方を通しで試して見つけた「押す所が小さい」「字が薄い」「上の段に入りきらない」を、ここでまとめて直している。
+  // 見た目はなるべく変えず、押せる範囲（::after の透明な当たり判定）か高さだけを広げる。各アプリの画面の側を直したら、ここの同じ行は消してよい
+  var HIT = function (sel, inset) { return sel + '{position:relative}' + sel + '::after{content:"";position:absolute;inset:' + inset + '}'; };
   var FIXCSS = {
-    sakuhin: '@media (max-width:599px){.subrow{flex-wrap:wrap;row-gap:4px}.subrow>.sub{flex:1 0 100%;white-space:nowrap}}',
-    shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}}'
+    home: '.todo a{min-height:36px}',
+    hibi: 'nav button{min-height:44px}.btn{min-height:38px}.today .btn{min-height:40px;padding:0 16px}.chip{min-height:36px}.cands button{min-height:40px}' +
+      '.day.none{padding:6px 0}.day.none .rel,.day.none .rel small{color:var(--sub)}.stars button{font-size:30px;padding:2px 5px}',
+    kondate: HIT('.srchbtn', '-9px -3px') + HIT('.tchip', '-11px -4px') + HIT('.monthbtn', '-8px -6px') + HIT('.daystrip button.nav', '-8px -8px') + '#tabs.tabs button::after{content:"";position:absolute;inset:-7px 0 -10px}',
+    kakeibo: '@media (max-width:599px){html:not(.pc) .lifehead .lhl{gap:3px}html:not(.pc) .lifehead .lhl #mtHome{margin-right:0!important}html:not(.pc) .lifehead .lhl .lay{flex-direction:column;border-radius:12px}}' +
+      'html:not(.pc) .monthnav.mn2>.lay .layb::after,html:not(.pc) .lifehead .lhl .lay .layb::after{inset:0 -8px}',
+    sakuhin: '@media (max-width:599px){.subrow{flex-wrap:wrap;row-gap:4px}.subrow>.sub{flex:1 0 100%;white-space:nowrap}}' +
+      '.dline .btn{min-height:40px}.rbtn{min-height:32px}.fchip{min-height:34px}.dtitle{min-height:30px}' + HIT('a.watch', '-10px -6px') + HIT('.denb', '-9px -4px'),
+    squat: '.adj{width:34px;height:34px;line-height:34px;font-size:17px}.sqbtn{min-height:38px;padding:0 16px;font-size:13px}' + HIT('.st', '-12px -8px -12px -12px') +
+      'html:not(.pc) .top h1{font-size:15px;white-space:nowrap}.tag{font-size:11px}',
+    shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}header{gap:3px}header h1{font-size:15px}}',
+    sanpo: '.eprow button{min-height:38px}' + HIT('.ib', '-5px')
   };
   function start() {
     var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || ''); document.head.appendChild(stl);

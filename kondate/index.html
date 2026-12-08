@@ -277,6 +277,12 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .toolcard small { color: var(--muted); font-size: .76rem; }
 /* レシピ帳 */
 .rfilter { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.rfilter .chip { padding: 7px 12px; }
+/* 2026-12-08: 本の一覧は、たたんでおく（25冊ぶんのボタンで、レシピの一覧が2画面下に押し出されていた） */
+.rsrc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 42px; margin: 6px 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: .88rem; }
+.rsrc > summary::-webkit-details-marker { display: none; }
+.rsrc > summary b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rsrc > summary small { flex: none; color: var(--muted); }
 .rlist { display: grid; gap: 6px; }
 .rcard { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .rcard b { font-size: .92rem; }
@@ -609,13 +615,18 @@ li.gone .ckout { background: var(--fill); color: var(--fill-ink); border-color: 
 /* 期限が切れた物 */
 .excard { border: 1.5px solid var(--alert); }
 .excard h3 { color: var(--alert); }
+.exfold > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; list-style: none; color: var(--alert); }
+.exfold > summary::-webkit-details-marker { display: none; }
+.exfold > summary small { flex: none; font-size: .8rem; font-weight: 600; }
+.exfold[open] > summary { margin-bottom: 8px; }
+.exfold[open] > summary .exo, .exfold:not([open]) > summary .exc { display: none; }
 .exh { font-size: .95rem; margin: 10px 0 2px; }
 .exh.red { color: var(--alert); }
 .exlist li { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
 .exlist .nm { flex-basis: 100%; }
 .exlist .nm b { font-size: 1.05rem; }
 .exbtns { display: flex; flex-wrap: wrap; gap: 6px; }
-.exbtns .chip { padding: 5px 10px; }
+.exbtns .chip { padding: 8px 12px; }   /* 2026-12-08: 指で押しやすい高さに（27px → 36px） */
 .exbtns .chip.danger { color: var(--alert); border-color: var(--alert); }
 .expick { color: var(--ink); font-weight: 400; margin: 0; display: inline-flex; align-items: center; gap: 4px; position: relative; overflow: hidden; }
 .expick input[type=date] { position: absolute; inset: 0; opacity: 0; width: 100%; min-height: 0; }
@@ -631,6 +642,8 @@ label.hastdy .tdy { position: absolute; right: 0; top: -6px; padding: 3px 12px; 
 #sbList li.qrow { min-width: 0; padding: 6px 0; gap: 4px 8px; align-items: center; }
 #sbList li.qrow .bcck { width: auto; flex: none; min-width: 0; gap: 10px; padding: 4px 0; }
 #sbList .bcck input[type=checkbox] { width: 22px; height: 22px; }
+#sbList li.qrow .bcck { position: relative; }
+#sbList li.qrow .bcck::before { content: ""; position: absolute; inset: -8px -6px -8px -10px; }   /* 2026-12-08: 買った印の「押せる範囲」を広げる（見た目はそのまま） */
 #sbList .sbinfo { flex: 1 1 8em; min-width: 0; display: block; background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; font: inherit; }
 .putlist li { flex-wrap: wrap; gap: 4px 8px; }
 .putlist .nm { flex: 1 1 9em; min-width: 0; }
@@ -3341,9 +3354,11 @@ function expiryBody() {
   return `${l.length ? `<h3 class="exh red">⚠ 期限が切れた物（${l.length}品）</h3><p class="note">まだ使えそうなら期限を延ばし、だめなら「捨てる」で在庫から消してください。</p>${expiredRows(l)}` : ""}
     ${n.length ? `<h3 class="exh">期限が近い物（7日以内・${n.length}品）</h3><p class="note">合っていれば「合っている」、違っていれば「＋」（今の期限から延ばします）か、「日付」を選んで「✓ この日付にする」で直してください。決めた物は一覧から消えます。</p>${expiredRows(n, true)}` : ""}`;
 }
-function expiredCard() {
+function expiredCard(fold) {
   const l = expiredList(), n = soonList();
   if (!l.length && !n.length) return "";   // 2026-12-01: 0件のときは出さない（見る物が無い欄だった）
+  // 2026-12-08: 買い物リストがある間は、たたんで出す（店でリストまで何画面もめくらずに済むように）。開いたかどうかは、画面を描き直しても覚えておく
+  if (fold) return `<details class="card excard exfold" id="expCard"${S.expOpen ? " open" : ""}><summary><b>📅 期限の確認（${l.length + n.length}件）</b><small class="exo">▼ 開く</small><small class="exc">▲ たたむ</small></summary>${expiryBody()}</details>`;
   return `<section class="card excard" id="expCard"><div class="secthead"><h3>📅 期限の確認（${l.length + n.length}件）</h3></div>${expiryBody()}</section>`;
 }
 // 黄色い警告などから開く、期限の確認画面
@@ -3629,7 +3644,7 @@ function drawStock() {
   const SUBS = [["buy", `🛒 買い物${items.length ? `<span class="sn">${items.length}</span>` : ""}`], ["use", `📌 今週使う<span class="sn">${used.length}</span>`], ["rest", `🧺 残る<span class="sn">${restList.length}</span>`]];
   $("app").innerHTML = `<div class="stkTop"><div class="h2row"><h2>在庫</h2><div class="btns"><button class="btn ghost" id="foodBtn">💴 食費</button><button class="btn ghost" id="ruleBtn">📜 ルール</button><button class="btn ghost" id="ckBtn">📋 確認</button><button class="btn" id="addBtn">＋ 追加</button></div></div><div class="stkSub">${SUBS.map(([k, l]) => `<button type="button" data-sub="${k}" ${k === sub ? "aria-current" : ""}>${l}</button>`).join("")}</div></div>
     <div id="stkBody">${wasteCard()}
-    ${expiredCard()}
+    ${expiredCard(sub === "buy" && items.length > 0)}
     ${sub === "buy" ? (items.length ? items.length ? `<section class="card"><div class="secthead"><h3>🛒 買い物リスト（${items.length}品）<small class="shopsum">目安 約${Math.round(items.reduce((t, x) => t + (isRice(x.name) ? 0 : isSeasN(normName(x.name)) ? 200 : ingYen(x.name, (x.buy || [])[0] || "")), 0) / 10) * 10}円</small></h3><button class="chip" id="copy">コピー</button></div><button class="btn ghost wide" id="nbBtn" style="margin:2px 0 6px">🚫 売ってない物がある</button><details class="qhelp"><summary>？ 使いかた</summary><p class="note">買った物にチェックし、量・置き場所・期限が違えば直してから「在庫へ」を押すと、まとめて在庫に入ります。</p></details><ul class="list" id="sbList">${items.map((i, n) => { const s = matchStock(i.name), e = (S.buyEd || {})[i.name] || {}, ah = n === 0 || aisleOf(items[n - 1].name) !== aisleOf(i.name) ? `<li class="aisle">${AISLES[aisleOf(i.name)]}</li>` : ""; return ah + `<li class="qrow"><label class="bcck"><input type="checkbox" data-i="${n}" ${e.ck ? "checked" : ""}></label><button type="button" class="nmt sbinfo" data-i="${n}">${(lsGet("laterBuy") || {})[i.name] ? `<span class="tag">後で買う</span> ` : ""}${esc(i.name)}</button>${qtyBox(e.q || buyText(i), "q sbq", n, i.name)}${(d => { const c = e.cat != null ? e.cat : d.cat, x = e.exp != null ? e.exp : d.exp; return `<div class="exl sbex"><select class="sbCat">${[...cats, ...(c && !cats.includes(c) ? [c] : [])].map(o => `<option${o === c ? " selected" : ""}>${esc(o)}</option>`).join("")}${c ? "" : `<option selected value="">（置き場所）</option>`}</select>期限<input type="date" class="sbExp" value="${esc(x || "")}"></div>`; })(putDef(i))}</li>`; }).join("")}</ul><div class="grid2" style="margin-top:8px"><button class="btn ghost" id="sbAll">全部選ぶ</button><button class="btn" id="sbGo">在庫へ</button></div></section>` : "" : `<section class="card"><p class="note">買う物はありません</p></section>`) + (() => { const sk = smallShort(gs), l = S.stock.filter(s => sk[s.id] && !sk[s.id].meat), lm = S.stock.filter(s => sk[s.id] && sk[s.id].meat); return (lm.length ? `<p class="note">⚖ 買った量に合わせて、使う料理に均等に分けます: ${lm.map(s => `${esc(s.name)} ${sk[s.id].n}品で1品あたり約${Math.round(sk[s.id].f * 100)}%`).join("、")}</p>` : "") + (l.length ? `<p class="note">🤏 少しだけ足りない物（買わずに、${l.length > 1 ? "それぞれ" : ""}使う料理の量を少しずつ減らします）: ${l.map(s => `${esc(s.name)} ${Math.round(sk[s.id].short)}${sk[s.id].u}不足・${sk[s.id].n}品で約${Math.round((1 - sk[s.id].f) * 100)}%減`).join("、")}</p>` : ""); })() : ""}
     ${sub === "use" ? `    <section class="card"><div class="secthead"><h3>📌 今週使う在庫（${used.length}品）</h3>${period ? `<small>${period}</small>` : ""}</div>
       ${used.length ? byCatUse(used) : `<p class="note">献立で使う在庫はありません</p>`}
@@ -3640,6 +3655,7 @@ function drawStock() {
   $("app").querySelectorAll(".stkSub button").forEach(b => b.onclick = () => { S.stockSub = b.dataset.sub; S.stockSort = false; drawStock(); window.scrollTo(0, 0); });
   $("app").querySelectorAll(".tilebtn").forEach(b => b.onclick = () => { if (S.stockSort || S.lpFired) { S.lpFired = false; return; } openStockItem(b.dataset.id); });
   expiredBind($("app"), () => drawStock());
+  { const xf = $("expCard"); if (xf && xf.tagName === "DETAILS") xf.ontoggle = () => { S.expOpen = xf.open; }; }
   $("foodBtn").onclick = openFoodLog;
   if ($("nbBtn")) $("nbBtn").onclick = () => openNoBuy(items);
   $("app").querySelectorAll("[data-usdel]").forEach(b => b.onclick = async () => { const k = b.dataset.usdel; if (!confirm(`「${k}」の代用をやめますか？`)) return; const all = { ...userSubs() }; delete all[k]; const v = JSON.stringify(all); busy(true, "保存しています…", "数秒で終わります"); try { S.settings["代用"] = v; await run("saveSetting", "代用", v); await load(); } catch (e) { alert(e.message); } busy(false); });
@@ -4100,7 +4116,7 @@ function drawRecipes() {
   $("app").innerHTML = `<div class="card"><h2>レシピ帳</h2><p class="note">本から入れたレシピと、手で入れたレシピです。料理名・材料で探せます。「、」で区切ると両方を含むレシピだけ出ます。</p>
     <input id="rQ" type="search" placeholder="例: 鶏肉、キャベツ" value="${esc(F.q)}">
     <div class="rfilter">${chip("kind", "", "すべて")}${R_KINDS.map(k => chip("kind", k, k)).join("")}</div>
-    <div class="rfilter">${chip("src", "", "すべて")}${books.map(b => chip("src", b, "📖 " + b)).join("")}${chip("src", "own", "本以外（手で入れた物など）")}</div>
+    <details class="rsrc"><summary>📖 本で選ぶ：<b>${F.src ? (F.src === "own" ? "本以外" : esc(F.src)) : "すべて"}</b><small>▼ ${books.length}冊</small></summary><div class="rfilter">${chip("src", "", "すべて")}${books.map(b => chip("src", b, "📖 " + b)).join("")}${chip("src", "own", "本以外（手で入れた物など）")}</div></details>
     </div>
     <div id="rRes"></div>
     <button class="btn wide" id="rAdd" style="margin-top:10px">＋ レシピを手で入れる</button>

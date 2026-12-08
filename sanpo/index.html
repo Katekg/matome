@@ -278,7 +278,7 @@ function paint() {
   $('diagSub').textContent = diag ? '診断ずみ。何度でもやり直せます' : '10問ほど答えると、好みに合う番組が出ます';
   var subIds = {}; D.shows.forEach(function (s) { subIds[s.id] = 1; });
   $('eps').innerHTML = D.eps.length ? D.eps.map(function (e) {
-    var meta = [e.show, mins(e.sec), e.date ? e.date.slice(5).replace('-', '/') : ''].filter(Boolean).join('・');
+    var meta = [e.show, mins(e.sec), e.date ? (+e.date.slice(5, 7)) + '/' + (+e.date.slice(8, 10)) : ''].filter(Boolean).join('・');
     return '<div class="ep sq' + (cur && cur.id === e.id ? ' on' : '') + (done[e.id] ? ' done' : '') + '" data-id="' + esc(e.id) + '">' +
       '<button class="epmain" data-act="play"><img src="' + esc(e.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div><b>' + esc(e.title) + '</b><span>' + esc(meta) + '</span>' +
       (e.other ? '<i class="chip">いつもと違う分野：' + esc(fieldName(e.field)) + '</i>' : '') + '</div></button>' +
