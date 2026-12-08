@@ -628,6 +628,13 @@ li.gone .ckout { background: var(--fill); color: var(--fill-ink); border-color: 
 .exlist li { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
 .exlist .nm { flex-basis: 100%; }
 .exlist .nm b { font-size: 1.05rem; }
+.exlist .xpend { display: block; font-weight: 700; color: var(--accent); }
+.exlist .xpend:empty { display: none; }
+.exlist li.xgone .nm b { text-decoration: line-through; color: var(--muted); }
+.exlist .exbtns .chip.danger.on { background: var(--alert-fill); border-color: var(--alert); color: var(--alert); }
+.xapply { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 2; padding-top: 8px; }
+.sheet-body .xapply { bottom: 0; }
+.xapply[hidden] { display: none; }
 .exbtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .exbtns .chip { padding: 8px 12px; }   /* 2026-12-08: 指で押しやすい高さに（27px → 36px） */
 .exbtns .chip.danger { color: var(--alert); border-color: var(--alert); }
@@ -3354,8 +3361,9 @@ function expiredRows(l, soon) {
 function expiryBody() {
   const l = expiredList(), n = soonList();
   if (!l.length && !n.length) return `<p class="note okmark">✅ 確認が必要な物はありません</p>`;
-  return `${l.length ? `<h3 class="exh red">⚠ 期限が切れた物（${l.length}品）</h3><p class="note">まだ使えそうなら期限を延ばし、だめなら「捨てる」で在庫から消してください。</p>${expiredRows(l)}` : ""}
-    ${n.length ? `<h3 class="exh">期限が近い物（7日以内・${n.length}品）</h3><p class="note">合っていれば「合っている」、違っていれば「＋」（今の期限から延ばします）か、「日付」を選んで「✓ この日付にする」で直してください。決めた物は一覧から消えます。</p>${expiredRows(n, true)}` : ""}`;
+  return `${l.length ? `<h3 class="exh red">⚠ 期限が切れた物（${l.length}品）</h3><p class="note">まだ使えそうなら期限を延ばし、だめなら「捨てる」を選んでください。選んだ分は、下の「まとめて反映」でまとめて保存します。</p>${expiredRows(l)}` : ""}
+    ${n.length ? `<h3 class="exh">期限が近い物（7日以内・${n.length}品）</h3><p class="note">合っていれば「合っている」、違っていれば「＋」（今の期限から延ばします）か、「日付」を選んで「✓ この日付にする」を選んでください。全部選んでから、下の「まとめて反映」を押します（もう一度押すと取り消し）。</p>${expiredRows(n, true)}` : ""}
+    <div class="xapply" hidden><button type="button" class="btn wide" data-xapply>まとめて反映</button></div>`;
 }
 function expiredCard(fold) {
   const l = expiredList(), n = soonList();
@@ -3539,17 +3547,40 @@ function openShopInfo(i) {
   $("siClose").onclick = () => closeSheet();
   $("siSub").onclick = () => { closeSheet(); openSubPick(i); };   // 2026-12-01: 代用ボタンは、買い物リストの行からこの画面へ移した（名前を広く出すため）
 }
-// 期限を延ばす・確かめる・捨てるボタン。1品済むごとに done() を呼ぶ（画面を描き直す）
+// 期限を延ばす・確かめる・捨てるボタン。2026-12-08: 押すたびに保存すると1品ごとに待たされたので、先に全部選んでもらい、「まとめて反映」で1回で保存する。保存したら done() を呼ぶ（画面を描き直す）
 function expiredBind(root, done) {
   if (!root) return;
-  const act = async (li, f) => { li.style.opacity = ".4"; li.querySelectorAll("button, input").forEach(x => x.disabled = true); try { await f(); } catch (e) { alert(e.message || e); } done(); };
-  const ext = (li, exp) => act(li, async () => { const s = S.stock.find(x => x.id === li.dataset.xid); if (!s || !exp) return; await run("saveStock", [{ ...s, exp }]); await markExpOk(s.id, exp); });
+  const P = new Map(), bar = root.querySelector(".xapply"), ab = root.querySelector("[data-xapply]");
+  const md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  const paintLi = li => {
+    const v = P.get(li.dataset.xid), key = v ? v.k : "";
+    li.classList.toggle("xset", !!v); li.classList.toggle("xgone", !!v && v.t === "del");
+    li.querySelectorAll(".exbtns [data-xd], .exbtns [data-xok], .exbtns [data-xdel], .exbtns [data-xdok]").forEach(b => b.classList.toggle("on", !!key && b.dataset.k === key));
+    let t = li.querySelector(".xpend"); if (!t) { t = document.createElement("small"); t.className = "xpend"; li.querySelector(".nm").appendChild(t); }
+    t.textContent = !v ? "" : v.t === "del" ? "→ 捨てる" : v.t === "ok" ? "→ この期限で合っている" : `→ 期限を ${md(v.exp)} にする`;
+    const n = P.size; if (bar) bar.hidden = !n; if (ab) ab.textContent = `まとめて反映（${n}品）`;
+  };
+  const pick = (li, k, v) => { const id = li.dataset.xid, cur = P.get(id); if (cur && cur.k === k) P.delete(id); else P.set(id, { ...v, k }); paintLi(li); };
+  root.querySelectorAll(".exlist li").forEach(li => li.querySelectorAll(".exbtns button").forEach(b => { b.dataset.k = b.dataset.xd ? "d" + b.dataset.xd : b.hasAttribute("data-xok") ? "ok" : b.hasAttribute("data-xdel") ? "del" : b.hasAttribute("data-xdok") ? "date" : ""; }));
   // 「＋」は、今の期限から延ばす（期限が切れた物は今日から）
-  root.querySelectorAll(".exlist [data-xd]").forEach(b => b.onclick = e => { e.preventDefault(); const li = b.closest("li"), s = S.stock.find(x => x.id === li.dataset.xid); if (!s) return; const base = s.exp && s.exp > today() ? s.exp : today(), n = b.dataset.xd; ext(li, n === "m" ? addMonth(base, 1) : shiftDay(base, +n)); });
-  // 日付は選んだだけでは決めない。「✓ この日付にする」を押したら決める
-  root.querySelectorAll(".exlist [data-xdate]").forEach(i => { const ok = i.closest("li").querySelector("[data-xdok]"); i.onchange = i.oninput = () => { ok.hidden = !(i.value >= today()); }; ok.onclick = e => { e.preventDefault(); if (i.value >= today()) ext(i.closest("li"), i.value); }; });
-  root.querySelectorAll(".exlist [data-xok]").forEach(b => b.onclick = e => { e.preventDefault(); const li = b.closest("li"), s = S.stock.find(x => x.id === li.dataset.xid); if (s) act(li, () => markExpOk(s.id, s.exp)); });
-  root.querySelectorAll(".exlist [data-xdel]").forEach(b => b.onclick = e => { e.preventDefault(); const li = b.closest("li"), s = S.stock.find(x => x.id === li.dataset.xid); if (!s || !confirm(`${s.name} を捨てて、在庫から消しますか？`)) return; act(li, () => run("deleteStock", [s.id])); });
+  root.querySelectorAll(".exlist [data-xd]").forEach(b => b.onclick = e => { e.preventDefault(); const li = b.closest("li"), s = S.stock.find(x => x.id === li.dataset.xid); if (!s) return; const base = s.exp && s.exp > today() ? s.exp : today(), n = b.dataset.xd; pick(li, b.dataset.k, { t: "exp", exp: n === "m" ? addMonth(base, 1) : shiftDay(base, +n) }); });
+  // 日付は選んだだけでは決めない。「✓ この日付にする」を押したら選んだことにする
+  root.querySelectorAll(".exlist [data-xdate]").forEach(i => { const li = i.closest("li"), ok = li.querySelector("[data-xdok]"); i.onchange = i.oninput = () => { ok.hidden = !(i.value >= today()); const v = P.get(li.dataset.xid); if (v && v.k === "date") { P.delete(li.dataset.xid); paintLi(li); } }; ok.onclick = e => { e.preventDefault(); if (i.value >= today()) pick(li, "date", { t: "exp", exp: i.value }); }; });
+  root.querySelectorAll(".exlist [data-xok]").forEach(b => b.onclick = e => { e.preventDefault(); const li = b.closest("li"), s = S.stock.find(x => x.id === li.dataset.xid); if (s) pick(li, "ok", { t: "ok", exp: s.exp }); });
+  root.querySelectorAll(".exlist [data-xdel]").forEach(b => b.onclick = e => { e.preventDefault(); pick(b.closest("li"), "del", { t: "del" }); });
+  if (ab) ab.onclick = async () => {
+    const all = [...P.entries()].map(([id, v]) => ({ s: S.stock.find(x => x.id === id), v })).filter(x => x.s);
+    const dels = all.filter(x => x.v.t === "del"), exps = all.filter(x => x.v.t === "exp"), oks = all.filter(x => x.v.t !== "del");
+    if (!all.length) return;
+    if (dels.length && !confirm(`${dels.map(x => x.s.name).join("、")} を捨てて、在庫から消しますか？`)) return;
+    ab.disabled = true; ab.textContent = "保存しています…"; root.querySelectorAll(".exlist button, .exlist input").forEach(x => x.disabled = true);
+    try {
+      if (exps.length) await run("saveStock", exps.map(x => ({ ...x.s, exp: x.v.exp })));
+      if (oks.length) await markExpOk(oks.map(x => [x.s.id, x.v.exp]));
+      if (dels.length) await run("deleteStock", dels.map(x => x.s.id));
+    } catch (e) { alert(e.message || e); }
+    done();
+  };
 }
 // 献立を作る・考え直す前に、期限が切れた物をどうするか聞く。進むなら true
 function expiredGate() {
