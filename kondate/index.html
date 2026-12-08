@@ -1367,6 +1367,8 @@ const markLast = (from, uses) => from.forEach(n => (ING_SUB[n] || []).forEach(o 
 markLast(["固形チキンブイヨン", "チキンブイヨン", "固形ブイヨン", "ブイヨン", "固形コンソメ", "固形スープの素"], ["鶏ガラ顆粒"]);
 markLast(["甜麺醤", "豆豉", "豆豉醤", "豆板醤", "コチュジャン", "オイスターソース", "焼き肉のたれ", "ポン酢しょうゆ", "粒入りマスタード", "マスタード"]);
 markLast(["粉とうがらし", "一味とうがらし", "七味とうがらし", "赤とうがらし", "チリパウダー", "チリペッパー", "ペッパーソース", "タバスコ"], ["ラー油", "パプリカ粉末"]);
+// 2026-12-08: 唐辛子（赤とうがらし・一味・七味・粉）は、在庫のラー油で代用してよい（本人の決定）。余りそうなときだけでなく、いつでも代用する（買い物リストに唐辛子を出さない）
+["赤とうがらし", "赤唐辛子", "赤唐がらし", "唐辛子", "とうがらし", "鷹の爪", "赤とうがらしの小口切り", "輪切り唐辛子", "一味唐辛子", "一味とうがらし", "粉とうがらし", "七味唐辛子", "七味とうがらし"].forEach(n => { const cur = ING_SUB[n] || (ING_SUB[n] = []), o = cur.find(c => c.use === "ラー油"); if (o) o.last = false; else cur.push({ use: "ラー油", amount: "数滴", note: "辛みづけ。仕上げに入れる" }); });
 markLast(["ナツメグ", "クローブ", "シナモンスティック", "ガラムマサラ", "クミン", "クミンシード", "コリアンダー", "タイム", "オレガノ", "ローズマリー", "ハーブ", "粉ざんしょう", "花椒"]);
 markLast(["レモン果汁", "レモン汁", "レモンの搾り汁", "ライム果汁", "ゆず果汁"], ["クエン酸（食用）", "リンゴ酢", "ゆず胡椒"]);
 markLast(["黒酢", "バルサミコ酢", "白ワイン", "赤ワイン", "紹興酒", "ビール", "黒砂糖", "生クリーム", "プレーンヨーグルト", "カテージチーズ"]);
@@ -2158,6 +2160,16 @@ const weekStartOf = d => { for (let i = 0; i < 14; i++, d = shiftDay(d, -1)) if 
 const weekEndOf = ws => { let d = shiftDay(ws, 1); for (let i = 0; i < 14 && !isWeekStart(d); i++) d = shiftDay(d, 1); return shiftDay(d, -1); };
 const nextWeekOf = ws => shiftDay(weekEndOf(ws), 1);
 const weekDays = ws => { const out = [], we = weekEndOf(ws); for (let d = ws; d <= we; d = shiftDay(d, 1)) out.push(d); return out; };
+// 2026-12-08: 献立の区切りは「買い物の日の夜ごはん」から「次の買い物の日の昼ごはん（おやつがあればおやつ）」まで（本人の決定）。
+//   買い物の日の朝・昼・おやつは、前の区切りの分（前の買い物の食材で作る）。日付の並び（weekDays）は今までどおり 買い物の日〜次の買い物の日の前日
+const inWeek = (ws, p) => (p.date > ws && p.date <= weekEndOf(ws)) || (p.date === ws && (p.meal === "夜" || p.meal === "仕込み")) || (p.date === nextWeekOf(ws) && /^(朝|昼|おやつ)$/.test(p.meal));
+const hasWeekPlans = ws => S.plans.some(p => inWeek(ws, p));
+//   買い物の日は、区切りの切れ目で半日ぶんしか献立が無いことがある。献立がある買い物の日の、献立が無い朝・昼・夜は、標準的な1食（外食と同じ）として栄養・決まりを見る
+//   （次の買い物の日の朝・昼だけで1日ぶんの栄養を取ろうとして、量を増やしたり料理を足したりしないように）。保存はしない
+const edgePlans = (P, tg) => { const has = new Map(), mark = (d, m) => { if (!isWeekStart(d)) return; if (!has.has(d)) has.set(d, new Set()); has.get(d).add(m); };
+  P.forEach(p => { if (p.meal !== "仕込み") mark(p.date, p.meal); }); (tg || []).forEach(x => { if (x.st !== "skip" && x.m !== "仕込み") mark(x.d, x.m); });
+  const add = []; has.forEach((set, d) => ["朝", "昼", "夜"].forEach(m => { if (!set.has(m)) add.push({ id: "edge" + d + m, date: d, meal: m, title: "外食予定", recipeId: "OUT", people: "2", leftover: "", status: "予定", edge: true }); }));
+  return add.length ? P.concat(add) : P; };
 const shopDayTag = d => isSaleDay(d) ? "5%オフ" : isPtDay(d) ? "P3倍" : "";
 const uniqPlans = list => { const u = []; list.forEach(p => { if (!u.some(x => x.title === p.title)) u.push(p); }); return u; };
 
@@ -2878,7 +2890,7 @@ function drawMenu() {
   S.day = S.day || today();
   const ws = weekStartOf(S.day), days = weekDays(ws), we = days[days.length - 1], curWs = weekStartOf(today());
   const gs = planGroups(), ps = S.plans.filter(p => p.date === S.day), dn = dayNut(S.day), t1 = target(1), t2 = target(2);
-  const noPlan = !S.plans.some(p => p.date >= ws && p.date <= we) && we >= today() && !S.draft;
+  const noPlan = !hasWeekPlans(ws) && !S.plans.some(p => p.date === ws && p.date >= today()) && we >= today() && !S.draft;
   const future = ws > curWs || noPlan, mon = new Date(S.day + "T00:00:00").getMonth() + 1;
   $("app").classList.toggle("fill", !future && ws <= curWs);
   document.documentElement.classList.toggle("lock", !future && ws <= curWs); if (!future && ws <= curWs) window.scrollTo(0, 0);
@@ -2957,7 +2969,7 @@ function openToday(d) {
 // 献立の画面の左上の小さなボタン（✨提案・📋やること・🗓来週）。カードは出さず、押すと中身を開く
 function topChips(ws) {
   const t = today(), ts = todayTasks(t), dn = (lsGet("todayDone") || {})[t] || [], left = ts.filter(x => !dn.includes(x.k)).length;
-  const nws = nextWeekOf(ws), nw = ws === weekStartOf(t) && t >= shiftDay(weekEndOf(ws), -2) && !S.plans.some(p => p.date >= nws && p.date <= weekEndOf(nws));
+  const nws = nextWeekOf(ws), nw = ws === weekStartOf(t) && t >= shiftDay(weekEndOf(ws), -2) && !hasWeekPlans(nws);
   const cs = [S.autoDraft ? `<button class="tchip hot" id="tcSug" aria-label="AIからの提案">✨提案</button>` : "", left ? `<button class="tchip" id="tcDo" aria-label="料理のほかにやること">📋やること ${left}</button>` : "", nw ? `<button class="tchip" id="tcNw" aria-label="次の買い物の週の献立を作る">🗓次の週</button>` : ""].join("");
   return cs ? `<span class="tchips">${cs}</span>` : "";
 }
@@ -3425,6 +3437,8 @@ function openRules() {
     ["🍽 献立の選び方", [
       "料理は、料理本とレシピサイト（キッコーマン・つくりおき食堂・つくおき）のレシピ・【自分】のレシピ・白ごはん・そのまま食べる物（納豆・冷ややっこ・牛乳・果物など）から選ぶ。新しい料理は作らない",
       "レシピサイトのレシピは、家で使うためだけにシートへ取り込む（外には出さない）。写真はコピーせず、見るときにサイトから読み込む。つくりおき食堂・つくおきのカロリー・たんぱく質は、材料から食品成分表で計算した目安",
+      "献立の区切りは、買い物の日の夜ごはんから、次の買い物の日の昼ごはん（おやつがあればおやつ）まで。買い物の日の朝・昼は、前の買い物の食材で作る",
+      "唐辛子（赤とうがらし・一味・七味）は、在庫のラー油で代用する（買い物リストに出さない）",
       "副菜は、野菜（きのこ・いも・海藻も）が入った料理だけを選ぶ。卵だけ・豆腐だけの料理（厚焼き卵・炒り卵・味玉など）は、本で副菜になっていても副菜に数えない。今日の夜ごはんを組み直すときも、同じ決まりを当てる",
       "昼・夜は「主食＋主菜＋副菜か汁物」の組み合わせにする（丼・カレーなど主食が入る料理は主菜を兼ねる）。主菜を2品にして副菜・汁物を無くさない。在庫で作れないときは、買い物リストに副菜・汁物の材料を入れて補う。足りない食事は、献立に「副菜か汁物なし」と出る",
       "新しい調味料は買わない。在庫に無い調味料（使わなくてもよい物は除く）が要る料理は選ばない",
@@ -5632,7 +5646,12 @@ function slotTypeOf(d, m, list) {
   return list.some(isOut) ? "out" : list.every(isLo) ? "lo" : "";
 }
 const NEXT_ST = { new: "easy", easy: "lo", lo: "bento", bento: "out", out: "free", free: "skip", skip: "new" };
-function slotRange(ws) { const from = ws > today() ? ws : today(), out = []; for (let d = from, we = weekEndOf(ws); d <= we; d = shiftDay(d, 1)) MEALS.forEach(m => { const l = S.plans.filter(p => p.date === d && p.meal === m); if (!(l.length && l.every(p => p.status === "作った"))) out.push({ d, m }); }); return out; }
+function slotRange(ws) { const t = today(), from = ws > t ? ws : t, we = weekEndOf(ws), out = [];
+  const put = (d, m) => { const l = S.plans.filter(p => p.date === d && p.meal === m); if (!(l.length && l.every(p => p.status === "作った"))) out.push({ d, m }); };
+  // 2026-12-08: 買い物の日は夜ごはんから（朝・昼・おやつは前の区切りの分）。次の買い物の日の朝・昼・おやつまで。今日が買い物の日のときは、今日の残りの食事も直せるように入れる
+  for (let d = from; d <= we; d = shiftDay(d, 1)) MEALS.forEach(m => { if (d === ws && ws > t && m !== "夜") return; put(d, m); });
+  if (we >= t) ["朝", "昼", "おやつ"].forEach(m => put(shiftDay(we, 1), m));
+  return out; }
 // 次の週以降: 献立を作る枠（予定が入っている枠は「なし」＝今のまま）
 const slotPat = () => { try { return JSON.parse(SET("枠のいつもの形") || "{}") || {}; } catch (e) { return {}; } };
 const dowOf = d => new Date(d + "T00:00:00").getDay();
@@ -5652,7 +5671,7 @@ const slotGrid1 = sl => { const days = [...new Set(sl.list.map(x => x.d))]; retu
 // 来週の献立がまだ無いとき（木曜から）、今日の画面に案内を出す
 function nextWeekNudge(ws) {
   const nws = nextWeekOf(ws);
-  if (ws !== weekStartOf(today()) || today() < shiftDay(weekEndOf(ws), -2) || S.plans.some(p => p.date >= nws && p.date <= weekEndOf(nws))) return "";
+  if (ws !== weekStartOf(today()) || today() < shiftDay(weekEndOf(ws), -2) || hasWeekPlans(nws)) return "";
   return `<section class="card nudge"><b>🗓 次の買い物の日（${+nws.slice(5, 7)}/${+nws.slice(8)}${shopDayTag(nws) ? "・" + shopDayTag(nws) : ""}）からの献立を作りましょう</b><small>在庫を確かめる → 予定を選ぶ → 献立と買い物リストを作る（数秒）</small><button class="btn" id="nwGo">はじめる</button></section>`;
 }
 // 週はじめに確かめたい在庫: 「あり・わずか」の物、生ものの置き場所の物、2週間確かめていない物（調味料は「あり・わずか」のときだけ）
@@ -5691,7 +5710,7 @@ function planCardHtml(ws) {
   // 2026-11-30: この週の枠がもう全部決まっている（献立を決めたあと）は、作る手順を畳んでおく
   if (nNew === 0 && sl.list.some(x => x.busy) && !S.wizForce) return `<section class="card wiz wizdone"><h3>🗓 この週の献立は決まっています</h3><p class="note">買い物リストは在庫タブにあります。料理ごとの直しは、下の各食事を開いて行います。</p><button class="btn ghost" id="wizRe">献立を作る手順を開く</button></section>`;
   // 週の終わり（最後の2日）で、来週の献立がまだ無いときは、来週へ進むボタンを出す
-  const nws = nextWeekOf(ws), goNext = ws === weekStartOf(today()) && today() >= shiftDay(weekEndOf(ws), -2) && !S.plans.some(p => p.date >= nws && p.date <= weekEndOf(nws));
+  const nws = nextWeekOf(ws), goNext = ws === weekStartOf(today()) && today() >= shiftDay(weekEndOf(ws), -2) && !hasWeekPlans(nws);
   const head = (n, t) => `<button class="wstep wbtn${done[n] ? " done" : ""}${op === String(n) ? " open" : ""}" data-w="${n}"><span class="wno">${done[n] ? "✓" : n}</span><span><b>${t}</b><small>${esc(sub[n])}</small></span><span class="wchev">${n === 1 ? "›" : op === String(n) ? "▴" : "▾"}</span></button>`;
   const pane = (n, html) => `<div class="wpane"${op === String(n) ? "" : " hidden"}>${html}</div>`;
   return `<section class="card wiz"><h3>🗓 この週の献立を作る</h3>
@@ -6319,6 +6338,7 @@ function rulePlanBest(tg, keepPlans, opt) {
   try { return rulePlanBest0(tg, keepPlans, opt); } finally { if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = NOSEAS_ = null; }
 }
 function rulePlanBest0(tg, keepPlans, opt) {
+  keepPlans = edgePlans(keepPlans, tg);   // 2026-12-08: 区切りの切れ目（買い物の日）の、献立が無い食事は標準的な1食として見る
   const toPlans = r => keepPlans.concat(r.meals.map((x, i) => ({ id: "rq" + i, date: x.date, meal: x.meal, title: x.dish, recipeId: x.recipe_id, people: String(x.people), leftover: x.leftover ? "TRUE" : "", status: "予定" })));
   const ws = weekStartOf(tg.reduce((m, x) => x.d < m ? x.d : m, tg[0].d)), ngOf = r => { try { return weekCheck(ws, toPlans(r)).ng; } catch (e) { return 0; } };
   let best = rulePlanU(tg, keepPlans, opt), n = ngOf(best);
@@ -6552,7 +6572,8 @@ function balDay(d, P) {
   // ③ 量
   if (!td) P.filter(p => p.date === d && !isSik(p) && !isOut(p) && p.status !== "作った").forEach(p => { const f = eatPart(p); if (f > PORT_MAX + .01 || f < PORT_MIN - .01) out.push(`「${p.title}」が1人前の${Math.round(f * 10) / 10}倍（0.8〜1.2倍）`); });
   // ⑤ 野菜の色
-  if (of("昼").length || of("夜").length) { const col = colorsOf(L); VEG_COL.forEach(([c]) => { if (!col.has(c)) out.push(`${c}の野菜が無い`); }); }
+  if (of("夜").length) { const col = colorsOf(L);   // 2026-12-08: 夜を家で作る日だけ見る（夜が外食・次の区切りの日に、昼だけで3色をそろえようとしない）
+    VEG_COL.forEach(([c]) => { if (!col.has(c)) out.push(`${c}の野菜が無い`); }); }
   // ⑥ 1食の中の作り方
   //   作り置きだけを食べる食事（もう作った物）は、ここでは数えない（作る食事のほうで見る）
   ["昼", "夜"].forEach(m => { if (of(m).every(x => isLo(x.p) || kindOf(x.r) === "主食")) return; const hs = of(m).filter(x => !isSingleR(x.r) && kindOf(x.r) !== "汁物").map(x => tagsOf(x.r).how); [["炒める", "炒め物"], ["煮る", "煮物"]].forEach(([h, l]) => { if (hs.filter(y => y === h).length >= 2) out.push(`${MEAL_LABEL[m] || m}に${l}が2品`); }); });
@@ -7141,7 +7162,7 @@ async function applyAi(res, meta, prompt, id) {
     // パックで売る物（卵・納豆）を数個だけ買い足す案はやめさせる
     { const odd = packShort(shopItems(st.plans)).filter(x => own.has(normName(x.i.name))); if (odd.length) bad.push(odd.map(x => `${x.label}が${x.n}${x.u}だけ足りない（${x.label}は${x.pack}${x.u}入りで買うので、数${x.u}だけの買い足しはしない）。${x.label}を使う量を在庫の分に収めるか、${x.label}を使わない料理に変える`).join("。")); }
     // 栄養が目標より大きく少ない日がある → 予算の中で、1回だけ組み直してもらう（それでも届かないときだけ、画面で知らせる）
-    if (meta.mode === "week") { const sh = nutShort(st.plans, [...new Set(S.draft.meals.map(m => m.date))]); if (sh.short.length) bad.push(`次の日の栄養が目標より大きく少ない: ${sh.short.map(x => `${x.d}（1人 約${Math.round(x.n.kcal)}kcal・P${Math.round(x.n.p)}、目標 約${Math.round(sh.tg.kcal)}kcal・P${Math.round(sh.tg.p)}）`).join("、")}。予算は変えずに、ご飯の量・汁物・副菜・牛乳・納豆・豆腐・バナナなどの安い単品を足して、目標の${tolNut()}%以上にする`); }
+    if (meta.mode === "week") { const sh = nutShort(edgePlans(st.plans), [...new Set(S.draft.meals.map(m => m.date))]); if (sh.short.length) bad.push(`次の日の栄養が目標より大きく少ない: ${sh.short.map(x => `${x.d}（1人 約${Math.round(x.n.kcal)}kcal・P${Math.round(x.n.p)}、目標 約${Math.round(sh.tg.kcal)}kcal・P${Math.round(sh.tg.p)}）`).join("、")}。予算は変えずに、ご飯の量・汁物・副菜・牛乳・納豆・豆腐・バナナなどの安い単品を足して、目標の${tolNut()}%以上にする`); }
     // 昼・夜に主食か副菜・汁物が無い → 1回だけ組み直してもらう（在庫で足りないときは、副菜・汁物の材料を買い足してよい）
     { const ds = [...new Set(S.draft.meals.map(m => m.date))], cs = comboShort(st.plans, ds).filter(x => S.draft.meals.some(m => m.date === x.d && m.meal === x.m)); if (cs.length) bad.push(`基本の組み合わせ（主食＋主菜＋副菜か汁物）になっていない食事がある: ${cs.map(x => `${x.d} ${x.m}（${x.miss.join("・")}が無い）`).join("、")}。主菜が2品あるときは1品を副菜か汁物に替え、無いときは副菜か汁物を1品足す${meta.stockOnly ? "（在庫で作れる物にする）" : "。在庫で作れないときは、その材料を買い物に入れてよい"}`); }
     // 材料費が予算の許容値をこえている → 栄養は保ったまま安くしてもらう
@@ -7458,7 +7479,7 @@ function nutShort(plans, days) {
 //   画面には出さない（2026-12-03: 警告を出すのではなく、アプリが組むときに直す。本人の決定）。アプリが組んだあとの組み直しと、AI（Claude）が手で直したあとの確かめに使う
 //   ng: 決まりを破っている（直す）／warn: どうしても無理なときだけ許す物（理由を伝える）
 function weekCheck(ws, plans) {
-  const P = plans || S.plans, days = weekDays(ws || weekStartOf(today())), we = days[days.length - 1], t = today(), out = [];
+  const P = edgePlans(plans || S.plans), days = weekDays(ws || weekStartOf(today())), we = days[days.length - 1], t = today(), out = [];
   const add = (lv, k, msg) => out.push({ lv, k, msg });
   const live = days.filter(d => d >= t), fut = P.filter(p => p.date >= t && p.date >= days[0] && p.date <= we && p.status !== "作った");
   const dm = (d, m) => `${fmtDay(d)}${MEAL_LABEL[m] || m}`;
@@ -7519,7 +7540,7 @@ function drawDraft() {
   const dear = (() => { const by = new Map(); D.meals.filter(m => !m.leftover && m.recipe_id && m.meal !== "仕込み").forEach(m => { const r = recipeOf(m.recipe_id); if (!r || !bookOf(r)) return; const y = Math.round(recipeYen(r) * (+m.people || 2)); const o = by.get(r.id) || { id: r.id, t: r.title, y: 0 }; o.y += y; by.set(r.id, o); }); return [...by.values()].sort((a, b) => b.y - a.y).slice(0, 3).filter(x => x.y > 0); })();
   D.checked = true;
   const pick = D.loPick || (D.loPick = new Set());   // 使い切りたい食材（残る見込みの中から選ぶ）
-  const { tg, nutOf, short } = nutShort(st.plans, days);
+  const { tg, nutOf, short } = nutShort(edgePlans(st.plans), days);
   const lim = budgetFor(days, (d, m) => { const l = st.plans.filter(p => p.date === d && p.meal === m); return !l.length || l.every(isOut); });
   const lo = leftovers(st.plans), extra = items.filter(i => i.rest);   // extra: 売っている単位で買って余る野菜
   ($("draftHost") || $("app")).innerHTML = `<h2>${D.mode === "week" ? "🛒 1週間の献立の案" : "🔄 組み直しの案"}</h2>
