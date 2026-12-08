@@ -73,7 +73,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v37';
+  var CACHE = 'matome-v38';
   try {
     var rc = window.caches;
     if (rc) {
@@ -117,6 +117,7 @@
     // 2026-12-08: 顔の印（アプリ切り替え）と、スマホ／パソコン切り替えの印は小さいので、見た目はそのままで「押せる範囲」だけ広げる（指で押す目安の44pxに近づける）
     '#mtHome{position:relative}#mtHome::after{content:"";position:absolute;inset:-9px -3px -9px -10px}' +
     '.layb{position:relative}.layb::after{content:"";position:absolute;inset:-11px 0}' +
+    '#mtHint{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99997;box-sizing:border-box;max-width:520px;margin:0 auto;padding:9px 14px;border-radius:14px;background:#b3261e;color:#fff;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.25);pointer-events:none}' +
     '#mtPill i{display:block;box-sizing:border-box;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:mtspin .8s linear infinite}';
   // アプリが自分で大きな「読み込み中」を出している間は、ボタンには重ねない
   var OWN = { kondate: '#busy:not([hidden])' };
@@ -259,12 +260,21 @@
       if (used) return; used = true;
       if (ok === false) { j.ok = false; if (msg) j.ng = msg; } else if (msg) j.done = msg;
       if (--j.n > 0) return;
+      if (!j.ok) failHint();
       if (j.dead || !j.el || !j.el.isConnected) return end(j);
       var t = j.ok ? j.done : (j.ng || '✕ 失敗しました');
       if (!t) return end(j);
       j.ending = true; setText(j, t, j.ok ? 'ok' : 'ng');
       clearTimeout(j.timer); j.timer = setTimeout(function () { end(j); }, j.ok ? 800 : 1700);
     };
+  }
+  // 2026-12-08: 押した操作の通信が失敗したら、「次に何をすればいいか」を上に短く出す（全アプリ共通。電波がないときは言葉を変える）
+  var hintT = 0;
+  function failHint() {
+    var h = document.getElementById('mtHint');
+    if (!h) { h = document.createElement('div'); h.id = 'mtHint'; h.setAttribute('role', 'alert'); (document.body || document.documentElement).appendChild(h); }
+    h.textContent = navigator.onLine === false ? '電波がないようです。つながったら、もう一度押してください' : 'うまくいきませんでした。少し待って、もう一度押してください';
+    clearTimeout(hintT); hintT = setTimeout(function () { h.remove(); }, 4500);
   }
   function wait(p, label, el) { var d = busy(el || null, label); return Promise.resolve(p).then(function (v) { d(true); return v; }, function (e) { d(false); throw e; }); }
   // 通信の名前から、出す言葉を決める
@@ -289,6 +299,7 @@
     var d = busy(tp.el, tp.el.getAttribute('data-busy') || labelOf(fn), { auto: true });
     return d === noop ? null : d;
   }
+  function hotTap(fn) { return !!curTap() && !(QUIET[APP] && QUIET[APP].test(String(fn))); }   // 押した直後に始まった通信か（裏で送る保存は除く）
   function settle(fin, r) { try { r.clone().json().then(function (j) { fin(!(j && j.ok === false)); }, function () { fin(true); }); } catch (e) { fin(true); } }
   // 押したボタンを保存中にする（押した直後でなければ何もしない）。保存の共通関数の最初で呼び、返ってきた関数に結果（true／false）を渡す
   function tapBusy(label) {
@@ -301,9 +312,9 @@
   // ---- 通信先をまとめたサーバーに向ける ----
   var rf = window.fetch.bind(window);
   function post(app, fn, args) {
-    var fin = autoBusy(fn);
+    var hot = hotTap(fn), fin = autoBusy(fn);
     return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: app, fn: fn, key: core.key(), args: args || [] }) })
-      .then(function (r) { return r.json(); }).then(function (j) { if (fin) fin(!(j && j.ok === false)); return j; }, function (e) { if (fin) fin(false); throw e; });
+      .then(function (r) { return r.json(); }).then(function (j) { if (fin) fin(!(j && j.ok === false)); else if (hot && j && j.ok === false) failHint(); return j; }, function (e) { if (fin) fin(false); else if (hot) failHint(); throw e; });
   }
   window.fetch = function (u, o) {
     try {
@@ -311,8 +322,8 @@
         var b = JSON.parse(o.body), t0 = performance.now(), fn = b.fn;
         b.app = APP;
         var o2 = {}; for (var k in o) o2[k] = o[k]; o2.body = JSON.stringify(b);
-        var fin = autoBusy(fn);
-        return rf(API, o2).then(function (r) { core.times.push({ fn: fn, ms: Math.round(performance.now() - t0), at: Math.round(t0) }); if (fin) settle(fin, r); return r; }, function (e) { if (fin) fin(false); throw e; });
+        var hot = hotTap(fn), fin = autoBusy(fn);
+        return rf(API, o2).then(function (r) { core.times.push({ fn: fn, ms: Math.round(performance.now() - t0), at: Math.round(t0) }); if (fin) settle(fin, r); else if (hot) settle(function (ok) { if (!ok) failHint(); }, r); return r; }, function (e) { if (fin) fin(false); else if (hot) failHint(); throw e; });
       }
     } catch (e) { }
     return rf(u, o);
@@ -321,7 +332,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '37', updOff = false, updLast = 0, updNew = false;
+  var SVER = '38', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
