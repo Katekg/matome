@@ -5215,13 +5215,16 @@ function bkSplit(text) {
 }
 // 一覧に並べる行: { id（手順×100＋文の番号）, j（元の手順）, text, kind: step｜note｜talk, tool, label（番号）}
 //   番号: ふつうは文ごとに 1,2,3…。手順の文が「①の鶏肉」「2を加え」のように元の番号を呼ぶレシピでは、元の番号を残して 1, 1-2, 1-3, 2…
+const BK_REF = /[①-⑳❶-❿⑴-⒇]|[（(][1-9１-９][0-9０-９]?[）)]|手順\s*[0-9０-９]|(^|[^0-9０-９.．\/／〜~～じプ約各])[1-9１-９](?:[、・,][1-9１-９])*(?!と[0-9０-９])[をにのへとがはもで]/;
 function bkItems(c) {
   if (c._bk) return c._bk;
   const steps = stepsOf(c.r), items = [];
   steps.forEach((t, j) => { const st = splitTool(t), ps = bkNote(t) ? [st.text] : bkSplit(st.text); ps.forEach((x, k) => items.push({ id: j * 100 + k, j, k, text: x, tool: k === ps.length - 1 ? st.tool : "", kind: bkNote(t) ? "note" : "step" })); });
   const body = items.filter(x => x.kind !== "note"), plain = body.filter(x => BK_POLITE.test(x.text) || BK_ASK.test(x.text)).length * 2 < body.length;
   body.forEach(x => { if (plain && BK_POLITE.test(x.text) && !BK_ASK.test(x.text) && !BK_VERB.test(x.text)) x.kind = "talk"; });
-  const refs = steps.some(t => /[①-⑳]|手順\s*[0-9０-９]|(^|[^0-9０-９.\/〜~])[1-9１-９][をにのへ]/.test(splitTool(t).text));
+  // 元の番号を呼ぶ書き方: ①・❶・⑴、（1）（１）、手順1、「1を」「1と塩」「1、2と」「2も加え」「1が熱いうちに」。
+  //   拾いすぎても害は「1, 1-2, 2…」の番号になるだけなので、広めに拾う（拾いもれると、文の「（1）の大根」が別の行を指してしまう。2026-12-10 本人の指摘で（１）のもれを直した）
+  const refs = steps.some(t => BK_REF.test(splitTool(t).text));
   let n = 0; const sub = {}; items.forEach(x => { if (x.kind !== "step") return; if (refs) { sub[x.j] = (sub[x.j] || 0) + 1; x.label = sub[x.j] === 1 ? String(x.j + 1) : `${x.j + 1}-${sub[x.j]}`; } else x.label = String(++n); });
   return (c._bk = items);
 }
