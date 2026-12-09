@@ -447,8 +447,10 @@ render(); sync();
 document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (!$('ed').open) render(); sync(); checkVer(); } });
 // 新しい版の確認：開いたとき・裏から戻ったとき・窓に戻ったとき・画面に出ている間は5分ごと（1分に1回まで）。違えば上に帯を出す
 var verLast = 0;
+// 2026-12-09: 新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる。
+// ここで hibi/version.txt と VER を比べると、片方だけ上げたときに「新しい版があります」が出続ける（旅のしおりで起きた）ので、確かめない。VER と hibi/version.txt はもう上げなくてよい
 function checkVer() {
-  if (Date.now() - verLast < 60000 || $('updBar')) return; verLast = Date.now();
+  return;
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
     v = v.trim(); if (!v || v === VER || $('updBar')) return;
     var bar = document.createElement('div'); bar.id = 'updBar';
