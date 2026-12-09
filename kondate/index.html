@@ -358,6 +358,7 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .brow { flex: 1 0 auto; min-height: 38px; display: flex; align-items: center; gap: 6px; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 4px 8px 4px 2px; font: inherit; cursor: pointer; position: relative; }
 .brow:active { transform: scale(.985); }
 .brow .bl { flex: none; width: 48px; display: grid; justify-items: center; gap: 3px; }
+.brow .bn.w { width: auto; min-width: 24px; padding: 0 6px; font-size: 12px; }
 .brow .bn { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13.5px; }
 .brow .bt { flex: 1; min-width: 0; font-size: 1em; font-weight: 700; line-height: 1.32; }
 .brow .bt mark { background: var(--butter); color: var(--butter-ink); border-radius: 5px; padding: 0 2px; }
@@ -375,6 +376,8 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .bdh .cno { display: flex; align-items: center; gap: 6px; }
 .cook:not(.prep) .cings { overflow-x: hidden; }
 .cook:not(.prep) .cgrp li b small { white-space: normal; }
+.cstep.sl { animation: bksl .18s ease-out; } .cstep.sr { animation: bksr .18s ease-out; }
+@keyframes bksl { from { transform: translateX(40px); opacity: .3; } } @keyframes bksr { from { transform: translateX(-40px); opacity: .3; } }
 .bmemo { flex: none; font-size: 13px; color: var(--muted); padding: 0 6px; }
 .bmemo summary { cursor: pointer; font-weight: 700; padding: 3px 0; }
 .bmemo p { margin: 2px 0 4px; line-height: 1.4; color: var(--ink); }
@@ -4984,6 +4987,12 @@ async function startCook(cooks, d, m) {
   ov.hidden = false;
   // 目安の時間で鳴っている音は、画面のどこかをさわれば止まる
   ov.onpointerdown = () => { if (CK && CK.sw.ring) { CK.sw.ring = 0; hushAlarm(); } };
+  // 2026-12-09: 横にスワイプで前後の料理へ（下の札を押すのと同じ。左へ払うと次の料理）
+  { let sx = 0, sy = 0, on = false;
+    ov.ontouchstart = e => { on = e.touches.length === 1 && !e.target.closest(".cpeek, input, .ctbar"); if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } };
+    ov.ontouchend = e => { if (!on || !CK || CK.phase !== "cook" || CK.cooks.length < 2) return; on = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return; const n = CK.di + (dx < 0 ? 1 : -1); if (n < 0 || n >= CK.cooks.length) return;
+      CK.di = n; drawCook(); const b = $("cStep"); b.classList.remove("sl", "sr"); void b.offsetWidth; b.classList.add(dx < 0 ? "sl" : "sr"); }; }
   $("tGo").onclick = e => { e.stopPropagation(); timerGo(); };
   $("tRe").onclick = e => { e.stopPropagation(); timerReset(); };
   $("tAlm").onclick = e => { e.stopPropagation(); openAlarm(); };
@@ -5195,9 +5204,35 @@ const bkNote = t => /^[●※]/.test(splitTool(t).text);
 //   です・ます で終わり（「〜してください」は別）、しかも料理の動き（切る・入れる・焼く…）の言葉が1つも無い行だけを説明とみる。迷う行は手順として残す
 const BK_POLITE = /((?<![冷さ覚済澄醒増ら])ます|です|ました|ません|でした|ますよ|ですよ|ますね|ですね)[。．！!♪\s]*$/, BK_ASK = /(ください|下さい)[。．！!♪\s]*$/;
 const BK_VERB = /入れ|切|刻|混ぜ|まぜ|炒め|いため|焼|煮|加え|足し|熱し|加熱|かけ|のせ|乗せ|盛|ひき|ひく|敷|沸|揚げ|洗|ラップ|置|おき|おく|漬|和え|あえ|並べ|取り|出し|冷ま|冷や|ゆで|茹で|蒸|炊|溶|とき|絡め|からめ|ふり|ふる|振|まぶ|もみ|もむ|揉|つぶ|ちぎ|むき|むく|ほぐ|巻|包|丸め|こね|のば|伸ば|注|流し|移し|戻し|返し|止め|拭|ふき|絞|しぼ|きる|水気|水け|合わせ|さらし|添え|散らし|ちらし|塗|ぬり|つけ|付け|とじ|閉じ|開け|はさ|挟|詰め|刺し|通し|浸|ひた|保存し|レンジ|オーブン|トースター/;
-function bkKinds(r) {
-  const l = stepsOf(r).map(t => splitTool(t).text.trim()), plain = l.filter(x => BK_POLITE.test(x) || BK_ASK.test(x)).length * 2 < l.length;
-  return l.map(x => bkNote(x) ? "note" : plain && BK_POLITE.test(x) && !BK_ASK.test(x) && !BK_VERB.test(x) ? "talk" : "step");
+// 2026-12-09（本人の希望）: 手順は「。」までを1つとして数える（元の手順が2つでも、文ごとに済を押していける）。
+//   かっこの中の「。」では切らない。かっこだけの切れはし（（〜になります））は前の文に付ける
+function bkSplit(text) {
+  const out = []; let cur = "", dep = 0;
+  for (const ch of String(text || "")) { cur += ch; if ("（(「『".includes(ch)) dep++; else if ("）)」』".includes(ch)) dep = Math.max(0, dep - 1); else if (ch === "。" && !dep) { out.push(cur); cur = ""; } }
+  if (cur.trim()) out.push(cur);
+  const res = []; out.map(x => x.trim()).filter(Boolean).forEach(x => { if (res.length && (/^[（(][^（）()]*[）)]。?$/.test(x) || x.replace(/[。、\s]/g, "").length < 2)) res[res.length - 1] += x; else res.push(x); });
+  return res;
+}
+// 一覧に並べる行: { id（手順×100＋文の番号）, j（元の手順）, text, kind: step｜note｜talk, tool, label（番号）}
+//   番号: ふつうは文ごとに 1,2,3…。手順の文が「①の鶏肉」「2を加え」のように元の番号を呼ぶレシピでは、元の番号を残して 1, 1-2, 1-3, 2…
+function bkItems(c) {
+  if (c._bk) return c._bk;
+  const steps = stepsOf(c.r), items = [];
+  steps.forEach((t, j) => { const st = splitTool(t), ps = bkNote(t) ? [st.text] : bkSplit(st.text); ps.forEach((x, k) => items.push({ id: j * 100 + k, j, k, text: x, tool: k === ps.length - 1 ? st.tool : "", kind: bkNote(t) ? "note" : "step" })); });
+  const body = items.filter(x => x.kind !== "note"), plain = body.filter(x => BK_POLITE.test(x.text) || BK_ASK.test(x.text)).length * 2 < body.length;
+  body.forEach(x => { if (plain && BK_POLITE.test(x.text) && !BK_ASK.test(x.text) && !BK_VERB.test(x.text)) x.kind = "talk"; });
+  const refs = steps.some(t => /[①-⑳]|手順\s*[0-9０-９]|(^|[^0-9０-９.\/〜~])[1-9１-９][をにのへ]/.test(splitTool(t).text));
+  let n = 0; const sub = {}; items.forEach(x => { if (x.kind !== "step") return; if (refs) { sub[x.j] = (sub[x.j] || 0) + 1; x.label = sub[x.j] === 1 ? String(x.j + 1) : `${x.j + 1}-${sub[x.j]}`; } else x.label = String(++n); });
+  return (c._bk = items);
+}
+// 手順の文の中の材料名にマーカーを引く（分量には引かない。分量は上の材料一覧で見る。本人の希望 2026-12-09）
+function bkMark(c, text) {
+  if (!c._mk) { const set = new Set(); ingsOf(c.r).forEach(g => { const b = ingBase(c.r, g.name); if (/^(水|湯|お湯|熱湯|ぬるま湯)$/.test(normName(b) || b)) return; const l = ingNames(b); l.forEach((v, q) => { const h = hira(v).trim(); if (h && (h.length >= 2 || q === 0 || ONE_FISH.test(v))) set.add(h); }); });
+    const l = [...set].sort((x, y) => y.length - x.length); c._mk = l.length ? new RegExp(l.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g") : null; }
+  if (!c._mk) return esc(text);
+  const h = hira(text); let out = "", at = 0, m; c._mk.lastIndex = 0;
+  while ((m = c._mk.exec(h))) { if (!m[0]) { c._mk.lastIndex++; continue; } out += esc(text.slice(at, m.index)) + `<mark>${esc(text.slice(m.index, m.index + m[0].length))}</mark>`; at = m.index + m[0].length; }
+  return out + esc(text.slice(at));
 }
 // 料理名の頭に付ける印（1つだけ）: 🥩 肉 / 🐟 魚 / 🍚 ごはん / 🥬 野菜 / 🍽 そのほか。材料の並び順で、最初に出てくる生の肉・魚で決める
 //   2026-12-09: 手順ごとの絵文字（切る・炒める…）はやめた。料理名に1つで十分（本人の決定）
@@ -5210,12 +5245,12 @@ function bkDishIcon(c) {
   if (names.length && names.every(x => isRice(x) || /^(水|湯|塩)$/.test(x)) || /^(白ごはん|ごはん|ご飯|白米)/.test(c.r.title)) return "🍚";
   return names.some(x => vegOf(x)) ? "🥬" : "🍽";
 }
-const bkId = () => `${CK.d || ""}|${CK.m || ""}|${planKey(CK.cooks)}`;
+const bkId = () => `v2|${CK.d || ""}|${CK.m || ""}|${planKey(CK.cooks)}`;
 // 押したハンコは、この端末に覚えておく（途中で閉じても、同じ食事を開けば続きから）
 function bkLoad() { CK.done = {}; const v = lsGet("kd_cookdone"); if (v && v.id === bkId() && v.done) Object.keys(v.done).forEach(k => { CK.done[k] = new Set(v.done[k]); }); }
 function bkSave() { const o = {}; Object.keys(CK.done).forEach(k => { o[k] = [...CK.done[k]]; }); lsSet("kd_cookdone", { id: bkId(), done: o }); }
 const bkDone = (c, i) => !!(CK.done[c.r.id] && CK.done[c.r.id].has(i));
-const bkCount = c => { const l = bkKinds(c.r).map((k, i) => k === "step" ? i : -1).filter(i => i >= 0); return { n: l.length, d: l.filter(i => bkDone(c, i)).length }; };
+const bkCount = c => { const l = bkItems(c).filter(x => x.kind === "step"); return { n: l.length, d: l.filter(x => bkDone(c, x.id)).length }; };
 const curStep = () => CK && CK.phase === "cook" && CK.si >= 0 ? { c: CK.cooks[CK.di], i: CK.si } : null;
 const curSec = () => { const s = curStep(); if (!s) return 0; const st = splitTool(stepsOf(s.c.r)[s.i]); return timerSec(st.text) || timerSec(st.tool); };
 // 番号の下の小さい札用: 「10分」「30秒」「2:30」「1時間」
@@ -5234,14 +5269,15 @@ function drawCook() {
       const sub = x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
       return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}"><span class="ci1"><span class="cin">${esc(b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
   // まん中: 手順の一覧（本の順・文は全部出す）。行を押すと赤い「済」のハンコ、もう一度押すと取り消し
-  const box = $("cStep"), kinds = bkKinds(c.r), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
+  const box = $("cStep"), items = bkItems(c), talk = items.filter(x => x.kind === "talk"), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
+  const show = x => stepNo(scaleSteps(x.text, c.k));
   box.className = "cstep blist"; box.dataset.rid = c.r.id;
   box.innerHTML = (tn && td === tn ? `<div class="bfin"><b>${CK.review ? "この食事は調理済みです" : "完成　おつかれさまでした"}</b><button class="btn" id="cEnd2">調理モードを終える</button></div>` : "")
-    + steps.map((t, j) => { if (kinds[j] === "talk") return ""; const st = splitTool(t);
-      if (kinds[j] === "note") return `<div class="brow note"><span class="bt">${esc(stepNo(scaleSteps(st.text, c.k)))}</span></div>`;
-      const dn = bkDone(c, j), sec = timerSec(st.text) || timerSec(st.tool), ex = [...(st.tool ? [st.tool] : []), ...stepExtra({ c, i: j }, st)];
-      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${j}"><span class="bl">${dn ? `<span class="hanko"${stamp === c.r.id + "|" + j ? " data-pop" : ""}>済</span>` : `<span class="bn">${j + 1}</span>`}${sec ? `<button class="bb" data-alsec="${sec}" data-alkey="${esc(c.r.id)}|${j}" data-txt="⏱${fmtPill(sec)}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${j + 1}">⏱${fmtPill(sec)}</button>` : ""}</span><span class="bt">${stepHtml(c, j)}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span></div>`; }).join("")
-    + (kinds.includes("talk") ? `<details class="bmemo"><summary>💡 レシピのメモ（${kinds.filter(k => k === "talk").length}）</summary>${steps.map((t, j) => kinds[j] === "talk" ? `<p>${esc(stepNo(scaleSteps(splitTool(t).text, c.k)))}</p>` : "").join("")}</details>` : "");
+    + items.map(x => { if (x.kind === "talk") return "";
+      if (x.kind === "note") return `<div class="brow note"><span class="bt">${esc(show(x))}</span></div>`;
+      const dn = bkDone(c, x.id), sec = timerSec(x.text) || timerSec(x.tool), st = { text: x.text, tool: x.tool }, ex = [...(x.tool ? [x.tool] : []), ...stepExtra({ c, i: x.j }, st)], pill = sec ? `⏱${fmtPill(sec)}` : "";
+      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${x.id}"><span class="bl">${dn ? `<span class="hanko"${stamp === c.r.id + "|" + x.id ? " data-pop" : ""}>済</span>` : `<span class="bn${x.label.length > 2 ? " w" : ""}">${x.label}</span>`}${sec ? `<button class="bb" data-alsec="${sec}" data-alkey="${esc(c.r.id)}|${x.id}" data-txt="${pill}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${x.label}">${pill}</button>` : ""}</span><span class="bt">${bkMark(c, show(x))}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span></div>`; }).join("")
+    + (talk.length ? `<details class="bmemo"><summary>💡 レシピのメモ（${talk.length}）</summary>${talk.map(x => `<p>${esc(show(x))}</p>`).join("")}</details>` : "");
   if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
   // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
   const tabs = $("cTabs"); tabs.hidden = !multi;
