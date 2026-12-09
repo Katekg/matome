@@ -1425,6 +1425,7 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
    上の小さいアイコン（スマホ・パソコン）で切り替え、選んだ方を端末に覚える（localStorage kakeiLayout）。選んでいなければ幅900px以上でパソコン版 */
 /* 2026-12-09：二重の表記を省く。トップの右上メニュー、消耗品帳の合計を1行に */
 .ht summary .htw.htw1 { display: inline; padding: 0; margin-left: 4px; font-size: .8rem !important; }   /* 2026-12-09：使い道の札は🛒の印だけ（注意の文は上の箱に1回） */
+.soon1 h3 { align-items: center; } .soon1 h3 .num { margin-left: auto; } .salesw { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; } .salesw i { width: 22px; height: 13px; border-radius: 999px; background: var(--line); position: relative; flex: none; } .salesw i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 9px; height: 9px; border-radius: 50%; background: #fff; transition: left .15s; } .salesw[aria-checked="true"] { color: #c0392b; border-color: rgba(192,57,43,.45); background: rgba(192,57,43,.08); } .salesw[aria-checked="true"] i { background: #e0645a; } .salesw[aria-checked="true"] i::after { left: 11px; }
 .tmenu { display: grid; gap: 8px; margin-top: 6px; } .tmenu .tmi { display: block; box-sizing: border-box; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink, inherit); font-size: 1rem; text-decoration: none; font-weight: 600; }
 .cpsum.cp1 .cprow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .cpsum.cp1 .cprow .k { margin-right: auto; } .cpsum.cp1 .cpst { margin: 0; font-size: .85rem; white-space: nowrap; }
 .howrow { display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; } html.shomo .tabs { display: none !important; }
@@ -1466,16 +1467,17 @@ html.pc.lifewide .wrap { max-width: none !important; padding-left: 140px !import
 html.pc .tabs { top: 22px !important; bottom: auto !important; left: max(24px, calc(50% - 566px)) !important; right: auto !important; width: 104px !important; max-width: none !important; transform: none !important; grid-template-columns: minmax(0, 1fr) !important; gap: 4px !important; padding: 8px !important; border-radius: 22px !important; }
 html.pc.lifewide .tabs { left: 16px !important; }
 html.pc .tabs button { padding: 10px 0 8px; border-radius: 16px; }
-html.pc .ios:has(> .irow2:nth-child(8)) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto auto auto auto auto 1fr; column-gap: 24px; align-content: start; overflow: visible !important; }
+/* 2026-12-09：支出をいちばん上（パソコンでは左上）に。並び：1お知らせ 2支出 3支出の箱 4貯蓄 5貯蓄の箱 6収入 7収入の箱 8証券（貯蓄は名前を出さないので、同じ列の支出のすぐ下に）。左＝支出・貯蓄、右＝収入・証券 */
+html.pc .ios:has(> .irow2:nth-child(8)) { display: grid !important; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto 1fr; column-gap: 24px; align-content: start; overflow: visible !important; }
 html.pc .ios:has(> .irow2:nth-child(8)) > * { min-width: 0; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(2) { grid-column: 1; grid-row: 2; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(3) { grid-column: 1; grid-row: 3; align-self: start; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(8) { grid-column: 1; grid-row: 4 / 7; align-self: start; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(4) { grid-column: 2; grid-row: 2; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(5) { grid-column: 2; grid-row: 3 / 5; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(6) { grid-column: 2; grid-row: 5; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(7) { grid-column: 2; grid-row: 6; align-self: start; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(4) { grid-column: 1; grid-row: 4; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(5) { grid-column: 1; grid-row: 5 / 7; align-self: start; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(6) { grid-column: 2; grid-row: 2; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(7) { grid-column: 2; grid-row: 3; align-self: start; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(8) { grid-column: 2; grid-row: 4 / 7; align-self: start; }
 html.pc #view:has(> .whoblk) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 22px; align-items: start; }
 html.pc #view:has(> .whoblk) > * { grid-column: 1 / -1; min-width: 0; }
 html.pc #view > .whoblk:has(+ .whoblk), html.pc #view > .whoblk + .whoblk, html.pc #view:has(> .whoblk) > .group.soon:has(+ .group.unused), html.pc #view:has(> .whoblk) > .group.soon + .group.unused { grid-column: auto; }
@@ -1764,7 +1766,11 @@ function consPersonCard([w, l, col]){ const its = essentials("consumable").filte
     <div class="cpbar"><i style="width:${(Math.min(avg, bud) / mx * 100).toFixed(1)}%"></i>${avg > bud ? `<b style="width:${((avg - bud) / mx * 100).toFixed(1)}%"></b>` : ""}</div>
     <p class="cpst ${rest >= 0 ? "ok" : "ng"}">${bud ? (rest >= 0 ? `✓ あと <b class="num">${yen(rest)}</b>` : `⚠️ <b class="num">${yen(-rest)}</b> オーバー`) : "予算が未設定"}</p>
     ${miss.length ? `<p class="cpmiss">未入力：${miss.map(it => esc(it.name)).join("、")}</p>` : ""}</section>`; }
-const consMainView = () => avgView() + itemsView();
+let SALE_ON = false;   /* 2026-12-09：「買うもの」の見出しの横の「セール中」。入れると${SALE_DAYS}日以内になくなる物まで出す（端末に覚えない。開くたびに切） */
+const consMainView = () => soonView() + avgView() + itemsView();   /* 2026-12-09：買うものを一番上に（合計・予算の箱はその下） */
+function soonView(){ const all = essentials("consumable"), L = Object.fromEntries(all.map(it => [it.id, lifeOf(it)])), d = SALE_ON ? SALE_DAYS : SOON_DAYS;
+  const soon = all.filter(it => isGone(it) || (L[it.id] && L[it.id].dOut <= d)).sort((a, b) => (isGone(b) - isGone(a)) || ((L[a.id]?.dOut ?? -999) - (L[b.id]?.dOut ?? -999)));
+  return `<div class="group soon soon1"><h3><span>買うもの（${SALE_ON ? `あと${d}日以内` : `在庫もなくなる・あと${d}日以内`}）</span><span class="num">${soon.length}品</span><button type="button" class="salesw" role="switch" aria-checked="${SALE_ON}" data-act="salesw"><i></i>セール中</button></h3>${soon.length ? `<ul class="list">${soon.map(it => itemRow(it, true)).join("")}</ul>` : `<p class="note" style="padding:0 6px">あと${d}日以内になくなる品目はありません。</p>`}</div>`; }
 function avgView(){   // 2026-11-21：スクロールしなくても1画面で見られるように（合計・👩🏼と🧑🏻を横に並べる）
   const sAll = summary("consumable"), bAll = CWHO.reduce((t, [w]) => t + consBud(w), 0), food = Object.keys(KINDS).filter(k => k !== "consumable").map(k => [k, summary(k)]).filter(([, f]) => f.its.length);
   return `<section class="card cpsum cp1"><div class="cprow"><span class="k">2人の合計</span><span class="num"><b>${yen(sAll.total)}</b>／${yen(bAll)}</span><span class="cpst ${bAll - sAll.total >= 0 ? "ok" : "ng"}">${bAll - sAll.total >= 0 ? `✓ あと${yen(bAll - sAll.total)}` : `⚠️ ${yen(sAll.total - bAll)}オーバー`}</span></div></section>
@@ -1883,7 +1889,7 @@ function itemsView(){
   if (sales.length) out.push(`<div class="group sale"><h3><span>セール中・買いだめ候補</span><span class="num">${stockUp.length}品</span></h3>
     <div class="salechips">${sales.map(x => `<span class="schip${x.from > TODAY ? " soon" : ""}"><b>${esc(x.shop)}</b> ${esc(x.name)}<small>${x.from > TODAY ? `${md(x.from)}から` : `${md(x.to)}まで`}</small></span>`).join("")}</div>
     ${stockUp.length ? `<ul class="list">${stockUp.map(it => itemRow(it, true, "sale")).join("")}</ul>` : `<p class="note" style="padding:0 6px">${SALE_DAYS}日以内になくなる品目はありません。</p>`}</div>`);
-  if (soon.length) out.push(`<div class="group soon"><h3><span>買うもの（在庫もなくなる・あと${SOON_DAYS}日以内）</span><span class="num">${soon.length}品</span></h3><ul class="list">${soon.map(it => itemRow(it, true)).join("")}</ul></div>`);
+  // 2026-12-09：「買うもの」は soonView() で画面の一番上に出す
   // 2026-11-29：買ったけど、まだ使い始めていない物（品目ごとに次に使う1回分）。押さなくても、予定の日が来たら自動で使い始めた扱い
   const wait = all.map(it => { const w = (L[it.id]?.segs || []).filter(x => x.p && x.start > TODAY); return w.length ? {it, x: w[0], more: w.length - 1} : null; }).filter(Boolean).sort((a, b) => a.x.start < b.x.start ? -1 : 1);
   if (wait.length) out.push(`<div class="group unused"><h3><span>買ったけど、まだ使っていない${info("押さなくても、前の分がなくなる予定の日に自動で切り替わります。早く使い始めたときに押すと、前の分のもった日数が正しくなります。")}</span><span class="num">${wait.length}品</span></h3><ul class="list">${wait.map(({it, x, more}) => `<li class="wbar" style="--wc:${whoCol(cwhoOf(it))}"><div class="irow"><button class="ibtn" data-act="hist" data-id="${it.id}" data-s=""><span class="nm">${esc(it.name)}</span><span class="sub">${esc([`${mdY(x.p.date)}に買った`, `${mdY(x.start)}から使う予定`, more ? `ほかに${more}回分` : ""].filter(Boolean).join("・"))}</span></button><button class="sbtn" data-act="startuse" data-id="${x.p._id}">使い始めた</button></div></li>`).join("")}</ul></div>`);
@@ -4046,12 +4052,12 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
   const advCells = !adv ? "" : adv.k == null && adv.m == null && adv.tot ? pc("👬", adv.tot, advD(adv.tot, advP.tot)) : pc("🧑🏻", num0(adv.k), advD(num0(adv.k), advP.k == null && advP.m == null ? (advP.tot ? null : 0) : num0(advP.k))) + pc("👩🏼", num0(adv.m), advD(num0(adv.m), advP.k == null && advP.m == null ? (advP.tot ? null : 0) : num0(advP.m)));
   return [topNav(ym), `<section class="ios">
     <div class="icard imsg ${msg[0]}"${msg[1] ? "" : ' style="display:none"'}><i>!</i><span class="topmsg ${msg[0]}" data-ym="${ym}">${msg[1] ? esc(msg[1]) : ""}</span></div>
-    <h3 class="ihd">${hv("収入", a.inc)}<small>${Number(prevYmOf(ym).slice(5))}月に入った分</small></h3>
-    <button class="icard ip icl" style="--n:${(incCells.match(/class="ipc"/g) || []).length}" data-act="incact">${incCells}</button>
-    <h3 class="ihd">${hv("支出", a.spend)}</h3>
+    <h3 class="ihd">${hv("支出", a.spend)}${act ? "" : `<small>${Number(ym.slice(5))}月の予算</small>`}</h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${spend}</div></div>
     <h3 class="ihd">${hv("貯蓄", savTot)}<small class="xfh"><button type="button" class="xfbtn" data-act="dcmv">移す額</button>${Number(ym.slice(5))}月末</small></h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${save}</div><div class="ig imv" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${move}</div></div>
+    <h3 class="ihd">${hv("収入", a.inc)}<small>${Number(prevYmOf(ym).slice(5))}月に入った分</small></h3>
+    <button class="icard ip icl" style="--n:${(incCells.match(/class="ipc"/g) || []).length}" data-act="incact">${incCells}</button>
     <div class="irow2 ir11"><div class="icol"><h3 class="ihd">${hv("証券", secTot)}<small>評価額</small></h3>
     <div class="icard ip isec2 icl" style="--n:${(secCells.match(/class="ipc"/g) || []).length}"><button class="ipw" data-act="invlist">${secCells}</button>${tj("🧑🏻") || tj("👩🏼") ? "" : `<button class="isecm" data-act="allocrule" data-id="invest"><span class="yl">+${kY(Math.max(num0(a.inv), num0(invB)))}</span><small>今月の積立（2人）</small></button>`}</div></div>
     ${adv ? `<div class="icol"><h3 class="ihd">${hv("建替中", adv.tot)}</h3><button class="icard ip" data-act="advman">${advCells}</button></div>` : ""}</div>
@@ -5080,6 +5086,7 @@ document.addEventListener("click", e => {
     case "lifeHelp": lifeHelp(); break;
     case "howto": howtoSheet(); break;
     case "topmenu": topMenuSheet(); break;
+    case "salesw": SALE_ON = !SALE_ON; render(); break;
     case "lifeGoalEv": lifeGoalEvSheet(b.dataset.ym || TODAY.slice(0, 7)); break;
     case "lifeCell": if (!LIFED.moved) lifeCellSheet(b.dataset.id, b.dataset.col); break;
     case "lifeBal": lifeBalSheet(b.dataset.col); break;
