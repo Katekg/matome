@@ -6038,7 +6038,7 @@ const ingYen = (name, amount) => { const nm = normName(name); if (isRice(name) |
     return Math.round(pr * (pr >= 400 ? .03 : .15)); }
   return Math.round(g / 100 * (e ? e[1] : 80)); };
 // 料理1人分の材料費の目安（調味料・米を除く）
-const recipeYen = r => { const sv = +(r && r.servings) || 2, bt = batchRatio(r); return ingsOf(r).filter(i => !/^(水|湯|お湯)$/.test(normName(i.name)) && !isOptIng(i.name, String(i.amount || ""), false) && bt.of(i) !== null).reduce((t, i) => t + ingYen(i.name, i.amount), 0) / sv; };
+const recipeYen = r => { const sv = +(r && r.servings) || 2, bt = batchRatio(r); return ingsOf(r).filter(i => !/^(水|湯|お湯)$/.test(normName(i.name)) && !isOptIng(i.name, String(i.amount || ""), false) && bt.of(i) !== null).reduce((t, i) => t + ingYen(i.name, i.amount) * (bt.of(i) || 1), 0) / sv; };   // 2026-12-09: 「〔オムレツ・9個分〕」のような、まとめて作る付け合わせは、食べる分の割合だけ数える（9個分の材料をまるごと1人前に入れていて、サンド1つが1347円になっていた。栄養は前からこの割合で見ている）
 const COMMON_ING = /玉ねぎ|たまねぎ|にんじん|人参|じゃがいも|じゃが芋|キャベツ|白菜|大根|ねぎ|もやし|卵|豆腐|牛乳|豚|鶏|牛|ひき肉|鮭|サケ|ザケ|ツナ|ピーマン|しめじ|えのき|しいたけ|きのこ|小松菜|ほうれん草|トマト|きゅうり|食パン|パン|バナナ|納豆|ごはん|ご飯|米|小麦粉|片栗粉|かたくり粉|パン粉|チーズ|バター|ハム|ベーコン|ウインナ|ソーセージ|しょうが|生姜|にんにく|ごま|ちくわ|油揚げ|厚揚げ|わかめ|のり|かつお節|削り節|レモン|なす|かぼちゃ|さつまいも|さつま芋|ブロッコリー|れんこん|ごぼう|チンゲンサイ|青梗菜|水菜|ニラ|にら|豆苗|アボカド|りんご/;
 function rulePlan(tg, keepPlans, opt) {
   opt = opt || {};
