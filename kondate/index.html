@@ -347,7 +347,48 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .cprog { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .cprog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
 .cook.prep { grid-template-rows: auto auto minmax(0, 1fr); }
-.cook.prep .cings, .cook.prep .ctbar, .cook.prep .chint { display: none; }
+.cook.prep .cings, .cook.prep .ctbar, .cook.prep .chint, .cook.prep .btabs { display: none; }
+/* 2026-12-09 調理モードの作り直し: 下に料理の札、まん中に本の順の手順の一覧。開いて「済」のハンコを押す（本人の希望） */
+.cook:not(.prep) { grid-template-rows: auto auto minmax(0, auto) minmax(0, 1fr) auto auto; }
+.cook:not(.prep) .cings { max-height: 30vh; }
+.cook:not(.prep) .cgrp { padding: 0; }
+.cstep.blist, .cstep.bdet { display: flex; flex-direction: column; gap: 4px; align-content: normal; overflow: auto; }
+.cstep.blist > *, .cstep.bdet > *:not(.kmap) { text-shadow: none; }
+.brow { flex: 1 1 38px; min-height: 38px; max-height: 78px; display: flex; align-items: center; gap: 8px; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 3px 8px 3px 6px; font: inherit; cursor: pointer; position: relative; }
+.brow:active { transform: scale(.985); }
+.brow .bn { flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .86rem; }
+.brow .bt { flex: 1; min-width: 0; font-size: .95rem; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.blist.tight .brow .bt { -webkit-line-clamp: 1; }
+.blist.tight .brow { flex-basis: 32px; min-height: 32px; }
+.brow .bb { flex: none; font-size: .7rem; font-weight: 700; color: var(--miso); background: var(--miso-bg); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.brow.done { border-style: dashed; }
+.brow.done .bt { opacity: .5; } .brow.done .bn { opacity: .45; }
+.brow.note { flex: 0 0 auto; min-height: 0; background: none; border: 0; padding: 0 6px; }
+.brow.note .bt { font-size: .76rem; font-weight: 400; color: var(--muted); -webkit-line-clamp: 1; }
+.hanko { flex: none; width: 1.9em; height: 1.9em; border: 2.5px solid #d8342c; color: #d8342c; border-radius: 50%; font-weight: 800; font-size: .9rem; display: inline-grid; place-items: center; transform: rotate(-14deg); background: rgba(255, 255, 255, .55); line-height: 1; }
+.hanko.pop { animation: hanko .35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes hanko { from { transform: rotate(-14deg) scale(2.6); opacity: 0; } to { transform: rotate(-14deg) scale(1); opacity: 1; } }
+.bdh .cno { display: flex; align-items: center; gap: 6px; }
+.cook:not(.prep) .cings { overflow-x: hidden; }
+.cook:not(.prep) .cgrp li b small { white-space: normal; }
+.bfin { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface); border: 2px solid var(--accent); border-radius: 14px; padding: 6px 10px; }
+.bdh { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.bdh .chip { padding: 6px 12px; font-weight: 700; white-space: nowrap; }
+.bdh .bnav { display: flex; gap: 4px; }
+.bdh .chip:disabled { opacity: .3; }
+.bbody { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 8px; align-content: start; text-shadow: 0 0 3px var(--halo, var(--bg)), 0 0 3px var(--halo, var(--bg)), 0 0 6px var(--halo, var(--bg)), 0 0 6px var(--halo, var(--bg)); }
+.bstamp { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; border-radius: 18px; border: 2.5px solid #d8342c; background: var(--surface); color: #d8342c; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.bstamp:active { transform: scale(.97); }
+.bstamp.off { border-color: var(--line); color: var(--muted); font-size: .9rem; min-height: 44px; font-weight: 700; }
+.btabs { display: flex; gap: 5px; }
+.btabs[hidden] { display: none; }
+.btab { flex: 1 1 0; min-width: 0; min-height: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 1px 4px; text-align: left; border: 2px solid transparent; border-radius: 16px; padding: 4px 6px; font: inherit; color: var(--ink); cursor: pointer; position: relative; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.btab.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.btab .bx { grid-column: 1 / -1; font-size: .74rem; font-weight: 700; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.btab .bc { font-size: .78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.btab .hanko { font-size: .72rem; }
+.btab .ba { font-size: .7rem; text-align: right; font-weight: 700; color: var(--alert); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.cstep.bdet .kmap { bottom: 60px; height: calc(100% - 100px); }
 .cook .cstep { align-content: start; }
 .cook.prep .cstep { display: flex; flex-direction: column; overflow: hidden; }
 .cprep { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
@@ -4926,13 +4967,13 @@ async function startCook(cooks, d, m) {
   const ov = $("cook"); keepAwake("cook", true);
 
   const review = !!d && cookPlansOf(d, m).length > 0 && cookPlansOf(d, m).every(p => p.status === "作った");
-  CK = { review, cooks, d, m, steps: [], idx: 0, sw: { acc: 0, start: 0, goal: 0, from: -1, rung: false }, tick: null, colors: dishColors(cooks, null), peek: false, phase: "prep" };
+  CK = { review, cooks, d, m, steps: [], idx: 0, di: 0, si: -1, done: {}, sw: { acc: 0, start: 0, goal: 0, from: null, rung: false }, tick: null, colors: dishColors(cooks, null), peek: false, phase: "prep" };
   ov.className = "cook prep" + (cooks.length > 1 ? " multi" : "");
   ov.innerHTML = `<div class="chead"><b>${esc(cooks.map((c, j) => (cooks.length > 1 ? "①②③④⑤⑥"[j] || "" : "") + c.r.title).join("・"))}</b><span class="chbtns">${cooks.some(c => srcViewOf(c.r.id)) ? `<button class="btn alt" id="cBookB">🖼 元の画像</button>` : ""}<button class="btn ghost" id="cEnd">終了</button></span>${review ? `<div class="crev">✅ 調理済み・振り返り（${fmtDay(d)}${MEAL_LABEL[m] || m}）</div>` : ""}</div>
     <div class="cprog"><i id="cProg"></i></div>
     <div class="cings" id="cIngs"></div><div class="cstep" id="cStep"></div>
     <div class="ctbar" id="cTbar"><span class="tbox"><span class="tv" id="tV">0:00</span><span class="tl" id="tL"></span></span><button class="chip" id="tGo">▶ スタート</button><button class="chip" id="tRe">リセット</button><button class="chip" id="tAlm" aria-label="タイマー">⏰</button><div class="calms" id="cAlms"></div></div>
-    <p class="note chint">◀ 左半分をタップで戻る　右半分をタップで次へ ▶</p><div class="cpeek" id="cPeek" hidden></div><div class="cpeek cask" id="cAsk" hidden></div><div class="cpeek calm" id="cAlm" hidden></div>`;
+    <div class="btabs" id="cTabs" hidden></div><div class="cpeek" id="cPeek" hidden></div><div class="cpeek cask" id="cAsk" hidden></div><div class="cpeek calm" id="cAlm" hidden></div>`;
   ov.hidden = false;
   // 目安の時間で鳴っている音は、画面のどこかをさわれば止まる
   ov.onpointerdown = () => { if (CK && CK.sw.ring) { CK.sw.ring = 0; hushAlarm(); } };
@@ -4942,7 +4983,7 @@ async function startCook(cooks, d, m) {
   $("cAlm").onclick = e => e.stopPropagation();
   $("cEnd").onclick = e => { e.stopPropagation(); endCook(); };
   // レシピ元の画像: 今の手順の料理を先に出す
-  if ($("cBookB")) $("cBookB").onclick = e => { e.stopPropagation(); const s = CK.phase === "cook" && CK.steps[Math.min(CK.idx, CK.steps.length - 1)], ids = CK.cooks.map(c => c.r.id); if (s) ids.sort((a, b) => (b === s.c.r.id) - (a === s.c.r.id)); showBookPage(ids); };
+  if ($("cBookB")) $("cBookB").onclick = e => { e.stopPropagation(); const cur = CK.phase === "cook" && CK.cooks[CK.di], ids = CK.cooks.map(c => c.r.id); if (cur) ids.sort((a, b) => (b === cur.r.id) - (a === cur.r.id)); showBookPage(ids); };
   $("cAsk").onclick = e => e.stopPropagation();
   ov.onclick = e => {
     if (!CK) return;
@@ -4952,13 +4993,17 @@ async function startCook(cooks, d, m) {
     const ing = e.target.closest("[data-ing]"); if (ing) { openPeek(ing.dataset.ing); return; }
     if (!$("cPeek").hidden) { $("cPeek").hidden = true; return; }
     if (CK.phase !== "cook") return;
-    if (e.target.closest("button, .cings, input, select, a, details, .ctbar")) return;
-    if (!CK.steps.length) return;
-    if (e.clientX > innerWidth / 2) { if (CK.idx < CK.steps.length) CK.idx++; else { endCook(); return; } } else if (CK.idx > 0) CK.idx--;
+    // 2026-12-09: 左右のタップで進む・戻るはやめた。料理の札・手順の行・「済」のボタンで動かす
+    const act = e.target.closest("[data-di], [data-si], [data-bk]"); if (!act) return;
+    if (act.dataset.di != null) { CK.di = +act.dataset.di; CK.si = -1; }
+    else if (act.dataset.si != null) CK.si = +act.dataset.si;
+    else { const c = CK.cooks[CK.di], k = act.dataset.bk, n = stepsOf(c.r).length;
+      if (k === "back") CK.si = -1; else if (k === "prev") CK.si = Math.max(0, CK.si - 1); else if (k === "next") CK.si = Math.min(n - 1, CK.si + 1);
+      else if (k === "done") { const set = CK.done[c.r.id] || (CK.done[c.r.id] = new Set()); if (set.has(CK.si)) set.delete(CK.si); else { set.add(CK.si); CK.stamp = c.r.id + "|" + CK.si; CK.si = -1; } bkSave(); } }
     drawCook();
   };
   // 最初に、材料の確認（在庫・使う量・残り）。残りの量を入れて在庫を更新する。調理台に出すのは手順の中で
-  drawPrep();
+  bkLoad(); drawPrep();
   // 段取り: AIを使わず、レシピの材料の分け方と手順から決める
   { const bp = bookPlan(cooks); bp.steps.book = true; begin(bp); }
   function begin(p) { if (!CK || CK.cooks !== cooks || CK.steps.length) return; CK.steps = mergeSteps(cooks, p && p.steps); CK.fires = p && p.steps && p.steps.book ? bookFires(CK.steps) : null; CK.prep = p && p.prep && p.prep.book ? p.prep : cleanPrep(p && p.prep); CK.colors = dishColors(cooks, p && p.colors); CK.putAt = null; if (CK.phase === "cook") drawCook(); }
@@ -5083,7 +5128,7 @@ function drawPrep() {
     if (!CK) return;
     if (!CK.cooks.some(c => stepsOf(c.r).length)) { const d = CK.d, m = CK.m; endCook(); if (d) openSlot(d, m); return; }
     CK.phase = "cook"; $("cook").classList.remove("prep");
-    if (CK.steps.length) { drawCook(); return; }
+    drawCook(); return;
     $("cIngs").innerHTML = `<div class="cih">材料と分量は、段取りが決まると表示されます</div>`;
     $("cStep").innerHTML = `<div class="cno">段取りを考えています</div><div class="ctext">${CK.cooks.length > 1 ? `${CK.cooks.length}品を同時に作る順番` : "下ごしらえの順番とバットの分け方"}をAIが組み立て中…</div><p class="note">数秒〜数十秒かかります。</p><button class="btn ghost" id="cSkip">AIを使わず、レシピの順で始める</button>`;
     $("cSkip").onclick = e => { e.stopPropagation(); if (CK.skip) CK.skip(); };
@@ -5135,43 +5180,64 @@ function ingHit(name, stepTxt) {
   if (/揚げ油/.test(name) && /揚/.test(stepTxt) && /油/.test(stepTxt)) return true;
   return ingNames(name).filter((x, j) => j === 0 || x !== "油").some(x => { const h = hira(x); return t.includes(h) || (h.length > 3 && t.includes(h.slice(0, 4))); });
 }
+// ===== 2026-12-09 作り直し（本人の希望）: 段取りを組んで1手順ずつ見せるのをやめ、料理ごとに「本の順の手順」を一覧で出す。
+//   下の料理の札で料理を切り替え → 手順の行をタップで大きく開く →「済」のハンコを押すと一覧に戻る。順番は本人が決める =====
+const bkNote = t => /^[●※]/.test(splitTool(t).text);
+const bkId = () => `${CK.d || ""}|${CK.m || ""}|${planKey(CK.cooks)}`;
+// 押したハンコは、この端末に覚えておく（途中で閉じても、同じ食事を開けば続きから）
+function bkLoad() { CK.done = {}; const v = lsGet("kd_cookdone"); if (v && v.id === bkId() && v.done) Object.keys(v.done).forEach(k => { CK.done[k] = new Set(v.done[k]); }); }
+function bkSave() { const o = {}; Object.keys(CK.done).forEach(k => { o[k] = [...CK.done[k]]; }); lsSet("kd_cookdone", { id: bkId(), done: o }); }
+const bkDone = (c, i) => !!(CK.done[c.r.id] && CK.done[c.r.id].has(i));
+const bkCount = c => { const l = stepsOf(c.r).map((t, i) => i).filter(i => !bkNote(stepsOf(c.r)[i])); return { n: l.length, d: l.filter(i => bkDone(c, i)).length }; };
+const curStep = () => CK && CK.phase === "cook" && CK.si >= 0 ? { c: CK.cooks[CK.di], i: CK.si } : null;
+const curSec = () => { const s = curStep(); if (!s) return 0; const st = splitTool(stepsOf(s.c.r)[s.i]); return timerSec(st.text) || timerSec(st.tool); };
+const fmtDur = v => v >= 3600 ? `${Math.floor(v / 3600)}時間${v % 3600 ? Math.round(v % 3600 / 60) + "分" : ""}` : v >= 60 ? `${Math.floor(v / 60)}分${v % 60 ? v % 60 + "秒" : ""}` : `${v}秒`;
 function drawCook() {
-  const ov = $("cook"), n = CK.steps.length, multi = CK.cooks.length > 1;
-  $("cProg").style.width = `${Math.min(CK.idx, n) / n * 100}%`;
-  if (CK.idx >= n) {
-    $("cIngs").innerHTML = ""; ov.style.background = ""; ov.style.setProperty("--halo", "var(--bg)");   // 2026-11-30: 最後の料理の色の縁取りが残って、文字がにじんで見えていた
-    $("cStep").innerHTML = (CK.review ? `<div class="cno">振り返り終わり</div><div class="ctext">この食事は調理済みです</div><p class="note">在庫は、作ったときに引いてあります。</p>` : `<div class="cno">完成</div><div class="ctext">おつかれさまでした</div><p class="note">在庫は、材料の確認のときに引いてあります。</p>`) + `<button class="btn" id="cEnd2">調理モードを終える</button>`;
-    $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
-    paintTimers(); return;
-  }
-  const s = CK.steps[CK.idx], ci = CK.cooks.indexOf(s.c), raw = stepTxt(s), st = splitTool(raw), sec = stepSec(CK.idx);
-
-  ov.style.background = multi ? tintOf(CK.colors[ci]) : ""; ov.style.setProperty("--halo", multi ? tintOf(CK.colors[ci]) : "var(--bg)");
-  // 上: 材料（今の手順に出てくる材料は強調）。まとめて作るときは料理ごとに色分け
-  const hits = hitNames(s.c, st.text, s.i);
-  $("cIngs").innerHTML = CK.cooks.map((c, j) => `<div class="cgrp${multi && j === ci ? " now" : ""}" style="${multi ? `background:${tintOf(CK.colors[j])}` : ""}"><div class="cih">${multi ? `${j + 1}品目 ` : ""}${esc(c.r.title)}（${c.total}人分）</div><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(withGram(g.name, scaleAmount(g.amount, c.k * kOf(g.name), g.name)));
+  const ov = $("cook"), cooks = CK.cooks, multi = cooks.length > 1;
+  if (!(CK.di >= 0 && CK.di < cooks.length)) CK.di = 0;
+  const c = cooks[CK.di], steps = stepsOf(c.r), cnt = cooks.map(bkCount), tn = cnt.reduce((n, x) => n + x.n, 0), td = cnt.reduce((n, x) => n + x.d, 0);
+  if (!(CK.si < steps.length)) CK.si = -1;
+  const i = CK.si, open = i >= 0, st = open ? splitTool(steps[i]) : null, hits = open ? hitNames(c, st.text, i) : new Set(), stamp = CK.stamp; CK.stamp = "";
+  $("cProg").style.width = `${tn ? td / tn * 100 : 0}%`;
+  ov.style.background = multi ? tintOf(CK.colors[CK.di]) : ""; ov.style.setProperty("--halo", multi ? tintOf(CK.colors[CK.di]) : "var(--bg)");
+  const hb = ov.querySelector(".chead b"); if (hb) hb.textContent = `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}${c.r.title}（${c.total}人分）`;
+  // 上: いま選んでいる料理の材料（いつも出す）。開いている手順に出てくる材料は強調
+  $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(withGram(g.name, scaleAmount(g.amount, c.k * kOf(g.name), g.name)));
       const sub = x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
-      return `<li class="${x.st === "skip" ? "skip" : j === ci && hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}"><span class="ci1"><span class="cin">${esc(b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`).join("");
-  const now = $("cIngs").querySelector(".cgrp.now") || $("cIngs").querySelector("li.hit"); if (now) now.scrollIntoView({ block: "nearest" });
-  $("cStep").innerHTML = `${multi ? `<div class="cdish" style="background:${tintOf(CK.colors[ci])}">${ci + 1}品目 ${esc(s.c.r.title)}</div>` : ""}
-    <div class="cno">手順 ${s.i + 1} / ${stepsOf(s.c.r).length}</div>
-    ${CK.noAi && CK.idx === 0 ? `<p class="note">AIに段取りを頼めなかったため、レシピの順に並べています。</p>` : ""}
-    ${(() => { const why = s.note ? `<span class="cwhy${/洗|生/.test(s.note) ? " warn" : ""}">${esc(s.note)}</span>` : "";
-      return `<div class="ctext">${stepHtml(s.c, s.i, s.part).replace(/。$/, "")}${stepExtra(s, st).map(x => `。${esc(x).replace(QTY_RE, m0 => `<mark>${m0}</mark>`)}`).join("")}${why}</div>`; })()}
-    ${""/* 2026-12-09: 「調理台に出す」の表示はやめた（量は上の材料一覧、入れる容器は後ろの調理台の絵で分かる。本人の決定） */}
-    ${s.tray && !s.scene ? `<div class="ctray">🥣 ${esc(s.tray)}</div>` : ""}
-    ${st.tool && !s.scene ? `<div class="ctool">🍳 ${esc(st.tool)}</div>` : ""}
-    ${kitchenSvg(CK.idx)}`;
+      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}"><span class="ci1"><span class="cin">${esc(b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
+  const now = $("cIngs").querySelector("li.hit"); if (now) now.scrollIntoView({ block: "nearest" }); else $("cIngs").scrollTop = 0;
+  const box = $("cStep");
+  if (!open) {
+    // まん中: 手順の一覧（本の順）。済んだ手順には赤い「済」のハンコ
+    box.className = "cstep blist" + (steps.length > 7 ? " tight" : "");
+    box.innerHTML = (tn && td === tn ? `<div class="bfin"><b>${CK.review ? "この食事は調理済みです" : "完成　おつかれさまでした"}</b><button class="btn" id="cEnd2">調理モードを終える</button></div>` : "")
+      + steps.map((t, j) => { const tx = stepNo(scaleSteps(splitTool(t).text, c.k)); if (bkNote(t)) return `<button class="brow note" data-si="${j}"><span class="bt">${esc(tx)}</span></button>`;
+        const dn = bkDone(c, j), sec = timerSec(splitTool(t).text);
+        return `<button class="brow${dn ? " done" : ""}" data-si="${j}"><span class="bn">${j + 1}</span><span class="bt">${esc(tx)}</span>${sec ? `<span class="bb">⏱${fmtDur(sec)}</span>` : ""}${dn ? `<span class="hanko${stamp === c.r.id + "|" + j ? " pop" : ""}">済</span>` : ""}</button>`; }).join("");
+    if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
+  } else {
+    // 手順を開いたところ: 大きい字・道具・調理台の絵・「済」のボタン
+    const dn = bkDone(c, i), note = bkNote(steps[i]), mj = CK.steps.findIndex(s => s.c === c && s.i === i);
+    box.className = "cstep bdet";
+    box.innerHTML = `<div class="bdh"><button class="chip" data-bk="back">‹ 一覧へ</button><span class="cno">${note ? "メモ" : `手順 ${i + 1} / ${steps.length}`}${dn ? `<span class="hanko">済</span>` : ""}</span><span class="bnav"><button class="chip" data-bk="prev"${i <= 0 ? " disabled" : ""}>‹</button><button class="chip" data-bk="next"${i >= steps.length - 1 ? " disabled" : ""}>›</button></span></div>
+      <div class="bbody"><div class="ctext">${stepHtml(c, i).replace(/。$/, "")}${note ? "" : stepExtra({ c, i }, st).map(x => `。${esc(x).replace(QTY_RE, m0 => `<mark>${m0}</mark>`)}`).join("")}</div>${st.tool ? `<div class="ctool">🍳 ${esc(st.tool)}</div>` : ""}</div>
+      ${mj >= 0 ? kitchenSvg(mj) : ""}
+      ${note ? "" : `<button class="bstamp${dn ? " off" : ""}" data-bk="done">${dn ? "「済」を取り消す" : `<span class="hanko">済</span>できた`}</button>`}`;
+  }
+  // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
+  const tabs = $("cTabs"); tabs.hidden = !multi;
+  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${tintOf(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
   paintTimers();
 }
 const fmtSec = v => `${Math.floor(v / 60)}:${pad(v % 60)}`;
 // ストップウォッチ（画面の下に常に1つ）: 手順を進めても止まらない。手順に「N分」があれば、その時間で知らせる
-function stepSec(i) { const s = CK.steps[i]; if (!s) return 0; const st = splitTool(stepTxt(s)); return timerSec(st.text) || timerSec(s.detail || "") || timerSec(st.tool); }
+function stepSec(i) {   // （古い進め方の名残。今は curSec を使う）
+  const s = CK.steps[i]; if (!s) return 0; const st = splitTool(stepTxt(s)); return timerSec(st.text) || timerSec(s.detail || "") || timerSec(st.tool); }
 const swSec = w => Math.floor((w.acc + (w.start ? Date.now() - w.start : 0)) / 1000);
 function timerGo() {
   const w = CK.sw;
   if (w.start) { w.acc += Date.now() - w.start; w.start = 0; }
-  else { if (!w.acc) { w.goal = stepSec(CK.idx); w.from = CK.idx; w.rung = false; } w.start = Date.now(); unlockAlarm(); }
+  else { if (!w.acc) { w.goal = curSec(); w.from = curStep(); w.rung = false; } w.start = Date.now(); unlockAlarm(); }
   if (w.start && !CK.tick) CK.tick = setInterval(() => {
     if (!CK) return; const x = CK.sw;
     // 目安の時間になったら、画面をさわるまで3秒ごとに鳴らす（長くても1分）
@@ -5184,7 +5250,7 @@ function timerGo() {
 }
 // ===== アプリ内のタイマー（アラーム）: 時間を決めて開始 → 0になったら止めるまで鳴らす。いくつでも同時に動かせる =====
 function openAlarm() {
-  const sec = stepSec(CK.idx), s = CK.steps[Math.min(CK.idx, CK.steps.length - 1)], lbl = s ? `${CK.cooks.length > 1 ? `${CK.cooks.indexOf(s.c) + 1}品目 ` : ""}手順${s.i + 1}` : "タイマー";
+  const sec = curSec(), s = curStep(), multi = CK.cooks.length > 1, lbl = s ? `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${s.i + 1}` : multi && CK.phase === "cook" ? `${"①②③④⑤⑥"[CK.di] || ""}${CK.cooks[CK.di].r.title.slice(0, 6)}` : "タイマー";
   const v = $("cAlm");
   v.innerHTML = `<div class="secthead"><b>⏰ タイマー</b><button class="chip" id="alX">閉じる</button></div>
     ${sec ? `<button class="btn wide" data-al="${sec}">この手順の目安 ${fmtSec(sec)} で開始</button>` : ""}
@@ -5198,7 +5264,7 @@ function openAlarm() {
   $("alX").onclick = e => { e.stopPropagation(); v.hidden = true; };
 }
 function addAlarm(sec, label) {
-  const al = CK.alarms || (CK.alarms = []); al.push({ id: Date.now() + Math.random(), label, end: Date.now() + sec * 1000, rung: false });
+  const al = CK.alarms || (CK.alarms = []); al.push({ id: Date.now() + Math.random(), label, di: CK.phase === "cook" ? CK.di : -1, end: Date.now() + sec * 1000, rung: false });
   unlockAlarm(); chime();   // 音を出せるようにしておく（iPhoneはタップのときに音を許可する）
   if (!CK.atick) CK.atick = setInterval(() => {
     if (!CK) return; const now = Date.now();
@@ -5212,17 +5278,18 @@ function paintAlarms() {
   const box = $("cAlms"); if (!box || !CK) return; const now = Date.now(), al = CK.alarms || [];
   box.innerHTML = al.map(a => `<button class="chip alm${a.rung ? " ring" : ""}" data-alid="${a.id}">${a.rung ? "🔔 止める" : "⏰"} ${esc(a.label)} ${a.rung ? "" : fmtSec(Math.max(0, Math.ceil((a.end - now) / 1000)))}${a.rung ? "" : " ✕"}</button>`).join("");
   box.hidden = !al.length; $("cTbar").classList.toggle("ring", al.some(a => a.rung));
+  document.querySelectorAll("#cTabs [data-di]").forEach(b => { const a = al.filter(x => x.di === +b.dataset.di).sort((x, y) => x.end - y.end)[0], el = b.querySelector(".ba"); if (el) el.textContent = a ? (a.rung ? "🔔 鳴っています" : `⏰ ${fmtSec(Math.max(0, Math.ceil((a.end - now) / 1000)))}`) : ""; });
   box.querySelectorAll("[data-alid]").forEach(b => b.onclick = e => { e.stopPropagation(); CK.alarms = (CK.alarms || []).filter(a => String(a.id) !== b.dataset.alid); if (!CK.alarms.some(a => a.rung)) hushAlarm(); paintAlarms(); });
 }
-function timerReset() { Object.assign(CK.sw, { acc: 0, start: 0, goal: 0, from: -1, rung: false, ring: 0 }); hushAlarm(); paintTimers(); }
+function timerReset() { Object.assign(CK.sw, { acc: 0, start: 0, goal: 0, from: null, rung: false, ring: 0 }); hushAlarm(); paintTimers(); }
 function paintTimers() {
   if (!CK || !$("cTbar")) return;
-  const w = CK.sw, el = swSec(w), from = CK.steps[w.from], idle = !w.start && !w.acc, sec = stepSec(CK.idx);
+  const w = CK.sw, el = swSec(w), from = w.from, cs = curStep(), idle = !w.start && !w.acc, sec = curSec();
   $("tV").textContent = fmtSec(el);
   $("cTbar").classList.toggle("done", !!(w.rung && w.start));
   $("tGo").textContent = w.start ? "⏸ ストップ" : "▶ スタート"; $("tGo").classList.toggle("run", !!w.start);
   paintAlarms();
-  $("tL").textContent = idle ? (sec ? `この手順の目安 ${fmtSec(sec)}` : "") : w.rung ? `目安の${fmtSec(w.goal)}を過ぎました` : w.goal ? `目安 ${fmtSec(w.goal)}${from && w.from !== CK.idx ? `（${from.c.r.title.slice(0, 5)}・手順${from.i + 1}）` : ""}` : w.start ? "計測中" : "ストップ中";
+  $("tL").textContent = idle ? (sec ? `この手順の目安 ${fmtSec(sec)}` : "") : w.rung ? `目安の${fmtSec(w.goal)}を過ぎました` : w.goal ? `目安 ${fmtSec(w.goal)}${from && !(cs && cs.c === from.c && cs.i === from.i) ? `（${from.c.r.title.slice(0, 5)}・手順${from.i + 1}）` : ""}` : w.start ? "計測中" : "ストップ中";
 }
 
 // ===== 調理台の見取り図（上から見た図。左: コンロ／中央: 作業台（上にバット、右下にまな板）／右: 流し） =====
