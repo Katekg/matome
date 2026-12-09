@@ -75,7 +75,7 @@ html.sa .top{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .unread .dot{display:block}
 .tag{font-size:10px;color:var(--blue);background:var(--blue2);border-radius:6px;padding:1px 5px;margin-right:4px;font-weight:600}
 .empty{padding:40px 20px;text-align:center;color:var(--sub);font-size:14px}
-.det{display:none;padding:0 0 180px;touch-action:pan-y}
+.det{display:none;padding:0 0 calc(var(--toph,140px) + 40px);touch-action:pan-y}
 /* もや対策（作品鑑賞帳と同じ）：画面全体はスクロールさせず、ステータスバーの下の枠（#scr）の中だけを動かす。上には同じ色の不透明な帯を固定する */
 :root{--sat:env(safe-area-inset-top,0px)}
 html,body{height:100%;overflow:hidden}
@@ -107,9 +107,9 @@ mark{background:#fff3a0;border-radius:3px;padding:0 1px}
 .pill svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .bigstar{width:52px;height:52px;border-radius:50%;background:#e9eef6;font-size:26px;color:#9aa0a6}
 .bigstar.on{color:var(--star)}
-.mkbtn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 140px);transform:translateX(-50%);background:#fbbc04;color:#1f1f1f;font-weight:700;padding:12px 18px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;z-index:40;font-size:14px;white-space:nowrap}
+.mkbtn{position:fixed;left:50%;bottom:calc(var(--toph,140px) + 4px);transform:translateX(-50%);background:#fbbc04;color:#1f1f1f;font-weight:700;padding:12px 18px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;z-index:40;font-size:14px;white-space:nowrap}
 .mkbtn.on{display:block}
-.toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 136px);background:#303030;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;z-index:50;font-size:14px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(var(--toph,140px));background:#303030;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;z-index:50;font-size:14px}
 .toast.on{display:flex}
 #updBar{position:fixed;left:8px;right:8px;top:calc(var(--sat) + 8px);z-index:9998;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;corner-shape:squircle;background:var(--blue);color:#fff;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #updBar span{flex:1;font-weight:700}
@@ -189,6 +189,17 @@ html:not(.pc) #btnRefresh{display:none}
 .hlp{font-size:12px;color:#5f6368;line-height:1.6;background:#f1f4f9;border-radius:12px;corner-shape:squircle;padding:8px 10px;margin:6px 0}
 .srow{display:flex;gap:6px;align-items:center}
 .srow .sec2{flex:1;padding:10px 6px;border-radius:12px;corner-shape:squircle;font-weight:700;font-size:13px}
+/* 2026-12-09：下のスクワットの箱を1行にたためる（端末に覚える。パソコン版は最初たたむ）。一覧の下の余白は箱の高さ（--toph）に合わせる */
+.botsp{height:calc(var(--toph,140px) + 12px)}
+.mini{display:none;align-items:center;gap:8px;background:var(--card);border-radius:16px;corner-shape:squircle;padding:4px 6px 4px 12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.mtxt{flex:1;min-width:0;display:flex;align-items:center;gap:6px;text-align:left;font-size:14px;font-weight:600;min-height:36px;white-space:nowrap;overflow:hidden}
+.mtxt #miniTxt{overflow:hidden;text-overflow:ellipsis}
+.mtxt .mar{color:var(--sub);font-size:11px}
+.fold{font-size:11px;color:var(--sub);width:26px;height:22px;margin:-4px -6px -4px 0;position:relative}
+.fold::after{content:"";position:absolute;inset:-8px -4px}
+html.sqfold .goals{display:none}
+html.sqfold .mini{display:flex}
+html.sqfold .top{padding-top:6px}
 html.pc .chiprow{justify-content:flex-end;padding-top:8px}
 html.pc .chiprow .chips{position:fixed;padding:0}
 html.pc .list.days{display:block}
@@ -198,6 +209,7 @@ html.pc .list.days .dh{padding-left:4px}
 </head>
 <body>
 <div class="top" id="top">
+  <div class="mini" id="mini"><button type="button" class="mtxt" id="miniOpen" aria-label="スクワットの箱を開く"><span id="miniTxt">スクワット</span><span class="mar">▲</span></button><button type="button" class="sqbtn" id="miniSq">開始</button></div>
   <div class="goals">
     <div class="goal sq r" id="gSq">
       <div class="gl"><span id="sqLabel">Lv1 スクワット</span><span class="sqrow"><button class="adj" id="minus">−</button><button class="adj" id="plus">+</button></span></div>
@@ -206,7 +218,7 @@ html.pc .list.days .dh{padding-left:4px}
       <div class="phase" id="phase"></div>
     </div>
     <div class="goal r" id="gLike">
-      <div class="gl"><span>今日のいいね</span></div>
+      <div class="gl"><span>今日のいいね</span><button type="button" class="fold" id="goalFold" aria-label="スクワットの箱をたたむ">▼</button></div>
       <div class="gv" id="likeVal">0<small>/5</small></div>
       <div class="pb"><i id="likeBar"></i></div>
     </div>
@@ -223,7 +235,7 @@ html.pc .list.days .dh{padding-left:4px}
   <div id="notes"></div>
   <div class="chiprow" id="chiprow"><div class="chips" id="chips"></div><div class="tools" id="listTools"><span id="layBox"></span><button class="ib" id="btnRefresh" title="新しい記事を取得">⟳</button><button class="ib" id="btnSettings" title="設定">⚙︎</button></div></div>
   <div class="list" id="list"></div>
-  <div style="height:150px"></div>
+  <div class="botsp"></div>
 </div>
 <div class="det" id="detView"></div>
 </div>
@@ -271,8 +283,20 @@ function applyLayout(){document.documentElement.classList.toggle('pc',layoutMode
 var LAY_ICON={sp:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',pc:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg>'};
 function layHtml(){var m=layoutMode();return '<span class="lay" role="group" aria-label="画面の形">'+['sp','pc'].map(function(k){return '<button type="button" class="layb" data-lay="'+k+'" aria-pressed="'+(m===k)+'" title="'+(k==='pc'?'パソコン版':'スマホ版')+'">'+LAY_ICON[k]+'</button>'}).join('')+'</span>'}
 function drawLay(){var b=document.getElementById('layBox');if(!b)return;b.innerHTML=layHtml();
-  Array.prototype.forEach.call(b.querySelectorAll('.layb'),function(el){el.onclick=function(){try{localStorage.setItem(LAYOUT_KEY,el.getAttribute('data-lay'))}catch(e){}applyLayout();drawLay()}})}
-applyLayout();window.addEventListener('resize',function(){applyLayout();drawLay()});
+  Array.prototype.forEach.call(b.querySelectorAll('.layb'),function(el){el.onclick=function(){try{localStorage.setItem(LAYOUT_KEY,el.getAttribute('data-lay'))}catch(e){}applyLayout();drawLay();if(typeof applyFold==='function')applyFold()}})}
+applyLayout();window.addEventListener('resize',function(){applyLayout();drawLay();applyFold()});
+/* 2026-12-09：スクワットの箱をたたむ・開く（端末に覚える。覚えていなければパソコン版はたたむ） */
+var FOLD_KEY='snFold';
+function foldWant(){var v='';try{v=localStorage.getItem(FOLD_KEY)||''}catch(e){}return v==='1'?true:v==='0'?false:layoutMode()==='pc'}
+function setTopH(){var t=document.getElementById('top');if(t&&t.offsetHeight)document.documentElement.style.setProperty('--toph',t.offsetHeight+'px')}
+function applyFold(){document.documentElement.classList.toggle('sqfold',foldWant());setTopH()}
+function setFold(f){try{localStorage.setItem(FOLD_KEY,f?'1':'0')}catch(e){}applyFold()}
+document.getElementById('goalFold').onclick=function(e){e.stopPropagation();setFold(true)};
+document.getElementById('miniOpen').onclick=function(){setFold(false)};
+document.getElementById('miniSq').onclick=function(){document.getElementById('sqBtn').click()};
+if(window.ResizeObserver)new ResizeObserver(setTopH).observe(document.getElementById('top'),{box:'border-box'});window.addEventListener('load',setTopH);
+applyFold();
+
 document.addEventListener('DOMContentLoaded',drawLay);if(document.readyState!=='loading')drawLay();
 
 (function(){
@@ -553,6 +577,9 @@ function updateGoals(){
   var all=W.done&&lk>=g,was=$('bar').classList.contains('achieved');$('bar').classList.toggle('achieved',all);
   if(all&&!was&&lsGet('sn_ach',null)!==todayStr()){lsSet('sn_ach',todayStr());chime([523,659,784,1047]);toast('🎉 今日の目標を達成しました！');run('saveWorkout',[{sets:L.sets,reps:L.reps*L.sets,done:true,likes:lk}],function(r){afterSave(r)})}
   $('sqBtn').textContent=W.done?'完了':active?'一時停止':'開始';$('sqBtn').classList.toggle('on',active);
+  setTopH();
+  $('miniSq').textContent=$('sqBtn').textContent;$('miniSq').classList.toggle('on',active);
+  $('miniTxt').textContent='スクワット '+(W.done?'完了':((W.set-1)*L.reps+W.reps)+'/'+(L.reps*L.sets))+'・いいね '+lk+'/'+g;
 }
 function tone(f,dur,vol){
   if(!audio||!D.settings.sound)return;var o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime,v=(vol||1)*(Number(D.settings.volume)||0.5)*0.4;
