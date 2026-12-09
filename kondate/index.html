@@ -4987,7 +4987,7 @@ function drawPrep() {
   const otherHtml = i => { const lb = i.st.st === "skip" ? "在庫に無いので省く" : subNote(i), amt = i.amts.length > 1 ? i.amts.join("＋") : i.amts[0] || "";
     return `<li${i.st.st === "skip" ? ` class="pskp"` : ""}><span><b>${esc(i.show || i.name)}</b> ${i.st.st === "skip" ? `<s>${esc(amt)}</s>` : esc(amt)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${done && i.st.st !== "skip" ? "調理済み" : lb ? esc(lb) : i.s ? `在庫 ${esc(i.s.qty || "なし")}` : "在庫なし"}</small></li>`; };
   $("cStep").innerHTML = `<div class="cprep" id="cprep">${CK.d ? riceNote(CK.d, CK.m) : ""}<h3>${done ? "使った材料（振り返り）" : "材料の確認"}</h3>
-    <p class="note">${done ? "この食事は調理済みです。在庫はもう引いてあるので、ここでは引きません。手順を振り返れます。" : "残りが違っていたら直してください。容器や調理台に出すのは、手順の中で案内します。"}</p>
+    <p class="note">${done ? "この食事は調理済みです。在庫はもう引いてあるので、ここでは引きません。手順を振り返れます。" : "残りが違っていたら直してください。"}</p>
     ${multi ? `<p class="note pleg">${cooks.map((c, j) => `${no(c)}${esc(c.r.title)}`).join("　")}</p>` : ""}
     <div class="plist pil">${withRow.length ? `<ul class="list pcks">${withRow.map(rowHtml).join("")}</ul>` : ""}
     ${other.length ? `<div class="pgh">${done ? "使った材料" : withRow.length ? "ほかの材料（在庫は引きません）" : "材料"}</div><ul class="list pother">${other.map(otherHtml).join("")}</ul>` : ""}</div>
@@ -5082,7 +5082,7 @@ function drawCook() {
     ${CK.noAi && CK.idx === 0 ? `<p class="note">AIに段取りを頼めなかったため、レシピの順に並べています。</p>` : ""}
     ${(() => { const why = s.note ? `<span class="cwhy${/洗|生/.test(s.note) ? " warn" : ""}">${esc(s.note)}</span>` : "";
       return `<div class="ctext">${stepHtml(s.c, s.i, s.part).replace(/。$/, "")}${stepExtra(s, st).map(x => `。${esc(x).replace(QTY_RE, m0 => `<mark>${m0}</mark>`)}`).join("")}${why}</div>`; })()}
-    ${putOutHtml(CK.idx)}
+    ${""/* 2026-12-09: 「調理台に出す」の表示はやめた（量は上の材料一覧、入れる容器は後ろの調理台の絵で分かる。本人の決定） */}
     ${s.tray && !s.scene ? `<div class="ctray">🥣 ${esc(s.tray)}</div>` : ""}
     ${st.tool && !s.scene ? `<div class="ctool">🍳 ${esc(st.tool)}</div>` : ""}
     ${kitchenSvg(CK.idx)}`;
