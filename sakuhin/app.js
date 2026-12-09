@@ -108,6 +108,7 @@ function syncHtml() {
   return `<span class="syncd ${diff >= 2 ? "stale" : ""}" id="syncd" title="最新話・★を最後に確認した日時">自動更新 ${day} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}</span>`;
 }
 // タイトルは出さない（2026-10-19）。タブは画面の下に固定。作品数などの要約と「自動更新」「今すぐ更新」を1行に
+// 2026-12-09: 「自動更新」「今すぐ更新」は設定のタブだけに出す。追いかけ・観たいでは、未実施・2日以上前（.stale）のときだけ出す（CSS）
 const header = (sub, tab) => `${tabsHtml(tab)}<div class="subrow"><p class="sub" id="sub">${sub}</p>${syncHtml()}${layHtml()}<button class="rbtn" id="refreshBtn" type="button">今すぐ更新</button></div>`;
 
 // ===== データ購読 =====
@@ -287,7 +288,7 @@ function cardHtml(w, st, badge) {
   if (w.service) bits.push(esc(w.service));
   let score = "";
   if (w.status === "watched") score = w.rating != null ? `<div class="score"><b>${w.rating.toFixed(1)}</b><small>★</small></div>` : `<div class="score avg"><b>–</b><small>未採点</small></div>`;
-  else if (w.avg != null) score = `<div class="score avg"><b>${w.avg.toFixed(1)}</b><small>平均</small></div>`;
+  else if (w.avg != null) score = `<div class="score avg" title="Filmarksなどの平均"><b>${w.avg.toFixed(1)}</b></div>`;   // 2026-12-09: 「平均」の字は札ごとに出さず、一覧の上に1回だけ
   let extra = "";
   if (w.progress) extra += `<p class="snip">${esc(w.progress)}</p>`;
   else if (w.waitFor) extra += `<p class="snip">待っているもの: ${esc(w.waitFor)}${w.dueDate ? `（${esc(w.dueDate)}）` : ""}</p>`;
@@ -345,9 +346,10 @@ function newWork(o) {
 
 function renderList(st) {
   const isW = st === "watched";
-  app.innerHTML = header("", isW ? "rec" : "queue") +
-    (isW ? "" : `<p style="margin:0 0 8px;text-align:right;font-size:.86rem"><a href="${esc(NOTION_REC)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">見た・読んだの記録はこちら（日々記録帳）↗</a></p><div class="chips" id="stChips"></div>`) + `<div class="chips" id="kindChips"></div>
-     <div class="row"><input class="input" id="q" type="search" placeholder="作品名・タグで探す" value="${esc(F.q)}" autocomplete="off">
+  // 2026-12-09: 観たいの上の「224作品」はチップ「観たい 224」と重なるのでやめ、その場所に日々記録帳への案内を出す。種類はチップをやめてプルダウンに
+  app.innerHTML = header(isW ? "" : `<a class="reclink" href="${esc(NOTION_REC)}" target="_blank" rel="noopener">見た・読んだの記録はこちら（日々記録帳）↗</a>`, isW ? "rec" : "queue") +
+    (isW ? "" : `<div class="chips" id="stChips"></div>`) + `
+     <div class="row"><input class="input" id="q" type="search" placeholder="作品名・タグで探す" value="${esc(F.q)}" autocomplete="off"><select class="input" id="kind" aria-label="種類"></select>
        <select class="input" id="sort" aria-label="並び順">${isW ? "" : `<option value="aff">好みに近い順</option>`}<option value="score">${isW ? "★が高い順" : "平均スコア順"}</option><option value="new">新しい順</option><option value="title">五十音順</option></select></div>
      ${addFormHtml(isW ? ["watched", "queue"] : ["queue", "watched"], st)}
      <p class="msg" id="addMsg"></p>
@@ -370,15 +372,15 @@ function drawList() {
   }
   const counts = {}; all.forEach(w => counts[w.kind] = (counts[w.kind] || 0) + 1);
   if (F.kind !== "all" && !counts[F.kind]) F.kind = "all";
-  $("#kindChips").innerHTML = [["all", "すべて", all.length], ...KINDS.filter(([k]) => counts[k]).map(([k, l]) => [k, l, counts[k]])]
-    .map(([k, l, n]) => `<button class="fchip" type="button" data-k="${k}" aria-pressed="${F.kind === k}">${l}<small>${n}</small></button>`).join("");
-  $("#kindChips").querySelectorAll(".fchip").forEach(b => b.onclick = () => { F.kind = b.dataset.k; shown = 60; store.set("filt", { ...F, q: "" }); drawList(); });
+  const ksel = $("#kind");
+  ksel.innerHTML = [["all", "すべての種類"], ...KINDS.filter(([k]) => counts[k]).map(([k, l]) => [k, `${l}（${counts[k]}）`])].map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+  ksel.value = F.kind; ksel.onchange = () => { F.kind = ksel.value; shown = 60; store.set("filt", { ...F, q: "" }); drawList(); };
   // 2026-12-04: 「今すぐ見られる」= 契約中の有料サービスで見放題の作品だけに絞る（似たアプリの「自分の契約だけ」絞り込みを参考）
   const canNow = w => w.kind !== "book" && w.kind !== "manga" && paidSvcs(w).length > 0, nowOn = st === "queue" && lst === "queue";
   if (nowOn) {
     const nN = all.filter(w => (F.kind === "all" || w.kind === F.kind) && canNow(w)).length;
-    $("#kindChips").insertAdjacentHTML("beforeend", `<button class="fchip" type="button" data-now aria-pressed="${!!F.now}">▶ 今すぐ見られる<small>${nN}</small></button>`);
-    $("#kindChips").querySelector("[data-now]").onclick = () => { F.now = !F.now; shown = 60; store.set("filt", { ...F, q: "" }); drawList(); };
+    $("#stChips").insertAdjacentHTML("beforeend", `<button class="fchip" type="button" data-now aria-pressed="${!!F.now}">▶ 今すぐ見られる<small>${nN}</small></button>`);
+    $("#stChips").querySelector("[data-now]").onclick = () => { F.now = !F.now; shown = 60; store.set("filt", { ...F, q: "" }); drawList(); };
   }
   let arr = all.filter(w => (F.kind === "all" || w.kind === F.kind) && (!nowOn || !F.now || canNow(w)));
   const q = F.q.trim().toLowerCase();
@@ -391,12 +393,11 @@ function drawList() {
     badges = new Map(); all.forEach(w => { const r = rank.get(w.id); if (r < Math.max(5, Math.round(all.length * .1))) badges.set(w.id, `<span class="match">相性◎</span>`); else if (r < Math.round(all.length * .35)) badges.set(w.id, `<span class="match m2">相性○</span>`); });
   } else arr.sort(SORTS[st === "queue" && F.qsort !== "aff" ? F.qsort : F.sort](st === "queue" ? "queue" : st));
   const rated = all.filter(w => w.rating != null);
-  $("#sub").textContent = st === "watched"
-    ? `${all.length}作品${rated.length ? `・平均★${(rated.reduce((s, w) => s + w.rating, 0) / rated.length).toFixed(1)}` : ""}`
-    : `${all.length}作品`;   // 2026-12-04: 要約は短く（長いと「中」だけが2行目に落ちていた）
+  if (st === "watched") $("#sub").textContent = `${all.length}作品${rated.length ? `・平均★${(rated.reduce((s, w) => s + w.rating, 0) / rated.length).toFixed(1)}` : ""}`;   // 2026-12-04: 要約は短く（長いと「中」だけが2行目に落ちていた）
   if (!all.length) { box.innerHTML = `<p class="empty">${st === "watched" ? "まだ記録がありません。上の「作品を追加」から入れるか、「相談」タブで見終わった作品を伝えてください。" : "観たい作品はまだありません。上の「＋ 作品を追加」で足せます。"}</p>`; return; }
   if (!arr.length) { box.innerHTML = `<p class="empty">条件に合う作品がありません。</p>`; return; }
-  box.innerHTML = `<div class="list">${arr.slice(0, shown).map(w => cardHtml(w, st, badges && badges.get(w.id))).join("")}</div>` +
+  const avgNote = arr.slice(0, shown).some(w => w.status !== "watched" && w.avg != null) ? `<p class="avgnote">右の数字は、Filmarksなどの平均★</p>` : "";
+  box.innerHTML = `${avgNote}<div class="list">${arr.slice(0, shown).map(w => cardHtml(w, st, badges && badges.get(w.id))).join("")}</div>` +
     (arr.length > shown ? `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost more" type="button" id="more">残り${arr.length - shown}件を表示</button></div>` : "");
   bindCards(box);
   const m = $("#more"); if (m) m.onclick = () => { shown += 60; drawList(); };
@@ -1338,7 +1339,7 @@ const mdLite = t => esc(t)
 // 相談の一覧: 固定の2つ（好みの分析・視聴できる配信サイト）と、ふつうの相談
 // 2026-12-04: 「設定」画面（前の相談タブ）。視聴できる配信サイトと好みの分析を、そのまま画面に並べる。AIに相談したいときだけ、各見出しの「AIに相談」から会話を開く
 function renderChatList() {
-  app.innerHTML = header("設定", "chat") + `
+  app.innerHTML = header("", "chat") + `
     <div class="setgrid"><div class="setcol"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px"><h3 class="chead">視聴できる配信サイト</h3><a class="linkbtn" href="#chat-services">AIに相談 →</a></div>
     <section class="panel"><div id="svcBox"></div></section></div>
     <div class="setcol"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px"><h3 class="chead">好みの分析</h3><a class="linkbtn" href="#chat-taste">AIに相談 →</a></div>

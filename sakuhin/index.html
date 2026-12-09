@@ -67,7 +67,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .row > * { min-width: 0; }
 .input, .field input, .field select, .field textarea, .addbox input, .addbox select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 12px; min-width: 0; box-sizing: border-box; }
 #q { flex: 1 1 10em; }
-#sort { flex: 0 0 auto; }
+#sort, #kind { flex: 0 0 auto; }
+#app:not([data-view="chats"]) .syncd:not(.stale), #app:not([data-view="chats"]) .subrow:has(.syncd:not(.stale)) .rbtn { display: none; }
+#app:not([data-view="chats"]) .subrow:has(.syncd:not(.stale)) > .sub { flex: 1 1 auto; }
+@media (max-width: 599px) { #q { flex-basis: 100%; } #kind, #sort { flex: 1 1 0; } }
+.reclink { color: var(--accent); font-weight: 700; text-decoration: none; }
+.avgnote { margin: 0 0 6px; text-align: right; color: var(--muted); font-size: .74rem; }
 
 .addbox { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .addbox summary { cursor: pointer; padding: 10px 16px; font-weight: 700; color: var(--accent); list-style: none; }
