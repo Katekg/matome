@@ -4972,6 +4972,12 @@ function bookPlan(cooks) {
 // 手順の文に、分け方の名前（a・b・煮汁など）が出てくるか
 const mentions = (text, w) => !w ? false : /^[a-fA-F]$/.test(w) ? new RegExp(`(^|[^A-Za-z])[a-fA-F]*${w}[a-fA-F]*([^A-Za-z]|$)`, "i").test(String(text).normalize("NFKC")) : String(text).includes(w);
 let CK = null;   // 調理中の状態
+// 2026-12-09: 調理モードで横にスワイプすると前後の料理へ（下の札を押すのと同じ。左へ払うと次の料理）。1回だけ付ける
+{ const ov = $("cook"); let sx = 0, sy = 0, on = false;
+  ov.addEventListener("touchstart", e => { on = e.touches.length === 1 && !(e.target.closest && e.target.closest(".cpeek, input, .ctbar")); if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  ov.addEventListener("touchend", e => { if (!on || !CK || CK.phase !== "cook" || CK.cooks.length < 2) return; on = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return; const n = CK.di + (dx < 0 ? 1 : -1); if (n < 0 || n >= CK.cooks.length) return;
+    CK.di = n; drawCook(); const b = $("cStep"); b.classList.remove("sl", "sr"); void b.offsetWidth; b.classList.add(dx < 0 ? "sl" : "sr"); }, { passive: true }); }
 async function startCook(cooks, d, m) {
   closeSheet();
   const ov = $("cook"); keepAwake("cook", true);
@@ -4987,12 +4993,6 @@ async function startCook(cooks, d, m) {
   ov.hidden = false;
   // 目安の時間で鳴っている音は、画面のどこかをさわれば止まる
   ov.onpointerdown = () => { if (CK && CK.sw.ring) { CK.sw.ring = 0; hushAlarm(); } };
-  // 2026-12-09: 横にスワイプで前後の料理へ（下の札を押すのと同じ。左へ払うと次の料理）
-  { let sx = 0, sy = 0, on = false;
-    ov.ontouchstart = e => { on = e.touches.length === 1 && !e.target.closest(".cpeek, input, .ctbar"); if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } };
-    ov.ontouchend = e => { if (!on || !CK || CK.phase !== "cook" || CK.cooks.length < 2) return; on = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return; const n = CK.di + (dx < 0 ? 1 : -1); if (n < 0 || n >= CK.cooks.length) return;
-      CK.di = n; drawCook(); const b = $("cStep"); b.classList.remove("sl", "sr"); void b.offsetWidth; b.classList.add(dx < 0 ? "sl" : "sr"); }; }
   $("tGo").onclick = e => { e.stopPropagation(); timerGo(); };
   $("tRe").onclick = e => { e.stopPropagation(); timerReset(); };
   $("tAlm").onclick = e => { e.stopPropagation(); openAlarm(); };
