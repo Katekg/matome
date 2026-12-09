@@ -64,7 +64,7 @@ body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}
 .chip{display:inline-block;font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:8px;background:var(--warn2);color:var(--warn);margin-top:5px}
 /* 2026-12-09: ボタン3つが2段に折れていたのを1段にした（「＋ 番組を登録」→「＋ 登録」） */
 .eprow{display:flex;gap:6px;padding:0 12px 10px 80px;flex-wrap:nowrap}
-.eprow button{white-space:nowrap}
+.eprow button,.eprow .apl{white-space:nowrap}.eprow .apl{margin-left:auto;display:inline-flex;align-items:center;font-size:12.5px;padding:5px 8px;border-radius:10px;color:var(--acc);text-decoration:none;border:1px solid var(--line,#dde3d8)}@media (max-width:420px){.eprow{padding-left:12px}}
 .eprow button{font-size:12.5px;padding:5px 10px;border-radius:10px;background:#eef1ea;color:#3d443a}
 .eprow button[aria-pressed="true"]{background:var(--soft);color:var(--acc);font-weight:700}
 .show{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
@@ -285,7 +285,9 @@ function paint() {
       '<button class="epmain" data-act="play"><img src="' + esc(e.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div><b>' + esc(e.title) + '</b><span>' + esc(meta) + '</span>' +
       (e.other ? '<i class="chip">いつもと違う分野：' + esc(fieldName(e.field)) + '</i>' : '') + '</div></button>' +
       '<div class="eprow"><button data-act="up" aria-pressed="' + (e.rate > 0) + '">👍 いいね</button><button data-act="down">興味なし</button>' +
-      (subIds[e.showId] ? '' : '<button data-act="sub" data-busy="登録中…" data-done="登録しました" title="この番組を登録する">＋ 登録</button>') + '</div></div>';
+      (subIds[e.showId] ? '' : '<button data-act="sub" data-busy="登録中…" data-done="登録しました" title="この番組を登録する">＋ 登録</button>') +
+      /* 2026-12-09: iPhone を置いて Apple Watch だけで出る日のために、Apple 純正のポッドキャストでこの番組を開く（このアプリの再生は iPhone が鳴らすので、置いて出ると止まる） */
+      (/^\d{6,}$/.test(String(e.showId || '')) ? '<a class="apl" href="https://podcasts.apple.com/jp/podcast/id' + esc(e.showId) + '" target="_blank" rel="noopener" title="Apple のポッドキャストでこの番組を開く（Apple Watch だけで聞く日に）">Appleで開く</a>' : '') + '</div></div>';
   }).join('') : '<p class="msg">' + (busyRefresh ? '' : 'まだ一覧がありません。「⟳ 集め直す」を押すと、新しい回を集めます。好み診断をすると、好みに合う番組が出ます。') + '</p>';
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
