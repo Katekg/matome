@@ -5205,6 +5205,8 @@ const BK_FISH = /鮭|さけ|サケ|ザケ|しゃけ|シャケ|サーモン|ぶ�
 function bkDishIcon(c) {
   const names = ingsOf(c.r).filter(g => ingState(g.name, g.amount, c.k).st !== "skip").map(g => normName(ingBase(c.r, g.name)) || g.name), raw = names.find(x => RAW_RE.test(x) && !NOT_RAW.test(x));
   if (raw) return BK_FISH.test(raw) ? "🐟" : "🥩";
+  // 生の肉・魚が無くても、料理名が魚・肉の名前なら（さば缶の〜、肉みそ〜）その印
+  { const t = c.r.title; if (BK_FISH.test(t) && !/たらこ|タラコ|かつお節|かつおぶし|おかか|貝割れ|かいわれ/.test(t)) return "🐟"; if (/肉|鶏|豚|牛(?!乳)|チキン|ポーク|ビーフ/.test(t)) return "🥩"; }
   if (names.length && names.every(x => isRice(x) || /^(水|湯|塩)$/.test(x)) || /^(白ごはん|ごはん|ご飯|白米)/.test(c.r.title)) return "🍚";
   return names.some(x => vegOf(x)) ? "🥬" : "🍽";
 }
