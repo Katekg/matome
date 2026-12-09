@@ -299,7 +299,7 @@ function drawRecs() {
   if (!list.length) h += '<p class="empty">まだ記録がありません。右下の＋から追加できます。</p>';
   h += '<div class="rlist">' + list.slice(0, F.n).map(function (r) {
     var p = photosOf(r)[0];
-    return '<button class="rec" data-id="' + r.id + '"><span class="k">' + (p ? '<img data-ph="' + p.t + '" alt="">' : (EMO[r.kind] || '・')) + '</span><span class="b"><span class="n" style="display:block">' + esc(r.title || '（名前なし）') + '</span><span class="s" style="display:block">' + esc([p ? r.kind : '', r.tags, r.date ? r.date.slice(0, 4) + '/' + md(r.date) : '', r.memo].filter(Boolean).join('・'))   /* 2026-12-09: 種類は左の絵で分かるので言葉では書かない（写真のときだけ書く）。日付は 2026/12/2 の形 */ + '</span></span><span class="st">' + stars(r.rating) + '</span></button>';
+    return '<button class="rec" data-id="' + r.id + '"><span class="k">' + (p ? '<img data-ph="' + p.t + '" alt="">' : (EMO[r.kind] || '・')) + '</span><span class="b"><span class="n" style="display:block">' + esc(r.title || '（名前なし）') + '</span><span class="s" style="display:block">' + esc([p ? r.kind : '', r.tags, r.date ? (r.date.slice(0, 4) === String(new Date().getFullYear()) ? '' : r.date.slice(0, 4) + '/') + md(r.date) : '', r.memo].filter(Boolean).join('・'))   /* 2026-12-09: 種類は左の絵で分かるので言葉では書かない（写真のときだけ書く）。日付は 2026/12/2 の形 */ + '</span></span><span class="st">' + stars(r.rating) + '</span></button>';
   }).join('') + '</div>';
   if (list.length > F.n) h += '<button class="morebtn" id="moreRecs">ほか' + (list.length - F.n) + '件も表示</button>';
   var foc = document.activeElement && document.activeElement.id === 'q', pos = foc ? document.activeElement.selectionStart : 0;
