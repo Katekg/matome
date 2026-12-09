@@ -362,7 +362,6 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .brow .bt { flex: 1; min-width: 0; font-size: 1em; font-weight: 700; line-height: 1.32; }
 .brow .bt mark { background: var(--butter); color: var(--butter-ink); border-radius: 5px; padding: 0 2px; }
 .brow .bt small { display: block; font-size: .68em; font-weight: 400; color: var(--muted); line-height: 1.25; }
-.brow .bi { margin-right: 4px; font-size: .95em; letter-spacing: -1px; }
 .brow .bb { font: inherit; font-size: 11.5px; font-weight: 700; color: var(--miso); background: var(--miso-bg); border: 1.5px solid var(--miso); border-radius: 999px; padding: 3px 0; width: 48px; min-height: 24px; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .brow .bb.run { background: var(--accent); border-color: var(--accent); color: #fff; }
 .brow .bb.ring { background: var(--alert); border-color: var(--alert); color: #fff; animation: blink 1s infinite; font-size: 10px; }
@@ -5200,16 +5199,14 @@ function bkKinds(r) {
   const l = stepsOf(r).map(t => splitTool(t).text.trim()), plain = l.filter(x => BK_POLITE.test(x) || BK_ASK.test(x)).length * 2 < l.length;
   return l.map(x => bkNote(x) ? "note" : plain && BK_POLITE.test(x) && !BK_ASK.test(x) && !BK_VERB.test(x) ? "talk" : "step");
 }
-// 手順の絵文字（なんとなく分かる印。3つまで）: 生の肉・魚、切る、混ぜる、焼く・炒める、煮る・ゆでる、揚げる、レンジ、洗う、炊く、冷ます、盛る
+// 料理名の頭に付ける印（1つだけ）: 🥩 肉 / 🐟 魚 / 🍚 ごはん / 🥬 野菜 / 🍽 そのほか。材料の並び順で、最初に出てくる生の肉・魚で決める
+//   2026-12-09: 手順ごとの絵文字（切る・炒める…）はやめた。料理名に1つで十分（本人の決定）
 const BK_FISH = /鮭|さけ|サケ|ザケ|しゃけ|シャケ|サーモン|ぶり|ブリ|鰤|さば|サバ|鯖|たら|タラ|鱈|あじ|アジ|鯵|さんま|サンマ|いわし|イワシ|鰯|さわら|サワラ|かじき|カジキ|まぐろ|マグロ|かつお|カツオ|鯛|タイ|えび|エビ|海老|いか|イカ|ほたて|ホタテ|たこ|タコ|あさり|しじみ|牡蠣|貝|白身|魚|切り身|刺身/;
-const BK_ACT = [[/切|刻|きざ|そぎ|みじん|むく|むき/, "🔪"], [/混ぜ|まぜ|和え|あえ|合わせ|もみ|揉|なじませ|溶き|絡め|からめ|漬け|まぶ/, "🥣"], [/炒め|いため|焼|ソテー|フライパン|[強中弱]火/, "🍳"], [/煮|ゆで|茹で|ゆが|沸|蒸/, "🍲"], [/(?<!さつま|絹|油|厚)揚げ(?!玉)/, "🍤"], [/レンジ|トースター|オーブン|\d+\s*W/, "♨️"], [/洗|水にさら|水気|水けを/, "💧"], [/炊/, "🍚"], [/冷ま|冷や|冷蔵|粗熱/, "❄️"], [/盛|(?<!容)器に|できあがり|出来上がり|完成/, "🍽"]];
-function bkIcons(c, t, i) {
-  const out = []; let meat = false, fish = false;
-  const raw = n => { const x = normName(n) || n; if (!RAW_RE.test(x) || NOT_RAW.test(x)) return; if (BK_FISH.test(x)) fish = true; else meat = true; };
-  try { hitNames(c, t, i).forEach(raw); } catch (e) {}
-  if (meat) out.push("🥩"); if (fish) out.push("🐟");
-  BK_ACT.forEach(([re, em]) => { if (re.test(t)) out.push(em); });
-  return out.slice(0, 3).join("");
+function bkDishIcon(c) {
+  const names = ingsOf(c.r).filter(g => ingState(g.name, g.amount, c.k).st !== "skip").map(g => normName(ingBase(c.r, g.name)) || g.name), raw = names.find(x => RAW_RE.test(x) && !NOT_RAW.test(x));
+  if (raw) return BK_FISH.test(raw) ? "🐟" : "🥩";
+  if (names.length && names.every(x => isRice(x) || /^(水|湯|塩)$/.test(x)) || /^(白ごはん|ごはん|ご飯|白米)/.test(c.r.title)) return "🍚";
+  return names.some(x => vegOf(x)) ? "🥬" : "🍽";
 }
 const bkId = () => `${CK.d || ""}|${CK.m || ""}|${planKey(CK.cooks)}`;
 // 押したハンコは、この端末に覚えておく（途中で閉じても、同じ食事を開けば続きから）
@@ -5229,7 +5226,7 @@ function drawCook() {
   CK.si = -1; const hits = new Set(), stamp = CK.stamp; CK.stamp = "";
   $("cProg").style.width = `${tn ? td / tn * 100 : 0}%`;
   ov.style.background = multi ? tintOf(CK.colors[CK.di]) : ""; ov.style.setProperty("--halo", multi ? tintOf(CK.colors[CK.di]) : "var(--bg)");
-  const hb = ov.querySelector(".chead b"); if (hb) hb.textContent = `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}${c.r.title}（${c.total}人分）`;
+  const hb = ov.querySelector(".chead b"); if (hb) hb.textContent = `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}${bkDishIcon(c)} ${c.r.title}（${c.total}人分）`;
   // 上: いま選んでいる料理の材料（いつも出す）
   $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(withGram(g.name, scaleAmount(g.amount, c.k * kOf(g.name), g.name)));
       const sub = x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
@@ -5240,13 +5237,13 @@ function drawCook() {
   box.innerHTML = (tn && td === tn ? `<div class="bfin"><b>${CK.review ? "この食事は調理済みです" : "完成　おつかれさまでした"}</b><button class="btn" id="cEnd2">調理モードを終える</button></div>` : "")
     + steps.map((t, j) => { if (kinds[j] === "talk") return ""; const st = splitTool(t);
       if (kinds[j] === "note") return `<div class="brow note"><span class="bt">${esc(stepNo(scaleSteps(st.text, c.k)))}</span></div>`;
-      const dn = bkDone(c, j), sec = timerSec(st.text) || timerSec(st.tool), ic = bkIcons(c, st.text, j), ex = [...(st.tool ? [st.tool] : []), ...stepExtra({ c, i: j }, st)];
-      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${j}"><span class="bl">${dn ? `<span class="hanko"${stamp === c.r.id + "|" + j ? " data-pop" : ""}>済</span>` : `<span class="bn">${j + 1}</span>`}${sec ? `<button class="bb" data-alsec="${sec}" data-alkey="${esc(c.r.id)}|${j}" data-txt="⏱${fmtPill(sec)}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${j + 1}">⏱${fmtPill(sec)}</button>` : ""}</span><span class="bt">${ic ? `<span class="bi">${ic}</span>` : ""}${stepHtml(c, j)}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span></div>`; }).join("")
+      const dn = bkDone(c, j), sec = timerSec(st.text) || timerSec(st.tool), ex = [...(st.tool ? [st.tool] : []), ...stepExtra({ c, i: j }, st)];
+      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${j}"><span class="bl">${dn ? `<span class="hanko"${stamp === c.r.id + "|" + j ? " data-pop" : ""}>済</span>` : `<span class="bn">${j + 1}</span>`}${sec ? `<button class="bb" data-alsec="${sec}" data-alkey="${esc(c.r.id)}|${j}" data-txt="⏱${fmtPill(sec)}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${j + 1}">⏱${fmtPill(sec)}</button>` : ""}</span><span class="bt">${stepHtml(c, j)}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span></div>`; }).join("")
     + (kinds.includes("talk") ? `<details class="bmemo"><summary>💡 レシピのメモ（${kinds.filter(k => k === "talk").length}）</summary>${steps.map((t, j) => kinds[j] === "talk" ? `<p>${esc(stepNo(scaleSteps(splitTool(t).text, c.k)))}</p>` : "").join("")}</details>` : "");
   if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
   // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
   const tabs = $("cTabs"); tabs.hidden = !multi;
-  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${(k => { const p = cnt[j].n ? Math.round(cnt[j].d / cnt[j].n * 100) : 0; return `linear-gradient(to right, hsl(${k.h} ${Math.min(92, k.s + 18)}% ${Math.max(48, k.l - 15)}%) ${p}%, ${tintOf(k)} ${p}%)`; })(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
+  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${(k => { const p = cnt[j].n ? Math.round(cnt[j].d / cnt[j].n * 100) : 0; return `linear-gradient(to right, hsl(${k.h} ${Math.min(92, k.s + 18)}% ${Math.max(48, k.l - 15)}%) ${p}%, ${tintOf(k)} ${p}%)`; })(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${bkDishIcon(x)}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
   paintTimers();
   // 字の大きさ: スクロールしないで全部入るところまで、大きい字から順に小さくする（下限より小さくはしない）。
   //   下の札とタイマーの段を出し終えてから測る。ハンコの「押した動き」は測ったあとに付ける（大きく広がるので、先に付けると字が小さくなりすぎる）
