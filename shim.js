@@ -131,7 +131,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v67';
+  var CACHE = 'matome-v68';
   try {
     var rc = window.caches;
     if (rc) {
@@ -170,8 +170,8 @@
     '@keyframes mtspin{to{transform:rotate(360deg)}}' +
     '#mtPill{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:rgba(40,40,46,.92);color:#fff;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}' +
     '#updBar,#update{display:none!important}' +   // 各アプリが自分で出す「新しい版があります」は隠し、共通の帯（#mtUpd）を出す
-    '#mtUpd{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99996;box-sizing:border-box;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#2c2b3a;color:#fff;font:700 13px/1.3 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.22)}' +
-    '#mtUpd span{flex:1}#mtUpd button{flex:none;border:0;margin:0;border-radius:10px;padding:7px 12px;font:inherit;background:#fff;color:#2c2b3a;cursor:pointer}#mtUpd .updX{background:transparent;color:#fff;padding:7px 8px}' +
+    /* 2026-12-09: 上いっぱいの帯だと見出し（旅の名前・月の送りなど）が隠れるので、下のタブの少し上に、中身の幅だけの小さい札で出す */ '#mtUpd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99996;box-sizing:border-box;max-width:calc(100vw - 16px);white-space:nowrap;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#2c2b3a;color:#fff;font:700 13px/1.3 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.22)}' +
+    '#mtUpd span{flex:none}#mtUpd button{flex:none;border:0;margin:0;border-radius:10px;padding:7px 12px;font:inherit;background:#fff;color:#2c2b3a;cursor:pointer}#mtUpd .updX{background:transparent;color:#fff;padding:7px 8px}' +
     // 2026-12-08: 顔の印（アプリ切り替え）と、スマホ／パソコン切り替えの印は小さいので、見た目はそのままで「押せる範囲」だけ広げる（指で押す目安の44pxに近づける）
     '#mtHome{position:relative}#mtHome::after{content:"";position:absolute;inset:-9px -3px -9px -10px}' +
     '.layb{position:relative}.layb::after{content:"";position:absolute;inset:-11px 0}' +
@@ -395,7 +395,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '67', updOff = false, updLast = 0, updNew = false;
+  var SVER = '68', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -493,7 +493,7 @@
     sakuhin: ['「観たい」の「＋ 作品を追加」で、気になる作品を足します', '「追いかけ」で曜日を開き、候補から「この曜日に見る」を選ぶと、毎週見る作品になります', '見たら「見た」を押します。新しい話は毎朝、自動で確かめます', '「設定」で、契約している配信サイトと好みを入れられます'],
     kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「ライフ」は、これから先のお金の見通しです', '消耗品は、別のアプリ「消耗品帳」に分かれました（トップの一番下から行けます）'],
     shomo: ['洗剤や電球など、なくなったら買う物を並べておくアプリです', '買ったら「買った」で記録します。次になくなる日の目安が出ます', '予算の数字は、家計予算帳とつながっています'],
-    sanpo: ['「ポッドキャスト」を押すと、今日の一覧が出ます。聞きたい回を押すと、そこから続けて流れます', '👍 や「興味なし」を付けると、好みに合う番組が増えます', '「好み診断」に答えると、興味のある分野から選びます（何度でもやり直せます）', '気に入った番組は「＋ 番組を登録」。新しい回がいつも一覧に入ります', '「散歩のルート」は、歩く距離を選ぶと、出発点から行って帰る道（または、ぐるっと1周する道）を作ります。最初に1回だけ、出発点を決めます'],
+    sanpo: ['「ポッドキャスト」を押すと、今日の一覧が出ます。聞きたい回を押すと、そこから続けて流れます', '👍 や「興味なし」を付けると、好みに合う番組が増えます', '「好み診断」に答えると、興味のある分野から選びます（何度でもやり直せます）', '気に入った番組は「＋ 番組を登録」。新しい回がいつも一覧に入ります', '「散歩のルート」は、歩く距離を選ぶと、出発点から行って帰る道（または、ぐるっと1周する道）を作ります。最初に1回だけ、出発点を決めます', 'YouTubeの再生リストは限定公開で、どのチャンネルでも開けます。中身の入れ替えは1日5回までです'],
     kondate: ['「献立」の 1〜5 を上から順に押すと、1週間の献立と買い物リストができます', '買い物リストは「在庫」に出ます', '上の日にちを押すと、その日の朝・昼・夜が見られます', '「レシピ」で作り方を探せます']
   };
   function closeHelp() { var x = document.getElementById('mtHelp'); if (x) x.remove(); }
@@ -617,7 +617,7 @@
       'html:not(.pc) .monthnav.mn2>.lay .layb::after,html:not(.pc) .lifehead .lhl .lay .layb::after{inset:0 -8px}',
     sakuhin: '@media (max-width:599px){.subrow{flex-wrap:wrap;row-gap:4px}.subrow>.sub{flex:1 0 100%;white-space:nowrap}}' +
       '.dline .btn{min-height:40px}.rbtn{min-height:32px}.fchip{min-height:34px}.dtitle{min-height:30px}' + HIT('a.watch', '-10px -6px') + HIT('.denb', '-9px -4px'),
-    squat: '.adj{width:34px;height:34px;line-height:34px;font-size:17px}.sqbtn{min-height:38px;padding:0 16px;font-size:13px}' + HIT('.st', '-12px -8px -12px -12px') +
+    squat: '#mtUpd{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}.adj{width:34px;height:34px;line-height:34px;font-size:17px}.sqbtn{min-height:38px;padding:0 16px;font-size:13px}' + HIT('.st', '-12px -8px -12px -12px') +
       'html:not(.pc) .top h1{font-size:15px;white-space:nowrap}.tag{font-size:11px}',
     shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}header{gap:3px}header h1{font-size:14.5px}#stamp{padding:3px 5px}header .icon{width:27px}header #mtHome{padding:0 4px!important;margin-right:1px!important}}' + HIT('#tabs button', '-8px 0 -5px'),
     sanpo: '.eprow button{min-height:38px}' + HIT('.ib', '-5px')
