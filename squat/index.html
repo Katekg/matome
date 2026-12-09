@@ -182,6 +182,13 @@ html:not(.pc) .chip{padding:5px 8px}
 html:not(.pc) .chip.ic{padding:5px 0;min-width:31px;text-align:center}
 html:not(.pc) .tools{padding-right:4px;gap:0}
 html:not(.pc) .tools .ib{width:31px}
+/* 2026-12-09：スマホ幅では ⟳ を上の段から外し、⚙︎ の中の「今すぐ集める」へ（上の段に余裕を作る）。説明文は「？」で開く */
+html:not(.pc) #btnRefresh{display:none}
+.qm{width:24px;height:24px;border-radius:50%;background:#e9eef6;color:var(--sub);font-size:12px;font-weight:700;margin-left:6px;flex:none;position:relative}
+.qm::after{content:"";position:absolute;inset:-8px}
+.hlp{font-size:12px;color:#5f6368;line-height:1.6;background:#f1f4f9;border-radius:12px;corner-shape:squircle;padding:8px 10px;margin:6px 0}
+.srow{display:flex;gap:6px;align-items:center}
+.srow .sec2{flex:1;padding:10px 6px;border-radius:12px;corner-shape:squircle;font-weight:700;font-size:13px}
 html.pc .chiprow{justify-content:flex-end;padding-top:8px}
 html.pc .chiprow .chips{position:fixed;padding:0}
 html.pc .list.days{display:block}
@@ -383,7 +390,7 @@ function renderList(){
   var it=listItems();
   var days=it.length>1&&it.every(function(x,i){return !i||(it[i-1].added||0)>=(x.added||0)});
   $('list').classList.toggle('days',!!(days||it.length===1));
-  $('list').innerHTML=it.length?((days||it.length===1)?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(filter==='all'?'まだ記事がありません。上の ⟳ を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
+  $('list').innerHTML=it.length?((days||it.length===1)?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(filter==='all'?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
   var n=[];
   if(!D.hasKey)n.push('<div class="note">Geminiのキーがまだ設定されていないため、記事を要約できません。</div>');
   $('notes').innerHTML=n.join('');
@@ -630,14 +637,17 @@ $('btnSettings').onclick=function(){
     '<div class="fld"><label>感度のしきい値<b id="vTh">'+s.threshold+'</b></label><input type="range" id="sTh" min="0.6" max="4" step="0.1" value="'+s.threshold+'"></div>'+
     '<div class="fld"><label>1回とみなす最短間隔（秒）<b id="vGap">'+s.gap+'</b></label><input type="range" id="sGap" min="0.5" max="2.5" step="0.1" value="'+s.gap+'"></div>'+
     '<label class="chk"><input type="checkbox" id="sFlip"'+(lsGet('sn_flip',false)?' checked':'')+'> センサーの向きを反転（数え方がずれる時）</label>'+
-    '<label class="chk"><input type="checkbox" id="sSound"'+(s.sound?' checked':'')+'> リズム音・合図の音を鳴らす</label>'+
+    '<label class="chk"><input type="checkbox" id="sSound"'+(s.sound?' checked':'')+'> リズム音・合図の音を鳴らす<button type="button" class="qm" data-h="hTempo" aria-label="テンポの見方">？</button></label>'+
+    '<div class="hlp" id="hTempo" hidden>「2-1-2」＝下げ2秒・止め1秒・上げ2秒。下げる間は低い音、止めるは高い音、上がる間は中くらいの音が1秒ごとに鳴ります。数えた時は「ポン」。<br>iPhoneのマナーモード中は鳴らないことがあります。</div>'+
     '<div class="fld"><label>音量<b id="vVol">'+Math.round(s.volume*100)+'%</b></label><input type="range" id="sVol" min="0.1" max="1" step="0.1" value="'+s.volume+'"></div>'+
-    '<div class="fld"><label>テンポの見方</label><div style="font-size:12px;color:#5f6368;line-height:1.6">「2-1-2」＝下げ2秒・止め1秒・上げ2秒。下げる間は低い音、止めるは高い音、上がる間は中くらいの音が1秒ごとに鳴ります。数えた時は「ポン」。<br>iPhoneのマナーモード中は鳴らないことがあります。</div></div>'+
-    '<div class="fld"><label>共有ショートカット用のURL</label><div style="font-size:12px;color:#5f6368;line-height:1.6">ショートカットの「URLの内容を取得」に、このURLと「URLエンコード済みのテキスト」をつなげて入れます。</div><button class="sec2" id="sCopyShare" style="width:100%;padding:10px;border-radius:12px;margin-top:6px;font-weight:700">URLをコピー</button></div>'+
+    '<div class="fld"><label>ニュース</label><div class="srow"><button class="sec2" id="sRefresh">⟳ 今すぐ集める</button><button class="sec2" id="sCopyShare">共有用URLをコピー</button><button type="button" class="qm" data-h="hShare" aria-label="共有用URLの説明">？</button></div>'+
+    '<div class="hlp" id="hShare" hidden>ショートカットの「URLの内容を取得」に、このURLと「URLエンコード済みのテキスト」をつなげて入れます。記事は1時間ごとにも自動で集めます。</div></div>'+
     '<div class="btns"><button class="sec2" id="sReset">今日の回数をリセット</button><button class="sec2" id="sClose">閉じる</button><button class="pri" id="sSave">保存</button></div>';
   $('modal').classList.add('on');sheet0=sheetSnap();
   $('sTh').oninput=function(){$('vTh').textContent=this.value};$('sGap').oninput=function(){$('vGap').textContent=this.value};$('sVol').oninput=function(){$('vVol').textContent=Math.round(this.value*100)+'%'};
   $('sClose').onclick=leaveModal;
+  Array.prototype.forEach.call($('sheet').querySelectorAll('.qm'),function(b){b.onclick=function(e){e.preventDefault();var h=$(b.dataset.h);h.hidden=!h.hidden}});
+  $('sRefresh').onclick=function(){closeModal();$('btnRefresh').onclick()};
   $('sCopyShare').onclick=function(){var u='https:\/\/script.google.com/macros/s/AKfycbyh6XAWBGTHyFzrJsyDwvudGmvQUwKUL2Leb9HTE5vggZA9ZC5SvG3cs4RuDQbTSd9VxA/exec?key='+(D.shareKey||'')+'&add=';if(!D.shareKey){toast('もう一度アプリを開き直してから押してください');return}navigator.clipboard.writeText(u).then(function(){toast('コピーしました')},function(){prompt('このURLをコピーしてください',u)})};
   $('sReset').onclick=function(){if(!confirm('今日のスクワットの回数を0に戻しますか？'))return;W={set:1,reps:0,done:false};saveW();lsSet('sn_ach',null);updateGoals();closeModal()};
   $('sSave').onclick=function(){
