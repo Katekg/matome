@@ -6004,6 +6004,12 @@ PRICE100.unshift([/鶏むね|鶏胸|むね肉|ムネ肉|胸肉/, 50], [/豚(ひ�
 //   キャベツ1玉171円・ブロッコリー1株171円・レタス1玉139円・ミニトマト1パック160円・えのき2袋106円・豚カタ切り落とし100g 160円・若鶏手羽元100g 85円。
 //   豚ミンチ（100g 160円）は業務スーパー（120円）のほうが安いので変えない
 PRICE100.unshift([/^(春)?キャベツ$/, 17], [/^ブロッコリー$/, 57], [/^(玉)?レタス$/, 35], [/ミニトマト|プチトマト/, 80], [/えのき/, 53], [/豚.*(こま|小間|切り落とし|切落し)/, 160], [/手羽/, 85]);
+// 2026-12-09: 値段の見積もりがおかしかった物を直す（本人の依頼「洗い出して」）。
+//   重さ: 干ししいたけ1枚 15g→4g（2枚で750円と見ていた）、豚の薄切り肉1枚 100g→25g（8枚で2000円）、ししゃも1尾 80g→20g、はまぐり1個 100g→35g、こごみ1本 100g→8g、シュウマイ・栗の甘露煮1個 100g→15g
+//   値段: かに風味かまぼこを「かに」の値段で見ていた（600→150）、「うなぎのタレ」を「うなぎ」の値段で見ていた（→80）、「昆布とかつおのだし 350ml」を昆布の値段で見ていた（→3）
+UNIT_G.unshift([/干し(しいたけ|椎茸|シイタケ)|乾燥(しいたけ|椎茸|シイタケ)/, { 枚: 4, 個: 4 }], [/豚.*(薄切り|うす切り|スライス|しゃぶ)/, { 枚: 25 }], [/ししゃも|シシャモ|わかさぎ|ワカサギ/, { 尾: 20, 匹: 20, 本: 20 }],
+  [/はまぐり|ハマグリ/, { 個: 35 }], [/こごみ/, { 本: 8 }], [/シュウマイ|しゅうまい|焼売/, { 個: 15 }], [/栗の甘露煮/, { 個: 15, 粒: 15 }]);
+PRICE100.unshift([/カニカマ|かにかま|カニかま|かに風味|カニ風味/, 150], [/(の|用)(タレ|たれ)$|^(タレ|たれ)$/, 80], [/だし$|だし汁|出汁/, 3]);
 // 材料の量をグラムに（分からなければ null）
 function gramsOf(name, amount) {
   const a = amtParse(String(amount || "")), nm = normName(name);
@@ -6024,7 +6030,13 @@ function gramsOf(name, amount) {
 }
 // 材料1つの値段の目安（円）。調味料・米は rsEst
 // 2026-12-01: 唐辛子・ワイン・好みで入れる物は0円。量が分からない物（「1かけ分」「適量」など）は約15g分で見る（100gの8割で見ていて、にんにく1回120円になっていた）
-const ingYen = (name, amount) => { const nm = normName(name); if (isRice(name) || isSeasN(nm) || (canonOf(nm) && isSeasN(normName(canonOf(nm)))) || isWaterLike(name) || (/茶$|ティー$/.test(nm) && /カップ|ml|mL|cc|L/.test(String(amount || ""))) || /^(酒|水|湯|お湯|氷)$/.test(canonOf(nm) || nm) || /とうがらし|唐辛子|鷹の爪|ワイン|熱湯|冷水|ぬるま湯|氷水|ジップロック|アルミカップ|ラップ|クッキングシート|ティーバッグ/.test(nm) || isOptIng(name, String(amount || ""), false)) return 0; const cn = canonOf(nm), e = PRICE100.find(([re]) => re.test(nm) || re.test(kanaN(nm))) || (cn && PRICE100.find(([re]) => re.test(cn))), g = gramsOf(name, String(amount || "").replace(/分/g, "")); if (g == null) return e ? Math.round(e[1] * .15) : 15; return Math.round(g / 100 * (e ? e[1] : 80)); };
+const ingYen = (name, amount) => { const nm = normName(name); if (isRice(name) || isSeasN(nm) || (canonOf(nm) && isSeasN(normName(canonOf(nm)))) || isWaterLike(name) || (/茶$|ティー$/.test(nm) && /カップ|ml|mL|cc|L/.test(String(amount || ""))) || /^(酒|水|湯|お湯|氷)$/.test(canonOf(nm) || nm) || /とうがらし|唐辛子|鷹の爪|ワイン|熱湯|冷水|ぬるま湯|氷水|ジップロック|アルミカップ|ラップ|クッキングシート|ティーバッグ/.test(nm) || isOptIng(name, String(amount || ""), false)) return 0; const cn = canonOf(nm), e = PRICE100.find(([re]) => re.test(nm) || re.test(kanaN(nm))) || (cn && PRICE100.find(([re]) => re.test(cn))), g = gramsOf(name, String(amount || "").replace(/分/g, "")); if (g == null) {
+    // 2026-12-09: 「小さじ1」「大さじ2」は、さじの量で見る（小さじ5g・大さじ15g。かつお節・乾物・スパイス・粉など軽い物はその4割）。量が分からない高い物（100g 400円以上）は約3g分で見る
+    //   （どれも約15g分で見ていて、花椒 小さじ1 が75円、かつお節 適量 が285円、青じそ 適量 が180円になっていた）
+    const pr = e ? e[1] : 80, sp = amtParse(String(amount || "")).match(/(大さじ|小さじ)\s*(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?/), dry = pr >= 400 || /粉|パウダー|ごま|ゴマ|節|のり|海苔|わかめ|ひじき|じゃこ|しらす|茶/.test(nm);
+    if (sp) return Math.round(+sp[2] / (+sp[3] || 1) * (sp[1] === "大さじ" ? 15 : 5) * (dry ? .4 : 1) * pr / 100);
+    return Math.round(pr * (pr >= 400 ? .03 : .15)); }
+  return Math.round(g / 100 * (e ? e[1] : 80)); };
 // 料理1人分の材料費の目安（調味料・米を除く）
 const recipeYen = r => { const sv = +(r && r.servings) || 2, bt = batchRatio(r); return ingsOf(r).filter(i => !/^(水|湯|お湯)$/.test(normName(i.name)) && !isOptIng(i.name, String(i.amount || ""), false) && bt.of(i) !== null).reduce((t, i) => t + ingYen(i.name, i.amount), 0) / sv; };
 const COMMON_ING = /玉ねぎ|たまねぎ|にんじん|人参|じゃがいも|じゃが芋|キャベツ|白菜|大根|ねぎ|もやし|卵|豆腐|牛乳|豚|鶏|牛|ひき肉|鮭|サケ|ザケ|ツナ|ピーマン|しめじ|えのき|しいたけ|きのこ|小松菜|ほうれん草|トマト|きゅうり|食パン|パン|バナナ|納豆|ごはん|ご飯|米|小麦粉|片栗粉|かたくり粉|パン粉|チーズ|バター|ハム|ベーコン|ウインナ|ソーセージ|しょうが|生姜|にんにく|ごま|ちくわ|油揚げ|厚揚げ|わかめ|のり|かつお節|削り節|レモン|なす|かぼちゃ|さつまいも|さつま芋|ブロッコリー|れんこん|ごぼう|チンゲンサイ|青梗菜|水菜|ニラ|にら|豆苗|アボカド|りんご/;
