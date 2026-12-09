@@ -30,6 +30,7 @@ button{cursor:pointer}
 header{display:flex;align-items:center;gap:6px;border-bottom:3px double var(--line);padding-bottom:4px}
 h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:17px;letter-spacing:.04em;line-height:1.2;flex:1;min-width:0}
 h1 i{display:none}
+header small.q{color:var(--acc);font-weight:700}
 header small{display:block;color:var(--sub);font:400 10px -apple-system,sans-serif;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1 #title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1 #title.long{font-size:12.5px;white-space:normal;line-height:1.3}
@@ -242,7 +243,7 @@ function call(fn, args, done) {
       if (!j.ok) return ng(j.error);
       busy = false; apply(j.r); if (done) done();
     }, function () {
-      ng(fn === 'load' ? '電波がないため、前の内容を表示しています' : '保存できませんでした。電波のあるところで、もう一度押してください');
+      ng(fn === 'load' ? '電波がないため、' + (loadedText() ? loadedText() + ' に読み込んだ' : '前の') + '内容を表示しています' : '保存できませんでした。電波のあるところで、もう一度押してください');
     });
 }
 
@@ -258,9 +259,9 @@ function saving(on) {
 }
 
 function apply(r) {
-  S = r;
-  try { localStorage.setItem('shiori1', JSON.stringify(r)); } catch (e) {}
-  render();
+  reapply(r); S = r; stale = false;
+  try { localStorage.setItem('shiori1', JSON.stringify(r)); localStorage.setItem('shioriAt:' + r.trip.id, String(Date.now())); } catch (e) {}
+  render(); flush();
 }
 
 function days() {
@@ -334,17 +335,73 @@ function withChecks(e, mp) {
   return lines(e).filter(function (x) { return !CHK_RE.test(x); }).concat(k.length ? ['チェック：' + k.join(',')] : []).join('\n');
 }
 function hasItems(e) { return note(e).split('\n').some(function (l) { return /^・/.test(l); }); }
-var pend = [], sending = false;
+// 印（チェック・はんこ・★・ひと言・使ったお金）は、押したらすぐ画面に出して、この端末にためてから裏で送る。
+// 電波がないときはためたままにして、電波が戻ったとき・開いたとき・画面に戻ったときに自動で送る。
+// ためるのは印の行（チェック：・スタンプ：・実費：）だけ。送るときは、その時点で一番新しい予定にこの行を入れ直して送る（予定ごと・後から送った方が残る、今までどおりの決まり）
+var MARKS = ['チェック', 'スタンプ', '実費'], sending = false, offTold = false, stale = true;   // 開いた直後は、まず最新を読んでから送る
+function qGet() { try { return JSON.parse(localStorage.getItem('shioriQ') || '{}'); } catch (e) { return {}; } }
+function qSet(q) { try { localStorage.setItem('shioriQ', JSON.stringify(q)); } catch (e) {} }
+function qMine(q) { return Object.keys(q).filter(function (k) { return S && q[k].t === S.trip.id; }); }
+function qn() { return qMine(qGet()).length; }
+function markDirty(e) {
+  var q = qGet(), f = {};
+  MARKS.forEach(function (n) { f[n] = field(e, n); });
+  q[S.trip.id + '|' + e.id] = { t: S.trip.id, id: e.id, f: f };
+  qSet(q);
+}
+// 読み込んだ最新の予定に、まだ送っていない印を入れ直す（読み込みで消えないように）
+function reapply(r) {
+  var q = qGet(), changed = false;
+  Object.keys(q).forEach(function (k) {
+    if (q[k].t !== r.trip.id) return;
+    var e = r.events.filter(function (x) { return x.id === q[k].id; })[0];
+    if (!e) { delete q[k]; changed = true; return; }   // 予定そのものが消えていたら、送る物もない
+    MARKS.forEach(function (n) { e.memo = setField(e, n, q[k].f[n]); });
+  });
+  if (changed) qSet(q);
+}
 function flush() {
-  if (sending || !pend.length || !S) return;
-  var id = pend.shift(), e = S.events.filter(function (x) { return x.id === id; })[0];
-  if (!e || !key()) return flush();
+  if (sending || !S || !key() || window.SAMPLE) return;
+  var q = qGet(), k = qMine(q)[0];
+  if (!k) return;
+  // 一度送れなかったあとは、先に最新を読んでから送る（その間に相手が予定を直していても、古い中身で上書きしないように）
+  if (stale) {
+    sending = true;
+    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'load', key: key(), args: [S.trip.id] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        sending = false;
+        if (!j.ok || !S || j.r.trip.id !== S.trip.id) return;
+        reapply(j.r); S = j.r; stale = false;
+        try { localStorage.setItem('shiori1', JSON.stringify(S)); localStorage.setItem('shioriAt:' + S.trip.id, String(Date.now())); } catch (x) {}
+        render(); syncChecks(); flush();
+      }, function () { sending = false; });
+    return;
+  }
+  var job = q[k], e = S.events.filter(function (x) { return x.id === job.id; })[0];
+  if (!e) { delete q[k]; qSet(q); return flush(); }
+  var sent = JSON.stringify(job.f);
   sending = true;
   fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'saveEvent', key: key(), args: [S.trip.id, { id: e.id, title: e.title, day: e.day, start: e.start, end: e.end, place: e.place, memo: e.memo }] }) })
     .then(function (r) { return r.json(); })
-    .then(function (j) { sending = false; if (!j.ok) toast('印を保存できませんでした'); if (!pend.length) refreshQuiet(); flush(); },
-      function () { sending = false; toast('印を保存できませんでした。電波のあるところで、もう一度押してください'); flush(); });
+    .then(function (j) {
+      sending = false; offTold = false;
+      var q2 = qGet();
+      // 送っている間にさらに押していたら、その分はもう一度送る
+      if (q2[k] && JSON.stringify(q2[k].f) === sent) { delete q2[k]; qSet(q2); }
+      if (!j.ok) toast('印を保存できませんでした');   // サーバーが断ったとき（予定が消えた等）は、今までどおり知らせて送るのをやめる
+      render();
+      if (!qn()) refreshQuiet(); else flush();
+    }, function () {
+      sending = false; stale = true; render();
+      if (!offTold) { offTold = true; toast('電波がないので、印はこのスマホにためて、あとで送ります'); }
+    });
 }
+window.addEventListener('online', function () { flush(); });
+setInterval(function () { if (!document.hidden && qn()) flush(); }, 60000);
+// 最後に読み込めた時刻（電波がないときの目安）
+function loadedAt() { try { var t = Number(localStorage.getItem('shioriAt:' + (S && S.trip.id))); return t ? new Date(t) : null; } catch (e) { return null; } }
+function loadedText() { var d = loadedAt(); return d ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + pad(d.getMinutes()) : ''; }
 // 詳しい画面を開いたとき・保存したあと、裏で最新を読んで、相手のチェックを画面に反映する
 function syncChecks() {
   var d = $('dlg');
@@ -359,14 +416,14 @@ function syncChecks() {
   });
 }
 function refreshQuiet() {
-  if (!S || !key() || window.SAMPLE || sending || pend.length || busy) return;
+  if (!S || !key() || window.SAMPLE || sending || busy) return;
   fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'load', key: key(), args: [S.trip.id] }) })
     .then(function (r) { return r.json(); })
     .then(function (j) {
-      if (!j.ok || sending || pend.length || j.r.trip.id !== S.trip.id) return;
-      S = j.r;
-      try { localStorage.setItem('shiori1', JSON.stringify(S)); } catch (x) {}
-      render(); syncChecks();
+      if (!j.ok || sending || j.r.trip.id !== S.trip.id) return;
+      reapply(j.r); S = j.r; stale = false;
+      try { localStorage.setItem('shiori1', JSON.stringify(S)); localStorage.setItem('shioriAt:' + S.trip.id, String(Date.now())); } catch (x) {}
+      render(); syncChecks(); flush();
     }, function () {});
 }
 function toggleCheck(id, i) {
@@ -376,7 +433,7 @@ function toggleCheck(id, i) {
   mp[i] = cur.indexOf(me) >= 0 ? cur.replace(me, '') : cur + me;
   e.memo = withChecks(e, mp);
   try { localStorage.setItem('shiori1', JSON.stringify(S)); } catch (x) {}
-  if (pend.indexOf(id) < 0) pend.push(id);
+  markDirty(e); render();
   flush();
   return mp[i];
 }
@@ -390,7 +447,9 @@ function render() {
   $('title').textContent = S.trip.title;
   $('title').className = S.trip.title.length > 9 ? 'long' : '';
   var left = Math.round((new Date(S.trip.start + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5);
-  $('sub').textContent = label(S.trip.start) + '〜' + label(S.trip.end);
+  var qc = qn();   // 送っていない印があるときは、日付の代わりに小さく出す（日付は下の日のボタンにもある）
+  $('sub').textContent = qc ? '📮 あとで送ります（' + qc + '件）' : label(S.trip.start) + '〜' + label(S.trip.end);
+  $('sub').className = qc ? 'q' : '';
   $('stamp').textContent = left > 0 ? 'あと' + left + '日' : (today <= S.trip.end ? '旅行中' : '');
   $('tabs').innerHTML = all.map(function (d, i) { return '<button class="sq' + (d === day ? ' on' : '') + '" data-day="' + d + '">' + (i + 1) + '日目 ' + label(d) + wxMini(d) + '</button>'; }).join('');
   if (isPc()) {
@@ -538,7 +597,7 @@ function costSheet() {
 }
 
 function memoSheet() {
-  open_('<h2>予約・持ち物</h2><button type="button" class="link sq" data-act="bring">🎒 持ち物の一覧<span>' + bringCount() + ' ›</span></button><div class="memo big">' + esc(S.trip.memo).replace(/\n/g, '<br>') + '</div>' +
+  open_('<h2>予約・持ち物</h2>' + (loadedText() ? '<div class="sub2">' + loadedText() + ' に読み込み済み・電波がなくても見られます</div>' : '') + '<button type="button" class="link sq" data-act="bring">🎒 持ち物の一覧<span>' + bringCount() + ' ›</span></button><div class="memo big">' + esc(S.trip.memo).replace(/\n/g, '<br>') + '</div>' +
     '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="editMemo">直す</button></div>');
 }
 
@@ -634,7 +693,7 @@ $('dlg').onclick = function (ev) {
   }
   if (a === 'trip') {
     if (el.dataset.id === S.trip.id) return close_();
-    if (sending || pend.length || busy) { $('err').textContent = '通信中です。少し待ってから、もう一度押してください'; return; }
+    if (sending || qn() || busy) { $('err').textContent = '通信中です。少し待ってから、もう一度押してください'; return; }
     $('err').textContent = '読み込み中…';
     return call('load', [el.dataset.id], function () { day = ''; render(); close_(); });
   }
@@ -719,7 +778,7 @@ function stamped(e) { return Object.keys(stamps(e)).length > 0; }
 function spent(e) { return Number(field(e, '実費')) || 0; }
 function commit(e) {
   try { localStorage.setItem('shiori1', JSON.stringify(S)); } catch (x) {}
-  if (pend.indexOf(e.id) < 0) pend.push(e.id);
+  markDirty(e);
   render(); flush();
 }
 function stars(n) { return n ? new Array(n + 1).join('★') : ''; }
@@ -919,6 +978,7 @@ document.addEventListener('touchend', function (ev) { var t = Date.now(); if (t 
 function watching() { return $('dlg').open && !document.hidden && !!$('dlg').querySelector('.ck, #stampBox'); }
 setInterval(function () { if (watching()) refreshQuiet(); }, 8000);
 document.addEventListener('visibilitychange', function () { if (watching()) refreshQuiet(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) flush(); });   // 画面に戻ったら、ためていた印を送る
 document.addEventListener('visibilitychange', function () { if (!document.hidden && !window.SAMPLE && !$('dlg').open) call('load', [S && S.trip.id]); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 setInterval(render, 60000);
@@ -937,7 +997,7 @@ window.addEventListener('resize', applyLayout);
 applyLayout();
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '30';
+var VER = '31';
 var lastCheck = 0;
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
