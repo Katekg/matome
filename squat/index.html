@@ -75,7 +75,7 @@ html.sa .top{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .unread .dot{display:block}
 .tag{font-size:10px;color:var(--blue);background:var(--blue2);border-radius:6px;padding:1px 5px;margin-right:4px;font-weight:600}
 .empty{padding:40px 20px;text-align:center;color:var(--sub);font-size:14px}
-.det{display:none;padding:0 0 230px;touch-action:pan-y}
+.det{display:none;padding:0 0 180px;touch-action:pan-y}
 /* もや対策（作品鑑賞帳と同じ）：画面全体はスクロールさせず、ステータスバーの下の枠（#scr）の中だけを動かす。上には同じ色の不透明な帯を固定する */
 :root{--sat:env(safe-area-inset-top,0px)}
 html,body{height:100%;overflow:hidden}
@@ -107,9 +107,9 @@ mark{background:#fff3a0;border-radius:3px;padding:0 1px}
 .pill svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .bigstar{width:52px;height:52px;border-radius:50%;background:#e9eef6;font-size:26px;color:#9aa0a6}
 .bigstar.on{color:var(--star)}
-.mkbtn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 190px);transform:translateX(-50%);background:#fbbc04;color:#1f1f1f;font-weight:700;padding:12px 18px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;z-index:40;font-size:14px;white-space:nowrap}
+.mkbtn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 140px);transform:translateX(-50%);background:#fbbc04;color:#1f1f1f;font-weight:700;padding:12px 18px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;z-index:40;font-size:14px;white-space:nowrap}
 .mkbtn.on{display:block}
-.toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 186px);background:#303030;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;z-index:50;font-size:14px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 136px);background:#303030;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;z-index:50;font-size:14px}
 .toast.on{display:flex}
 #updBar{position:fixed;left:8px;right:8px;top:calc(var(--sat) + 8px);z-index:9998;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;corner-shape:squircle;background:var(--blue);color:#fff;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #updBar span{flex:1;font-weight:700}
@@ -163,6 +163,24 @@ html.pc .modal{align-items:center;justify-content:center}
 html.pc .sheet{max-width:800px;border-radius:28px;box-sizing:border-box}
 html.pc .toast{left:50%;right:auto;width:min(560px,calc(100% - 24px));transform:translateX(-50%)}
 html.pc #updBar{left:50%;right:auto;width:min(800px,calc(100% - 16px));transform:translateX(-50%);box-sizing:border-box}
+
+/* 2026-12-09：下の「スクワットニュース」の段をなくした。⟳・⚙︎・切り替えは絞り込みの行の右端（#listTools）。下の段は休憩中だけ出す */
+.bar{display:none}.bar.resting{display:flex}
+.chiprow{display:flex;align-items:center;position:sticky;top:0;z-index:10;background:var(--bg)}
+.chiprow .chips{position:static;flex:1;min-width:0;padding-right:4px}
+.tools{flex:none;display:flex;align-items:center;gap:2px;padding-right:8px}
+.tools .ib{width:34px;height:34px}
+/* 日付は日が変わる所に1回だけ見出しで出す（新しい順の一覧のとき）。行の右上は未読の●だけ */
+.dh{font-size:12px;font-weight:700;color:var(--sub);padding:10px 14px 6px}
+.list.days{background:transparent;border-radius:0;overflow:visible}
+.list.days .dh:first-child{padding-top:2px}
+.grp{background:var(--card);border-radius:24px;overflow:hidden}
+.list.days .tm{display:none}
+html.pc .chiprow{justify-content:flex-end;padding-top:8px}
+html.pc .chiprow .chips{position:fixed;padding:0}
+html.pc .list.days{display:block}
+html.pc .list.days .grp{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;background:transparent;border-radius:0;overflow:visible}
+html.pc .list.days .dh{padding-left:4px}
 </style>
 </head>
 <body>
@@ -181,12 +199,8 @@ html.pc #updBar{left:50%;right:auto;width:min(800px,calc(100% - 16px));transform
     </div>
   </div>
   <div class="bar" id="bar">
-    <h1>スクワットニュース</h1>
     <div class="rest" id="rest"><b id="restSec">0</b><div style="opacity:.85;line-height:1.3">休憩中<br>次は <span id="restNext"></span></div><button id="skipRest">スキップ</button></div>
     <div class="done" id="done">🎉 達成しました！</div>
-    <span id="layBox"></span>
-    <button class="ib" id="btnRefresh" title="新しい記事を取得">⟳</button>
-    <button class="ib" id="btnSettings" title="設定">⚙︎</button>
   </div>
 </div>
 
@@ -194,9 +208,9 @@ html.pc #updBar{left:50%;right:auto;width:min(800px,calc(100% - 16px));transform
 <div id="scr">
 <div id="listView">
   <div id="notes"></div>
-  <div class="chips" id="chips"></div>
+  <div class="chiprow" id="chiprow"><div class="chips" id="chips"></div><div class="tools" id="listTools"><span id="layBox"></span><button class="ib" id="btnRefresh" title="新しい記事を取得">⟳</button><button class="ib" id="btnSettings" title="設定">⚙︎</button></div></div>
   <div class="list" id="list"></div>
-  <div style="height:200px"></div>
+  <div style="height:150px"></div>
 </div>
 <div class="det" id="detView"></div>
 </div>
@@ -355,9 +369,14 @@ function rowHtml(a){
     '<div class="mn"><div class="l1"><span class="src">'+esc(a.source)+'</span><span class="tm">'+fmtTime(a.added)+'</span><span class="dot"></span></div>'+
     '<div class="l2">'+tag+esc(a.title)+'</div><div class="l3"><span class="ld">'+esc(a.lead)+'</span><button class="st'+(a.star?' on':'')+'" data-star="1">'+(a.star?'★':'☆')+'</button></div></div></div></div>';
 }
+function dayLabel(t){if(!t)return'日付なし';var d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
+  if(d.toDateString()===n.toDateString())return'今日';if(d.toDateString()===y.toDateString())return'昨日';return(d.getMonth()+1)+'月'+d.getDate()+'日'}
+function dayGroups(it){var h='',cur=null;it.forEach(function(a){var l=dayLabel(a.added);if(l!==cur){if(cur!==null)h+='</div>';h+='<div class="dh">'+l+'</div><div class="grp">';cur=l}h+=rowHtml(a)});return h+'</div>'}
 function renderList(){
   var it=listItems();
-  $('list').innerHTML=it.length?it.map(rowHtml).join(''):'<div class="empty">'+(filter==='all'?'まだ記事がありません。下の ⟳ を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
+  var days=it.length>1&&it.every(function(x,i){return !i||(it[i-1].added||0)>=(x.added||0)});
+  $('list').classList.toggle('days',!!(days||it.length===1));
+  $('list').innerHTML=it.length?((days||it.length===1)?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(filter==='all'?'まだ記事がありません。上の ⟳ を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
   var n=[];
   if(!D.hasKey)n.push('<div class="note">Geminiのキーがまだ設定されていないため、記事を要約できません。</div>');
   $('notes').innerHTML=n.join('');
@@ -518,7 +537,7 @@ function updateGoals(){
   var lk=likesToday(),g=Number(D.settings.likeGoal)||5;
   $('likeVal').innerHTML=lk+'<small>/'+g+'</small>';$('likeBar').style.width=Math.min(100,lk/g*100)+'%';$('gLike').classList.toggle('ok',lk>=g);
   var all=W.done&&lk>=g,was=$('bar').classList.contains('achieved');$('bar').classList.toggle('achieved',all);
-  if(all&&!was&&lsGet('sn_ach',null)!==todayStr()){lsSet('sn_ach',todayStr());chime([523,659,784,1047]);run('saveWorkout',[{sets:L.sets,reps:L.reps*L.sets,done:true,likes:lk}],function(r){afterSave(r)})}
+  if(all&&!was&&lsGet('sn_ach',null)!==todayStr()){lsSet('sn_ach',todayStr());chime([523,659,784,1047]);toast('🎉 今日の目標を達成しました！');run('saveWorkout',[{sets:L.sets,reps:L.reps*L.sets,done:true,likes:lk}],function(r){afterSave(r)})}
   $('sqBtn').textContent=W.done?'完了':active?'一時停止':'開始';$('sqBtn').classList.toggle('on',active);
 }
 function tone(f,dur,vol){

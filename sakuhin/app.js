@@ -552,7 +552,7 @@ async function setLatest(day, i, n) {
   it.latest = n; it.latestAt = today(); delete it.ep;
   await saveDay(day, items);
 }
-// 追いかけの1行のルール。常に出す: 作品名・話数カウンター・見たボタン・見る場所（1つ）・最新話・★・注意タグ（見逃し注意／最終回が近い など）。
+// 追いかけの1行のルール。常に出す: 作品名・話数カウンター・見たボタン・見る場所（1つ）・最新話・★・注意タグ（見逃しの期限日〈今日・明日だけ色付き〉／最終回が近い など）。
 // タップで広げて出す: 放送の説明・配信時刻・最終回の日・確認日・ネットで検索・作品のページ・枠から外す
 function actHtml(k, i, s, seen, copy = LOOP_MID) {
   const latest = Number(s.latest) || 0, se = seenEpOf(s), key = k + ":" + i;
@@ -680,8 +680,11 @@ const leftHtml = s => { const n = (Number(s.latest) || 0) - seenEpOf(s); return 
 // TVerの見逃し配信は、配信からおよそ1週間で見られなくなる（目安）。その曜日の直近の配信日＋7日を期限として出す
 const mdShort = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
 const missEnd = k => startOfCycle(k) + 7 * 864e5;
-const missText = k => { const end = missEnd(k), t0 = new Date(); t0.setHours(0, 0, 0, 0); const e0 = new Date(end); e0.setHours(0, 0, 0, 0); const d = Math.round((e0 - t0) / 864e5);
-  return d <= 0 ? "見逃し注意 今日ごろまで" : d === 1 ? `見逃し注意 明日（${mdShort(end)}）ごろまで` : `見逃し注意 ${mdShort(end)}ごろまで（あと${d}日）`; };
+const missDays = k => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const e0 = new Date(missEnd(k)); e0.setHours(0, 0, 0, 0); return Math.round((e0 - t0) / 864e5); };
+// 見逃しの期限は日付だけ出す。色は今日・明日が期限の物（急ぐ物）だけ
+const missUrgent = k => missDays(k) <= 1;
+const missText = k => { const d = missDays(k); return d <= 0 ? "今日まで" : d === 1 ? "明日まで" : `${mdShort(missEnd(k))}まで`; };
+const missTag = k => `<span class="dstate ${missUrgent(k) ? "near" : "mdate"}">${missText(k)}</span>`;
 // 追いかけの一番上の「次に見る」: 未視聴の作品を曜日をまたいで1つにまとめる。見逃しが近い順 → 今日・昨日…の順
 let nextAll = false;
 function nextHtml(tk) {
@@ -699,7 +702,7 @@ function nextHtml(tk) {
   const rows = shown.map(({ k, l, i, s, miss }) => {
     const latest = Number(s.latest) || 0, se = seenEpOf(s), key = normT(s.title);
     const btn = latest ? `<button class="btn" type="button" data-p="${k}:${i}">第${se + 1}話を見た</button>` : `<button class="btn" type="button" data-w="${k}:${i}">今週分を見た</button>`;
-    return `<div class="dline ${miss ? "miss" : ""}"><div class="dtop"><button class="dtitle" type="button" data-jump="${k}|${esc(key)}"><span class="dlday ${k === tk ? "td" : ""}">${k === tk ? "今日" : l}</span>${esc(s.title)}</button><div class="prog">${btn}</div></div><div class="dsub">${watchChip(s)}${k === tk && whenText(s) ? whenText(s) : ""}${leftHtml(s)}${latest ? `<span>${se}／${latest}話${s.total ? `（全${esc(s.total)}）` : ""}</span>` : `<span>最新未確認</span>`}${miss ? `<span class="dstate near">${missText(k)}</span>` : ""}</div>${barHtml(s)}</div>`;
+    return `<div class="dline ${miss && missUrgent(k) ? "miss" : ""}"><div class="dtop"><button class="dtitle" type="button" data-jump="${k}|${esc(key)}"><span class="dlday ${k === tk ? "td" : ""}">${k === tk ? "今日" : l}</span>${esc(s.title)}</button><div class="prog">${btn}</div></div><div class="dsub">${watchChip(s)}${k === tk && whenText(s) ? whenText(s) : ""}${latest ? `<span>${se}／${latest}話${s.total ? `（全${esc(s.total)}）` : ""}</span>` : `<span>最新未確認</span>`}${miss ? missTag(k) : ""}</div>${barHtml(s)}</div>`;
   }).join("");
   const more = list.length > 4 ? `<button class="linkbtn nmore" type="button" data-nm>${nextAll ? "少なく表示" : `ほか${list.length - 4}件も表示`}</button>` : "";
   const restN = list.reduce((a, x) => a + Math.max(0, (Number(x.s.latest) || 0) - seenEpOf(x.s)), 0);
@@ -719,10 +722,10 @@ function drawDaily() {
       const latestShort = Number(s.latest) ? `最新${esc(s.latest)}話${s.total ? "/全" + esc(s.total) : ""}` : "最新未確認";
       const wk = s.workId && works.find(x => x.id === s.workId), done = is === "done" || (wk && wk.status === "watched"), rateOn = !!(wk && done);
       const stale = staleDays(s, is), ask = latestAsk && latestAsk.key === k + ":" + i ? latestAsk : null;
-      const tags = `${stale >= 7 ? `<span class="dstate stale">話数の確認が古い（${esc(String(s.latestAt).slice(5, 10).replace("-", "/"))}）</span>` : ""}${rateOn && wk.rating == null ? `<span class="dstate near">★をつける</span>` : ""}${miss ? `<span class="dstate near">${missText(k)}</span>` : ""}${wk ? dueBadge(wk) : ""}${is === "ok" ? "" : `<span class="dstate ${is}">${STATE_LABEL[is]}</span>`}`;
+      const tags = `${stale >= 7 ? `<span class="dstate stale">話数の確認が古い（${esc(String(s.latestAt).slice(5, 10).replace("-", "/"))}）</span>` : ""}${rateOn && wk.rating == null ? `<span class="dstate near">★をつける</span>` : ""}${miss ? missTag(k) : ""}${wk ? dueBadge(wk) : ""}${is === "ok" ? "" : `<span class="dstate ${is}">${STATE_LABEL[is]}</span>`}`;
       const rateForm = rateOn ? `<div class="ratef" data-rf="${esc(wk.id)}"><div class="rrow"><label>★ <input class="rin" type="number" inputmode="decimal" step="0.1" min="0" max="5" value="${wk.rating ?? ""}" placeholder="0〜5"></label><input class="rnote" value="${esc(wk.note)}" placeholder="ひとこと" autocomplete="off"></div><textarea class="rmemo" placeholder="感想・メモ">${esc(wk.memo)}</textarea><div class="rrow">${wk.notion ? `<button class="btn" type="button" data-rs="${esc(wk.id)}">評価を保存</button>` : `<button class="btn" type="button" data-rs="${esc(wk.id)}" data-ns="1">保存して日々記録帳に送る</button><button class="linkbtn" type="button" data-rs="${esc(wk.id)}">保存だけ</button>`}<span class="ok rok">${justSaved(wk.id) ? "保存しました" : ""}</span></div>${wk.notion ? `<span class="meta">${notionDone(wk)}</span>` : ""}</div>` : "";
       const more = open ? `<div class="dmore"><span class="meta">${itemMeta(s)}</span>${whenText(s) ? `<span class="meta">配信時刻:${whenText(s)}</span>` : ""}<span class="meta svcpick">見るサイト: ${SVC_ORDER.map(sk => `<button class="svcb ${pickSvc(s) === sk ? "on" : ""}" type="button" data-sp="${k}:${i}:${sk}">${SVC[sk].label}</button>`).join("")}${s.links && s.links.pick ? `<button class="linkbtn" type="button" data-sp="${k}:${i}:">おまかせに戻す</button>` : `<small>（自動）</small>`}</span><span class="meta">${latestText(s)}${s.finalDate ? ` ・ 最終回 ${esc(s.finalDate)}` : ""} ・ <button class="linkbtn" type="button" data-dl="${k}:${i}">配信済みの話数を${Number(s.latest) ? "直す" : "入れる"}</button></span>${unsure ? `<span class="meta" style="color:var(--alert)">最新話をアプリで確認できていません。配信サイトを見て、配信済みの話数（／◯話）を実際の数に直してください。</span>` : ""}${miss ? `<span class="meta" style="color:var(--butter-ink)">TVerの見逃し配信のみ。契約中のサービスでは見られません。配信からおよそ1週間で見られなくなります（目安）</span>` : ""}<span class="meta"><a class="ext" href="${esc(searchUrl(s.title, s.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a>${s.workId ? ` ・ <a class="ext" href="#w-${esc(s.workId)}">作品のページ</a>` : ""} ・ ${rmHtml(k, i)}</span>${rateForm}</div>` : "";
-      return { seen, html: `<div class="dline ${seen ? "seen" : miss ? "miss" : ""} ${unsure ? "unsure" : ""} ${open ? "open" : ""}" data-ak="l:${k}:${esc(key)}"><div class="dtop"><button class="dtitle" type="button" data-tg="${esc(key)}">${esc(s.title)}<span class="chev">${open ? "▲" : "▼"}</span></button>${actHtml(k, i, s, seen, copy)}</div><div class="dsub">${watchChip(s)}${leftHtml(s)}<span>${latestShort}</span>${s.filmarks != null ? `<span class="fmv">★${Number(s.filmarks).toFixed(1)}</span>` : ""}${tags}</div>${barHtml(s)}${more}${ask ? `<div class="lask"><span>配信済みの話数を ${Number(s.latest) ? esc(s.latest) + "話" : "未設定"} → ${ask.n}話 に直します。よいですか？</span><div class="rrow"><button class="btn" type="button" data-ly="${k}:${i}">はい、直す</button><button class="btn ghost" type="button" data-ln="${k}:${i}">やめる</button></div></div>` : ""}</div>` }; });
+      return { seen, html: `<div class="dline ${seen ? "seen" : miss && missUrgent(k) ? "miss" : ""} ${unsure ? "unsure" : ""} ${open ? "open" : ""}" data-ak="l:${k}:${esc(key)}"><div class="dtop"><button class="dtitle" type="button" data-tg="${esc(key)}">${esc(s.title)}<span class="chev">${open ? "▲" : "▼"}</span></button>${actHtml(k, i, s, seen, copy)}</div><div class="dsub">${watchChip(s)}${leftHtml(s)}<span>${latestShort}</span>${s.filmarks != null ? `<span class="fmv">★${Number(s.filmarks).toFixed(1)}</span>` : ""}${tags}</div>${barHtml(s)}${more}${ask ? `<div class="lask"><span>配信済みの話数を ${Number(s.latest) ? esc(s.latest) + "話" : "未設定"} → ${ask.n}話 に直します。よいですか？</span><div class="rrow"><button class="btn" type="button" data-ly="${k}:${i}">はい、直す</button><button class="btn ghost" type="button" data-ln="${k}:${i}">やめる</button></div></div>` : ""}</div>` }; });
     const seenRows = rows.filter(r => r.seen), items = its.length
       ? rows.filter(r => !r.seen).map(r => r.html).join("") + (seenRows.length ? `<details class="seenf" data-sf="${k}" data-ak="s:${k}" ${seenState[k] ? "open" : ""}><summary>最新まで見た（${seenRows.length}件）</summary>${seenRows.map(r => r.html).join("")}</details>` : "")
       : `<div class="dline"><div class="dmain"><span class="dstate empty">${STATE_LABEL.empty}</span></div></div>`;
