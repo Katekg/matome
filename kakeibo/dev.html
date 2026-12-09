@@ -1424,7 +1424,7 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 /* 2026-12-06：パソコン版の見え方（共通ルール）。<html> に pc の印が付いたときだけ効く。スマホ版の見た目は変えない。
    上の小さいアイコン（スマホ・パソコン）で切り替え、選んだ方を端末に覚える（localStorage kakeiLayout）。選んでいなければ幅900px以上でパソコン版 */
 /* 2026-12-09：二重の表記を省く。トップの右上メニュー、消耗品帳の合計を1行に */
-.ht summary .htw.htw1 { display: inline-block; width: auto; padding: 0 4px; margin-left: 4px; font-size: .85rem; }   /* 2026-12-09：使い道の札は🛒の印だけ（注意の文は上の箱に1回） */
+.ht summary .htw.htw1 { display: inline; padding: 0; margin-left: 4px; font-size: .8rem !important; }   /* 2026-12-09：使い道の札は🛒の印だけ（注意の文は上の箱に1回） */
 .tmenu { display: grid; gap: 8px; margin-top: 6px; } .tmenu .tmi { display: block; box-sizing: border-box; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink, inherit); font-size: 1rem; text-decoration: none; font-weight: 600; }
 .cpsum.cp1 .cprow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .cpsum.cp1 .cprow .k { margin-right: auto; } .cpsum.cp1 .cpst { margin: 0; font-size: .85rem; white-space: nowrap; }
 .howrow { display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; } html.shomo .tabs { display: none !important; }
@@ -1835,7 +1835,7 @@ function howtoView(){ const L = htList(), cats = [...new Set(L.map(x => x.cat ||
   const body = v => `<h4>使うもの</h4><ul class="htul">${(v.uses || []).map(u => `<li>${esc(u)}</li>`).join("")}</ul>
     <h4>手順</h4><ol class="htol">${(v.steps || []).map(t => `<li>${esc(t)}</li>`).join("")}</ol>
     ${v.note ? `<p class="htn">${esc(v.note)}</p>` : ""}`;
-  const card = x => { const w = htWait(x), v = w ? x.alt : x; return `<details class="ht" data-q="${esc([x.title, x.cat, ...(v.uses || []), v.note].join(" "))}"><summary><span class="htt">${esc(x.title)}</span><span class="htu">${(v.uses || []).slice(0, 3).map(esc).join("・")}${(v.uses || []).length > 3 ? " ほか" : ""}</span>${w ? `<span class="htw htw1" title="${esc(x.wait)}は購入してから・今は重曹で" aria-label="${esc(x.wait)}は購入してから・今は重曹で">🛒</span>` : ""}</summary>
+  const card = x => { const w = htWait(x), v = w ? x.alt : x; return `<details class="ht" data-q="${esc([x.title, x.cat, ...(v.uses || []), v.note].join(" "))}"><summary><span class="htt">${esc(x.title)}${w ? `<span class="htw htw1" title="${esc(x.wait)}は購入してから・今は重曹で" aria-label="${esc(x.wait)}は購入してから・今は重曹で">🛒</span>` : ""}</span><span class="htu">${(v.uses || []).slice(0, 3).map(esc).join("・")}${(v.uses || []).length > 3 ? " ほか" : ""}</span></summary>
     <div class="htb">${body(v)}${w ? `<details class="htlater"><summary>${esc(x.wait)}を買ってからの方法</summary>${body(x)}</details>` : ""}<div class="sheet-actions"><button type="button" class="sbtn ghost2" data-act="htedit" data-id="${x.id}">直す</button></div></div></details>`; };
   return `<section class="card htcard"><div class="card-head"><h2>使い道</h2><button type="button" class="btn" data-act="htedit" data-id="">＋ 足す</button></div>
     ${waits.map(n => `<div class="htwait"><span>🛒 <b>${esc(n)}</b>は重曹を使い切ってから買う予定。それまでは重曹での方法を出しています。</span><button type="button" class="sbtn ghost2" data-act="htbought" data-name="${esc(n)}">買った</button></div>`).join("")}
