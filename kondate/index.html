@@ -353,7 +353,7 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .cook:not(.prep) .cings { max-height: 30vh; }
 .cook:not(.prep) .cgrp { padding: 0; }
 .cstep.blist, .cstep.bdet { display: flex; flex-direction: column; gap: 4px; align-content: normal; overflow: auto; }
-.cstep.blist > *, .cstep.bdet > *:not(.kmap) { text-shadow: none; }
+.cook .cstep.blist > *, .cook .cstep.blist > * * { text-shadow: none; }
 .brow { flex: 1 0 auto; min-height: 38px; display: flex; align-items: center; gap: 8px; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 3px 8px 3px 6px; font: inherit; cursor: pointer; position: relative; }
 .brow:active { transform: scale(.985); }
 .brow .bn { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13.5px; }
@@ -5234,15 +5234,16 @@ function drawCook() {
     + steps.map((t, j) => { if (kinds[j] === "talk") return ""; const st = splitTool(t);
       if (kinds[j] === "note") return `<div class="brow note"><span class="bt">${esc(stepNo(scaleSteps(st.text, c.k)))}</span></div>`;
       const dn = bkDone(c, j), sec = timerSec(st.text) || timerSec(st.tool), ic = bkIcons(c, st.text, j), ex = [...(st.tool ? [st.tool] : []), ...stepExtra({ c, i: j }, st)];
-      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${j}"><span class="bn">${j + 1}</span><span class="bt">${ic ? `<span class="bi">${ic}</span>` : ""}${stepHtml(c, j)}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span>${sec ? `<button class="bb" data-alsec="${sec}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${j + 1}">⏱${fmtDur(sec)}</button>` : ""}${dn ? `<span class="hanko${stamp === c.r.id + "|" + j ? " pop" : ""}">済</span>` : ""}</div>`; }).join("")
+      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${j}"><span class="bn">${j + 1}</span><span class="bt">${ic ? `<span class="bi">${ic}</span>` : ""}${stepHtml(c, j)}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span>${sec ? `<button class="bb" data-alsec="${sec}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${j + 1}">⏱${fmtDur(sec)}</button>` : ""}${dn ? `<span class="hanko"${stamp === c.r.id + "|" + j ? " data-pop" : ""}>済</span>` : ""}</div>`; }).join("")
     + (kinds.includes("talk") ? `<details class="bmemo"><summary>💡 レシピのメモ（${kinds.filter(k => k === "talk").length}）</summary>${steps.map((t, j) => kinds[j] === "talk" ? `<p>${esc(stepNo(scaleSteps(splitTool(t).text, c.k)))}</p>` : "").join("")}</details>` : "");
   if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
-  // 字の大きさ: スクロールしないで全部入るところまで、大きい字から順に小さくする（下限より小さくはしない）
-  { let fs = 21; box.style.fontSize = fs + "px"; while (fs > 14 && box.scrollHeight > box.clientHeight + 1) { fs -= 1; box.style.fontSize = fs + "px"; } box.scrollTop = keep; }
   // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
   const tabs = $("cTabs"); tabs.hidden = !multi;
   if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${(k => { const p = cnt[j].n ? Math.round(cnt[j].d / cnt[j].n * 100) : 0; return `linear-gradient(to right, hsl(${k.h} ${Math.min(92, k.s + 18)}% ${Math.max(48, k.l - 15)}%) ${p}%, ${tintOf(k)} ${p}%)`; })(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
   paintTimers();
+  // 字の大きさ: スクロールしないで全部入るところまで、大きい字から順に小さくする（下限より小さくはしない）。
+  //   下の札とタイマーの段を出し終えてから測る。ハンコの「押した動き」は測ったあとに付ける（大きく広がるので、先に付けると字が小さくなりすぎる）
+  { let fs = 21; box.style.fontSize = fs + "px"; while (fs > 14 && box.scrollHeight > box.clientHeight + 1) { fs -= 1; box.style.fontSize = fs + "px"; } box.scrollTop = keep; const pp = box.querySelector(".hanko[data-pop]"); if (pp) pp.classList.add("pop"); }
 }
 const fmtSec = v => `${Math.floor(v / 60)}:${pad(v % 60)}`;
 // ストップウォッチ（画面の下に常に1つ）: 手順を進めても止まらない。手順に「N分」があれば、その時間で知らせる
