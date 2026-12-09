@@ -5226,11 +5226,33 @@ function bkItems(c) {
   return (c._bk = items);
 }
 // 手順の文の中の材料名にマーカーを引く（分量には引かない。分量は上の材料一覧で見る。本人の希望 2026-12-09）
+//   書き方のゆれを吸収する: カタカナ・ひらがな、のばす音（コショー＝こしょう）、漢字とかな（醤油＝しょうゆ、人参＝にんじん）、
+//   2つを1つに書いた材料（塩こしょう →「塩、こしょう」「塩・こしょう」「塩とこしょう」も拾う）
+const BK_SYN = [["こしょう", "胡椒", "こしょー", "ぺっぱー"], ["しょうゆ", "醤油", "しょう油", "正油"], ["みそ", "味噌"], ["さとう", "砂糖"], ["にんじん", "人参"], ["たまねぎ", "玉ねぎ", "玉葱", "たまねぎ"], ["じゃがいも", "じゃが芋", "馬鈴薯"], ["さつまいも", "さつま芋", "薩摩芋"], ["しょうが", "生姜", "しょうが"], ["にんにく", "大蒜"], ["たまご", "卵", "玉子"], ["ねぎ", "葱"], ["なす", "茄子", "なすび"], ["だいこん", "大根"], ["ごま", "胡麻"], ["とうふ", "豆腐"], ["とうがらし", "唐辛子", "唐がらし"], ["のり", "海苔"], ["だし", "出汁"], ["かたくりこ", "片栗粉", "かたくり粉"], ["ぽん酢", "ぽんず"], ["鶏がら", "鶏ガラ", "とりがら"], ["こむぎこ", "小麦粉", "薄力粉"], ["きゃべつ", "甘藍"], ["ごはん", "ご飯", "御飯"], ["とりにく", "鶏肉", "とり肉"], ["ぶたにく", "豚肉", "ぶた肉"], ["ひきにく", "ひき肉", "挽き肉", "挽肉", "みんち"], ["さけ", "鮭", "しゃけ"], ["えび", "海老"], ["ごまあぶら", "ごま油", "胡麻油"], ["さらだあぶら", "さらだ油", "油"], ["おりーぶおいる", "おりーぶ油"], ["ほうれんそう", "ほうれん草", "法蓮草"], ["こまつな", "小松菜"], ["はくさい", "白菜"], ["もやし", "萌やし"], ["かぼちゃ", "南瓜"], ["きゅうり", "胡瓜"], ["れんこん", "蓮根"], ["ごぼう", "牛蒡"], ["しいたけ", "椎茸"], ["まいたけ", "舞茸"], ["みりん", "味醂", "本みりん"], ["す", "酢"], ["ばたー", "ばた"], ["ちーず", "ちーず"], ["けちゃっぷ", "とまとけちゃっぷ"], ["まよねーず", "まよ"]];
+// 材料一覧では細かい名前（キャノーラ油・和風だし顆粒・ブラックペッパー・米酢・木綿豆腐…）でも、手順の文では短い呼び名で書かれる。その呼び名も拾う
+const BK_CORE = [[/しょうゆ|醤油/, ["しょうゆ"]], [/砂糖/, ["砂糖"]], [/ぽん酢|ぽんず/, ["ぽん酢"]], [/酢$/, ["酢"]], [/みそ|味噌/, ["みそ"]], [/だし/, ["だし"]], [/ぺっぱー|こしょう|胡椒/, ["こしょう"]], [/ごま(?!油|あぶら)/, ["ごま"]], [/豆腐/, ["豆腐"]], [/厚揚げ/, ["厚揚げ"]], [/こんそめ/, ["こんそめ"]], [/めんつゆ/, ["めんつゆ"]], [/唐辛子|とうがらし/, ["唐辛子", "鷹の爪"]], [/つな/, ["つな"]], [/鶏がら/, ["鶏がら"]], [/鰹節|かつお節|かつおぶし|削り節/, ["かつお節", "かつおぶし", "削り節", "鰹節", "おかか"]], [/酒$/, ["酒"]], [/[^の]塩$/, ["塩"]], [/ちーず/, ["ちーず"]], [/ばたー/, ["ばたー"]], [/まよねーず/, ["まよねーず"]], [/けちゃっぷ/, ["けちゃっぷ"]]];
+const BK_OIL = /^(油|さらだ油|きゃのーら油|米油|こめ油|植物油|菜種油|なたね油|おりーぶ油|おりーぶおいる|揚げ油)$/, BK_OIL_PAT = "(?<!ごま|らあ|香味|ねぎ|背|牛|魚|醤|しょう)油(?!揚|あげ|分|抜|っぽ)";
+// 長さを変えない読みかえ: カタカナ→ひらがな、のばす音「ー」→前の字の母音（こしょー→こしょう）
+const BK_ROW = [["あかさたなはまやらわがざだばぱゃぁ", "あ"], ["いきしちにひみりぎじぢびぴぃ", "い"], ["うくすつぬふむゆるぐずづぶぷゅぅ", "う"], ["えけせてねへめれげぜでべぺぇ", "え"], ["おこそとのほもよろをごぞどぼぽょぉ", "う"]];
+const bkNorm = t => { const h = hira(t); let out = ""; for (let i = 0; i < h.length; i++) { const ch = h[i]; if (ch === "ー" && i) { const row = BK_ROW.find(([l]) => l.includes(out[i - 1])); out += row ? row[1] : ch; } else out += ch; } return out; };
 function bkMark(c, text) {
-  if (!c._mk) { const set = new Set(); ingsOf(c.r).forEach(g => { const b = ingBase(c.r, g.name); if (/^(水|湯|お湯|熱湯|ぬるま湯)$/.test(normName(b) || b)) return; const l = ingNames(b); l.forEach((v, q) => { const h = hira(v).trim(); if (h && (h.length >= 2 || q === 0 || ONE_FISH.test(v))) set.add(h); }); });
-    const l = [...set].sort((x, y) => y.length - x.length); c._mk = l.length ? new RegExp(l.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g") : null; }
+  if (!c._mk) { let oil = false; const letters = new Set(), set = new Set(), add = v => { const h = bkNorm(String(v || "")).trim(); if (h) set.add(h); };
+    ingsOf(c.r).forEach(g => { const b = ingBase(c.r, g.name);
+      // 分け方の名前（A・a・たれ・下味…）も、材料のまとまりを指すので引く
+      { const tg = ingTag(c.r, g.name); if (tg) tagWords(tg).forEach(w => { if (/^[a-fA-F]$/.test(w)) letters.add(w.toLowerCase()); else if (String(w).length >= 2) add(w); }); }
+      if (/^(水|湯|お湯|熱湯|ぬるま湯)$/.test(normName(b) || b)) return;
+      const l = ingNames(b); l.forEach((v, q) => { if (bkNorm(v).length >= 2 || q === 0 || ONE_FISH.test(v)) add(v); });
+      // 2つを1つに書いた材料: 塩こしょう → 塩 / こしょう
+      const n0 = bkNorm(l[0] || ""), h0 = hira(normName(b) || l[0] || ""); if (/^塩こしょう|^塩胡椒/.test(n0)) { add("塩"); add("こしょう"); }
+      BK_CORE.forEach(([re, vs]) => { if (re.test(h0)) vs.forEach(add); }); if (BK_OIL.test(h0)) oil = true; });
+    // 漢字とかなの書きかえ: 名前の中の言葉を、同じ意味の別の書き方に入れかえた物も足す
+    [...set].forEach(v => BK_SYN.forEach(grp => { const g = grp.map(bkNorm); g.forEach(x => { if (x.length < 2 && v !== x) return; if (v.includes(x)) g.forEach(y => { if (y !== x) set.add(v.split(x).join(y)); }); }); }));
+    const l = [...set].filter(x => x.length >= 2 || /^[塩酒酢卵油葱鮭]$/.test(x) || ONE_FISH.test(x)).sort((x, y) => y.length - x.length);
+    const ps = l.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); if (oil) ps.push(BK_OIL_PAT);
+    letters.forEach(x => { const f = n => String.fromCharCode(x.charCodeAt(0) + n); ps.push(`(?<![a-zA-Zａ-ｚＡ-Ｚ])[${x}${x.toUpperCase()}${f(0xFEE0)}${f(0xFEE0 - 32)}](?![a-zA-Zａ-ｚＡ-Ｚ])`); });
+    c._mk = ps.length ? new RegExp(ps.join("|"), "g") : null; }
   if (!c._mk) return esc(text);
-  const h = hira(text); let out = "", at = 0, m; c._mk.lastIndex = 0;
+  const h = bkNorm(text); let out = "", at = 0, m; c._mk.lastIndex = 0;
   while ((m = c._mk.exec(h))) { if (!m[0]) { c._mk.lastIndex++; continue; } out += esc(text.slice(at, m.index)) + `<mark>${esc(text.slice(m.index, m.index + m[0].length))}</mark>`; at = m.index + m[0].length; }
   return out + esc(text.slice(at));
 }
