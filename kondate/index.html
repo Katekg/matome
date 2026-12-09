@@ -351,19 +351,23 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 /* 2026-12-09 調理モードの作り直し: 下に料理の札、まん中に本の順の手順の一覧。開いて「済」のハンコを押す（本人の希望） */
 .cook:not(.prep) { grid-template-rows: auto auto minmax(0, auto) minmax(0, 1fr) auto auto; }
 .cook:not(.prep) .cings { max-height: 30vh; }
+.cook:not(.prep) .chead .chbtns { flex-direction: row; gap: 4px; }
 .cook:not(.prep) .cgrp { padding: 0; }
 .cstep.blist, .cstep.bdet { display: flex; flex-direction: column; gap: 4px; align-content: normal; overflow: auto; }
 .cook .cstep.blist > *, .cook .cstep.blist > * * { text-shadow: none; }
-.brow { flex: 1 0 auto; min-height: 38px; display: flex; align-items: center; gap: 8px; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 3px 8px 3px 6px; font: inherit; cursor: pointer; position: relative; }
+.brow { flex: 1 0 auto; min-height: 38px; display: flex; align-items: center; gap: 6px; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 4px 8px 4px 2px; font: inherit; cursor: pointer; position: relative; }
 .brow:active { transform: scale(.985); }
-.brow .bn { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13.5px; }
+.brow .bl { flex: none; width: 48px; display: grid; justify-items: center; gap: 3px; }
+.brow .bn { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13.5px; }
 .brow .bt { flex: 1; min-width: 0; font-size: 1em; font-weight: 700; line-height: 1.32; }
 .brow .bt mark { background: var(--butter); color: var(--butter-ink); border-radius: 5px; padding: 0 2px; }
 .brow .bt small { display: block; font-size: .68em; font-weight: 400; color: var(--muted); line-height: 1.25; }
 .brow .bi { margin-right: 4px; font-size: .95em; letter-spacing: -1px; }
-.brow .bb { flex: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--miso); background: var(--miso-bg); border: 1.5px solid var(--miso); border-radius: 999px; padding: 5px 8px; white-space: nowrap; cursor: pointer; }
+.brow .bb { font: inherit; font-size: 11.5px; font-weight: 700; color: var(--miso); background: var(--miso-bg); border: 1.5px solid var(--miso); border-radius: 999px; padding: 3px 0; width: 48px; min-height: 24px; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.brow .bb.run { background: var(--accent); border-color: var(--accent); color: #fff; }
+.brow .bb.ring { background: var(--alert); border-color: var(--alert); color: #fff; animation: blink 1s infinite; font-size: 10px; }
 .brow.done { border-style: dashed; }
-.brow.done .bt { opacity: .5; } .brow.done .bn { opacity: .45; }
+.brow.done .bt { opacity: .5; }
 .brow.note { flex: 0 0 auto; min-height: 0; background: none; border: 0; padding: 0 6px; cursor: default; }
 .brow.note .bt { font-size: 12px; font-weight: 400; color: var(--muted); }
 .hanko { flex: none; width: 1.9em; height: 1.9em; border: 2.5px solid #d8342c; color: #d8342c; border-radius: 50%; font-weight: 800; font-size: 14.5px; display: inline-grid; place-items: center; transform: rotate(-14deg); background: rgba(255, 255, 255, .55); line-height: 1; }
@@ -4999,7 +5003,8 @@ async function startCook(cooks, d, m) {
     if (CK.phase !== "cook") return;
     // 2026-12-09: 左右のタップで進む・戻るはやめた。料理の札・手順の行・「済」のボタンで動かす
     // 2026-12-09（2回目）: 手順を開く画面はやめ、一覧の行を押すとその場で「済」。⏱の札はその時間のタイマーを始める
-    const al = e.target.closest("[data-alsec]"); if (al) { addAlarm(+al.dataset.alsec, al.dataset.allbl || "タイマー"); return; }
+    const al = e.target.closest("[data-alsec]"); if (al) { const k = al.dataset.alkey, on = (CK.alarms || []).find(a => a.key === k);   // 動いている間は押しても増やさない。鳴っていたら止める
+      if (!on) addAlarm(+al.dataset.alsec, al.dataset.allbl || "タイマー", k); else if (on.rung) { CK.alarms = CK.alarms.filter(a => a !== on); if (!CK.alarms.some(a => a.rung)) hushAlarm(); paintAlarms(); } return; }
     const act = e.target.closest("[data-di], [data-si]"); if (!act) return;
     if (act.dataset.di != null) CK.di = +act.dataset.di;
     else { const c = CK.cooks[CK.di], j = +act.dataset.si, set = CK.done[c.r.id] || (CK.done[c.r.id] = new Set()); if (set.has(j)) set.delete(j); else { set.add(j); CK.stamp = c.r.id + "|" + j; } bkSave(); }
@@ -5214,6 +5219,8 @@ const bkDone = (c, i) => !!(CK.done[c.r.id] && CK.done[c.r.id].has(i));
 const bkCount = c => { const l = bkKinds(c.r).map((k, i) => k === "step" ? i : -1).filter(i => i >= 0); return { n: l.length, d: l.filter(i => bkDone(c, i)).length }; };
 const curStep = () => CK && CK.phase === "cook" && CK.si >= 0 ? { c: CK.cooks[CK.di], i: CK.si } : null;
 const curSec = () => { const s = curStep(); if (!s) return 0; const st = splitTool(stepsOf(s.c.r)[s.i]); return timerSec(st.text) || timerSec(st.tool); };
+// 番号の下の小さい札用: 「10分」「30秒」「2:30」「1時間」
+const fmtPill = v => v >= 3600 ? fmtDur(v) : v >= 60 ? (v % 60 ? `${Math.floor(v / 60)}:${pad(v % 60)}` : `${v / 60}分`) : `${v}秒`;
 const fmtDur = v => v >= 3600 ? `${Math.floor(v / 3600)}時間${v % 3600 ? Math.round(v % 3600 / 60) + "分" : ""}` : v >= 60 ? `${Math.floor(v / 60)}分${v % 60 ? v % 60 + "秒" : ""}` : `${v}秒`;
 function drawCook() {
   const ov = $("cook"), cooks = CK.cooks, multi = cooks.length > 1;
@@ -5234,7 +5241,7 @@ function drawCook() {
     + steps.map((t, j) => { if (kinds[j] === "talk") return ""; const st = splitTool(t);
       if (kinds[j] === "note") return `<div class="brow note"><span class="bt">${esc(stepNo(scaleSteps(st.text, c.k)))}</span></div>`;
       const dn = bkDone(c, j), sec = timerSec(st.text) || timerSec(st.tool), ic = bkIcons(c, st.text, j), ex = [...(st.tool ? [st.tool] : []), ...stepExtra({ c, i: j }, st)];
-      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${j}"><span class="bn">${j + 1}</span><span class="bt">${ic ? `<span class="bi">${ic}</span>` : ""}${stepHtml(c, j)}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span>${sec ? `<button class="bb" data-alsec="${sec}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${j + 1}">⏱${fmtDur(sec)}</button>` : ""}${dn ? `<span class="hanko"${stamp === c.r.id + "|" + j ? " data-pop" : ""}>済</span>` : ""}</div>`; }).join("")
+      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${j}"><span class="bl">${dn ? `<span class="hanko"${stamp === c.r.id + "|" + j ? " data-pop" : ""}>済</span>` : `<span class="bn">${j + 1}</span>`}${sec ? `<button class="bb" data-alsec="${sec}" data-alkey="${esc(c.r.id)}|${j}" data-txt="⏱${fmtPill(sec)}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${j + 1}">⏱${fmtPill(sec)}</button>` : ""}</span><span class="bt">${ic ? `<span class="bi">${ic}</span>` : ""}${stepHtml(c, j)}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span></div>`; }).join("")
     + (kinds.includes("talk") ? `<details class="bmemo"><summary>💡 レシピのメモ（${kinds.filter(k => k === "talk").length}）</summary>${steps.map((t, j) => kinds[j] === "talk" ? `<p>${esc(stepNo(scaleSteps(splitTool(t).text, c.k)))}</p>` : "").join("")}</details>` : "");
   if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
   // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
@@ -5279,8 +5286,8 @@ function openAlarm() {
   $("alGo").onclick = e => { e.stopPropagation(); go((+$("alM").value || 0) * 60 + (+$("alS").value || 0)); };
   $("alX").onclick = e => { e.stopPropagation(); v.hidden = true; };
 }
-function addAlarm(sec, label) {
-  const al = CK.alarms || (CK.alarms = []); al.push({ id: Date.now() + Math.random(), label, di: CK.phase === "cook" ? CK.di : -1, end: Date.now() + sec * 1000, rung: false });
+function addAlarm(sec, label, key) {
+  const al = CK.alarms || (CK.alarms = []); al.push({ id: Date.now() + Math.random(), label, key: key || "", di: CK.phase === "cook" ? CK.di : -1, end: Date.now() + sec * 1000, rung: false });
   unlockAlarm(); chime();   // 音を出せるようにしておく（iPhoneはタップのときに音を許可する）
   if (!CK.atick) CK.atick = setInterval(() => {
     if (!CK) return; const now = Date.now();
@@ -5294,6 +5301,8 @@ function paintAlarms() {
   const box = $("cAlms"); if (!box || !CK) return; const now = Date.now(), al = CK.alarms || [];
   box.innerHTML = al.map(a => `<button class="chip alm${a.rung ? " ring" : ""}" data-alid="${a.id}">${a.rung ? "🔔 止める" : "⏰"} ${esc(a.label)} ${a.rung ? "" : fmtSec(Math.max(0, Math.ceil((a.end - now) / 1000)))}${a.rung ? "" : " ✕"}</button>`).join("");
   box.hidden = !al.length; $("cTbar").classList.toggle("ring", al.some(a => a.rung));
+  // 手順の番号の下の札: 動いている間は残り時間、鳴ったら🔔
+  document.querySelectorAll("#cStep [data-alkey]").forEach(b => { const a = al.find(x => x.key === b.dataset.alkey); b.textContent = a ? (a.rung ? "🔔止める" : fmtSec(Math.max(0, Math.ceil((a.end - now) / 1000)))) : b.dataset.txt; b.classList.toggle("run", !!a && !a.rung); b.classList.toggle("ring", !!a && a.rung); });
   document.querySelectorAll("#cTabs [data-di]").forEach(b => { const a = al.filter(x => x.di === +b.dataset.di).sort((x, y) => x.end - y.end)[0], el = b.querySelector(".ba"); if (el) el.textContent = a ? (a.rung ? "🔔 鳴っています" : `⏰ ${fmtSec(Math.max(0, Math.ceil((a.end - now) / 1000)))}`) : ""; });
   box.querySelectorAll("[data-alid]").forEach(b => b.onclick = e => { e.stopPropagation(); CK.alarms = (CK.alarms || []).filter(a => String(a.id) !== b.dataset.alid); if (!CK.alarms.some(a => a.rung)) hushAlarm(); paintAlarms(); });
 }
