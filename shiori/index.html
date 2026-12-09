@@ -112,7 +112,7 @@ dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3
 .bk span{flex:1}.bk small{display:block;color:var(--sub);font-size:10.5px}
 .bkrow{display:flex;align-items:center}.bkrow .bk{flex:1}
 .bkrow .x{flex:0 0 auto;color:var(--sub);font-size:15px;padding:6px 4px 6px 10px}
-.bkg{margin:2px 0 6px}.bkg button small{font-weight:400;font-size:11px;opacity:.8}
+.bkg{margin:2px 0 6px}.bk.imp span{font-weight:700;color:var(--acc)}.bkg button small{font-weight:400;font-size:11px;opacity:.8}
 .bkadd{display:flex;gap:6px;margin:10px 0 4px}.bkadd input{flex:1;margin:0!important}
 .bkadd button{flex:0 0 auto;padding:0 16px;background:var(--soft);color:var(--acc);font-weight:700;border-radius:10px}
 .ck em{font-style:normal;font-size:15px;white-space:nowrap}
@@ -606,21 +606,30 @@ function memoSheet() {
 // 予定のメモの「持つ」などの行は、その予定の時間の所に自動で入る（2人とも同じ物が出る）。自分で足した物は trip.bringBy[人] に入る（相手には出ない）。
 // 「出発のとき」は、まだ一度も直していなければ、よく持っていく物を先に入れておく。チェックはこの端末だけ
 var BRING_RE = /を持つ|持って出る|持って行く|持っていく|持参|捨てない|忘れず/;
-var BGROUPS = [['go', '🚪 出発のとき'], ['hotel', '🏨 ホテルに着いたら'], ['morning', '🌅 次の朝'], ['home', '🏠 帰るとき']];
-var BDEFAULT = ['スマホ', '充電器・モバイルバッテリー', '財布', '保険証', '家の鍵', '着替え（泊まる分）', '下着・靴下', 'スキンケア・歯ブラシ', '常備薬', 'メガネ・コンタクト', 'ハンカチ・ティッシュ', 'マスク', '手袋・マフラー（夜は冷える）', 'カイロ', '折りたたみ傘', 'エコバッグ（お土産用）'];
+var BGROUPS = [['go', '🚪 出発のとき'], ['drop', '🧳 荷物を預けるとき'], ['hotel', '🏨 ホテルに着いたら'], ['morning', '🌅 次の朝'], ['home', '🏠 帰るとき']];
+// 先に入れておく物。あとから足した物も、まだ見せていなければ一覧に出る（bringSeen に見せた物を残す）
+var BDEF = {
+  go: ['⌚ Apple Watch の充電器', 'スマホ', 'iPhoneの充電器', 'モバイルバッテリーとケーブル', '財布', '保険証', '家の鍵', '着替え（泊まる分）', '下着・靴下', 'スキンケア・歯ブラシ', '常備薬', 'メガネ・コンタクト', 'ハンカチ・ティッシュ', 'マスク', '手袋・マフラー（夜は冷える）', 'カイロ', '折りたたみ傘', 'エコバッグ（お土産用）'],
+  drop: ['手に持つ：スマホ', '手に持つ：モバイルバッテリーとケーブル（パークの中で充電）', '手に持つ：財布・1DAYパスポート', '手に持つ：荷物の預かり票', '手に持つ：ハンカチ・ティッシュ・マスク', '手に持つ：手袋・マフラー・カイロ（夕方から冷える）', '手に持つ：折りたたみ傘', '手に持つ：常備薬', '手に持つ：エコバッグ（お土産用）', '預ける：着替え・下着・スキンケア・歯ブラシ', '預ける：iPhoneの充電器', '預ける：⌚ Apple Watch の充電器（夜ホテルで使う）']
+};
+var BOLD = ['スマホ', '充電器・モバイルバッテリー', '財布', '保険証', '家の鍵', '着替え（泊まる分）', '下着・靴下', 'スキンケア・歯ブラシ', '常備薬', 'メガネ・コンタクト', 'ハンカチ・ティッシュ', 'マスク', '手袋・マフラー（夜は冷える）', 'カイロ', '折りたたみ傘', 'エコバッグ（お土産用）'];   // v87 で見せた物（その後に自分で直した人には、もう一度は出さない）
+function bdefAll() { var o = []; Object.keys(BDEF).forEach(function (g) { BDEF[g].forEach(function (t) { o.push({ g: g, t: t }); }); }); return o; }
 var bringG = '';
 function bringGroupOf(d, hm) {
   var all = days(), i = all.indexOf(d), last = all.length - 1;
   var hot = S.events.filter(function (e) { return e.day === all[0] && /^🏨/.test(e.title); })[0];
+  var drop = S.events.filter(function (e) { return e.day === all[0] && /預け/.test(e.title) && !/受け取/.test(e.title); })[0];
   var out = S.events.filter(function (e) { return e.day === all[last] && /^🔑/.test(e.title); })[0];
-  if (i <= 0 && last > 0) return hm < (hot ? hot.start : '15:00') ? 'go' : 'hotel';
+  if (i <= 0 && last > 0) return drop && hm >= drop.start && hm < (hot ? hot.start : '15:00') ? 'drop' : hm < (drop ? drop.start : hot ? hot.start : '15:00') ? 'go' : 'hotel';
   if (i < last) return hm < '11:00' ? 'morning' : 'hotel';
   return hm < (out ? out.end : '11:00') ? 'morning' : 'home';
 }
 function bringMine(p) {
   var by = S.trip.bringBy || {};
-  if (by[p]) return by[p];
-  return BDEFAULT.concat(S.trip.bring || []).map(function (t) { return { g: 'go', t: t }; });
+  var mine = by[p] ? by[p].slice() : (S.trip.bring || []).map(function (t) { return { g: 'go', t: t }; });
+  var seen = (S.trip.bringSeen || {})[p] || (by[p] ? BOLD.map(function (t) { return 'go|' + t; }) : []);
+  bdefAll().forEach(function (x) { if (seen.indexOf(x.g + '|' + x.t) < 0) mine.push(x); });
+  return mine;
 }
 function bringList(p, g) {
   var out = [], seen = {};
@@ -660,7 +669,7 @@ function bringSheet() {
     return '<button type="button" class="sq' + (x[0] === g ? ' on' : '') + '" data-act="bringg" data-g="' + x[0] + '">' + x[1] + ' <small>' + c[0] + '/' + c[1] + '</small></button>';
   }).join('') + '</div>';
   var row = function (x, i) {
-    var b = '<button type="button" class="bk' + (d[g + '|' + x.text] ? ' on' : '') + '" data-act="bringck" data-i="' + i + '"><i></i><span>' + esc(x.text) + (x.from ? '<small>' + esc(x.from) + '</small>' : '') + '</span></button>';
+    var b = '<button type="button" class="bk' + (d[g + '|' + x.text] ? ' on' : '') + (/Apple Watch/.test(x.text) ? ' imp' : '') + '" data-act="bringck" data-i="' + i + '"><i></i><span>' + esc(x.text) + (x.from ? '<small>' + esc(x.from) + '</small>' : '') + '</span></button>';
     return x.own ? '<div class="bkrow">' + b + '<button type="button" class="x" data-act="bringdel" data-i="' + i + '" aria-label="消す">✕</button></div>' : b;
   };
   open_('<h2>🎒 ' + p + ' の持ち物</h2>' + tabs +
@@ -677,6 +686,8 @@ function bringSave(p, change) {
     var t = JSON.parse(JSON.stringify(S.trip));
     t.bringBy = t.bringBy || {};
     t.bringBy[p] = change(bringMine(p).slice());
+    t.bringSeen = t.bringSeen || {};
+    t.bringSeen[p] = bdefAll().map(function (x) { return x.g + '|' + x.t; });
     delete t.bring;
     call('saveTrip', [t], function () { bringSheet(); });
   });
