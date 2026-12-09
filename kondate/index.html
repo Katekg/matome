@@ -407,7 +407,9 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .cprep ul.pother li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 5px 0; font-size: .9rem; }
 .cprep ul.pother li > small { color: var(--muted); font-size: .72rem; text-align: right; }
 .cprep ul.pother li.pskp { opacity: .5; }
-.ctray.cput { display: flex; flex-direction: column; gap: 2px; font-weight: 400; }
+/* 2026-12-09: 「調理台に出す」は塗りつぶさない（後ろの調理台の絵＝まな板・フライパン・バットが隠れていた）。左に線だけ引き、文字はほかの手順の文字と同じく縁取りで読ませる */
+.ctray.cput { display: flex; flex-direction: column; gap: 2px; font-weight: 400; background: none; border-radius: 0; padding: 0 0 0 9px; border-left: 3px solid var(--butter-ink); color: inherit; }
+.ctray.cput > span:first-child { color: var(--butter-ink); }
 .ctray.cput > span:first-child { font-weight: 700; }
 .ck { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 700; color: #fff; background: var(--surface); }
 .ctbar { display: flex; align-items: center; gap: 5px; background: var(--surface); border: 2px solid var(--accent); border-radius: 18px; padding: 5px 7px 5px 10px; min-width: 0; }
