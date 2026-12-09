@@ -140,6 +140,8 @@ ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
 .dbtn { border: 0; background: var(--surface); border-radius: 14px; padding: 4px 0 6px; font: inherit; display: grid; justify-items: center; line-height: 1.2; cursor: pointer; position: relative; }
 .dbtn small { font-size: .66rem; color: var(--muted); }
 .dbtn b { font-size: 1.05rem; }
+.dbtn .dhalf { font-style: normal; font-size: .56rem; line-height: 1; color: var(--muted); white-space: nowrap; }
+.dbtn[aria-current] .dhalf { color: inherit; }
 .dbtn.sun small { color: var(--alert); } .dbtn.sat small { color: var(--sky-ink); }
 .dbtn[aria-current] { background: var(--fill); color: var(--fill-ink); }
 .dbtn.today b { text-decoration: underline; text-underline-offset: 3px; }
@@ -2109,7 +2111,9 @@ const swipeEnd = e => {
   const next = dx < 0;
   el.style.transition = "transform .16s ease-in, opacity .16s"; el.style.transform = `translateX(${next ? -110 : 110}%)`; el.style.opacity = "0";
   setTimeout(() => {
-    S.day = shiftDay(S.day || today(), next ? 1 : -1); drawMenu();
+    // 買い出しの日は「昼まで」→「夜から」の順に2ページある
+    { const d0 = S.day || today(); if (next && isWeekStart(d0) && S.pg && S.pg !== d0) S.pg = d0; else if (!next && isWeekStart(d0) && S.pg === d0) S.pg = weekStartOf(shiftDay(d0, -1)); else S.day = shiftDay(d0, next ? 1 : -1); }
+    drawMenu();
     const n = document.querySelector("#app .daycard"); if (!n) return;
     n.style.transition = "none"; n.style.transform = `translateX(${next ? 70 : -70}%)`; n.style.opacity = "0"; void n.offsetWidth;
     n.style.transition = "transform .24s cubic-bezier(.2,.8,.2,1), opacity .24s"; n.style.transform = ""; n.style.opacity = "";
@@ -2900,19 +2904,22 @@ async function autoSikomi() {
 function drawMenu() {
   fitDay();   // 2026-12-01: 日付を押す・スワイプで日を移るときも（draw を通らないので、ここで見る）
   S.day = S.day || today();
-  const ws = weekStartOf(S.day), days = weekDays(ws), we = days[days.length - 1], curWs = weekStartOf(today());
+  // 2026-12-09: 買い出しの日は2つのページに出す。前の期間のページでは「昼まで」（朝・昼・おやつ）、次の期間のページでは「夜から」（本人の決定）
+  //   S.pg = 今見ているページ（期間の最初の日）。買い出しの日を直接開いたときは、今日で15時前なら前の期間、それ以外は次の期間
+  const ws = S.pg = (() => { if (!isWeekStart(S.day)) return weekStartOf(S.day); const pv = weekStartOf(shiftDay(S.day, -1)); if (S.pg === S.day || S.pg === pv) return S.pg; return S.day === today() && new Date().getHours() < 15 ? pv : S.day; })();
+  const days = weekDays(ws), we = days[days.length - 1], curWs = weekStartOf(today()), nws = nextWeekOf(ws), daysS = [...days, nws], half = S.day === nws ? "am" : S.day === ws ? "pm" : "";
   const gs = planGroups(), ps = S.plans.filter(p => p.date === S.day), dn = dayNut(S.day), t1 = target(1), t2 = target(2);
   const noPlan = !hasWeekPlans(ws) && !S.plans.some(p => p.date === ws && p.date >= today()) && we >= today() && !S.draft;
   const future = ws > curWs || noPlan, mon = new Date(S.day + "T00:00:00").getMonth() + 1;
   $("app").classList.toggle("fill", !future && ws <= curWs);
   document.documentElement.classList.toggle("lock", !future && ws <= curWs); if (!future && ws <= curWs) window.scrollTo(0, 0);
   // 2026-11-30: 日付の行（上の帯）は、献立の案を見ている時も残す。案は、案の週を開いている時だけ出す
-  const head = `<section class="card" style="position:relative"><span class="topr">${!future && we >= today() ? `<button class="srchbtn" id="reb">🗓 変更</button>` : ""}<button class="srchbtn" id="mSrch" aria-label="これまでの献立を材料で探す">🔍 探す</button></span>${!future ? topChips(ws) : ""}<button class="monthbtn" id="mCal">${mon}月 ▾</button><div class="daystrip" style="grid-template-columns:auto repeat(${days.length}, minmax(0, 1fr)) auto"><button class="nav" id="wPrev">‹</button>${days.map((d, i) => { const w = new Date(d + "T00:00:00").getDay(); return `<button class="dbtn${d === today() ? " today" : ""}${w === 0 ? " sun" : w === 6 ? " sat" : ""}${i === 0 ? " shop" : ""}" data-d="${d}" ${d === S.day ? "aria-current" : ""}${i === 0 ? ` title="買い物の日${shopDayTag(d) ? "（" + shopDayTag(d) + "）" : ""}"` : ""}><small>${i === 0 ? "🛒" : ""}${"日月火水木金土"[w]}</small><b>${+d.slice(8)}</b><i class="${S.plans.some(p => p.date === d) ? "" : "none"}"></i></button>`; }).join("")}<button class="nav" id="wNext">›</button></div><p class="shopline">🛒 買い物の日 ${+ws.slice(5, 7)}/${+ws.slice(8)}（${"日月火水木金土"[new Date(ws + "T00:00:00").getDay()]}）${shopDayTag(ws) ? `・${shopDayTag(ws)}` : ""} 〜 ${+we.slice(5, 7)}/${+we.slice(8)}（${days.length}日）</p></section>`;
+  const head = `<section class="card" style="position:relative"><span class="topr">${!future && we >= today() ? `<button class="srchbtn" id="reb">🗓 変更</button>` : ""}<button class="srchbtn" id="mSrch" aria-label="これまでの献立を材料で探す">🔍 探す</button></span>${!future ? topChips(ws) : ""}<button class="monthbtn" id="mCal">${mon}月 ▾</button><div class="daystrip" style="grid-template-columns:auto repeat(${daysS.length}, minmax(0, 1fr)) auto"><button class="nav" id="wPrev">‹</button>${daysS.map((d, i) => { const w = new Date(d + "T00:00:00").getDay(); return `<button class="dbtn${d === today() ? " today" : ""}${w === 0 ? " sun" : w === 6 ? " sat" : ""}${i === 0 ? " shop" : ""}" data-d="${d}" ${d === S.day ? "aria-current" : ""}${i === 0 ? ` title="買い物の日${shopDayTag(d) ? "（" + shopDayTag(d) + "）" : ""}"` : ""}><small>${i === 0 ? "🛒" : ""}${"日月火水木金土"[w]}</small><b>${+d.slice(8)}</b>${i === 0 ? `<em class="dhalf">夜から</em>` : i === daysS.length - 1 ? `<em class="dhalf">昼まで</em>` : ""}<i class="${S.plans.some(p => p.date === d) ? "" : "none"}"></i></button>`; }).join("")}<button class="nav" id="wNext">›</button></div><p class="shopline">🛒 買い物の日 ${+ws.slice(5, 7)}/${+ws.slice(8)}（${"日月火水木金土"[new Date(ws + "T00:00:00").getDay()]}）${shopDayTag(ws) ? `・${shopDayTag(ws)}` : ""} の夜 〜 ${+nws.slice(5, 7)}/${+nws.slice(8)}の昼</p></section>`;
   const dd = S.draft && S.draft.meals ? [...new Set(S.draft.meals.map(m => m.date))].sort() : [], showDraft = dd.some(d => d >= ws && d <= we);
   const bindHead = () => {
-    $("app").querySelectorAll(".dbtn").forEach(b => b.onclick = () => { S.day = b.dataset.d; drawMenu(); });
-    $("wPrev").onclick = () => { S.day = weekStartOf(shiftDay(ws, -1)); drawMenu(); };
-    $("wNext").onclick = () => { S.day = nextWeekOf(ws); drawMenu(); };
+    $("app").querySelectorAll(".dbtn").forEach(b => b.onclick = () => { S.day = b.dataset.d; S.pg = ws; drawMenu(); });
+    $("wPrev").onclick = () => { S.day = S.pg = weekStartOf(shiftDay(ws, -1)); drawMenu(); };
+    $("wNext").onclick = () => { S.day = S.pg = nws; drawMenu(); };
     $("mCal").onclick = () => openCalendar(S.day.slice(0, 7));
     $("mSrch").onclick = openSearch;
     const rb = $("reb"); if (rb) rb.onclick = () => openRebuild(ws);
@@ -2930,7 +2937,8 @@ function drawMenu() {
       <button class="kcalrow kc2" id="kcal"><span class="kr"><i class="pm">${esc(SET("人1"))}</i><span><b class="${kOk(nutP(S.day, 1).kcal, t1.kcal)}">${Math.round(nutP(S.day, 1).kcal)}</b>/${t1.kcal}<span class="kunit"> kcal</span></span></span><span class="kr"><i class="pm"></i><i class="pm">${esc(SET("人2"))}</i><span><b class="${kOk(nutP(S.day, 2).kcal, t2.kcal)}">${Math.round(nutP(S.day, 2).kcal)}</b>/${t2.kcal}<span class="kunit"> kcal</span></span></span></button>
       <div class="mcards">${MEALS_ALL.map(m => {
         const list = ps.filter(p => p.meal === m), uniq = uniqPlans(list);
-        if (m === SIKOMI || (!list.length && m === "おやつ")) return "";   // 2026-11-29: 仕込みは別枠にせず、夜ごはんの中に出す（夜ごはんが終わってから気づかないように）
+        if (m === SIKOMI || (!list.length && m === "おやつ")) return "";
+        if ((half === "pm" && m !== "夜") || (half === "am" && m === "夜")) return "";   // 買い出しの日は、このページの分だけ   // 2026-11-29: 仕込みは別枠にせず、夜ごはんの中に出す（夜ごはんが終わってから気づかないように）
         const sik = m === "夜" ? uniqPlans(ps.filter(isSik)) : [];
         const lk = uniq.some(p => { const g = gs.find(x => x.ids.includes(p.id)); return g && lacksOf(g).length; }), done = list.length && list.every(p => p.status === "作った");
         const ph = photoOf(S.day, m), kcOf = i => m === SIKOMI ? 0 : uniq.filter(p => eatsDish(p, i)).reduce((s, p) => s + (isOut(p) ? OUT_EST[m].kcal : +(recipeOf(p.recipeId) || {}).kcal || 0), 0), kc = Math.max(kcOf(1), kcOf(2));
@@ -2987,7 +2995,7 @@ function topChips(ws) {
 }
 function bindTopChips(ws) {
   if ($("tcDo")) $("tcDo").onclick = () => openToday(today());
-  if ($("tcNw")) $("tcNw").onclick = () => { S.day = nextWeekOf(ws); drawMenu(); window.scrollTo(0, 0); };
+  if ($("tcNw")) $("tcNw").onclick = () => { S.day = S.pg = nextWeekOf(ws); drawMenu(); window.scrollTo(0, 0); };
   if ($("tcSug")) $("tcSug").onclick = () => {
     const D = S.autoDraft, names = ((D && D.loItems) || []).map(x => (S.stock.find(s => s.id === x.id) || {}).name).filter(Boolean);
     openSheet(`<h2>✨ AIからの提案</h2><p class="note">${names.length ? `期限が近い ${esc(names.join("、"))} を使い切る献立の案です。` : "献立の直しの案です。"}</p>${D && D.note ? `<div class="ok">${esc(D.note)}</div>` : ""}<div class="grid2"><button class="btn" id="sgOpen">案を見る</button><button class="btn ghost" id="sgNo">今回はいい</button></div><button class="btn ghost wide" id="sgClose">閉じる</button>`);
@@ -5767,7 +5775,7 @@ function planCardHtml(ws) {
 }
 function bindPlanCard(ws) {
   if ($("wizRe")) { $("wizRe").onclick = () => { S.wizForce = true; drawMenu(); }; return; }
-  if ($("wizNext")) $("wizNext").onclick = () => { S.day = nextWeekOf(ws); drawMenu(); window.scrollTo(0, 0); };
+  if ($("wizNext")) $("wizNext").onclick = () => { S.day = S.pg = nextWeekOf(ws); drawMenu(); window.scrollTo(0, 0); };
   const keep = () => { S.dealText = ""; S.wishText = $("wish").value; };
   $("app").querySelectorAll(".slot").forEach(b => b.onclick = () => {
     keep(); const [d, m] = b.dataset.k.split("|");
