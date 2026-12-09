@@ -1467,16 +1467,16 @@ html.pc.lifewide .wrap { max-width: none !important; padding-left: 140px !import
 html.pc .tabs { top: 22px !important; bottom: auto !important; left: max(24px, calc(50% - 566px)) !important; right: auto !important; width: 104px !important; max-width: none !important; transform: none !important; grid-template-columns: minmax(0, 1fr) !important; gap: 4px !important; padding: 8px !important; border-radius: 22px !important; }
 html.pc.lifewide .tabs { left: 16px !important; }
 html.pc .tabs button { padding: 10px 0 8px; border-radius: 16px; }
-/* 2026-12-09：支出をいちばん上（パソコンでは左上）に。並び：1お知らせ 2支出 3支出の箱 4収入 5収入の箱 6貯蓄 7貯蓄の箱 8証券。左＝支出・貯蓄、右＝収入・証券 */
+/* 2026-12-09：支出をいちばん上（パソコンでは左上）に。並び：1お知らせ 2支出 3支出の箱 4貯蓄 5貯蓄の箱 6収入 7収入の箱 8証券（貯蓄は名前を出さないので、同じ列の支出のすぐ下に）。左＝支出・貯蓄、右＝収入・証券 */
 html.pc .ios:has(> .irow2:nth-child(8)) { display: grid !important; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto 1fr; column-gap: 24px; align-content: start; overflow: visible !important; }
 html.pc .ios:has(> .irow2:nth-child(8)) > * { min-width: 0; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(2) { grid-column: 1; grid-row: 2; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(3) { grid-column: 1; grid-row: 3; align-self: start; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(6) { grid-column: 1; grid-row: 4; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(7) { grid-column: 1; grid-row: 5 / 7; align-self: start; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(4) { grid-column: 2; grid-row: 2; }
-html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(5) { grid-column: 2; grid-row: 3; align-self: start; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(4) { grid-column: 1; grid-row: 4; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(5) { grid-column: 1; grid-row: 5 / 7; align-self: start; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(6) { grid-column: 2; grid-row: 2; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(7) { grid-column: 2; grid-row: 3; align-self: start; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(8) { grid-column: 2; grid-row: 4 / 7; align-self: start; }
 html.pc #view:has(> .whoblk) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 22px; align-items: start; }
 html.pc #view:has(> .whoblk) > * { grid-column: 1 / -1; min-width: 0; }
@@ -4054,10 +4054,10 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     <div class="icard imsg ${msg[0]}"${msg[1] ? "" : ' style="display:none"'}><i>!</i><span class="topmsg ${msg[0]}" data-ym="${ym}">${msg[1] ? esc(msg[1]) : ""}</span></div>
     <h3 class="ihd">${hv("支出", a.spend)}${act ? "" : `<small>${Number(ym.slice(5))}月の予算</small>`}</h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${spend}</div></div>
-    <h3 class="ihd">${hv("収入", a.inc)}<small>${Number(prevYmOf(ym).slice(5))}月に入った分</small></h3>
-    <button class="icard ip icl" style="--n:${(incCells.match(/class="ipc"/g) || []).length}" data-act="incact">${incCells}</button>
     <h3 class="ihd">${hv("貯蓄", savTot)}<small class="xfh"><button type="button" class="xfbtn" data-act="dcmv">移す額</button>${Number(ym.slice(5))}月末</small></h3>
     <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${save}</div><div class="ig imv" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${move}</div></div>
+    <h3 class="ihd">${hv("収入", a.inc)}<small>${Number(prevYmOf(ym).slice(5))}月に入った分</small></h3>
+    <button class="icard ip icl" style="--n:${(incCells.match(/class="ipc"/g) || []).length}" data-act="incact">${incCells}</button>
     <div class="irow2 ir11"><div class="icol"><h3 class="ihd">${hv("証券", secTot)}<small>評価額</small></h3>
     <div class="icard ip isec2 icl" style="--n:${(secCells.match(/class="ipc"/g) || []).length}"><button class="ipw" data-act="invlist">${secCells}</button>${tj("🧑🏻") || tj("👩🏼") ? "" : `<button class="isecm" data-act="allocrule" data-id="invest"><span class="yl">+${kY(Math.max(num0(a.inv), num0(invB)))}</span><small>今月の積立（2人）</small></button>`}</div></div>
     ${adv ? `<div class="icol"><h3 class="ihd">${hv("建替中", adv.tot)}</h3><button class="icard ip" data-act="advman">${advCells}</button></div>` : ""}</div>
