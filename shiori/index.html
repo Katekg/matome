@@ -402,7 +402,8 @@ function dayHtml(day, today, nm) {
         '<div class="txt">' + MOVES[v.icon] + v.min + '分' + (next ? '（出発まで' + span(go - nm) + '）' : '') + '</div></div>';
     }
     var home = t.icon === '🏠', ride = home || /^(🚃|🚌|🚶)/.test(t.icon), memo = cardMemo(e);
-    var f = fee(e), time = [on ? '残り' + span(en - nm) : (home ? '' : span(len)), f && f.v ? yen(f.v) : ''].filter(Boolean).join('・');
+    // 札（移動以外）の長さは左の始まり・終わりの時刻で分かるので出さない。今いる予定の「残り」と料金だけ
+    var f = fee(e), time = [on ? '残り' + span(en - nm) : (home || !ride ? '' : span(len)), f && f.v ? yen(f.v) : ''].filter(Boolean).join('・');
     if (ride) stamp(s);
     var st = ride ? '' : '<div class="at s">' + clock(s) + '</div>', et = ride ? '' : '<div class="at f">' + clock(en) + '</div>';
     out += '<button class="seg row' + (ride ? ' ride' : '') + (past ? ' past' : '') + (on ? ' now' : '') + '" data-id="' + esc(e.id) + '"' +
@@ -867,7 +868,7 @@ window.addEventListener('resize', applyLayout);
 applyLayout();
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '27';
+var VER = '28';
 var lastCheck = 0;
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
