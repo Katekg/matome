@@ -102,6 +102,17 @@ dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3
 .ck.on i{background:var(--acc);border-color:var(--acc)}
 .ck.on i:after{content:'';position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .ck span{flex:1}
+/* 持ち物の一覧（チェックはこの端末だけ） */
+.bk{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;padding:7px 0;font-size:13.5px;line-height:1.5;border-bottom:1px solid var(--line)}
+.bk i{flex:0 0 19px;height:19px;margin-top:1px;border:2px solid #c9b79c;border-radius:6px;position:relative}
+.bk.on i{background:var(--acc);border-color:var(--acc)}
+.bk.on i:after{content:'';position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.bk.on span{color:var(--sub);text-decoration:line-through}
+.bk span{flex:1}.bk small{display:block;color:var(--sub);font-size:10.5px}
+.bkrow{display:flex;align-items:center}.bkrow .bk{flex:1}
+.bkrow .x{flex:0 0 auto;color:var(--sub);font-size:15px;padding:6px 4px 6px 10px}
+.bkadd{display:flex;gap:6px;margin:10px 0 4px}.bkadd input{flex:1;margin:0!important}
+.bkadd button{flex:0 0 auto;padding:0 16px;background:var(--soft);color:var(--acc);font-weight:700;border-radius:10px}
 .ck em{font-style:normal;font-size:15px;white-space:nowrap}
 .whoBar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin:6px 0}
 .whoBar button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 14px;font-size:18px}
@@ -527,10 +538,42 @@ function costSheet() {
 }
 
 function memoSheet() {
-  open_('<h2>予約・持ち物</h2><div class="memo big">' + esc(S.trip.memo).replace(/\n/g, '<br>') + '</div>' +
+  open_('<h2>予約・持ち物</h2><button type="button" class="link sq" data-act="bring">🎒 持ち物の一覧<span>' + bringCount() + ' ›</span></button><div class="memo big">' + esc(S.trip.memo).replace(/\n/g, '<br>') + '</div>' +
     '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="editMemo">直す</button></div>');
 }
 
+// 持ち物の一覧。予定や「予約・持ち物」のメモの「持つ」などの行を集め、自分で足した物（旅ごと・2人で同じ）を後ろに並べる。チェックはこの端末だけ
+var BRING_RE = /を持つ|持って出る|持って行く|持っていく|持参|捨てない|忘れず/;
+function bringList() {
+  var out = [], seen = {};
+  function add(text, from, own) {
+    text = text.replace(/^[・\s]+/, '').replace(/^⚠️\s*/, '').trim();
+    if (!text || seen[text]) return;
+    seen[text] = 1; out.push({ text: text, from: from, own: own });
+  }
+  S.events.forEach(function (e) {
+    note(e).split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, label(e.day) + ' ' + clock(mins(e.start)) + ' ' + parts(e.title).name, false); });
+  });
+  String(S.trip.memo || '').split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, '予約・持ち物のメモ', false); });
+  (S.trip.bring || []).forEach(function (t) { add(t, '', true); });
+  return out;
+}
+function bringDone() { try { return JSON.parse(localStorage.getItem('shioriBring:' + S.trip.id) || '{}'); } catch (e) { return {}; } }
+function bringCount() { var l = bringList(), d = bringDone(); return l.filter(function (x) { return d[x.text]; }).length + '/' + l.length; }
+function bringSheet() {
+  var l = bringList(), d = bringDone();
+  var row = function (x, i) {
+    var b = '<button type="button" class="bk' + (d[x.text] ? ' on' : '') + '" data-act="bringck" data-i="' + i + '"><i></i><span>' + esc(x.text) + (x.from ? '<small>' + esc(x.from) + '</small>' : '') + '</span></button>';
+    return x.own ? '<div class="bkrow">' + b + '<button type="button" class="x" data-act="bringdel" data-i="' + i + '" aria-label="消す">✕</button></div>' : b;
+  };
+  open_('<h2>🎒 持ち物の一覧（' + l.filter(function (x) { return d[x.text]; }).length + '/' + l.length + '）</h2>' +
+    '<div class="sub2">予定のメモの「持つ」などの行と、ここで足した物です。チェックはこのスマホだけに残ります</div>' +
+    '<div class="cols">' + l.map(row).join('') + '</div>' +
+    '<div class="bkadd"><input id="f_bring" class="sq" placeholder="持ち物を足す（2人で同じ一覧）" enterkeyhint="done"><button type="button" class="sq" data-act="bringadd">足す</button></div>' +
+    '<div id="err" style="color:var(--warn);font-size:12px"></div>' +
+    '<div class="acts"><button class="sq" data-act="memo">戻る</button><button class="sq" data-act="close">閉じる</button></div>');
+  $('f_bring').onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); $('dlg').querySelector('[data-act=bringadd]').click(); } };
+}
 function memoEdit() {
   open_('<h2>予約・持ち物</h2><label>メモ<textarea id="f_tmemo" rows="10">' + esc(S.trip.memo) + '</textarea></label>' + btns('saveMemo'));
 }
@@ -596,6 +639,29 @@ $('dlg').onclick = function (ev) {
     return call('load', [el.dataset.id], function () { day = ''; render(); close_(); });
   }
   if (funAct(a, el)) return;
+  if (a === 'bring') return bringSheet();
+  if (a === 'memo') return memoSheet();
+  if (a === 'bringck') {
+    var bl = bringList()[el.dataset.i], bd = bringDone();
+    if (!bl) return;
+    if (bd[bl.text]) delete bd[bl.text]; else bd[bl.text] = 1;
+    try { localStorage.setItem('shioriBring:' + S.trip.id, JSON.stringify(bd)); } catch (x) {}
+    return bringSheet();
+  }
+  if (a === 'bringadd' || a === 'bringdel') {
+    var bt = JSON.parse(JSON.stringify(S.trip)), bx = bringList()[el.dataset.i];
+    bt.bring = (bt.bring || []).slice();
+    if (a === 'bringadd') {
+      var nt = $('f_bring').value.trim();
+      if (!nt) return;
+      bt.bring.push(nt);
+    } else {
+      if (!bx || !confirm('「' + bx.text + '」を一覧から消しますか？相手の一覧からも消えます')) return;
+      bt.bring = bt.bring.filter(function (t) { return t !== bx.text; });
+    }
+    $('err').textContent = '保存中…';
+    return call('saveTrip', [bt], function () { $('f_bring') && ($('f_bring').value = ''); bringSheet(); });
+  }
   if (a === 'editMemo') return memoEdit();
   if (a === 'open') {
     var hit = S.events.filter(function (e) { return e.id === el.dataset.id; })[0];
@@ -871,7 +937,7 @@ window.addEventListener('resize', applyLayout);
 applyLayout();
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '29';
+var VER = '30';
 var lastCheck = 0;
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
