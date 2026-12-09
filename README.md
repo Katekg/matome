@@ -80,3 +80,15 @@
 - 日々記録帳の「記録」：種類は左の絵だけ、日付は今年なら月日だけ
 - さんぽ：入口の説明を1行に。YouTubeの説明文は使い方（顔の印の中）へ
 - 献立：顔の印は `#app .topr` か `#app [data-mt-face]` があればそこに入れる
+
+### 版の番号を上げるとき（どの数字からでも5か所をそろえる・2026-12-09）
+
+前の番号を当てにした置き換え（`s/matome-v88/matome-v89/`）だと、どこか1か所がずれていると直らないまま残る。数字を問わず置き換える：
+
+```bash
+N=$(( $(cat version.txt) + 1 ))
+sed -i '' -E "s/matome-v[0-9]+/matome-v$N/g" sw.js shim.js
+sed -i '' -E "s/var SVER = '[0-9]+'/var SVER = '$N'/" shim.js
+sed -i '' -E "s/var VER = '[0-9]+';/var VER = '$N';/" index.html
+printf $N > version.txt
+```
