@@ -64,6 +64,10 @@ main{flex:1 0 auto;padding-bottom:10px}
 .day.none .rel{font-weight:400;font-size:11.5px}.day.none .rel small{display:inline;margin-left:6px}
 .day.none .rel{color:var(--faint)}.day.none .rel small{color:var(--faint)}
 .day.none .t{color:var(--faint);font-size:13px}
+.gapd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:36px;padding:0;border-bottom:1px solid var(--line);font-size:12px;color:var(--sub)}
+.gapd>summary::-webkit-details-marker{display:none}
+.gapd>summary::after{content:"▾";margin-left:auto;padding:0 4px}
+.gapd[open]>summary::after{content:"▴"}
 .day .ph{float:right;width:38px;height:38px;object-fit:cover;border-radius:8px;margin-left:6px;background:var(--line)}
 .morebtn{display:block;margin:12px auto;color:var(--sub);font-size:13px;padding:8px 16px;border:1px solid var(--line);border-radius:99px}
 /* 記録の一覧 */
@@ -249,6 +253,8 @@ function render() {
 }
 function byDate() { var m = {}; S.list.forEach(function (r) { if (!r.date || r.imported) return; (m[r.date] = m[r.date] || []).push(r); }); return m; }
 function dayLabel(s) { var d = dOf(s); return md(s) + '（' + WD[d.getDay()] + '）'; }
+var OPENGAP = {};   // 開いた「記録なし」のまとまり（描き直しても開いたままにする）
+document.addEventListener('toggle', function (e) { var g = e.target && e.target.dataset && e.target.dataset.gap; if (g) OPENGAP[g] = e.target.open; }, true);
 function drawDays() {
   var m = byDate(), t = today(), h = '';
   var td = (m[t] || []).filter(function (r) { return r.kind === '日記'; })[0];
@@ -258,17 +264,26 @@ function drawDays() {
   h += recLines((m[t] || []).filter(function (r) { return r.kind !== '日記'; }), true) + '</div>';
   h += '<div class="dlist">';
   var first = Object.keys(m).sort()[0] || t, span = Math.max(14, diff(t, first)), lim = Math.min(span, nDays), mon = dOf(t).getMonth();
+  // 2026-12-09: 「2日前 12/7 月」のように同じことを2通りに書いていたのをやめ、日付だけにした（昨日だけ言葉を添える）。
+  //   何も書いていない日が3日以上続く所は「12/1〜12/8 記録なし」の1行にまとめる（押すと1日ずつ出て、その日の一言を書ける）
+  var gap = [], flush = function () {
+    if (gap.length >= 3) h += '<details class="gapd"' + (OPENGAP[gap[0].s] ? ' open' : '') + ' data-gap="' + gap[0].s + '"><summary>' + md(gap[gap.length - 1].s) + '〜' + md(gap[0].s) + '　記録なし（' + gap.length + '日）</summary>' + gap.map(function (g) { return g.h; }).join('') + '</details>';
+    else h += gap.map(function (g) { return g.h; }).join('');
+    gap = [];
+  };
   for (var i = 1; i <= lim; i++) {
     var s = addDays(t, -i), d = dOf(s), rs = m[s] || [], di = rs.filter(function (r) { return r.kind === '日記'; }), ot = rs.filter(function (r) { return r.kind !== '日記'; });
-    if (d.getMonth() !== mon) { mon = d.getMonth(); h += '<div class="mon">' + d.getFullYear() + '年' + (mon + 1) + '月</div>'; }
+    if (d.getMonth() !== mon) { flush(); mon = d.getMonth(); h += '<div class="mon">' + d.getFullYear() + '年' + (mon + 1) + '月</div>'; }
     var wc = d.getDay() === 0 ? 'sun' : d.getDay() === 6 ? 'sat' : '';
-    var rel = '<div class="rel">' + relLabel(i) + '<small class="' + wc + '">' + md(s) + ' ' + WD[d.getDay()] + '</small></div>';
-    if (!rs.length) { h += '<button class="day none" data-new="' + s + '">' + rel + '<div class="t">―</div></button>'; continue; }
+    var rel = '<div class="rel">' + md(s) + '<small class="' + wc + '">' + (i === 1 ? '昨日 ' : '') + WD[d.getDay()] + '</small></div>';
+    if (!rs.length) { gap.push({ s: s, h: '<button class="day none" data-new="' + s + '">' + rel + '<div class="t">―</div></button>' }); continue; }
+    flush();
     var ph = ''; rs.some(function (r) { var p = photosOf(r)[0]; if (p) { ph = '<img class="ph" data-ph="' + p.t + '" alt="">'; return true; } });
     h += '<div class="day">' + rel + '<div>' + ph +
       (di.length ? di.map(function (r) { return '<button class="t" data-id="' + r.id + '" style="text-align:left;display:block">' + esc(r.title) + (r.body ? '<span class="more">…</span>' : '') + '</button>'; }).join('') : '<button class="t" data-new="' + s + '" style="color:var(--faint);font-size:13px">― 一言を書く</button>') +
       recLines(ot) + '</div></div>';
   }
+  flush();
   if (lim < span) h += '<button class="morebtn" id="moreDays">もっと前を見る</button>';
   h += '</div>';
   $('main').innerHTML = h; fillPhotos($('main'));

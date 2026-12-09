@@ -37,6 +37,7 @@
   try { pcBarOff = window.sessionStorage.getItem('mtPcBarOff') === '1'; } catch (e) { }
   function pcNarrow() { return window.innerWidth < PCMIN; }
   function pcBar() {
+    var b0 = document.getElementById('mtPcBar'); if (b0) b0.remove(); return;   // 2026-12-09: 細い画面では切り替えの印ごと隠すことにしたので、この帯は出さない（下は残してあるだけ）
     var b = document.getElementById('mtPcBar'), show = pcWant && pcNarrow() && !pcBarOff && !pcBarGone && !document.getElementById('mtUpd');
     if (!show) { if (b) b.remove(); return; }
     if (b || !document.body) return;
@@ -130,7 +131,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v61';
+  var CACHE = 'matome-v62';
   try {
     var rc = window.caches;
     if (rc) {
@@ -174,6 +175,11 @@
     // 2026-12-08: 顔の印（アプリ切り替え）と、スマホ／パソコン切り替えの印は小さいので、見た目はそのままで「押せる範囲」だけ広げる（指で押す目安の44pxに近づける）
     '#mtHome{position:relative}#mtHome::after{content:"";position:absolute;inset:-9px -3px -9px -10px}' +
     '.layb{position:relative}.layb::after{content:"";position:absolute;inset:-11px 0}' +
+    // 2026-12-09: 細い画面（700px未満）ではパソコン版が効かないので、スマホ／パソコン切り替えの印は出さない（入口と全アプリ共通）
+    '@media (max-width:' + (PCMIN - 1) + 'px){.lay{display:none!important}}' +
+    // 2026-12-09: 「最新の内容を読み込んでいます…」「最新に更新中…」の札は出さず、顔の印の右上で小さい輪を回す（パソコン版の左の列があるときは、今までの札のまま）
+    'html:not(.mt-rail) #staleBadge,html:not(.mt-rail) #staleBn{display:none!important}' +
+    '#mtHome.mt-ld::before{content:"";position:absolute;right:-4px;top:-4px;width:8px;height:8px;border-radius:50%;border:2px solid #2f7a5f;border-right-color:transparent;background:#fff;animation:mtspin .8s linear infinite}' +
     '#mtHint{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99997;box-sizing:border-box;max-width:520px;margin:0 auto;padding:9px 14px;border-radius:14px;background:#b3261e;color:#fff;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.25);pointer-events:none}' +
     '#mtPill i{display:block;box-sizing:border-box;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:mtspin .8s linear infinite}';
   // アプリが自分で大きな「読み込み中」を出している間は、ボタンには重ねない
@@ -389,7 +395,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '61', updOff = false, updLast = 0, updNew = false;
+  var SVER = '62', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
@@ -562,15 +568,23 @@
     var lay = document.querySelector('.layb');
     var box = lay && (lay.closest('.lay') || lay.parentNode);
     if (box && box.parentNode) {
-      if (btn.nextSibling !== box) box.parentNode.insertBefore(btn, box);
+      // 2026-12-09: 献立買物帳は切り替えの印だけの段（.layrow）がある。細い画面では印を隠すので、顔の印を見出しの右上（🔍探す の左）に入れて、その段をなくす
+      var row = box.parentNode, tr2 = pcNarrow() && row.classList.contains('layrow') ? document.querySelector('#app .topr') : null;
+      if (tr2) { if (btn.parentNode !== tr2) tr2.insertBefore(btn, tr2.firstChild); if (row.style.display !== 'none') row.style.display = 'none'; }
+      else { if (btn.nextSibling !== box) row.insertBefore(btn, box); if (row.classList.contains('layrow') && row.style.display) row.style.display = ''; }
       // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く
       var pos = getComputedStyle(box).position, st = btn.style;
-      if (pos === 'absolute' || pos === 'fixed') {   // 上の段に空きがないので、画面の左下（下のタブの少し上）に浮かせる
+      btn.classList.toggle('mt-ld', !!document.querySelector('#staleBadge,#staleBn:not([hidden])'));
+      if ((pos === 'absolute' || pos === 'fixed') && pcNarrow()) {   // 2026-12-09: 細い画面では切り替えの印を隠したので、その場所（上の段）に顔の印を置く
+        var cs = getComputedStyle(box);
+        st.position = pos; st.left = cs.left; st.right = cs.right; st.top = cs.top; st.bottom = cs.bottom; st.transform = /%$/.test(cs.top) ? 'translateY(-50%)' : ''; st.zIndex = '5'; st.marginRight = '0'; st.background = 'rgba(127,127,127,.14)'; st.boxShadow = ''; st.color = 'inherit';
+      }
+      else if (pos === 'absolute' || pos === 'fixed') {   // 上の段に空きがないので、画面の左下（下のタブの少し上）に浮かせる
         var tb = document.querySelector('.tabs'), tr = tb && getComputedStyle(tb).position === 'fixed' ? tb.getBoundingClientRect() : null;   // 2026-12-08: 下のタブが画面の途中にあるとき（中身が短い月）は、タブに重ならないようタブのすぐ上に置く
         st.position = 'fixed'; st.left = '10px'; st.top = 'auto'; st.bottom = tr && tr.height && tr.top > 120 ? Math.round(window.innerHeight - tr.top + 8) + 'px' : 'calc(env(safe-area-inset-bottom, 0px) + 84px)'; st.zIndex = '50'; st.marginRight = '0';
         st.background = 'rgba(255,255,255,.92)'; st.boxShadow = '0 1px 6px rgba(0,0,0,.18)'; st.color = '#333';
       }
-      else if (st.position) { st.position = ''; st.top = ''; st.left = ''; st.bottom = ''; st.zIndex = ''; st.marginRight = '6px'; st.background = 'rgba(127,127,127,.14)'; st.boxShadow = ''; st.color = 'inherit'; }
+      else if (st.position) { st.position = ''; st.top = ''; st.left = ''; st.bottom = ''; st.right = ''; st.transform = ''; st.zIndex = ''; st.marginRight = '6px'; st.background = 'rgba(127,127,127,.14)'; st.boxShadow = ''; st.color = 'inherit'; }
     } else if (!btn.isConnected && Date.now() - t0 > 2500) {
       btn.dataset.float = '1';
       btn.style.position = 'fixed'; btn.style.zIndex = '99990'; btn.style.left = '8px'; btn.style.top = 'calc(env(safe-area-inset-top, 0px) + 6px)';
@@ -614,7 +628,7 @@
   function start() {
     var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || ''); document.head.appendChild(stl);
     place();
-    try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+    try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
     window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
     askWho(); checkUpd();
