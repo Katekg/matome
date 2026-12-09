@@ -500,7 +500,7 @@ function costs() {
 
 function whoBar() {
   var w = who();
-  // だれとして開いているかは上の顔の印（共通）で見えて、入口で変えられるので、ここでは出さない。分からないときだけ選んでもらう
+  // だれとして開いているかは共通の切り替えの一覧・入口の右上で見えて、入口で変えられるので、ここでは出さない。分からないときだけ選んでもらう
   return w ? ''
     : '<div class="whoBar">あなたは？　<button type="button" data-act="setwho" data-w="' + ME + '">' + ME + '</button><button type="button" data-act="setwho" data-w="' + YOU + '">' + YOU + '</button></div>';
 }
@@ -690,7 +690,7 @@ function bringNow() {
 var bringBag = 'hand';
 function bringSheet() {
   var p = who();
-  if (!p) return open_('<h2>🎒 持ち物の一覧</h2><div class="memo">持ち物は人ごとに分かれています。上の顔の印から、だれとして開くかを選んでください</div><div class="acts"><button class="sq" data-act="memo">戻る</button></div>');
+  if (!p) return open_('<h2>🎒 持ち物の一覧</h2><div class="memo">持ち物は人ごとに分かれています。入口の画面（右上の印）で、だれとして開くかを選んでください。入口へは、上の段の生活改善帳のアイコン →「入口の画面へ」で行けます</div><div class="acts"><button class="sq" data-act="memo">戻る</button></div>');
   var g = bringG || (bringG = bringNow()), l = bringList(p, g), d = bringDone(p), go = g === 'go';
   var tabs = '<div class="chips wrap bkg">' + BGROUPS.map(function (x) {
     var c = bringNum(p, x[0]);
