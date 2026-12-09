@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v107';
+  var CACHE = 'matome-v108';
   try {
     var rc = window.caches;
     if (rc) {
@@ -396,7 +396,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '107', updOff = false, updLast = 0, updNew = false;
+  var SVER = '108', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -615,6 +615,11 @@
     hibi: 'nav button{min-height:44px}.btn{min-height:38px}.today .btn{min-height:40px;padding:0 16px}.chip{min-height:36px}.cands button{min-height:40px}' +
       '.day.none{padding:6px 0}.day.none .rel,.day.none .rel small{color:var(--sub)}.stars button{font-size:30px;padding:2px 5px}',
     kondate: HIT('.srchbtn', '-9px -3px') + HIT('.tchip', '-11px -4px') + HIT('.monthbtn', '-8px -6px') + HIT('.daystrip button.nav', '-8px -8px') + '#tabs.tabs button::after{content:"";position:absolute;inset:-7px 0 -10px}',
+    // 2026-12-09: 消耗品帳は「シートと同期済み」の札をやめたとき、札の段（.syncrow）ごと隠れて、中にある切り替えボタンも見えなくなっていた。
+    //   札が無いときは、段の高さは0のまま、ボタンだけを上のタブ（月平均と品目／使い道）の右端に重ねて出す。タブはその分だけ左に寄せる
+    shomo: 'html:not(.pc) .syncrow:has(#syncState:empty):has(#mtHome){display:block!important;height:0;margin:0}' +
+      'html:not(.pc) .syncrow:has(#syncState:empty) #mtHome{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 9px);right:12px;z-index:9;margin:0!important}' +
+      'html:not(.pc) #app:has(#syncState:empty):has(#layCons #mtHome) #subnav .subtabs{padding-right:46px}',
     kakeibo: '@media (max-width:599px){html:not(.pc) .lifehead .lhl{gap:3px}html:not(.pc) .lifehead .lhl #mtHome{margin-right:0!important}html:not(.pc) .lifehead .lhl .lay{flex-direction:column;border-radius:12px}}' +
       'html:not(.pc) .monthnav.mn2>.lay .layb::after,html:not(.pc) .lifehead .lhl .lay .layb::after{inset:0 -8px}',
     sakuhin: '@media (max-width:599px){.subrow{flex-wrap:wrap;row-gap:4px}.subrow>.sub{flex:1 0 100%;white-space:nowrap}}' +
@@ -641,7 +646,7 @@
   } catch (e) { }
 
   function start() {
-    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || ''); document.head.appendChild(stl);
+    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || ''); document.head.appendChild(stl);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
