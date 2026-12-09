@@ -5241,7 +5241,8 @@ function bkMark(c, text) {
       // 分け方の名前（A・a・たれ・下味…）も、材料のまとまりを指すので引く
       { const tg = ingTag(c.r, g.name); if (tg) tagWords(tg).forEach(w => { if (/^[a-fA-F]$/.test(w)) letters.add(w.toLowerCase()); else if (String(w).length >= 2) add(w); }); }
       if (/^(水|湯|お湯|熱湯|ぬるま湯)$/.test(normName(b) || b)) return;
-      const l = ingNames(b); l.forEach((v, q) => { if (bkNorm(v).length >= 2 || q === 0 || ONE_FISH.test(v)) add(v); });
+      const l = ingNames(b); l.forEach((v, q) => { if (/切り|おろし|搾り|しぼり|^の|^[ぁぃぅぇぉっゃゅょー]/.test(v)) return;   // 「ねぎのみじん切り」の切れはし（じん切り）などは材料名ではない
+        if (bkNorm(v).length >= 2 || q === 0 || ONE_FISH.test(v)) add(v); });
       // 2つを1つに書いた材料: 塩こしょう → 塩 / こしょう
       const n0 = bkNorm(l[0] || ""), h0 = hira(normName(b) || l[0] || ""); if (/^塩こしょう|^塩胡椒/.test(n0)) { add("塩"); add("こしょう"); }
       BK_CORE.forEach(([re, vs]) => { if (re.test(h0)) vs.forEach(add); }); if (BK_OIL.test(h0)) oil = true; });
