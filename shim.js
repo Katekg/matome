@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v105';
+  var CACHE = 'matome-v106';
   try {
     var rc = window.caches;
     if (rc) {
@@ -396,7 +396,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '105', updOff = false, updLast = 0, updNew = false;
+  var SVER = '106', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -448,7 +448,7 @@
   var btn = null, t0 = Date.now();
   function make() {
     var a = document.createElement('a');
-    a.id = 'mtHome'; a.href = ROOT; a.title = 'アプリを切り替える'; a.setAttribute('aria-label', 'アプリを切り替える');
+    a.id = 'mtHome'; a.href = ROOT; a.title = '生活改善帳（アプリを切り替える・入口へ）'; a.setAttribute('aria-label', '生活改善帳。アプリを切り替える・入口へ');
     a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openSheet(); });
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
@@ -458,10 +458,11 @@
   // スマホ幅では場所を取らないよう、顔の印だけの小さいボタンにする（誰かまだ分からない間は四角4つの絵）
   function paint() {
     if (!btn) return;
-    var w = core.who(), small = narrow() && w;
-    btn.innerHTML = small ? '<span style="font-size:15px">' + w + '</span>' : HOME_SVG + '<span>' + (w || '') + '</span>';
-    btn.style.padding = small ? '0 6px' : '0 7px';
-    if (!btn.style.position) btn.style.marginRight = small ? '3px' : '6px';
+    // 2026-12-09: 顔の印だと「押すと何が起きるか」が分かりにくいので、生活改善帳（入口）のアイコンの絵にする。
+    //   だれとして開いているかは、ここには出さない（端末ごとに決まっていて、ふだん気にしない）。押して出る一覧の右上に出る
+    if (!btn.firstChild || btn.firstChild.tagName !== 'IMG') btn.innerHTML = '<img src="' + ROOT + 'icon-192.png" alt="" width="26" height="26" style="display:block;width:26px;height:26px;border-radius:7px">';
+    btn.style.padding = '0'; btn.style.background = 'transparent'; btn.style.height = '26px';
+    if (!btn.style.position) btn.style.marginRight = narrow() ? '3px' : '6px';
   }
   // アプリ切り替えの一覧（入口に戻らずに、別のアプリへ1回で移れる）。背景を押すと閉じる
   function closeSheet() { var x = document.getElementById('mtSheet'); if (x) x.remove(); }
