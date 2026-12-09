@@ -106,7 +106,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '110';
+var VER = '111';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
@@ -133,12 +133,17 @@ var TODO = [   // from〜to は時（to が from より小さいものは日付�
   { app: 'sakuhin', t: '追いかけ作品を見る', from: 18, to: 2 },
   { app: 'kakeibo', t: '先月の家計簿入力', from: 0, to: 24, day: 7 }
 ];
+function ymd0(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function todoNow(now) {
   var h = now.getHours();
   return TODO.filter(function (x) {
     var on = x.from < x.to ? (h >= x.from && h < x.to) : (h >= x.from || h < x.to);
     if (!on || (x.day && now.getDate() > x.day)) return false;
     var st = new Date(now); st.setHours(x.from, 0, 0, 0); if (st > now) st.setDate(st.getDate() - 1);   // この時間帯の始まり
+    if (x.app === 'hibi') {   // 2026-12-09: 日記は「開いたか」ではなく「今日の分を書いたか」で決める（開いただけで消えると、書き忘れる）。夜中の0〜3時は、前の日の分でもよい
+      try { var hs = JSON.parse(localStorage.getItem('hibi1') || '{}').list || [], ok = {}; ok[ymd0(now)] = 1; if (h < 3) { var y = new Date(now); y.setDate(y.getDate() - 1); ok[ymd0(y)] = 1; }
+        return !hs.some(function (r) { return r.kind === '日記' && ok[r.date]; }); } catch (e) { }
+    }
     return !(M.seen && M.seen(x.app) >= st.getTime());
   }).slice(0, 3);
 }

@@ -43,7 +43,7 @@ h1{font:700 16px "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.06em}
 main{flex:1 0 auto;padding-bottom:10px}
 /* 今日の欄 */
 .today{background:var(--card);border:1px solid var(--line);padding:10px 12px;margin-bottom:6px}
-.today .d{font-size:12px;color:var(--acc);font-weight:700;display:flex;justify-content:space-between}
+.today .d{font-size:12px;color:var(--acc);font-weight:700;display:flex;justify-content:space-between}.today .d .run{font-weight:400;color:var(--sub);font-size:11px}
 .today form{display:flex;gap:8px;align-items:center;margin-top:4px}
 .today input{flex:1;min-width:0;font-size:16px;padding:6px 0;border-bottom:1px solid var(--line);border-radius:0}
 .today .txt{font-size:16px;margin-top:2px;white-space:pre-wrap}
@@ -258,7 +258,10 @@ document.addEventListener('toggle', function (e) { var g = e.target && e.target.
 function drawDays() {
   var m = byDate(), t = today(), h = '';
   var td = (m[t] || []).filter(function (r) { return r.kind === '日記'; })[0];
-  h += '<div class="today sq"><div class="d"><span>今日 ' + dayLabel(t) + '</span></div>';
+  // 2026-12-09: 日記が続いている日数を小さく出す（今日か昨日まで続いている分。2日以上のときだけ。責めない・数えるだけ）
+  var run = 0, dk = function (s) { return (m[s] || []).some(function (r) { return r.kind === '日記'; }); };
+  for (var k = dk(t) ? 0 : 1; k < 4000 && dk(addDays(t, -k)); k++) run++;
+  h += '<div class="today sq"><div class="d"><span>今日 ' + dayLabel(t) + '</span>' + (run >= 2 ? '<span class="run">' + run + '日つづいています</span>' : '') + '</div>';
   if (td) h += '<button class="txt" data-id="' + td.id + '" style="text-align:left;width:100%">' + esc(td.title) + (td.body ? '<span class="more" style="color:var(--sub);font-size:11px"> …続き</span>' : '') + '</button>';
   else h += '<form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"><button class="btn">書く</button></form>';
   h += recLines((m[t] || []).filter(function (r) { return r.kind !== '日記'; }), true) + '</div>';
@@ -286,7 +289,11 @@ function drawDays() {
   flush();
   if (lim < span) h += '<button class="morebtn" id="moreDays">もっと前を見る</button>';
   h += '</div>';
+  // 2026-12-09: 「今日の一言」を打っている途中に、裏の読み込みで画面が描き直されても、打った字と入力の位置が消えないようにする。書きかけは端末にも残す（閉じても戻る）
+  var o = $('tin'), had = o && document.activeElement === o, pos = had ? o.selectionStart : 0, dr = ls.get('hibiDraft', null);
   $('main').innerHTML = h; fillPhotos($('main'));
+  var n = $('tin');
+  if (n) { var v0 = o ? o.value : (dr && dr.d === t ? dr.v : ''); if (v0) n.value = v0; if (had) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { } } }
 }
 function recLines(rs) { return rs.map(function (r) { return '<button class="r" data-id="' + r.id + '" style="text-align:left;max-width:100%">' + (EMO[r.kind] || '・') + ' ' + esc(r.title) + (r.rating ? ' <b>' + stars(r.rating) + '</b>' : '') + '</button>'; }).join(''); }
 function drawRecs() {
@@ -432,9 +439,11 @@ $('main').addEventListener('click', function (ev) {
 $('main').addEventListener('submit', function (ev) {
   if (ev.target.id !== 'tf') return; ev.preventDefault();
   var v = $('tin').value.trim(); if (!v) return;
+  $('tin').value = ''; ls.set('hibiDraft', null);
   saveRec({ id: newId(), kind: '日記', date: today(), title: v }); toast('書きました');
 });
-$('main').addEventListener('input', function (ev) { if (ev.target.id === 'q') { F.q = ev.target.value; F.n = 80; drawRecs(); } });
+$('main').addEventListener('input', function (ev) { if (ev.target.id === 'tin') ls.set('hibiDraft', ev.target.value ? { d: today(), v: ev.target.value } : null);
+  if (ev.target.id === 'q') { F.q = ev.target.value; F.n = 80; drawRecs(); } });
 document.querySelector('nav').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
   if (b.id === 'add') return openEd(null);
