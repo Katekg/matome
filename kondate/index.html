@@ -1586,7 +1586,8 @@ function amtParse0(a) { let t = amtFix(a);
 
 // 2026-12-03: 名前と量を分ける「：」は、かっこの外の最後の物（「そうめん：乾麺100g（ゆであがり後：約300g）」を「約300g）」と読んでいた）
 const ingSep = l => { let d = 0, k = -1; for (let j = 0; j < l.length; j++) { const c = l[j]; if (c === "（" || c === "(") d++; else if ((c === "）" || c === ")") && d > 0) d--; else if (c === "：" && d === 0) k = j; } return k; };
-const ingsOf0 = r => String(r && r.ingredients || "").replace(/ロリエ/g, "ローリエ").split("\n").map(l => l.trim()).filter(l => l && !/^※/.test(l)).map(l => { const i = ingSep(l); if (i < 0) { const m = l.match(/^([^（(：]+[（(])([^）)：]*)：([^）)]*)([）)])\s*(.+)$/); if (m) return { name: m[1] + m[2] + m[3] + m[4], amount: toFrac(amtFix(m[5].trim())) }; const j = l.lastIndexOf("："); if (j >= 0) return { name: l.slice(0, j), amount: toFrac(amtFix(l.slice(j + 1))) }; } return i < 0 ? { name: l, amount: "" } : { name: l.slice(0, i), amount: toFrac(amtFix(l.slice(i + 1))) }; })
+// 2026-12-09: 「1・1/2カップ」は「1と1/2カップ」と読む（2倍にすると「2・1カップ」になっていた）
+const ingsOf0 = r => String(r && r.ingredients || "").replace(/ロリエ/g, "ローリエ").replace(/(\d)・(?=\d+\/\d)/g, "$1と").split("\n").map(l => l.trim()).filter(l => l && !/^※/.test(l)).map(l => { const i = ingSep(l); if (i < 0) { const m = l.match(/^([^（(：]+[（(])([^）)：]*)：([^）)]*)([）)])\s*(.+)$/); if (m) return { name: m[1] + m[2] + m[3] + m[4], amount: toFrac(amtFix(m[5].trim())) }; const j = l.lastIndexOf("："); if (j >= 0) return { name: l.slice(0, j), amount: toFrac(amtFix(l.slice(j + 1))) }; } return i < 0 ? { name: l, amount: "" } : { name: l.slice(0, i), amount: toFrac(amtFix(l.slice(i + 1))) }; })
   .flatMap(g => { const n = normName(g.name); if (!/^長ねぎ/.test(n)) return [g]; const a = String(g.amount).replace(/本分/g, "本"); return n === "長ねぎ白" ? [{ name: NEGI_W, amount: a }] : n === "長ねぎ青" ? [{ name: NEGI_G, amount: a }] : [{ name: NEGI_W, amount: a }]; });
 const ingsOf = r => { if (!IGC_) return ingsOf0(r); const k = String(r && r.ingredients || ""); let v = IGC_.get(k); if (!v) { v = ingsOf0(r); IGC_.set(k, v); } return v; };
 const stepsOf = r => String(r && r.steps || "").replace(/ロリエ/g, "ローリエ").split("\n").map(l => l.trim()).filter(Boolean);
@@ -4549,6 +4550,8 @@ function withGram(name, amt) {
   // ml の物は、はかりで量れるように g も添える
   const ml = a.match(/(\d+(?:\.\d+)?)\s*(ml|mL|cc|L)(?![a-z])/);
   if (ml) { const v = +ml[1] * (ml[2] === "L" ? 1000 : 1); return v ? `${a}（約${gr(v * gPerMl(name))}g）` : a; }
+  // 2026-12-09: 「1と1/2カップ」のように数が前にある書き方も、ml と g を添える（1カップ＝200ml）
+  { const cp = a.match(/^約?\s*(\d+(?:と\d+\/\d+|\/\d+|\.\d+)?)\s*カップ/), v = cp && numOf(cp[1]); if (v) return `${a}（約${Math.round(v * 200)}ml・${gr(v * cupG(name))}g）`; }
   const sp = a.match(/(大さじ|小さじ|カップ)\s*(\d+(?:と\d+\/\d+|\/\d+|\.\d+)?)/);
   if (sp) {
     const v = numOf(sp[2]); if (!v) return a;
