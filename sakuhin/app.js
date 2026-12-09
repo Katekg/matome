@@ -318,11 +318,11 @@ function bindCards(box) {
   });
   const w = works.find(x => x.id === openCard); if (w && box.querySelector("#dform")) bindDetailForm(w, () => { openCard = null; drawList(); });
 }
-// 2026-12-09: 検索窓は1つ。打つと登録ずみの作品を絞り込み、「＋ ネットで探す」（またはEnter）で Filmarks（アニメ・ドラマ・映画）と Apple Books（本・漫画）からも探す。
+// 2026-12-09: 検索窓は1つ。打つと登録ずみの作品を絞り込み、「＋ ネットで探す」（またはEnter）で Filmarks（アニメ・ドラマ・映画）とブクログ（本・漫画）からも探す。
 // まだ入っていない作品だけを候補に出し、「追加」で今のチップ（観たい／リリース待ち／中断）に入れる。★・公開年・見放題の配信先・絵も一緒に入る。
 // 見つからない作品は、種類を選んで「そのまま追加」
 let addCands = [], netQ = "";
-// 本・漫画（Apple Books の候補。path なし）は、名前と種類が同じ物だけを「登録ずみ」とする（同じ名前のアニメと漫画は別々に足せる）
+// 本・漫画（ブクログの候補。path なし）は、名前と種類が同じ物だけを「登録ずみ」とする（同じ名前のアニメと漫画は別々に足せる）
 const haveWork = c => works.find(w => c.path ? ((w.fmPath && w.fmPath === c.path) || (normT(w.title) === normT(c.title) && w.kind !== "manga" && w.kind !== "book")) : (normT(w.title) === normT(c.title) && w.kind === c.kind));
 const addStatus = () => view === "queue" ? (F.qstatus || "queue") : "watched";
 const addMsg = t => { const m = $("#addMsg"); if (m) m.textContent = t; };
