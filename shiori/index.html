@@ -112,6 +112,7 @@ dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3
 .bk span{flex:1}.bk small{display:block;color:var(--sub);font-size:10.5px}
 .bkrow{display:flex;align-items:center}.bkrow .bk{flex:1}
 .bkrow .x{flex:0 0 auto;color:var(--sub);font-size:15px;padding:6px 4px 6px 10px}
+.bkg{margin:2px 0 6px}.bkg button small{font-weight:400;font-size:11px;opacity:.8}
 .bkadd{display:flex;gap:6px;margin:10px 0 4px}.bkadd input{flex:1;margin:0!important}
 .bkadd button{flex:0 0 auto;padding:0 16px;background:var(--soft);color:var(--acc);font-weight:700;border-radius:10px}
 .ck em{font-style:normal;font-size:15px;white-space:nowrap}
@@ -601,9 +602,27 @@ function memoSheet() {
     '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="editMemo">直す</button></div>');
 }
 
-// 持ち物の一覧。予定や「予約・持ち物」のメモの「持つ」などの行を集め、自分で足した物（旅ごと・2人で同じ）を後ろに並べる。チェックはこの端末だけ
+// 持ち物の一覧（2026-12-09 本人決定）：人ごと（🧑🏻・👩🏼）に別の一覧。時間の順に「出発のとき・ホテルに着いたら・次の朝・帰るとき」の4つに分ける。
+// 予定のメモの「持つ」などの行は、その予定の時間の所に自動で入る（2人とも同じ物が出る）。自分で足した物は trip.bringBy[人] に入る（相手には出ない）。
+// 「出発のとき」は、まだ一度も直していなければ、よく持っていく物を先に入れておく。チェックはこの端末だけ
 var BRING_RE = /を持つ|持って出る|持って行く|持っていく|持参|捨てない|忘れず/;
-function bringList() {
+var BGROUPS = [['go', '🚪 出発のとき'], ['hotel', '🏨 ホテルに着いたら'], ['morning', '🌅 次の朝'], ['home', '🏠 帰るとき']];
+var BDEFAULT = ['スマホ', '充電器・モバイルバッテリー', '財布', '保険証', '家の鍵', '着替え（泊まる分）', '下着・靴下', 'スキンケア・歯ブラシ', '常備薬', 'メガネ・コンタクト', 'ハンカチ・ティッシュ', 'マスク', '手袋・マフラー（夜は冷える）', 'カイロ', '折りたたみ傘', 'エコバッグ（お土産用）'];
+var bringG = '';
+function bringGroupOf(d, hm) {
+  var all = days(), i = all.indexOf(d), last = all.length - 1;
+  var hot = S.events.filter(function (e) { return e.day === all[0] && /^🏨/.test(e.title); })[0];
+  var out = S.events.filter(function (e) { return e.day === all[last] && /^🔑/.test(e.title); })[0];
+  if (i <= 0 && last > 0) return hm < (hot ? hot.start : '15:00') ? 'go' : 'hotel';
+  if (i < last) return hm < '11:00' ? 'morning' : 'hotel';
+  return hm < (out ? out.end : '11:00') ? 'morning' : 'home';
+}
+function bringMine(p) {
+  var by = S.trip.bringBy || {};
+  if (by[p]) return by[p];
+  return BDEFAULT.concat(S.trip.bring || []).map(function (t) { return { g: 'go', t: t }; });
+}
+function bringList(p, g) {
   var out = [], seen = {};
   function add(text, from, own) {
     text = text.replace(/^[・\s]+/, '').replace(/^⚠️\s*/, '').trim();
@@ -611,27 +630,56 @@ function bringList() {
     seen[text] = 1; out.push({ text: text, from: from, own: own });
   }
   S.events.forEach(function (e) {
+    if (bringGroupOf(e.day, e.start) !== g) return;
     note(e).split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, label(e.day) + ' ' + clock(mins(e.start)) + ' ' + parts(e.title).name, false); });
   });
-  String(S.trip.memo || '').split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, '予約・持ち物のメモ', false); });
-  (S.trip.bring || []).forEach(function (t) { add(t, '', true); });
+  if (g === 'go') String(S.trip.memo || '').split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, '予約・持ち物のメモ', false); });
+  bringMine(p).forEach(function (x) { if (x.g === g) add(x.t, '', true); });
   return out;
 }
-function bringDone() { try { return JSON.parse(localStorage.getItem('shioriBring:' + S.trip.id) || '{}'); } catch (e) { return {}; } }
-function bringCount() { var l = bringList(), d = bringDone(); return l.filter(function (x) { return d[x.text]; }).length + '/' + l.length; }
+function bringKey(p) { return 'shioriBring2:' + S.trip.id + ':' + p; }
+function bringDone(p) { try { return JSON.parse(localStorage.getItem(bringKey(p)) || '{}'); } catch (e) { return {}; } }
+function bringNum(p, g) { var l = bringList(p, g), d = bringDone(p); return [l.filter(function (x) { return d[g + '|' + x.text]; }).length, l.length]; }
+function bringCount() {
+  var p = who(); if (!p) return '';
+  var n = BGROUPS.reduce(function (t, x) { var c = bringNum(p, x[0]); return [t[0] + c[0], t[1] + c[1]]; }, [0, 0]);
+  return n[0] + '/' + n[1];
+}
+function bringNow() {
+  var now = new Date(), d = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  if (d < S.trip.start) return 'go';
+  if (d > S.trip.end) return 'home';
+  return bringGroupOf(d, pad(now.getHours()) + ':' + pad(now.getMinutes()));
+}
 function bringSheet() {
-  var l = bringList(), d = bringDone();
+  var p = who();
+  if (!p) return open_('<h2>🎒 持ち物の一覧</h2><div class="memo">持ち物は人ごとに分かれています。上の顔の印から、だれとして開くかを選んでください</div><div class="acts"><button class="sq" data-act="memo">戻る</button></div>');
+  var g = bringG || (bringG = bringNow()), l = bringList(p, g), d = bringDone(p);
+  var tabs = '<div class="chips wrap bkg">' + BGROUPS.map(function (x) {
+    var c = bringNum(p, x[0]);
+    return '<button type="button" class="sq' + (x[0] === g ? ' on' : '') + '" data-act="bringg" data-g="' + x[0] + '">' + x[1] + ' <small>' + c[0] + '/' + c[1] + '</small></button>';
+  }).join('') + '</div>';
   var row = function (x, i) {
-    var b = '<button type="button" class="bk' + (d[x.text] ? ' on' : '') + '" data-act="bringck" data-i="' + i + '"><i></i><span>' + esc(x.text) + (x.from ? '<small>' + esc(x.from) + '</small>' : '') + '</span></button>';
+    var b = '<button type="button" class="bk' + (d[g + '|' + x.text] ? ' on' : '') + '" data-act="bringck" data-i="' + i + '"><i></i><span>' + esc(x.text) + (x.from ? '<small>' + esc(x.from) + '</small>' : '') + '</span></button>';
     return x.own ? '<div class="bkrow">' + b + '<button type="button" class="x" data-act="bringdel" data-i="' + i + '" aria-label="消す">✕</button></div>' : b;
   };
-  open_('<h2>🎒 持ち物の一覧（' + l.filter(function (x) { return d[x.text]; }).length + '/' + l.length + '）</h2>' +
-    '<div class="sub2">予定のメモの「持つ」などの行と、ここで足した物です。チェックはこのスマホだけに残ります</div>' +
-    '<div class="cols">' + l.map(row).join('') + '</div>' +
-    '<div class="bkadd"><input id="f_bring" class="sq" placeholder="持ち物を足す（2人で同じ一覧）" enterkeyhint="done"><button type="button" class="sq" data-act="bringadd">足す</button></div>' +
+  open_('<h2>🎒 ' + p + ' の持ち物</h2>' + tabs +
+    '<div class="cols">' + (l.map(row).join('') || '<div class="memo">まだありません。下から足せます</div>') + '</div>' +
+    '<div class="bkadd"><input id="f_bring" class="sq" placeholder="「' + BGROUPS.filter(function (x) { return x[0] === g; })[0][1].replace(/^\S+\s/, '') + '」に足す" enterkeyhint="done"><button type="button" class="sq" data-act="bringadd">足す</button></div>' +
     '<div id="err" style="color:var(--warn);font-size:12px"></div>' +
     '<div class="acts"><button class="sq" data-act="memo">戻る</button><button class="sq" data-act="close">閉じる</button></div>');
   $('f_bring').onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); $('dlg').querySelector('[data-act=bringadd]').click(); } };
+}
+// 自分の一覧を直すときは、先に最新を読み、その上で足す／消すをしてから保存する（相手が同じころに自分の一覧を直しても消さないように）
+function bringSave(p, change) {
+  $('err').textContent = '保存中…';
+  call('load', [S.trip.id], function () {
+    var t = JSON.parse(JSON.stringify(S.trip));
+    t.bringBy = t.bringBy || {};
+    t.bringBy[p] = change(bringMine(p).slice());
+    delete t.bring;
+    call('saveTrip', [t], function () { bringSheet(); });
+  });
 }
 function memoEdit() {
   open_('<h2>予約・持ち物</h2><label>メモ<textarea id="f_tmemo" rows="10">' + esc(S.trip.memo) + '</textarea></label>' + btns('saveMemo'));
@@ -700,26 +748,23 @@ $('dlg').onclick = function (ev) {
   if (funAct(a, el)) return;
   if (a === 'bring') return bringSheet();
   if (a === 'memo') return memoSheet();
+  if (a === 'bringg') { bringG = el.dataset.g; return bringSheet(); }
   if (a === 'bringck') {
-    var bl = bringList()[el.dataset.i], bd = bringDone();
+    var bp = who(), bl = bringList(bp, bringG)[el.dataset.i], bd = bringDone(bp), bk = bringG + '|' + (bl && bl.text);
     if (!bl) return;
-    if (bd[bl.text]) delete bd[bl.text]; else bd[bl.text] = 1;
-    try { localStorage.setItem('shioriBring:' + S.trip.id, JSON.stringify(bd)); } catch (x) {}
+    if (bd[bk]) delete bd[bk]; else bd[bk] = 1;
+    try { localStorage.setItem(bringKey(bp), JSON.stringify(bd)); } catch (x) {}
     return bringSheet();
   }
   if (a === 'bringadd' || a === 'bringdel') {
-    var bt = JSON.parse(JSON.stringify(S.trip)), bx = bringList()[el.dataset.i];
-    bt.bring = (bt.bring || []).slice();
+    var bp2 = who(), bg = bringG, bx = bringList(bp2, bg)[el.dataset.i];
     if (a === 'bringadd') {
       var nt = $('f_bring').value.trim();
       if (!nt) return;
-      bt.bring.push(nt);
-    } else {
-      if (!bx || !confirm('「' + bx.text + '」を一覧から消しますか？相手の一覧からも消えます')) return;
-      bt.bring = bt.bring.filter(function (t) { return t !== bx.text; });
+      return bringSave(bp2, function (l) { return l.concat([{ g: bg, t: nt }]); });
     }
-    $('err').textContent = '保存中…';
-    return call('saveTrip', [bt], function () { $('f_bring') && ($('f_bring').value = ''); bringSheet(); });
+    if (!bx || !confirm('「' + bx.text + '」を一覧から消しますか？')) return;
+    return bringSave(bp2, function (l) { return l.filter(function (x) { return !(x.g === bg && x.t === bx.text); }); });
   }
   if (a === 'editMemo') return memoEdit();
   if (a === 'open') {
@@ -997,7 +1042,7 @@ window.addEventListener('resize', applyLayout);
 applyLayout();
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '31';
+var VER = '32';
 var lastCheck = 0;
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
