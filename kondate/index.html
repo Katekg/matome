@@ -2891,7 +2891,7 @@ async function autoSikomi() {
   // 2026-12-02: 仕込みは週の初め（今日以降で一番早く夜ごはんを作る日）に入れ、その週のうちに食べきる量だけ作る。
   //   食べるのは、仕込みの翌日から日持ちの日数の中で、週末までの夜ごはん（2人分ずつ）。余る野菜の量で足りる回数まで
   const keep = Math.max(1, +r.keepDays || 3), cookDay = d => { const l = S.plans.filter(p => p.date === d && p.meal === "夜"); return l.length && !l.some(isOut) && l.some(p => !isLo(p)); };
-  const day = weekDays(ws).filter(d => (d > today() || (d === today() && new Date().getHours() < 15)) && d < we && !S.plans.some(p => isSik(p) && p.date === d)).find(cookDay);
+  const day = weekDays(ws).filter(d => (d > today() || (d === today() && new Date().getHours() < 15)) && d <= we && !S.plans.some(p => isSik(p) && p.date === d)).find(cookDay);   // 2026-12-09: 区切りの最後の日にも仕込める（次の買い物の日の朝・昼に食べる）
   if (!day) return;
   // 2026-12-02: 食べるのは、週末までの朝・昼・夜のうち、その献立に合う食事だけ（1日1回まで。夜→昼→朝の順に見る）。
   //   合う食事: ご飯がある・パンの食事ではない・ほかの漬物が無い・主菜の系統（和・洋・中…）が合う
@@ -2900,7 +2900,9 @@ async function autoSikomi() {
     const rs = l.map(p => recipeOf(p.recipeId)).filter(Boolean);
     if (!l.some(p => /^白ごはん/.test(p.title)) || rs.some(x => /パン|トースト|サンド/.test(x.title)) || l.some(p => PK_RE.test(p.title))) return false;
     const mains = rs.filter(x => kindOf(x) === "主菜"); return !mains.length || mains.every(x => { const c = tagsOf(x).cu; return c === pcu || (pcu === "和" && /^(中|韓)$/.test(c)) || (/^(中|韓)$/.test(pcu) && c === "和"); }); };
-  let eat = weekDays(ws).filter(d => d > day && d <= we && d <= shiftDay(day, keep)).map(d => ["夜", "昼", "朝"].map(m => ({ d, m })).find(x => fits(x.d, x.m))).filter(Boolean);
+  // 2026-12-09: 次の買い物の日の朝・昼も、食べる先に入れる（買い物の日の昼までは前の買い物でまかなう決まり。本人の決定「広げて」）
+  const nws = nextWeekOf(ws);
+  let eat = [...weekDays(ws), nws].filter((d, i, a) => a.indexOf(d) === i && d > day && d <= nws && d <= shiftDay(day, keep)).map(d => (d === nws ? ["昼", "朝"] : ["夜", "昼", "朝"]).map(m => ({ d, m })).find(x => fits(x.d, x.m))).filter(Boolean);
   { const main = ingsOf(r)[0], st = main && matchStock(main.name), v = st && vegOf(normName(st.name));
     if (v) { const per = vegN(st.name, main.amount, v) / (+r.servings || 2) * 2, left = vegN(st.name, st.qty, v) - (res[st.id] || []).reduce((t, y) => t + (vegN(st.name, y.amount, v) || 0), 0); if (per > 0) eat = eat.slice(0, Math.max(0, Math.floor(left / per + 1e-6))); } }
   if (!eat.length) return;
@@ -3538,7 +3540,7 @@ function openRules() {
       `1回の買い物で買う食材（調味料・米は除く）は${BUY_KINDS_MAX}種類まで。同じ食材をいくつもの料理で使い回して、種類を増やさない（節約献立の記事では、夕食だけで5日分16〜23種類。朝・昼・おやつの分を足した数）`,
       "枠の表示（簡単・レシピ・作り置き）は中身に合わせる",
       "量の考え方: 料理は、食べる人数の合計で作る（2人×食べる回数。夜に作って翌日の昼も食べるなら4人分）。本の分量は「作りやすい量」なので、そのまま使わない",
-      "仕込み（本の浅漬け・ピクルス・なますなど）は週の初めに入れ、その週のうちに使い切る量だけ作る。出すのは、週末までの朝・昼・夜のうち献立に合う食事だけ（1日1回まで。ご飯がある・パンの食事ではない・ほかの漬物が無い・主菜の系統が合う）。量はその回数分（2人分×回数）で、余る野菜で足りる回数まで。材料が全部在庫にある物だけ。本にない料理や、漬かるまで何週間もかかる物は自動では入れない。おやつは自分で選ぶ",
+      "仕込み（本の浅漬け・ピクルス・なますなど）は週の初めに入れ、その週のうちに使い切る量だけ作る。出すのは、区切りの最後の日までの朝・昼・夜と、次の買い物の日の朝・昼のうち、献立に合う食事だけ（1日1回まで。ご飯がある・パンの食事ではない・ほかの漬物が無い・主菜の系統が合う）。量はその回数分（2人分×回数）で、余る野菜で足りる回数まで。材料が全部在庫にある物だけ。本にない料理や、漬かるまで何週間もかかる物は自動では入れない。おやつは自分で選ぶ",
       "にんにく・しょうがの「かけ」、魚の「切れ・尾」、卵の「個」など、半端に分けられない物は1つ単位に切り上げる",
     ]],
     ["⚖ 許容値", [
