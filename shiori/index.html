@@ -598,8 +598,14 @@ function costSheet() {
 }
 
 function memoSheet() {
-  open_('<h2>予約・持ち物</h2>' + (loadedText() ? '<div class="sub2">' + loadedText() + ' に読み込み済み・電波がなくても見られます</div>' : '') + '<button type="button" class="link sq" data-act="bring">🎒 持ち物の一覧<span>' + bringCount() + ' ›</span></button><div class="memo big">' + esc(S.trip.memo).replace(/\n/g, '<br>') + '</div>' +
-    '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="editMemo">直す</button></div>');
+  // 2026-12-09: 予約と持ち物が1枚でどれがどれか分かりにくい、と本人。枠を2つに分け、見出しを付ける（上：持ち物、下：予約・メモ）
+  var p = who();
+  open_('<h2>予約・持ち物</h2>' + (loadedText() ? '<div class="sub2">' + loadedText() + ' に読み込み済み・電波がなくても見られます</div>' : '') +
+    '<div class="bkbag"><h3>🎒 持ち物</h3><div class="sub2">' + (p ? p + ' の分。人ごとに別の一覧' : '人ごとに別の一覧') + '</div>' +
+    '<button type="button" class="link sq" data-act="bring">持ち物の一覧を開く<span>' + bringCount() + ' ›</span></button></div>' +
+    '<div class="bkbag"><h3>📋 予約・メモ</h3><div class="sub2">2人で同じ内容。下の「予約・メモを直す」で書きかえ</div>' +
+    '<div class="memo big">' + (esc(S.trip.memo).replace(/\n/g, '<br>') || 'まだありません') + '</div></div>' +
+    '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="editMemo">予約・メモを直す</button></div>');
 }
 
 // 持ち物の一覧（2026-12-09 本人決定）：人ごと（🧑🏻・👩🏼）に別の一覧。時間の順に「出発のとき・ホテルに着いたら・次の朝・帰るとき」の4つ。
