@@ -310,6 +310,8 @@ function memoHtml(text, e) {
 // 気になる印：「チェック：番号=だれ,…」の1行でカレンダーのメモに持つ（2人で共有）
 var ME = '👩🏼', YOU = '🧑🏻';
 function who() { try { return localStorage.getItem('shioriWho') || ''; } catch (e) { return ''; } }
+// 前に「変える」で選んだ人が残っていると、共通の「だれ」と食い違うので消す（共通の「だれ」がないときだけ残す）
+try { (function () { var o = localStorage.getItem('shioriWho'); localStorage.removeItem('shioriWho'); if (o && !localStorage.getItem('shioriWho')) localStorage.setItem('shioriWho', o); })(); } catch (e) {}
 function whoShow(w) { return w.indexOf(ME) >= 0 && w.indexOf(YOU) >= 0 ? '👩🏼‍🤝‍👨🏻' : w; }
 function checks(e) {
   var l = lines(e).filter(function (x) { return CHK_RE.test(x); })[0], mp = {};
@@ -427,7 +429,8 @@ function costs() {
 
 function whoBar() {
   var w = who();
-  return w ? '<div class="whoBar">あなた：' + w + '<a data-act="who">変える</a></div>'
+  // だれとして開いているかは上の顔の印（共通）で見えて、入口で変えられるので、ここでは出さない。分からないときだけ選んでもらう
+  return w ? ''
     : '<div class="whoBar">あなたは？　<button type="button" data-act="setwho" data-w="' + ME + '">' + ME + '</button><button type="button" data-act="setwho" data-w="' + YOU + '">' + YOU + '</button></div>';
 }
 function viewSheet(e) {
@@ -656,7 +659,7 @@ function commit(e) {
 function stars(n) { return n ? new Array(n + 1).join('★') : ''; }
 function stampBox(e) {
   var mp = stamps(e), me = who(), mine = mp[me], h = '';
-  if (me && !mine) h += '<button type="button" class="go" data-act="went">💮 行った！</button>';
+  if (me && !mine) h += '<button type="button" class="go" data-act="went">💮 ' + me + ' 行った！</button>';
   [ME, YOU].forEach(function (p) {
     var x = mp[p];
     if (!x) return;
@@ -868,7 +871,7 @@ window.addEventListener('resize', applyLayout);
 applyLayout();
 
 // 画面の版。画面を変えるときは version.txt と同じ番号に上げる
-var VER = '28';
+var VER = '29';
 var lastCheck = 0;
 function checkUpdate() {
   if (location.protocol !== 'https:') return;
