@@ -454,6 +454,15 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .swap .warn { color: var(--alert); font-size: .8rem; font-weight: 700; }
 .swap .good { color: var(--accent); font-size: .8rem; }
 .alhit li { align-items: center; }
+#moTw[hidden] { display: none; }
+.molist li { min-width: 0; } .molist li.qrow .nm { min-width: 0; } .molist li.qrow .nm small { white-space: nowrap; }
+.molist { max-height: 42vh; overflow-y: auto; overflow-x: hidden; margin: 8px 0; border: 1px solid var(--line, #e3e0ea); border-radius: 14px; padding: 0 10px; }
+.molist li.mocat { font-size: .72rem; color: var(--muted); padding: 8px 0 2px; border: 0; min-height: 0; }
+.molist li.qrow .nm { cursor: pointer; } .molist li.qrow .nm small { margin-left: auto; }
+.molist input[type=checkbox], .mork input { width: 20px; height: 20px; flex: none; margin: 0; }
+.molist .moq { display: flex; align-items: flex-end; gap: 8px; flex-basis: 100%; padding: 0 0 8px 26px; } .molist .moq[hidden] { display: none; }
+.molist .moql { color: var(--accent-ink, var(--muted)); font-size: .72rem; padding-bottom: 12px; }
+.mork { display: flex; align-items: center; gap: 8px; margin: 8px 0; } .mork small { display: block; color: var(--muted); font-size: .72rem; }
 @keyframes blink { 50% { background: var(--butter); } }
 .ctool { justify-self: start; background: var(--miso-bg); color: var(--miso); border-radius: 12px; padding: 5px 12px; font-weight: 700; }
 .cdetail { justify-self: start; background: var(--alert-fill); color: var(--alert); border-radius: 12px; padding: 5px 12px; font-weight: 700; }
@@ -3216,6 +3225,37 @@ async function offerLeftovers(lo0) {
   if (!confirm(`献立を変えたので、次の食材が使われずに残る見込みです:\n${nw.map(x => `${x.s.name} ${x.left}`).join("\n")}\n\nこの食材を使い切るように、これからの献立を考え直しますか？`)) return false;
   closeSheet(); await useLeftovers(leftovers(S.plans)); return true;
 }
+// 2026-12-09: 献立にない物を作った（在庫タブ「…」から）。在庫の一覧から使った物を選び、残る量に直して、まとめて減らす。
+//   その食事の献立は「そのまま」か「作った物に替える」（「違うものを食べたい → 在庫から → 食べた」と同じ replaceSlot）を、その場で選ぶ
+function openMadeOther() {
+  const cats = String(SET("カテゴリ") || "").split(",").filter(Boolean), ci = s => { const i = cats.indexOf(s.cat); return i < 0 ? 999 : i; };
+  const list = S.stock.filter(s => s.qty !== OUT).sort((a, b) => ci(a) - ci(b) || String(a.name).localeCompare(String(b.name), "ja"));
+  const h = new Date().getHours(), m0 = h < 10 ? "朝" : h < 15 ? "昼" : "夜";
+  let lastCat = null;
+  openSheet(`<h2>🍳 献立にない物を作った</h2><p class="note">使った在庫に印をつけて、使ったあとに<b>残る量</b>に直してください（空欄は「全部使った」）。</p>
+    <input id="moQ" placeholder="🔍 在庫を探す" aria-label="在庫を探す">
+    <ul class="list alhit molist" id="moList">${list.map((s, i) => { const c = s.cat || "その他", hd = c !== lastCat ? `<li class="mocat">${esc(c)}</li>` : ""; lastCat = c; return `${hd}<li class="qrow" data-n="${esc(normName(s.name) + " " + s.name)}"><label class="nm"><input type="checkbox" data-mo="${i}"><span>${esc(s.name)}</span><small>今 ${esc(s.qty)}</small></label><span class="moq" hidden></span></li>`; }).join("")}</ul>
+    <div class="grid2"><label>日<input type="date" id="moD" value="${today()}" max="${today()}"></label><label>食事<select id="moM">${MEALS.map(m => `<option value="${m}" ${m === m0 ? "selected" : ""}>${MEAL_LABEL[m]}</option>`).join("")}</select></label></div>
+    <label class="mork"><input type="radio" name="moK" value="keep" checked><span>献立はそのまま（在庫だけ減らす）</span></label>
+    <label class="mork"><input type="radio" name="moK" value="rep"><span>この食事の献立を、作った物に替える<small>予定していた料理は作らなかったことにします</small></span></label>
+    <label id="moTw" hidden>作った物の名前<input id="moT" placeholder="例: 野菜炒め"></label>
+    <button class="btn wide" id="moGo">在庫から引く</button><button class="btn ghost wide" id="moX">閉じる</button>`);
+  $("moX").onclick = sheetLeave;
+  $("moQ").oninput = () => { const q = normName($("moQ").value.trim()), raw = $("moQ").value.trim(); $("moList").querySelectorAll("li.qrow").forEach(li => { li.hidden = !!raw && !li.dataset.n.includes(q || raw) && !li.dataset.n.includes(raw) && !li.querySelector("input[data-mo]").checked; }); $("moList").querySelectorAll("li.mocat").forEach(li => { let n = li.nextElementSibling, any = false; while (n && !n.classList.contains("mocat")) { if (!n.hidden) any = true; n = n.nextElementSibling; } li.hidden = !any; }); };
+  $("moList").querySelectorAll("input[data-mo]").forEach(cb => cb.onchange = () => { const i = +cb.dataset.mo, s = list[i], box = cb.closest("li").querySelector(".moq"); box.hidden = !cb.checked; box.innerHTML = cb.checked ? `<small class="moql">残り</small>${qtyBox(s.qty, "q aq", i, s.name)}` : ""; });
+  document.querySelectorAll("#sheetBody input[name=moK]").forEach(r => r.onchange = () => { $("moTw").hidden = !$("sheetBody").querySelector("input[name=moK][value=rep]").checked; });
+  $("moGo").onclick = async () => {
+    const ups = [], rems = [], ings = [], lines = [];
+    $("moList").querySelectorAll(".aq").forEach(box => { const s = list[+box.dataset.i], v = qtyVal(box), u = diffQty(s.qty, v); if (!v) rems.push(s.id); else if (v !== s.qty) ups.push({ ...s, qty: v }); else return; if (u) ings.push(`${s.name}：${u}`); lines.push(`${s.name}: ${s.qty} → ${v || "なくなる"}`); });
+    if (!lines.length) { alert("使った在庫に印をつけて、残る量を直してください。"); return; }
+    const d = $("moD").value || today(), m = $("moM").value, rp = $("sheetBody").querySelector("input[name=moK][value=rep]").checked, title = $("moT").value.trim() || "在庫から作った物";
+    if (!confirm(`次の在庫を減らします:\n${lines.join("\n")}${rp ? `\n\n${fmtDay(d)} ${MEAL_LABEL[m]}の献立は「${title}」に替えます。` : ""}`)) return;
+    if (rp) { replaceSlot(d, m, { id: "", date: d, meal: m, title, recipeId: "", people: "2", leftover: "", status: "作った" }, ups, rems, nutRecipe(title, ings, null)); return; }
+    busy(true, "在庫を減らしています…", "数秒で終わります");
+    try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { busy(false); alert(e.message); return; }
+    busy(false); closeSheet(); toast(`在庫を${lines.length}品 減らしました`);
+  };
+}
 function openAlt(d, m) {
   const mine = S.plans.filter(p => p.date === d && p.meal === m && p.status !== "作った"), chains = mine.filter(p => !isLo(p)).flatMap(chainOf);
   const loNote = chains.length ? `<p class="note">この枠の料理は、${[...new Set(chains.map(p => `${fmtDay(p.date)}${MEAL_LABEL[p.meal]}`))].join("・")}の作り置きも兼ねています。変えると、その日に作るように直します。</p>` : "";
@@ -3754,8 +3794,8 @@ function drawStock() {
   expiredBind($("app"), () => drawStock());
   { const xf = $("expCard"); if (xf && xf.tagName === "DETAILS") xf.ontoggle = () => { S.expOpen = xf.open; }; }
   // 2026-12-09: 上のボタンは「＋追加」だけ。食費・ルール・確認は「…」の中（本人の決定）
-  $("moreBtn").onclick = () => { openSheet(`<h2>そのほか</h2><div style="display:grid;gap:8px"><button class="btn ghost wide" id="foodBtn">💴 食費の記録・予算</button><button class="btn ghost wide" id="ruleBtn">📜 献立のルール</button><button class="btn ghost wide" id="ckBtn">📋 在庫の確認</button><button class="btn wide" id="moreX">閉じる</button></div>`);
-    $("foodBtn").onclick = openFoodLog; $("ruleBtn").onclick = openRules; $("ckBtn").onclick = () => openCheckMode(0); $("moreX").onclick = closeSheet; };
+  $("moreBtn").onclick = () => { openSheet(`<h2>そのほか</h2><div style="display:grid;gap:8px"><button class="btn ghost wide" id="foodBtn">💴 食費の記録・予算</button><button class="btn ghost wide" id="ruleBtn">📜 献立のルール</button><button class="btn ghost wide" id="moBtn">🍳 献立にない物を作った（在庫を減らす）</button><button class="btn ghost wide" id="ckBtn">📋 在庫の確認</button><button class="btn wide" id="moreX">閉じる</button></div>`);
+    $("foodBtn").onclick = openFoodLog; $("ruleBtn").onclick = openRules; $("ckBtn").onclick = () => openCheckMode(0); $("moBtn").onclick = openMadeOther; $("moreX").onclick = closeSheet; };
   if ($("nbBtn")) $("nbBtn").onclick = () => openNoBuy(items);
   $("app").querySelectorAll("[data-usdel]").forEach(b => b.onclick = async () => { const k = b.dataset.usdel; if (!confirm(`「${k}」の代用をやめますか？`)) return; const all = { ...userSubs() }; delete all[k]; const v = JSON.stringify(all); busy(true, "保存しています…", "数秒で終わります"); try { S.settings["代用"] = v; await run("saveSetting", "代用", v); await load(); } catch (e) { alert(e.message); } busy(false); });
   stockSortSetup(cats);
