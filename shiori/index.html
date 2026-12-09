@@ -1090,11 +1090,13 @@ $('lay').onclick = function (ev) { var b = ev.target.closest('.layb'); if (!b) r
 window.addEventListener('resize', applyLayout);
 applyLayout();
 
-// 画面の版。画面を変えるときは version.txt と同じ番号に上げる
+// 画面の版。新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる。
+// 2026-12-09: ここで shiori/version.txt（27）と VER（32）を比べていたため、更新しても「新しい版があります」が出続けていた。
+// 古い版の画面のために shiori/version.txt は 32 のままにし、ここでは確かめない（VER も shiori/version.txt も、もう上げなくてよい）
 var VER = '32';
 var lastCheck = 0;
 function checkUpdate() {
-  if (location.protocol !== 'https:') return;
+  return;
   if (Date.now() - lastCheck < 60000) return;   // 確かめるのは1分に1回まで
   lastCheck = Date.now();
   fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
