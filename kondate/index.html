@@ -849,10 +849,13 @@ html.pc #app > .layrow { grid-column: 1 / -1; }
 html.pc .tabs { top: 22px; bottom: auto; left: max(24px, calc(50% - 566px)); right: auto; width: 104px; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); background: var(--surface); }
 html.pc .tabs button { padding: 10px 0; border-radius: 16px; }
 html.pc.lock, html.pc.lock body { overflow: visible; height: auto; }
-html.pc #app.fill { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; height: auto; min-height: 0; overflow: visible; padding-bottom: 40px; }
+/* 2026-12-09: 献立タブは、日付の帯を上に横いっぱい、その下に朝・昼・夜を横に並べる（前は右の箱の中に2列で、枠が細く料理名が切れていた。左は空いていた） */
+html.pc #app.fill { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; height: auto; min-height: 0; overflow: visible; padding-bottom: 40px; }
 html.pc #app.fill > :not(.daycard):not(.layrow) { grid-column: 1; }
-html.pc #app.fill > .daycard { grid-column: 2; grid-row: 2 / span 20; display: grid; overflow: visible; }
-html.pc #app.fill .daycard .mcards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+html.pc #app.fill > .daycard { grid-column: 1; display: grid; overflow: visible; }
+html.pc #app .daycard .mcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); align-items: start; gap: 12px; }
+html.pc #app .daycard .mcard .dbox .dt { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; height: auto; min-height: var(--rh); line-height: 1.35; box-sizing: border-box; padding: 3px 0; }
+html.pc #staleBn { left: auto; right: 16px; bottom: 14px; transform: none; }
 html.pc #app.fill .daycard .mcard { overflow: visible; }
 html.pc #app .rlist { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 html.pc #app #sbList, html.pc #app .exlist { display: block; columns: 2 320px; column-gap: 22px; }
