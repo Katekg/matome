@@ -4955,7 +4955,12 @@ function putOutHtml(idx) {
 }
 // ① 材料の確認: 材料ごとに「在庫・使う量・残り」を出す。残りが違っていたら直して、在庫から引く。
 //   調理台や容器に出すのは、手順の中で（その材料を最初に使う手順で）案内する
+// 2026-12-09: 残りの欄は、中の数（「1500」「1と1/2」など4文字以上）が／ボタンに隠れないよう、文字数に合わせて広げる
+const fitQn1 = e => { const n = [...String(e.value || "")].reduce((t, c) => t + (c.charCodeAt(0) < 128 ? 1 : 1.8), 0); e.style.width = n > 3 ? `calc(${(n * .62).toFixed(2)}em + 2.3em)` : ""; };
+const fitQn = () => document.querySelectorAll(".cprep .pc.pin .qf .qn").forEach(fitQn1);
+["input", "change", "click"].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest(".cprep .pc.pin")) setTimeout(fitQn, 0); }));
 function drawPrep() {
+  requestAnimationFrame(fitQn); setTimeout(fitQn, 300);
   const cooks = CK.cooks, multi = cooks.length > 1, done = CK.d && cookPlansOf(CK.d, CK.m).every(p => p.status === "作った"), rows = done ? [] : stockRows(cooks);
   const no = c => multi ? "①②③④⑤⑥"[cooks.indexOf(c)] || "" : "";
   // 同じ材料は、料理や分け方（下味・a など）が違っても1行にまとめる
