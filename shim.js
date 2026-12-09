@@ -33,7 +33,8 @@
   // iPhone でパソコン版の印を押してしまうと、横に並べる作りが入りきらず、字や枠が重なっていた。
   // 各アプリは <html> に pc の印を付けてパソコン版にするので、幅が PCMIN 未満の間はその印を付けさせない（＝スマホ版の形のまま）。
   // 選んだ「パソコン版」は覚えたままなので、広い画面で開けばパソコン版になる。細い間は上に小さく知らせ、「スマホ版にする」で選び直せる
-  var PCMIN = 700, pcWant = false, pcBarOff = false, pcBarGone = false, pcBarT = 0;
+  /* 2026-12-09: パソコン版は左にアプリの一覧（196px）が付き、各アプリの横並びは中身900px以上が前提。窓が700〜1100pxだと中身がつぶれた（献立・日々記録帳）ので、1100px未満はスマホ版の形にする。入口は一覧が無いので700のまま */
+  var PCMIN = APP === 'home' ? 700 : 1100, pcWant = false, pcBarOff = false, pcBarGone = false, pcBarT = 0;
   try { pcBarOff = window.sessionStorage.getItem('mtPcBarOff') === '1'; } catch (e) { }
   function pcNarrow() { return window.innerWidth < PCMIN; }
   function pcBar() {
@@ -395,7 +396,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '88', updOff = false, updLast = 0, updNew = false;
+  var SVER = '89', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
