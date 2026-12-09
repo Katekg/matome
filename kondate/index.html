@@ -254,6 +254,7 @@ details.add summary { font-weight: 700; cursor: pointer; }
 .bkpbook { color: #fff; font-size: .9rem; font-weight: 700; text-align: center; margin: 0 0 6px; }
 .bkpz { color: #cfc9dc; font-size: .78em; text-align: center; margin: 0; }
 .bkpv.site .bkpimg { flex: 0 1 auto; max-height: 40%; }
+.bkpv.noimg .bkptx { background: #2a2831; }   /* 画像が無いときは、後ろの画面が透けないように */
 .bkptx { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; color: #fff; background: rgba(255, 255, 255, .07); border-radius: 12px; padding: 10px 12px; font-size: .92rem; line-height: 1.6; }
 .bkptx ul, .bkptx ol { margin: 4px 0 10px; padding-left: 1.3em; }
 .phv .bkpimg img { width: 100%; max-width: none; max-height: none; border-radius: 6px; }
@@ -1942,15 +1943,18 @@ function zoomable(box, img) {
   ["gesturestart", "gesturechange"].forEach(ev => box.addEventListener(ev, e => e.preventDefault()));
   box.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); setS(s * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); } }, { passive: false });
 }
+// 2026-12-09: 画像が無いネットのレシピ（味の素パークなど）も、元の材料・手順の文と元のページへのボタンを出す
+const srcViewOf = rid => bookPageOf(rid) || (isSiteRecipe(recipeOf(rid)) ? { none: true } : null);
 async function showBookPage(rids) {
-  rids = rids.filter(bookPageOf); if (!rids.length) return;
+  rids = rids.filter(srcViewOf); if (!rids.length) return;
   const v = $("phv"); let cur = 0; v.onclick = null;
   const paint = async () => {
-    const r = recipeOf(rids[cur]), pg = bookPageOf(rids[cur]);
-    v.innerHTML = `<div class="bkpv${isSiteRecipe(r) ? " site" : ""}">${rids.length > 1 ? `<div class="bkpt">${rids.map((id, k) => `<button class="chip${k === cur ? " on" : ""}" data-bk="${k}">${esc((recipeOf(id) || {}).title || "")}</button>`).join("")}</div>` : ""}${(b => b ? `<p class="bkpbook">📖 ${esc(b.book)}${b.page ? `（${esc(String(b.page).replace(/^p?\.?/i, "p."))}）` : ""}${r ? `・${esc(r.title)}` : ""}</p>` : "")(bookOf(r))}<div class="bkpimg"><p class="note" style="color:#fff">レシピ元の画像を読み込んでいます…</p></div><p class="bkpz">2本指で広げると拡大・ダブルタップでも拡大／元に戻す</p>${srcStepsHtml(r)}${srcLinkBtn(r, "margin-bottom:6px")}<button class="btn ghost bkpx">閉じる</button></div>`;
+    const r = recipeOf(rids[cur]), pg = srcViewOf(rids[cur]);
+    v.innerHTML = `<div class="bkpv${isSiteRecipe(r) ? " site" : ""}${pg.none ? " noimg" : ""}">${rids.length > 1 ? `<div class="bkpt">${rids.map((id, k) => `<button class="chip${k === cur ? " on" : ""}" data-bk="${k}">${esc((recipeOf(id) || {}).title || "")}</button>`).join("")}</div>` : ""}${(b => b ? `<p class="bkpbook">📖 ${esc(b.book)}${b.page ? `（${esc(String(b.page).replace(/^p?\.?/i, "p."))}）` : ""}${r ? `・${esc(r.title)}` : ""}</p>` : "")(bookOf(r))}${pg.none ? "" : `<div class="bkpimg"><p class="note" style="color:#fff">レシピ元の画像を読み込んでいます…</p></div><p class="bkpz">2本指で広げると拡大・ダブルタップでも拡大／元に戻す</p>`}${srcStepsHtml(r)}${srcLinkBtn(r, "margin-bottom:6px")}<button class="btn ghost bkpx">閉じる</button></div>`;
     v.hidden = false;
     v.querySelectorAll("[data-bk]").forEach(b => b.onclick = e => { e.stopPropagation(); cur = +b.dataset.bk; paint(); });
     v.querySelector(".bkpx").onclick = e => { e.stopPropagation(); v.hidden = true; v.innerHTML = ""; };
+    if (pg.none) return;
     const key = pg.file + ":" + pg.slot;
     try {
       if (!bookPgCache[key] && pg.url) bookPgCache[key] = pg.url;
@@ -3089,7 +3093,7 @@ function openSlot(d, m) {
   const ings = new Map(); cooks.forEach(c => ingsOf(c.r).map(eachFix).forEach(i => { const k = partK(i.name) !== 1 ? i.name : (normName(i.name) || i.name), o = ings.get(k) || { name: i.name, amts: [] }; o.amts.push(scaleAmount(i.amount, c.k * kOf(i.name), i.name)); ings.set(k, o); }));
   const done = list.length && list.every(p => p.status === "作った"), allDone = (list.length || sikI.list.length) && [...list, ...sikI.list].every(p => p.status === "作った");
   // レシピ元の画像（作り置きの料理も含める）
-  const bkIds = [...new Set([...uniq, ...sikI.uniq].map(p => p.recipeId).filter(id => id && bookPageOf(id)))];
+  const bkIds = [...new Set([...uniq, ...sikI.uniq].map(p => p.recipeId).filter(id => id && srcViewOf(id)))];
   const nOf = (k, i) => uniq.filter(p => !i || eatsDish(p, i)).reduce((t, p) => t + (isOut(p) ? OUT_EST[m][k] : (+(recipeOf(p.recipeId) || {})[k] || 0) * eatPart(p)), 0);
   const kc = nOf("kcal"), pr = nOf("p");
   openSheet(`<h2>${fmtDay(d)} ${MEAL_LABEL[m]}${(st => st ? ` <small class="mst st-${st}" style="vertical-align:middle">${SLT[st]}</small>` : "")(slotTypeOf(d, m, list))}</h2>
@@ -4868,7 +4872,7 @@ async function startCook(cooks, d, m) {
   const review = !!d && cookPlansOf(d, m).length > 0 && cookPlansOf(d, m).every(p => p.status === "作った");
   CK = { review, cooks, d, m, steps: [], idx: 0, sw: { acc: 0, start: 0, goal: 0, from: -1, rung: false }, tick: null, colors: dishColors(cooks, null), peek: false, phase: "prep" };
   ov.className = "cook prep" + (cooks.length > 1 ? " multi" : "");
-  ov.innerHTML = `<div class="chead"><b>${esc(cooks.map((c, j) => (cooks.length > 1 ? "①②③④⑤⑥"[j] || "" : "") + c.r.title).join("・"))}</b><span class="chbtns">${cooks.some(c => bookPageOf(c.r.id)) ? `<button class="btn alt" id="cBookB">🖼 元の画像</button>` : ""}<button class="btn ghost" id="cEnd">終了</button></span>${review ? `<div class="crev">✅ 調理済み・振り返り（${fmtDay(d)}${MEAL_LABEL[m] || m}）</div>` : ""}</div>
+  ov.innerHTML = `<div class="chead"><b>${esc(cooks.map((c, j) => (cooks.length > 1 ? "①②③④⑤⑥"[j] || "" : "") + c.r.title).join("・"))}</b><span class="chbtns">${cooks.some(c => srcViewOf(c.r.id)) ? `<button class="btn alt" id="cBookB">🖼 元の画像</button>` : ""}<button class="btn ghost" id="cEnd">終了</button></span>${review ? `<div class="crev">✅ 調理済み・振り返り（${fmtDay(d)}${MEAL_LABEL[m] || m}）</div>` : ""}</div>
     <div class="cprog"><i id="cProg"></i></div>
     <div class="cings" id="cIngs"></div><div class="cstep" id="cStep"></div>
     <div class="ctbar" id="cTbar"><span class="tbox"><span class="tv" id="tV">0:00</span><span class="tl" id="tL"></span></span><button class="chip" id="tGo">▶ スタート</button><button class="chip" id="tRe">リセット</button><button class="chip" id="tAlm" aria-label="タイマー">⏰</button><div class="calms" id="cAlms"></div></div>
