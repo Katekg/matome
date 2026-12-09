@@ -23,8 +23,10 @@ button{cursor:pointer}
 .sq{border-radius:14px;corner-shape:squircle}
 @supports (corner-shape:squircle){.sq{border-radius:22px}}
 /* 全体を1つのスクロール領域にする（ホーム画面アプリで上にもやが出ないように） */
-#app{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:0 14px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+#app{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:0 14px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 #app::after{content:'';position:absolute;top:100%;left:0;width:1px;height:2px}
+/* 2026-12-10 上の「帯」：ステータスバーの高さ＋6pxに、ページと同じ色の不透明な帯を固定する。iPhoneは、上に不透明な固定の帯があるとその色をそのまま出し、無いとグラデーションのもやをかける（作品鑑賞帳・スクワット・献立と同じ対策） */
+#topband{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 6px);background:var(--bg);z-index:40}
 header{position:sticky;top:0;z-index:6;background:var(--bg);display:flex;align-items:baseline;gap:8px;padding:8px 0 6px;flex:0 0 auto}
 h1{font:700 16px "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.06em}
 #gap{flex:1;text-align:right;font-size:12px;color:var(--sub)}
@@ -119,6 +121,7 @@ dialog h2{font-size:14px;margin-bottom:8px;display:flex;justify-content:space-be
 a{color:var(--sat)}
 /* パソコン版の見え方（html.pc のときだけ。スマホ版は変えない） */
 html.pc #app{box-sizing:border-box;max-width:1180px;padding:0 28px 0 152px}
+html.pc #topband{display:none}html.pc #app{top:0}
 html.pc header{padding:18px 0 10px}
 html.pc nav{position:fixed;top:64px;bottom:auto;left:max(24px,calc(50% - 566px));width:104px;grid-template-columns:1fr;gap:4px;padding:8px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 2px 10px rgba(40,36,30,.06)}
 html.pc nav button{padding:10px 0}
@@ -135,6 +138,7 @@ html.pc #updBar{max-width:640px}
 </style>
 </head>
 <body>
+<div id="topband"></div>
 <div id="app">
   <header><h1>日々記録帳</h1><span id="gap"></span><span class="lay" role="group" aria-label="表示の切り替え"><button type="button" class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button type="button" class="layb" data-lay="pc" title="パソコン版" aria-label="パソコン版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg></button></span></header>
   <main id="main"></main>
