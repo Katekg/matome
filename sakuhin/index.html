@@ -70,7 +70,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #sort, #kind { flex: 0 0 auto; }
 #app:not([data-view="chats"]) .syncd:not(.stale), #app:not([data-view="chats"]) .subrow:has(.syncd:not(.stale)) .rbtn { display: none; }
 #app:not([data-view="chats"]) .subrow:has(.syncd:not(.stale)) > .sub { flex: 1 1 auto; }
-@media (max-width: 599px) { #q { flex-basis: 100%; } #kind, #sort { flex: 1 1 0; } }
+#kind, #sort { flex: 1 1 0; }
 .reclink { color: var(--accent); font-weight: 700; text-decoration: none; }
 .avgnote { margin: 0 0 6px; text-align: right; color: var(--muted); font-size: .74rem; }
 
@@ -79,12 +79,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .addbox summary::-webkit-details-marker { display: none; }
 .addbox[open] summary { border-bottom: 1px solid var(--line); }
 .addbox form { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 14px; }
-.addbox form { flex-direction: column; }
-.addbox .srow, .addbox .arow { display: flex; gap: 8px; flex-wrap: wrap; }
-.addbox form input[name=title] { flex: 1 1 10em; min-width: 0; background: var(--bg); }
-.addbox .srow .btn { flex: 0 0 auto; }
-.addbox form select { flex: 1 1 7em; background: var(--bg); }
-.addbox .arow .btn { flex: 1 1 7em; }
+.qrow { flex-wrap: nowrap; }
+.qrow #q { flex: 1 1 auto; min-width: 0; }
+.qrow .btn { flex: none; white-space: nowrap; }
+.netbox { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r-lg); padding: 10px 12px; }
+.nethead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .88rem; }
+.netbox .note { margin: 0; }
+.netbox .arow { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.netbox .arow .meta { flex: 0 0 100%; }
+.netbox .arow select { flex: 0 1 7em; }
+.netbox .arow .btn { flex: 1 1 10em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.hasimg { grid-template-columns: auto minmax(0, 1fr) auto; }
+.cpic { width: 38px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--lav); grid-row: 1 / span 3; align-self: center; }
 .scands { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
 .scand { display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
 .scand img, .scand .noimg { width: 40px; height: 56px; object-fit: cover; border-radius: 6px; flex: none; background: var(--lav); }

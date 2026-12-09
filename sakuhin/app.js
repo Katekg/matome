@@ -297,8 +297,9 @@ function cardHtml(w, st, badge) {
   // 2026-12-04: 観たいの作品は、契約中の有料サービスで見放題なら「Netflixで見放題」を出す（Filmarksの配信情報。次に見るものを選びやすく）
   const vod = w.status === "queue" && w.kind !== "book" && w.kind !== "manga" ? paidSvcs(w) : [];
   if (vod.length) extra = `<p class="snip vodl">${esc(vod.join("・"))}で見放題</p>` + extra;
-  return `<div class="cardw"><button class="card ${openCard === w.id ? "open" : ""}" type="button" data-id="${esc(w.id)}">
-    <div class="cmain"><div class="cline"><span class="kb k-${esc(w.kind)}">${KL[w.kind] || "その他"}</span>${badge || ""}${due}${(w.tags || []).slice(0, 3).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+  const pic = w.img && w.img !== "-" ? `<img class="cpic" src="${esc(w.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";   // 2026-12-09: Filmarksのポスター
+  return `<div class="cardw"><button class="card ${openCard === w.id ? "open" : ""} ${pic ? "hasimg" : ""}" type="button" data-id="${esc(w.id)}">
+    ${pic}<div class="cmain"><div class="cline"><span class="kb k-${esc(w.kind)}">${KL[w.kind] || "その他"}</span>${badge || ""}${due}${(w.tags || []).slice(0, 3).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
     <h3>${esc(w.title)}</h3>${bits.length ? `<div class="meta">${bits.join(" ・ ")}</div>` : ""}${extra}</div>${score}</button>${openCard === w.id ? `<div class="cdetail"><div class="cline"><a class="ext" href="${esc(searchUrl(w.title, w.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a>${watchLink(w)}</div>${detailFormHtml(w)}</div>` : ""}</div>`;
 }
 function dueBadge(w) {
@@ -317,53 +318,59 @@ function bindCards(box) {
   });
   const w = works.find(x => x.id === openCard); if (w && box.querySelector("#dform")) bindDetailForm(w, () => { openCard = null; drawList(); });
 }
-// 2026-12-09: 作品名を入れて「探す」→ Filmarks（アニメ・ドラマ・映画）の候補から選んで足す。★・公開年・見放題の配信先も一緒に入る。
+// 2026-12-09: 検索窓は1つ。打つと登録ずみの作品を絞り込み、「＋ ネットで探す」（またはEnter）で Filmarks（アニメ・ドラマ・映画）からも探す。
+// まだ入っていない作品だけを候補に出し、「追加」で今のチップ（観たい／リリース待ち／中断）に入れる。★・公開年・見放題の配信先・絵も一緒に入る。
 // 見つからない作品（漫画・本など）は、種類を選んで「そのまま追加」
-function addFormHtml(statusOpts, defStatus) {
-  return `<details class="addbox" id="addBox"><summary>＋ 作品を追加</summary>
-    <form id="addForm"><div class="srow"><input name="title" type="search" enterkeyhint="search" placeholder="作品名（例: 葬送のフリーレン）" required autocomplete="off"><button class="btn" type="submit">探す</button></div>
-      <div id="addRes"></div>
-      <div class="arow"><select name="status" aria-label="入れる先">${statusOpts.map(s => `<option value="${s}" ${s === defStatus ? "selected" : ""}>${SL[s]}に入れる</option>`).join("")}</select>
-      <select name="kind" aria-label="種類（そのまま追加のとき）">${KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
-      <button class="btn ghost" type="button" id="addRaw">そのまま追加</button></div></form></details>`;
-}
-let addCands = [];
-function bindAdd(after) {
-  const f = $("#addForm"); if (!f) return;
-  const res = $("#addRes"), msg = t => { const m = $("#addMsg"); if (m) m.textContent = t; };
-  const have = c => works.find(w => (w.fmPath && w.fmPath === c.path) || normT(w.title) === normT(c.title));
-  const draw = () => {
-    res.innerHTML = addCands.length ? `<div class="scands">${addCands.map((c, i) => { const h = have(c);
-      return `<div class="scand">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg"></span>`}<div class="cbody"><b>${esc(c.title)}</b><span class="meta">${KL[c.kind] || ""}${c.release ? "・" + esc(c.release.slice(0, 4)) : ""}${c.score != null ? "・★" + c.score.toFixed(1) : ""}</span>${c.vod && c.vod.length ? `<span class="meta">${esc(c.vod.slice(0, 4).join("・"))}${c.vod.length > 4 ? " ほか" : ""}</span>` : ""}</div>${h ? `<a class="linkbtn" href="#w-${esc(h.id)}">追加済み</a>` : `<button class="btn" type="button" data-ac="${i}">追加</button>`}</div>`; }).join("")}</div>` : "";
-    res.querySelectorAll("[data-ac]").forEach(b => b.onclick = async () => {
-      const c = addCands[+b.dataset.ac]; if (!c || have(c)) return;
-      b.disabled = true; b.textContent = "追加中…";
-      try {
-        const doc = newWork({ title: c.title, kind: c.kind, status: String(new FormData(f).get("status")), avg: c.score, period: c.release ? c.release.slice(0, 4) : "", vod: (c.vod || []).join("、"), vodAt: today(), fmPath: c.path });
-        await db.collection("works").add(doc);
-        msg(`「${c.title}」を追加しました。`); draw();
-      } catch { b.disabled = false; b.textContent = "追加"; msg("保存できませんでした。もう一度試してください。"); }
-    });
-  };
-  f.addEventListener("submit", async e => {
-    e.preventDefault();
-    const q = String(new FormData(f).get("title") || "").trim(); if (!q) return;
-    const sb = f.querySelector('button[type=submit]'); sb.disabled = true; sb.textContent = "探し中…"; msg("");
-    try { addCands = (await rpc("searchWorks", q)) || []; draw(); if (!addCands.length) msg("見つかりませんでした。漫画・本などは、種類を選んで「そのまま追加」を押してください。"); }
-    catch { msg("探せませんでした。少しして、もう一度試してください。"); }
-    finally { sb.disabled = false; sb.textContent = "探す"; }
+let addCands = [], netQ = "";
+const haveWork = c => works.find(w => (w.fmPath && w.fmPath === c.path) || normT(w.title) === normT(c.title));
+const addStatus = () => view === "queue" ? (F.qstatus || "queue") : "watched";
+const addMsg = t => { const m = $("#addMsg"); if (m) m.textContent = t; };
+function drawNet() {
+  const box = $("#netBox"); if (!box) return;
+  if (!netQ) { box.innerHTML = ""; return; }
+  const fresh = addCands.filter(c => !haveWork(c)), had = addCands.length - fresh.length;
+  box.innerHTML = `<section class="netbox"><div class="nethead"><b>ネットの候補（まだ入っていない作品）</b><button class="linkbtn" type="button" id="netClose" aria-label="閉じる">閉じる</button></div>
+    ${fresh.length ? `<div class="scands">${fresh.map(c => `<div class="scand">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg"></span>`}<div class="cbody"><b>${esc(c.title)}</b><span class="meta">${KL[c.kind] || ""}${c.release ? "・" + esc(c.release.slice(0, 4)) : ""}${c.score != null ? "・★" + c.score.toFixed(1) : ""}</span>${c.vod && c.vod.length ? `<span class="meta">${esc(c.vod.slice(0, 4).join("・"))}${c.vod.length > 4 ? " ほか" : ""}</span>` : ""}</div><button class="btn" type="button" data-ac="${addCands.indexOf(c)}">追加</button></div>`).join("")}</div>` : `<p class="note">${addCands.length ? "" : "ネットでは見つかりませんでした。"}</p>`}
+    ${had ? `<p class="note">登録ずみの${had}件は、下の一覧に出ています。</p>` : ""}
+    <div class="arow"><span class="meta">見つからないとき（漫画・本など）:</span><select class="input" id="rawKind" aria-label="種類">${KINDS.map(([k, l]) => `<option value="${k}" ${k === "manga" ? "selected" : ""}>${l}</option>`).join("")}</select><button class="btn ghost" type="button" id="addRaw">「${esc(netQ)}」をそのまま追加</button></div></section>`;
+  $("#netClose").onclick = () => { netQ = ""; addCands = []; drawNet(); };
+  box.querySelectorAll("[data-ac]").forEach(b => b.onclick = async () => {
+    const c = addCands[+b.dataset.ac]; if (!c || haveWork(c)) return;
+    b.disabled = true; b.textContent = "追加中…";
+    try {
+      await db.collection("works").add(newWork({ title: c.title, kind: c.kind, status: addStatus(), avg: c.score, period: c.release ? c.release.slice(0, 4) : "", vod: (c.vod || []).join("、"), vodAt: today(), fmPath: c.path, img: c.img || "" }));
+      addMsg(`「${c.title}」を${SL[addStatus()]}に追加しました。`); drawNet();
+    } catch { b.disabled = false; b.textContent = "追加"; addMsg("保存できませんでした。もう一度試してください。"); }
   });
   $("#addRaw").onclick = async () => {
-    const fd = new FormData(f), title = String(fd.get("title") || "").trim();
-    if (!title || !db) { f.querySelector("input[name=title]").focus(); return; }
-    const same = works.find(w => w.title === title && w.kind === fd.get("kind"));
+    const kind = $("#rawKind").value, same = works.find(w => w.title === netQ && w.kind === kind);
     if (same) { location.hash = "w-" + same.id; return; }
-    try {
-      const doc = newWork({ title, kind: String(fd.get("kind")), status: String(fd.get("status")) });
-      const ref = await db.collection("works").add(doc);
-      f.reset(); addCands = []; draw(); if (after) after(ref.id);
-    } catch { msg("保存できませんでした。もう一度試してください。"); }
+    try { await db.collection("works").add(newWork({ title: netQ, kind, status: addStatus() })); addMsg(`「${netQ}」を${SL[addStatus()]}に追加しました。`); netQ = ""; addCands = []; drawNet(); }
+    catch { addMsg("保存できませんでした。もう一度試してください。"); }
   };
+}
+async function netSearch() {
+  const q = String($("#q").value || "").trim(); if (!q) { $("#q").focus(); return; }
+  const b = $("#netBtn"); b.disabled = true; b.textContent = "探し中…"; addMsg("");
+  try { addCands = (await rpc("searchWorks", q)) || []; netQ = q; drawNet(); }
+  catch { addMsg("ネットで探せませんでした。少しして、もう一度試してください。"); }
+  finally { b.disabled = false; b.textContent = "＋ ネットで探す"; }
+}
+// 登録ずみの作品の絵（Filmarksのポスター）がまだ無いものを、サーバーで少しずつ集める（観たいを開いたとき、1回につき最大20件×数回）
+let posterBusy = false, posterDone = false;
+async function fillPosters() {
+  if (posterBusy || posterDone || !loaded) return;
+  if (!works.some(w => !w.img && ["anime", "drama", "movie"].includes(w.kind) && w.status !== "watched")) { posterDone = true; return; }
+  posterBusy = true;
+  try {
+    for (let n = 0; n < 15; n++) {
+      const r = await rpc("fillPosters", 20); if (!r) break;
+      Object.entries(r.imgs || {}).forEach(([id, img]) => { const w = works.find(x => x.id === id); if (w) w.img = img; });
+      if (view === "queue" && !(openCard && formDirty)) drawList();
+      if (!r.rest || !Object.keys(r.imgs || {}).length) break;
+    }
+    posterDone = true; saveCacheSoon();
+  } catch (e) {} finally { posterBusy = false; }
 }
 const nextOrder = () => works.reduce((m, w) => Math.max(m, w.order || 0), 0) + 1;
 function newWork(o) {
@@ -375,17 +382,18 @@ function renderList(st) {
   // 2026-12-09: 観たいの上の「224作品」はチップ「観たい 224」と重なるのでやめ、その場所に日々記録帳への案内を出す。種類はチップをやめてプルダウンに
   app.innerHTML = header(isW ? "" : `<a class="reclink" href="${esc(NOTION_REC)}" target="_blank" rel="noopener">見た・読んだの記録はこちら（日々記録帳）↗</a>`, isW ? "rec" : "queue") +
     (isW ? "" : `<div class="chips" id="stChips"></div>`) + `
-     <div class="row"><input class="input" id="q" type="search" placeholder="作品名・タグで探す" value="${esc(F.q)}" autocomplete="off"><select class="input" id="kind" aria-label="種類"></select>
+     <form class="row qrow" id="qForm"><input class="input" id="q" type="search" enterkeyhint="search" placeholder="作品名・タグで探す" value="${esc(F.q)}" autocomplete="off"><button class="btn" type="submit" id="netBtn">＋ ネットで探す</button></form>
+     <div id="netBox"></div>
+     <div class="row"><select class="input" id="kind" aria-label="種類"></select>
        <select class="input" id="sort" aria-label="並び順">${isW ? "" : `<option value="aff">好みに近い順</option>`}<option value="score">${isW ? "★が高い順" : "平均スコア順"}</option><option value="new">新しい順</option><option value="title">五十音順</option></select></div>
-     ${addFormHtml(isW ? ["watched", "queue"] : ["queue", "watched"], st)}
      <p class="msg" id="addMsg"></p>
      <div id="listBox"></div>`;
   bindTabs();
   $("#sort").value = isW ? F.sort : F.qsort;
   $("#q").oninput = e => { F.q = e.target.value; shown = 60; store.set("filt", { ...F, q: "" }); drawList(); };
   $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
-  bindAdd(id => { $("#addBox").open = false; });
-  drawList();
+  $("#qForm").onsubmit = e => { e.preventDefault(); netSearch(); };
+  drawNet(); drawList(); fillPosters();
 }
 function drawList() {
   const box = $("#listBox"); if (!box) return;
@@ -420,8 +428,8 @@ function drawList() {
   } else arr.sort(SORTS[st === "queue" && F.qsort !== "aff" ? F.qsort : F.sort](st === "queue" ? "queue" : st));
   const rated = all.filter(w => w.rating != null);
   if (st === "watched") $("#sub").textContent = `${all.length}作品${rated.length ? `・平均★${(rated.reduce((s, w) => s + w.rating, 0) / rated.length).toFixed(1)}` : ""}`;   // 2026-12-04: 要約は短く（長いと「中」だけが2行目に落ちていた）
-  if (!all.length) { box.innerHTML = `<p class="empty">${st === "watched" ? "まだ記録がありません。上の「作品を追加」から入れるか、「相談」タブで見終わった作品を伝えてください。" : "観たい作品はまだありません。上の「＋ 作品を追加」で足せます。"}</p>`; return; }
-  if (!arr.length) { box.innerHTML = `<p class="empty">条件に合う作品がありません。</p>`; return; }
+  if (!all.length) { box.innerHTML = `<p class="empty">${st === "watched" ? "まだ記録がありません。上の「＋ ネットで探す」から入れるか、「相談」タブで見終わった作品を伝えてください。" : "観たい作品はまだありません。上の欄に作品名を入れて「＋ ネットで探す」で足せます。"}</p>`; return; }
+  if (!arr.length) { box.innerHTML = `<p class="empty">条件に合う作品がありません。${F.q.trim() ? "まだ入っていない作品なら、「＋ ネットで探す」で探せます。" : ""}</p>`; return; }
   const avgNote = arr.slice(0, shown).some(w => w.status !== "watched" && w.avg != null) ? `<p class="avgnote">右の数字は、Filmarksなどの平均★</p>` : "";
   box.innerHTML = `${avgNote}<div class="list">${arr.slice(0, shown).map(w => cardHtml(w, st, badges && badges.get(w.id))).join("")}</div>` +
     (arr.length > shown ? `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost more" type="button" id="more">残り${arr.length - shown}件を表示</button></div>` : "");
