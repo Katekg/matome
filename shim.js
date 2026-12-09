@@ -131,7 +131,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v64';
+  var CACHE = 'matome-v65';
   try {
     var rc = window.caches;
     if (rc) {
@@ -395,10 +395,23 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '64', updOff = false, updLast = 0, updNew = false;
+  var SVER = '65', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
+  // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
+  //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
+  var touched = false;
+  ['pointerdown', 'keydown', 'input'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.isTrusted !== false) touched = true; }, true); });
+  function autoOk() {
+    try {
+      if (touched || document.hidden || Date.now() - (+window.sessionStorage.getItem('mtAutoUpd') || 0) < 120000) return false;
+      var ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;
+      if (typeof jobs !== 'undefined' && jobs && jobs.length) return false;
+      return true;
+    } catch (e) { return false; }
+  }
   function showUpd() {
     if (updOff || !document.body || document.getElementById('mtUpd')) return;
+    if (autoOk()) { try { window.sessionStorage.setItem('mtAutoUpd', String(Date.now())); } catch (e) { } doUpd(); return; }
     var bar = document.createElement('div'); bar.id = 'mtUpd'; bar.setAttribute('role', 'status');
     bar.innerHTML = '<span>新しい版があります</span><button type="button">更新する</button><button type="button" class="updX" aria-label="閉じる">×</button>';
     bar.firstChild.nextSibling.onclick = doUpd;
@@ -408,7 +421,7 @@
   function doUpd() {
     // 覚えてある古いファイルを捨ててから読み直す（1回で新しい版になる）。アプリに自分の「更新する」があればそれを押す（入力中・保存中の確かめはアプリに任せる）
     var go = function () { var b = ownUpd(); if (b) b.click(); else location.replace(location.pathname + '?v=' + Date.now()); };
-    try { if (rc) return rc.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('matome-') === 0; }).map(function (k) { return rc.delete(k); })); }).then(go, go); } catch (e) { }
+    try { if (rc) return rc.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('matome-') === 0 && k.indexOf('matome-font') !== 0; }).map(function (k) { return rc.delete(k); })); }).then(go, go); } catch (e) { }
     go();
   }
   function checkUpd() {
@@ -569,7 +582,7 @@
     var box = lay && (lay.closest('.lay') || lay.parentNode);
     if (box && box.parentNode) {
       // 2026-12-09: 献立買物帳は切り替えの印だけの段（.layrow）がある。細い画面では印を隠すので、顔の印を見出しの右上（🔍探す の左）に入れて、その段をなくす
-      var row = box.parentNode, tr2 = pcNarrow() && row.classList.contains('layrow') ? document.querySelector('#app .topr') : null;
+      var row = box.parentNode, tr2 = pcNarrow() && row.classList.contains('layrow') ? document.querySelector('#app .topr,#app [data-mt-face]') : null;
       if (tr2) { if (btn.parentNode !== tr2) tr2.insertBefore(btn, tr2.firstChild); if (row.style.display !== 'none') row.style.display = 'none'; }
       else { if (btn.nextSibling !== box) row.insertBefore(btn, box); if (row.classList.contains('layrow') && row.style.display) row.style.display = ''; }
       // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く

@@ -106,7 +106,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '64';
+var VER = '65';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
@@ -120,7 +120,7 @@ var APPS = [
 ];
 function $(id) { return document.getElementById(id); }
 $('grid').innerHTML = APPS.map(function (a) {
-  return '<a class="app sq" href="' + a.id + '/"><img src="' + a.id + '/icon-192.png" alt="" loading="lazy"><strong>' + a.name + '</strong><em>' + a.sub + '</em></a>';
+  return '<a class="app sq" href="' + a.id + '/"><img src="' + a.id + '/icon-192.png" alt="" loading="lazy"><strong>' + a.name + '</strong></a>'   // 2026-12-09: 名前の下の小さい説明（a.sub）は、名前と絵で分かるので出さない;
 }).join('');
 
 // 今のおすすめ（マスの下の1行）：時間帯と日付で決める（サーバーには聞かない）。そのアプリをその時間帯に開いたら、済んだものとして消す
