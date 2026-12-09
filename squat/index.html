@@ -176,6 +176,12 @@ html.pc #updBar{left:50%;right:auto;width:min(800px,calc(100% - 16px));transform
 .list.days .dh:first-child{padding-top:2px}
 .grp{background:var(--card);border-radius:24px;overflow:hidden}
 .list.days .tm{display:none}
+html:not(.pc) .chip .cx{display:none}
+html:not(.pc) .chiprow .chips{gap:4px;padding-left:8px;padding-right:2px}
+html:not(.pc) .chip{padding:5px 8px}
+html:not(.pc) .chip.ic{padding:5px 0;min-width:31px;text-align:center}
+html:not(.pc) .tools{padding-right:4px;gap:0}
+html:not(.pc) .tools .ib{width:31px}
 html.pc .chiprow{justify-content:flex-end;padding-top:8px}
 html.pc .chiprow .chips{position:fixed;padding:0}
 html.pc .list.days{display:block}
@@ -335,8 +341,9 @@ function hasMarker(id){return D.markers.some(function(m){return m.id===id})}
 
 /* ---------- 一覧 ---------- */
 var revisit={};
-var CHIPS=[['all','すべて'],['rec','おすすめ'],['good','👍 グッド'],['star','☆ お気に入り'],['rel','関連・マーカー'],['bad','👎 バッド']];
-function renderChips(){$('chips').innerHTML=CHIPS.map(function(c){return '<button class="chip'+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')}
+/* 2026-12-09：スマホ幅では印だけ（👍☆🖍👎）にして、6つが1行に収まるようにする。パソコン版は字も出す */
+var CHIPS=[['all','すべて'],['rec','おすすめ'],['good','👍','グッド'],['star','☆','お気に入り'],['rel','🖍','関連・マーカー'],['bad','👎','バッド']];
+function renderChips(){$('chips').innerHTML=CHIPS.map(function(c){return '<button class="chip'+(c[2]?' ic':'')+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'"'+(c[2]?' title="'+c[2]+'" aria-label="'+c[2]+'"':'')+'>'+c[1]+(c[2]?'<span class="cx"> '+c[2]+'</span>':'')+'</button>'}).join('')}
 $('chips').onclick=function(e){var b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;if((filter==='star'||filter==='rel'||filter==='good')&&!saved)loadSaved();renderChips();renderList();$('scr').scrollTop=0};
 function loadSaved(){saved=[];run('getSaved',[],function(r){saved=r||[];renderList()})}
 function listItems(){
