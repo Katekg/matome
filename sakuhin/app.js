@@ -317,27 +317,53 @@ function bindCards(box) {
   });
   const w = works.find(x => x.id === openCard); if (w && box.querySelector("#dform")) bindDetailForm(w, () => { openCard = null; drawList(); });
 }
+// 2026-12-09: 作品名を入れて「探す」→ Filmarks（アニメ・ドラマ・映画）の候補から選んで足す。★・公開年・見放題の配信先も一緒に入る。
+// 見つからない作品（漫画・本など）は、種類を選んで「そのまま追加」
 function addFormHtml(statusOpts, defStatus) {
   return `<details class="addbox" id="addBox"><summary>＋ 作品を追加</summary>
-    <form id="addForm"><input name="title" placeholder="作品名" required autocomplete="off">
-      <select name="kind" aria-label="種類">${KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
-      <select name="status" aria-label="状態">${statusOpts.map(s => `<option value="${s}" ${s === defStatus ? "selected" : ""}>${SL[s]}</option>`).join("")}</select>
-      <button class="btn" type="submit">追加する</button></form></details>`;
+    <form id="addForm"><div class="srow"><input name="title" type="search" enterkeyhint="search" placeholder="作品名（例: 葬送のフリーレン）" required autocomplete="off"><button class="btn" type="submit">探す</button></div>
+      <div id="addRes"></div>
+      <div class="arow"><select name="status" aria-label="入れる先">${statusOpts.map(s => `<option value="${s}" ${s === defStatus ? "selected" : ""}>${SL[s]}に入れる</option>`).join("")}</select>
+      <select name="kind" aria-label="種類（そのまま追加のとき）">${KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
+      <button class="btn ghost" type="button" id="addRaw">そのまま追加</button></div></form></details>`;
 }
+let addCands = [];
 function bindAdd(after) {
   const f = $("#addForm"); if (!f) return;
+  const res = $("#addRes"), msg = t => { const m = $("#addMsg"); if (m) m.textContent = t; };
+  const have = c => works.find(w => (w.fmPath && w.fmPath === c.path) || normT(w.title) === normT(c.title));
+  const draw = () => {
+    res.innerHTML = addCands.length ? `<div class="scands">${addCands.map((c, i) => { const h = have(c);
+      return `<div class="scand">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg"></span>`}<div class="cbody"><b>${esc(c.title)}</b><span class="meta">${KL[c.kind] || ""}${c.release ? "・" + esc(c.release.slice(0, 4)) : ""}${c.score != null ? "・★" + c.score.toFixed(1) : ""}</span>${c.vod && c.vod.length ? `<span class="meta">${esc(c.vod.slice(0, 4).join("・"))}${c.vod.length > 4 ? " ほか" : ""}</span>` : ""}</div>${h ? `<a class="linkbtn" href="#w-${esc(h.id)}">追加済み</a>` : `<button class="btn" type="button" data-ac="${i}">追加</button>`}</div>`; }).join("")}</div>` : "";
+    res.querySelectorAll("[data-ac]").forEach(b => b.onclick = async () => {
+      const c = addCands[+b.dataset.ac]; if (!c || have(c)) return;
+      b.disabled = true; b.textContent = "追加中…";
+      try {
+        const doc = newWork({ title: c.title, kind: c.kind, status: String(new FormData(f).get("status")), avg: c.score, period: c.release ? c.release.slice(0, 4) : "", vod: (c.vod || []).join("、"), vodAt: today(), fmPath: c.path });
+        await db.collection("works").add(doc);
+        msg(`「${c.title}」を追加しました。`); draw();
+      } catch { b.disabled = false; b.textContent = "追加"; msg("保存できませんでした。もう一度試してください。"); }
+    });
+  };
   f.addEventListener("submit", async e => {
     e.preventDefault();
+    const q = String(new FormData(f).get("title") || "").trim(); if (!q) return;
+    const sb = f.querySelector('button[type=submit]'); sb.disabled = true; sb.textContent = "探し中…"; msg("");
+    try { addCands = (await rpc("searchWorks", q)) || []; draw(); if (!addCands.length) msg("見つかりませんでした。漫画・本などは、種類を選んで「そのまま追加」を押してください。"); }
+    catch { msg("探せませんでした。少しして、もう一度試してください。"); }
+    finally { sb.disabled = false; sb.textContent = "探す"; }
+  });
+  $("#addRaw").onclick = async () => {
     const fd = new FormData(f), title = String(fd.get("title") || "").trim();
-    if (!title || !db) return;
+    if (!title || !db) { f.querySelector("input[name=title]").focus(); return; }
     const same = works.find(w => w.title === title && w.kind === fd.get("kind"));
     if (same) { location.hash = "w-" + same.id; return; }
     try {
       const doc = newWork({ title, kind: String(fd.get("kind")), status: String(fd.get("status")) });
       const ref = await db.collection("works").add(doc);
-      f.reset(); if (after) after(ref.id);
-    } catch { const m = $("#addMsg"); if (m) m.textContent = "保存できませんでした。もう一度試してください。"; }
-  });
+      f.reset(); addCands = []; draw(); if (after) after(ref.id);
+    } catch { msg("保存できませんでした。もう一度試してください。"); }
+  };
 }
 const nextOrder = () => works.reduce((m, w) => Math.max(m, w.order || 0), 0) + 1;
 function newWork(o) {
