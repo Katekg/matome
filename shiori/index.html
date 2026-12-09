@@ -112,7 +112,7 @@ dialog input,dialog textarea,dialog select{display:block;width:100%;margin-top:3
 .bk span{flex:1}.bk small{display:block;color:var(--sub);font-size:10.5px}
 .bkrow{display:flex;align-items:center}.bkrow .bk{flex:1}
 .bkrow .x{flex:0 0 auto;color:var(--sub);font-size:15px;padding:6px 4px 6px 10px}
-.bkg{margin:2px 0 6px}.bk.imp span{font-weight:700;color:var(--acc)}.bkg button small{font-weight:400;font-size:11px;opacity:.8}
+.bkg{margin:2px 0 6px}.bkbag{margin:8px 0 2px}.bkbag h3{margin:6px 0 0;font-size:14px}.bkbag h3 small{font-weight:400;color:var(--sub);font-size:11px}.bkbag .sub2{margin:0 0 2px}.bkrow .mv{font-size:14px}#f_bag{flex:0 0 auto;width:auto}.bk.imp span{font-weight:700;color:var(--acc)}.bkg button small{font-weight:400;font-size:11px;opacity:.8}
 .bkadd{display:flex;gap:6px;margin:10px 0 4px}.bkadd input{flex:1;margin:0!important}
 .bkadd button{flex:0 0 auto;padding:0 16px;background:var(--soft);color:var(--acc);font-weight:700;border-radius:10px}
 .ck em{font-style:normal;font-size:15px;white-space:nowrap}
@@ -602,48 +602,69 @@ function memoSheet() {
     '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="editMemo">直す</button></div>');
 }
 
-// 持ち物の一覧（2026-12-09 本人決定）：人ごと（🧑🏻・👩🏼）に別の一覧。時間の順に「出発のとき・ホテルに着いたら・次の朝・帰るとき」の4つに分ける。
-// 予定のメモの「持つ」などの行は、その予定の時間の所に自動で入る（2人とも同じ物が出る）。自分で足した物は trip.bringBy[人] に入る（相手には出ない）。
-// 「出発のとき」は、まだ一度も直していなければ、よく持っていく物を先に入れておく。チェックはこの端末だけ
+// 持ち物の一覧（2026-12-09 本人決定）：人ごと（🧑🏻・👩🏼）に別の一覧。時間の順に「出発のとき・ホテルに着いたら・次の朝・帰るとき」の4つ。
+// 「出発のとき」は、かばんごとに分ける：🎒 手に持つバッグ／🧳 預けるバッグ（着いた日の入場前に預け、ホテルの部屋へ届く）／♨️ お風呂袋（預けるバッグに入れておき、夜に温泉へ持って行く）。
+// そのあとの場面は「どのかばんをどうするか」を先に入れておく。Apple Watch の充電器は忘れやすいので1行に独立させ、色を付ける。
+// 予定のメモの「持つ」などの行は、その予定の時間の所に自動で入る（2人とも同じ物が出る）。自分で足した物は trip.bringBy[人] に入る（相手には出ない）。チェックはこの端末だけ
 var BRING_RE = /を持つ|持って出る|持って行く|持っていく|持参|捨てない|忘れず/;
-var BGROUPS = [['go', '🚪 出発のとき'], ['drop', '🧳 荷物を預けるとき'], ['hotel', '🏨 ホテルに着いたら'], ['morning', '🌅 次の朝'], ['home', '🏠 帰るとき']];
-// 先に入れておく物。あとから足した物も、まだ見せていなければ一覧に出る（bringSeen に見せた物を残す）
-var BDEF = {
-  go: ['⌚ Apple Watch の充電器', 'スマホ', 'iPhoneの充電器', 'モバイルバッテリーとケーブル', '財布', '保険証', '家の鍵', '着替え（泊まる分）', '下着・靴下', 'スキンケア・歯ブラシ', '常備薬', 'メガネ・コンタクト', 'ハンカチ・ティッシュ', 'マスク', '手袋・マフラー（夜は冷える）', 'カイロ', '折りたたみ傘', 'エコバッグ（お土産用）'],
-  drop: ['手に持つ：スマホ', '手に持つ：モバイルバッテリーとケーブル（パークの中で充電）', '手に持つ：財布・1DAYパスポート', '手に持つ：荷物の預かり票', '手に持つ：ハンカチ・ティッシュ・マスク', '手に持つ：手袋・マフラー・カイロ（夕方から冷える）', '手に持つ：折りたたみ傘', '手に持つ：常備薬', '手に持つ：エコバッグ（お土産用）', '預ける：着替え・下着・スキンケア・歯ブラシ', '預ける：iPhoneの充電器', '預ける：⌚ Apple Watch の充電器（夜ホテルで使う）']
-};
-var BOLD = ['スマホ', '充電器・モバイルバッテリー', '財布', '保険証', '家の鍵', '着替え（泊まる分）', '下着・靴下', 'スキンケア・歯ブラシ', '常備薬', 'メガネ・コンタクト', 'ハンカチ・ティッシュ', 'マスク', '手袋・マフラー（夜は冷える）', 'カイロ', '折りたたみ傘', 'エコバッグ（お土産用）'];   // v87 で見せた物（その後に自分で直した人には、もう一度は出さない）
-function bdefAll() { var o = []; Object.keys(BDEF).forEach(function (g) { BDEF[g].forEach(function (t) { o.push({ g: g, t: t }); }); }); return o; }
+var BGROUPS = [['go', '🚪 出発のとき'], ['hotel', '🏨 ホテルに着いたら'], ['morning', '🌅 次の朝'], ['home', '🏠 帰るとき']];
+var BBAGS = [['hand', '🎒 手に持つバッグ', 'パークの中でもずっと持つ'], ['bag', '🧳 預けるバッグ', '入場前に預けると、ホテルの部屋に届く'], ['bath', '♨️ お風呂袋', '預けるバッグに入れておき、夜に温泉へ持って行く'], ['', '📝 そのほか', '']];
+// 先に入れておく物 [場面, かばん, 中身]。あとから足した物も、まだ見せていなければ一覧に出る（bringSeen に見せた物を残す）
+var BDEF = [
+  ['go', 'hand', 'スマホ'], ['go', 'hand', 'モバイルバッテリーとケーブル（パークの中で充電）'], ['go', 'hand', '財布'], ['go', 'hand', '家の鍵'], ['go', 'hand', '保険証'],
+  ['go', 'hand', 'ハンカチ・ティッシュ・マスク'], ['go', 'hand', '常備薬'], ['go', 'hand', 'メガネ・目薬'], ['go', 'hand', '手袋・マフラー・カイロ（夕方から冷える）'], ['go', 'hand', '折りたたみ傘'], ['go', 'hand', 'エコバッグ（お土産用）'],
+  ['go', 'bag', '⌚ Apple Watch の充電器'], ['go', 'bag', 'iPhoneの充電器'], ['go', 'bag', '着替え（2日目の服）'], ['go', 'bag', '予備のカイロ'],
+  ['go', 'bath', '下着・靴下（2日目の分）'], ['go', 'bath', 'スキンケア・化粧落とし'], ['go', 'bath', '歯ブラシ'], ['go', 'bath', 'コンタクトのケース・保存液'], ['go', 'bath', 'ヘアゴム・くし'],
+  ['hotel', '', '部屋に届いた預けるバッグを確かめる'], ['hotel', '', '⌚ Apple Watch とiPhoneを充電する'], ['hotel', '', '♨️ お風呂袋とルームキーを持って温泉へ（受付でルームキーを見せる）'], ['hotel', '', '🎒 手に持つバッグも一緒に（スマホ・財布）'],
+  ['morning', '', '⌚ Apple Watch の充電器・iPhoneの充電器を抜いて、預けるバッグへ'], ['morning', '', 'お風呂袋の中身も預けるバッグへ'], ['morning', '', '部屋の忘れ物（洗面所・コンセント・金庫・ハンガー）'], ['morning', '', '🧳 預けるバッグはチェックアウトでフロントへ（出口近くのヤマトに届けてもらう）'], ['morning', '', '荷物の預かり票を受け取る'], ['morning', '', 'フロントで今日のパスポートを受け取る'], ['morning', '', '🎒 手に持つバッグを持って出る'],
+  ['home', '', '荷物の預かり票'], ['home', '', '🧳 出口近くのヤマトのカウンターで預けるバッグを受け取る（17:35までに）'], ['home', '', 'チーズ・生ハムなどは保冷して持ち帰る'], ['home', '', '帰りの高速バス：予約メールの「帰り」のリンク（スクショは不可）']
+];
+function bdefAll() { return BDEF.map(function (x) { return { g: x[0], b: x[1], t: x[2] }; }); }
+function bkey(x) { return x.g + '|' + (x.b || '') + '|' + x.t; }
 var bringG = '';
 function bringGroupOf(d, hm) {
   var all = days(), i = all.indexOf(d), last = all.length - 1;
   var hot = S.events.filter(function (e) { return e.day === all[0] && /^🏨/.test(e.title); })[0];
-  var drop = S.events.filter(function (e) { return e.day === all[0] && /預け/.test(e.title) && !/受け取/.test(e.title); })[0];
   var out = S.events.filter(function (e) { return e.day === all[last] && /^🔑/.test(e.title); })[0];
-  if (i <= 0 && last > 0) return drop && hm >= drop.start && hm < (hot ? hot.start : '15:00') ? 'drop' : hm < (drop ? drop.start : hot ? hot.start : '15:00') ? 'go' : 'hotel';
+  if (i <= 0 && last > 0) return hm < (hot ? hot.start : '15:00') ? 'go' : 'hotel';
   if (i < last) return hm < '11:00' ? 'morning' : 'hotel';
   return hm < (out ? out.end : '11:00') ? 'morning' : 'home';
 }
 function bringMine(p) {
-  var by = S.trip.bringBy || {};
-  var mine = by[p] ? by[p].slice() : (S.trip.bring || []).map(function (t) { return { g: 'go', t: t }; });
-  var seen = (S.trip.bringSeen || {})[p] || (by[p] ? BOLD.map(function (t) { return 'go|' + t; }) : []);
-  bdefAll().forEach(function (x) { if (seen.indexOf(x.g + '|' + x.t) < 0) mine.push(x); });
+  var by = S.trip.bringBy || {}, defs = bdefAll();
+  var mine = (by[p] || (S.trip.bring || []).map(function (t) { return { g: 'go', t: t }; })).map(function (x) {
+    // 前の版（v95）の「荷物を預けるとき」は、出発のときの、かばんの分け方に直す
+    var y = { g: x.g, b: x.b || '', t: x.t };
+    if (y.g === 'drop') { y.g = 'go'; y.b = /^手に持つ：/.test(y.t) ? 'hand' : /^預ける：/.test(y.t) ? 'bag' : ''; y.t = y.t.replace(/^(手に持つ|預ける)：/, ''); var same = defs.filter(function (z) { return z.g === 'go' && y.t.indexOf(z.t) === 0; })[0]; if (same) { y.t = same.t; y.b = same.b; } }
+    if (!y.b && y.g === 'go') { var d = defs.filter(function (z) { return z.g === 'go' && z.t === y.t; })[0]; if (d) y.b = d.b; }
+    return y;
+  });
+  var seen = (S.trip.bringSeen || {})[p] || [];
+  defs.forEach(function (x) {
+    if (seen.indexOf(bkey(x)) >= 0) return;
+    if (mine.some(function (y) { return y.g === x.g && y.t === x.t; })) return;
+    mine.push(x);
+  });
   return mine;
 }
 function bringList(p, g) {
   var out = [], seen = {};
-  function add(text, from, own) {
+  function add(text, from, own, b) {
     text = text.replace(/^[・\s]+/, '').replace(/^⚠️\s*/, '').trim();
     if (!text || seen[text]) return;
-    seen[text] = 1; out.push({ text: text, from: from, own: own });
+    seen[text] = 1; out.push({ text: text, from: from, own: own, b: b || '' });
   }
   S.events.forEach(function (e) {
     if (bringGroupOf(e.day, e.start) !== g) return;
-    note(e).split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, label(e.day) + ' ' + clock(mins(e.start)) + ' ' + parts(e.title).name, false); });
+    // 出発のときに予定のメモから集めた物（カード・パスポートなど）は、手に持つバッグへ
+    note(e).split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, label(e.day) + ' ' + clock(mins(e.start)) + ' ' + parts(e.title).name, false, g === 'go' ? 'hand' : ''); });
   });
-  if (g === 'go') String(S.trip.memo || '').split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, '予約・持ち物のメモ', false); });
-  bringMine(p).forEach(function (x) { if (x.g === g) add(x.t, '', true); });
+  if (g === 'go') String(S.trip.memo || '').split('\n').forEach(function (l) { if (BRING_RE.test(l)) add(l, '予約・持ち物のメモ', false, 'hand'); });
+  bringMine(p).forEach(function (x) { if (x.g === g) add(x.t, '', true, x.b); });
+  if (g === 'go') {   // かばんの順に並べる（並べたあとの番号で押したものを見分ける）
+    var ord = BBAGS.map(function (x) { return x[0]; });
+    out = out.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return (ord.indexOf(a[0].b) - ord.indexOf(b[0].b)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
+  }
   return out;
 }
 function bringKey(p) { return 'shioriBring2:' + S.trip.id + ':' + p; }
@@ -660,26 +681,38 @@ function bringNow() {
   if (d > S.trip.end) return 'home';
   return bringGroupOf(d, pad(now.getHours()) + ':' + pad(now.getMinutes()));
 }
+var bringBag = 'hand';
 function bringSheet() {
   var p = who();
   if (!p) return open_('<h2>🎒 持ち物の一覧</h2><div class="memo">持ち物は人ごとに分かれています。上の顔の印から、だれとして開くかを選んでください</div><div class="acts"><button class="sq" data-act="memo">戻る</button></div>');
-  var g = bringG || (bringG = bringNow()), l = bringList(p, g), d = bringDone(p);
+  var g = bringG || (bringG = bringNow()), l = bringList(p, g), d = bringDone(p), go = g === 'go';
   var tabs = '<div class="chips wrap bkg">' + BGROUPS.map(function (x) {
     var c = bringNum(p, x[0]);
     return '<button type="button" class="sq' + (x[0] === g ? ' on' : '') + '" data-act="bringg" data-g="' + x[0] + '">' + x[1] + ' <small>' + c[0] + '/' + c[1] + '</small></button>';
   }).join('') + '</div>';
   var row = function (x, i) {
     var b = '<button type="button" class="bk' + (d[g + '|' + x.text] ? ' on' : '') + (/Apple Watch/.test(x.text) ? ' imp' : '') + '" data-act="bringck" data-i="' + i + '"><i></i><span>' + esc(x.text) + (x.from ? '<small>' + esc(x.from) + '</small>' : '') + '</span></button>';
-    return x.own ? '<div class="bkrow">' + b + '<button type="button" class="x" data-act="bringdel" data-i="' + i + '" aria-label="消す">✕</button></div>' : b;
+    var mv = go && x.own ? '<button type="button" class="x mv" data-act="bringmv" data-i="' + i + '" aria-label="ほかのかばんへ移す">⇄</button>' : '';
+    return x.own ? '<div class="bkrow">' + b + mv + '<button type="button" class="x" data-act="bringdel" data-i="' + i + '" aria-label="消す">✕</button></div>' : b;
   };
-  open_('<h2>🎒 ' + p + ' の持ち物</h2>' + tabs +
-    '<div class="cols">' + (l.map(row).join('') || '<div class="memo">まだありません。下から足せます</div>') + '</div>' +
-    '<div class="bkadd"><input id="f_bring" class="sq" placeholder="「' + BGROUPS.filter(function (x) { return x[0] === g; })[0][1].replace(/^\S+\s/, '') + '」に足す" enterkeyhint="done"><button type="button" class="sq" data-act="bringadd">足す</button></div>' +
+  var body = '';
+  if (go) {
+    BBAGS.forEach(function (bg) {
+      var rows = l.map(function (x, i) { return x.b === bg[0] ? row(x, i) : ''; }).join('');
+      if (!rows && !bg[0]) return;
+      var c = l.filter(function (x) { return x.b === bg[0]; }), n = c.filter(function (x) { return d[g + '|' + x.text]; }).length;
+      body += '<div class="bkbag"><h3>' + bg[1] + ' <small>' + n + '/' + c.length + '</small></h3>' + (bg[2] ? '<div class="sub2">' + bg[2] + '</div>' : '') + '<div class="cols">' + (rows || '<div class="memo">まだありません</div>') + '</div></div>';
+    });
+  } else body = '<div class="cols">' + (l.map(row).join('') || '<div class="memo">まだありません。下から足せます</div>') + '</div>';
+  var sel = go ? '<select id="f_bag" class="sq">' + BBAGS.slice(0, 3).map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === bringBag ? ' selected' : '') + '>' + x[1].split(' ')[0] + ' ' + x[1].split(' ')[1].replace('バッグ', '') + '</option>'; }).join('') + '</select>' : '';
+  open_('<h2>🎒 ' + p + ' の持ち物</h2>' + tabs + body +
+    '<div class="bkadd">' + sel + '<input id="f_bring" class="sq" placeholder="' + (go ? '足す物' : '「' + BGROUPS.filter(function (x) { return x[0] === g; })[0][1].replace(/^\S+\s/, '') + '」に足す') + '" enterkeyhint="done"><button type="button" class="sq" data-act="bringadd">足す</button></div>' +
     '<div id="err" style="color:var(--warn);font-size:12px"></div>' +
     '<div class="acts"><button class="sq" data-act="memo">戻る</button><button class="sq" data-act="close">閉じる</button></div>');
   $('f_bring').onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); $('dlg').querySelector('[data-act=bringadd]').click(); } };
+  if ($('f_bag')) $('f_bag').onchange = function () { bringBag = this.value; };
 }
-// 自分の一覧を直すときは、先に最新を読み、その上で足す／消すをしてから保存する（相手が同じころに自分の一覧を直しても消さないように）
+// 自分の一覧を直すときは、先に最新を読み、その上で足す／消す／移すをしてから保存する（相手が同じころに自分の一覧を直しても消さないように）
 function bringSave(p, change) {
   $('err').textContent = '保存中…';
   call('load', [S.trip.id], function () {
@@ -687,7 +720,7 @@ function bringSave(p, change) {
     t.bringBy = t.bringBy || {};
     t.bringBy[p] = change(bringMine(p).slice());
     t.bringSeen = t.bringSeen || {};
-    t.bringSeen[p] = bdefAll().map(function (x) { return x.g + '|' + x.t; });
+    t.bringSeen[p] = bdefAll().map(bkey);
     delete t.bring;
     call('saveTrip', [t], function () { bringSheet(); });
   });
@@ -767,14 +800,19 @@ $('dlg').onclick = function (ev) {
     try { localStorage.setItem(bringKey(bp), JSON.stringify(bd)); } catch (x) {}
     return bringSheet();
   }
-  if (a === 'bringadd' || a === 'bringdel') {
+  if (a === 'bringadd' || a === 'bringdel' || a === 'bringmv') {
     var bp2 = who(), bg = bringG, bx = bringList(bp2, bg)[el.dataset.i];
     if (a === 'bringadd') {
-      var nt = $('f_bring').value.trim();
+      var nt = $('f_bring').value.trim(), nb = bg === 'go' ? bringBag : '';
       if (!nt) return;
-      return bringSave(bp2, function (l) { return l.concat([{ g: bg, t: nt }]); });
+      return bringSave(bp2, function (l) { return l.concat([{ g: bg, b: nb, t: nt }]); });
     }
-    if (!bx || !confirm('「' + bx.text + '」を一覧から消しますか？')) return;
+    if (!bx) return;
+    if (a === 'bringmv') {   // 手に持つ → 預ける → お風呂袋 → 手に持つ… の順に移す
+      var nx = { hand: 'bag', bag: 'bath', bath: 'hand' }[bx.b] || 'hand';
+      return bringSave(bp2, function (l) { return l.map(function (x) { return x.g === bg && x.t === bx.text ? { g: x.g, b: nx, t: x.t } : x; }); });
+    }
+    if (!confirm('「' + bx.text + '」を一覧から消しますか？')) return;
     return bringSave(bp2, function (l) { return l.filter(function (x) { return !(x.g === bg && x.t === bx.text); }); });
   }
   if (a === 'editMemo') return memoEdit();
