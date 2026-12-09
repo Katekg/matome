@@ -354,23 +354,27 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .cook:not(.prep) .cgrp { padding: 0; }
 .cstep.blist, .cstep.bdet { display: flex; flex-direction: column; gap: 4px; align-content: normal; overflow: auto; }
 .cstep.blist > *, .cstep.bdet > *:not(.kmap) { text-shadow: none; }
-.brow { flex: 1 1 38px; min-height: 38px; max-height: 78px; display: flex; align-items: center; gap: 8px; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 3px 8px 3px 6px; font: inherit; cursor: pointer; position: relative; }
+.brow { flex: 1 0 auto; min-height: 38px; display: flex; align-items: center; gap: 8px; text-align: left; background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 3px 8px 3px 6px; font: inherit; cursor: pointer; position: relative; }
 .brow:active { transform: scale(.985); }
-.brow .bn { flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .86rem; }
-.brow .bt { flex: 1; min-width: 0; font-size: .95rem; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.blist.tight .brow .bt { -webkit-line-clamp: 1; }
-.blist.tight .brow { flex-basis: 32px; min-height: 32px; }
-.brow .bb { flex: none; font-size: .7rem; font-weight: 700; color: var(--miso); background: var(--miso-bg); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.brow .bn { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13.5px; }
+.brow .bt { flex: 1; min-width: 0; font-size: 1em; font-weight: 700; line-height: 1.32; }
+.brow .bt mark { background: var(--butter); color: var(--butter-ink); border-radius: 5px; padding: 0 2px; }
+.brow .bt small { display: block; font-size: .68em; font-weight: 400; color: var(--muted); line-height: 1.25; }
+.brow .bi { margin-right: 4px; font-size: .95em; letter-spacing: -1px; }
+.brow .bb { flex: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--miso); background: var(--miso-bg); border: 1.5px solid var(--miso); border-radius: 999px; padding: 5px 8px; white-space: nowrap; cursor: pointer; }
 .brow.done { border-style: dashed; }
 .brow.done .bt { opacity: .5; } .brow.done .bn { opacity: .45; }
-.brow.note { flex: 0 0 auto; min-height: 0; background: none; border: 0; padding: 0 6px; }
-.brow.note .bt { font-size: .76rem; font-weight: 400; color: var(--muted); -webkit-line-clamp: 1; }
-.hanko { flex: none; width: 1.9em; height: 1.9em; border: 2.5px solid #d8342c; color: #d8342c; border-radius: 50%; font-weight: 800; font-size: .9rem; display: inline-grid; place-items: center; transform: rotate(-14deg); background: rgba(255, 255, 255, .55); line-height: 1; }
+.brow.note { flex: 0 0 auto; min-height: 0; background: none; border: 0; padding: 0 6px; cursor: default; }
+.brow.note .bt { font-size: 12px; font-weight: 400; color: var(--muted); }
+.hanko { flex: none; width: 1.9em; height: 1.9em; border: 2.5px solid #d8342c; color: #d8342c; border-radius: 50%; font-weight: 800; font-size: 14.5px; display: inline-grid; place-items: center; transform: rotate(-14deg); background: rgba(255, 255, 255, .55); line-height: 1; }
 .hanko.pop { animation: hanko .35s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes hanko { from { transform: rotate(-14deg) scale(2.6); opacity: 0; } to { transform: rotate(-14deg) scale(1); opacity: 1; } }
 .bdh .cno { display: flex; align-items: center; gap: 6px; }
 .cook:not(.prep) .cings { overflow-x: hidden; }
 .cook:not(.prep) .cgrp li b small { white-space: normal; }
+.bmemo { flex: none; font-size: 13px; color: var(--muted); padding: 0 6px; }
+.bmemo summary { cursor: pointer; font-weight: 700; padding: 3px 0; }
+.bmemo p { margin: 2px 0 4px; line-height: 1.4; color: var(--ink); }
 .bfin { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface); border: 2px solid var(--accent); border-radius: 14px; padding: 6px 10px; }
 .bdh { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .bdh .chip { padding: 6px 12px; font-weight: 700; white-space: nowrap; }
@@ -385,7 +389,7 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .btab { flex: 1 1 0; min-width: 0; min-height: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 1px 4px; text-align: left; border: 2px solid transparent; border-radius: 16px; padding: 4px 6px; font: inherit; color: var(--ink); cursor: pointer; position: relative; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .btab.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .btab .bx { grid-column: 1 / -1; font-size: .74rem; font-weight: 700; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.btab .bc { font-size: .78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.btab .bc { font-size: .78rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .btab .hanko { font-size: .72rem; }
 .btab .ba { font-size: .7rem; text-align: right; font-weight: 700; color: var(--alert); font-variant-numeric: tabular-nums; line-height: 1.1; }
 .cstep.bdet .kmap { bottom: 60px; height: calc(100% - 100px); }
@@ -4994,12 +4998,11 @@ async function startCook(cooks, d, m) {
     if (!$("cPeek").hidden) { $("cPeek").hidden = true; return; }
     if (CK.phase !== "cook") return;
     // 2026-12-09: 左右のタップで進む・戻るはやめた。料理の札・手順の行・「済」のボタンで動かす
-    const act = e.target.closest("[data-di], [data-si], [data-bk]"); if (!act) return;
-    if (act.dataset.di != null) { CK.di = +act.dataset.di; CK.si = -1; }
-    else if (act.dataset.si != null) CK.si = +act.dataset.si;
-    else { const c = CK.cooks[CK.di], k = act.dataset.bk, n = stepsOf(c.r).length;
-      if (k === "back") CK.si = -1; else if (k === "prev") CK.si = Math.max(0, CK.si - 1); else if (k === "next") CK.si = Math.min(n - 1, CK.si + 1);
-      else if (k === "done") { const set = CK.done[c.r.id] || (CK.done[c.r.id] = new Set()); if (set.has(CK.si)) set.delete(CK.si); else { set.add(CK.si); CK.stamp = c.r.id + "|" + CK.si; CK.si = -1; } bkSave(); } }
+    // 2026-12-09（2回目）: 手順を開く画面はやめ、一覧の行を押すとその場で「済」。⏱の札はその時間のタイマーを始める
+    const al = e.target.closest("[data-alsec]"); if (al) { addAlarm(+al.dataset.alsec, al.dataset.allbl || "タイマー"); return; }
+    const act = e.target.closest("[data-di], [data-si]"); if (!act) return;
+    if (act.dataset.di != null) CK.di = +act.dataset.di;
+    else { const c = CK.cooks[CK.di], j = +act.dataset.si, set = CK.done[c.r.id] || (CK.done[c.r.id] = new Set()); if (set.has(j)) set.delete(j); else { set.add(j); CK.stamp = c.r.id + "|" + j; } bkSave(); }
     drawCook();
   };
   // 最初に、材料の確認（在庫・使う量・残り）。残りの量を入れて在庫を更新する。調理台に出すのは手順の中で
@@ -5183,12 +5186,32 @@ function ingHit(name, stepTxt) {
 // ===== 2026-12-09 作り直し（本人の希望）: 段取りを組んで1手順ずつ見せるのをやめ、料理ごとに「本の順の手順」を一覧で出す。
 //   下の料理の札で料理を切り替え → 手順の行をタップで大きく開く →「済」のハンコを押すと一覧に戻る。順番は本人が決める =====
 const bkNote = t => /^[●※]/.test(splitTool(t).text);
+// 手順でない行（「しっとりやわらかく仕上がります」のような感想・説明）は一覧に並べず、下の「💡 レシピのメモ」にたたむ。データは消さない（本人の希望 2026-12-09）
+//   全体が です・ます 調のレシピ（です・ます の行が半分以上）では見分けない（手順そのものが です・ます なので）
+//   です・ます で終わり（「〜してください」は別）、しかも料理の動き（切る・入れる・焼く…）の言葉が1つも無い行だけを説明とみる。迷う行は手順として残す
+const BK_POLITE = /((?<![冷さ覚済澄醒増ら])ます|です|ました|ません|でした|ますよ|ですよ|ますね|ですね)[。．！!♪\s]*$/, BK_ASK = /(ください|下さい)[。．！!♪\s]*$/;
+const BK_VERB = /入れ|切|刻|混ぜ|まぜ|炒め|いため|焼|煮|加え|足し|熱し|加熱|かけ|のせ|乗せ|盛|ひき|ひく|敷|沸|揚げ|洗|ラップ|置|おき|おく|漬|和え|あえ|並べ|取り|出し|冷ま|冷や|ゆで|茹で|蒸|炊|溶|とき|絡め|からめ|ふり|ふる|振|まぶ|もみ|もむ|揉|つぶ|ちぎ|むき|むく|ほぐ|巻|包|丸め|こね|のば|伸ば|注|流し|移し|戻し|返し|止め|拭|ふき|絞|しぼ|きる|水気|水け|合わせ|さらし|添え|散らし|ちらし|塗|ぬり|つけ|付け|とじ|閉じ|開け|はさ|挟|詰め|刺し|通し|浸|ひた|保存し|レンジ|オーブン|トースター/;
+function bkKinds(r) {
+  const l = stepsOf(r).map(t => splitTool(t).text.trim()), plain = l.filter(x => BK_POLITE.test(x) || BK_ASK.test(x)).length * 2 < l.length;
+  return l.map(x => bkNote(x) ? "note" : plain && BK_POLITE.test(x) && !BK_ASK.test(x) && !BK_VERB.test(x) ? "talk" : "step");
+}
+// 手順の絵文字（なんとなく分かる印。3つまで）: 生の肉・魚、切る、混ぜる、焼く・炒める、煮る・ゆでる、揚げる、レンジ、洗う、炊く、冷ます、盛る
+const BK_FISH = /鮭|さけ|サケ|ザケ|しゃけ|シャケ|サーモン|ぶり|ブリ|鰤|さば|サバ|鯖|たら|タラ|鱈|あじ|アジ|鯵|さんま|サンマ|いわし|イワシ|鰯|さわら|サワラ|かじき|カジキ|まぐろ|マグロ|かつお|カツオ|鯛|タイ|えび|エビ|海老|いか|イカ|ほたて|ホタテ|たこ|タコ|あさり|しじみ|牡蠣|貝|白身|魚|切り身|刺身/;
+const BK_ACT = [[/切|刻|きざ|そぎ|みじん|むく|むき/, "🔪"], [/混ぜ|まぜ|和え|あえ|合わせ|もみ|揉|なじませ|溶き|絡め|からめ|漬け|まぶ/, "🥣"], [/炒め|いため|焼|ソテー|フライパン|[強中弱]火/, "🍳"], [/煮|ゆで|茹で|ゆが|沸|蒸/, "🍲"], [/(?<!さつま|絹|油|厚)揚げ(?!玉)/, "🍤"], [/レンジ|トースター|オーブン|\d+\s*W/, "♨️"], [/洗|水にさら|水気|水けを/, "💧"], [/炊/, "🍚"], [/冷ま|冷や|冷蔵|粗熱/, "❄️"], [/盛|(?<!容)器に|できあがり|出来上がり|完成/, "🍽"]];
+function bkIcons(c, t, i) {
+  const out = []; let meat = false, fish = false;
+  const raw = n => { const x = normName(n) || n; if (!RAW_RE.test(x) || NOT_RAW.test(x)) return; if (BK_FISH.test(x)) fish = true; else meat = true; };
+  try { hitNames(c, t, i).forEach(raw); } catch (e) {}
+  if (meat) out.push("🥩"); if (fish) out.push("🐟");
+  BK_ACT.forEach(([re, em]) => { if (re.test(t)) out.push(em); });
+  return out.slice(0, 3).join("");
+}
 const bkId = () => `${CK.d || ""}|${CK.m || ""}|${planKey(CK.cooks)}`;
 // 押したハンコは、この端末に覚えておく（途中で閉じても、同じ食事を開けば続きから）
 function bkLoad() { CK.done = {}; const v = lsGet("kd_cookdone"); if (v && v.id === bkId() && v.done) Object.keys(v.done).forEach(k => { CK.done[k] = new Set(v.done[k]); }); }
 function bkSave() { const o = {}; Object.keys(CK.done).forEach(k => { o[k] = [...CK.done[k]]; }); lsSet("kd_cookdone", { id: bkId(), done: o }); }
 const bkDone = (c, i) => !!(CK.done[c.r.id] && CK.done[c.r.id].has(i));
-const bkCount = c => { const l = stepsOf(c.r).map((t, i) => i).filter(i => !bkNote(stepsOf(c.r)[i])); return { n: l.length, d: l.filter(i => bkDone(c, i)).length }; };
+const bkCount = c => { const l = bkKinds(c.r).map((k, i) => k === "step" ? i : -1).filter(i => i >= 0); return { n: l.length, d: l.filter(i => bkDone(c, i)).length }; };
 const curStep = () => CK && CK.phase === "cook" && CK.si >= 0 ? { c: CK.cooks[CK.di], i: CK.si } : null;
 const curSec = () => { const s = curStep(); if (!s) return 0; const st = splitTool(stepsOf(s.c.r)[s.i]); return timerSec(st.text) || timerSec(st.tool); };
 const fmtDur = v => v >= 3600 ? `${Math.floor(v / 3600)}時間${v % 3600 ? Math.round(v % 3600 / 60) + "分" : ""}` : v >= 60 ? `${Math.floor(v / 60)}分${v % 60 ? v % 60 + "秒" : ""}` : `${v}秒`;
@@ -5196,37 +5219,29 @@ function drawCook() {
   const ov = $("cook"), cooks = CK.cooks, multi = cooks.length > 1;
   if (!(CK.di >= 0 && CK.di < cooks.length)) CK.di = 0;
   const c = cooks[CK.di], steps = stepsOf(c.r), cnt = cooks.map(bkCount), tn = cnt.reduce((n, x) => n + x.n, 0), td = cnt.reduce((n, x) => n + x.d, 0);
-  if (!(CK.si < steps.length)) CK.si = -1;
-  const i = CK.si, open = i >= 0, st = open ? splitTool(steps[i]) : null, hits = open ? hitNames(c, st.text, i) : new Set(), stamp = CK.stamp; CK.stamp = "";
+  CK.si = -1; const hits = new Set(), stamp = CK.stamp; CK.stamp = "";
   $("cProg").style.width = `${tn ? td / tn * 100 : 0}%`;
   ov.style.background = multi ? tintOf(CK.colors[CK.di]) : ""; ov.style.setProperty("--halo", multi ? tintOf(CK.colors[CK.di]) : "var(--bg)");
   const hb = ov.querySelector(".chead b"); if (hb) hb.textContent = `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}${c.r.title}（${c.total}人分）`;
-  // 上: いま選んでいる料理の材料（いつも出す）。開いている手順に出てくる材料は強調
+  // 上: いま選んでいる料理の材料（いつも出す）
   $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(withGram(g.name, scaleAmount(g.amount, c.k * kOf(g.name), g.name)));
       const sub = x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
       return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}"><span class="ci1"><span class="cin">${esc(b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
-  const now = $("cIngs").querySelector("li.hit"); if (now) now.scrollIntoView({ block: "nearest" }); else $("cIngs").scrollTop = 0;
-  const box = $("cStep");
-  if (!open) {
-    // まん中: 手順の一覧（本の順）。済んだ手順には赤い「済」のハンコ
-    box.className = "cstep blist" + (steps.length > 7 ? " tight" : "");
-    box.innerHTML = (tn && td === tn ? `<div class="bfin"><b>${CK.review ? "この食事は調理済みです" : "完成　おつかれさまでした"}</b><button class="btn" id="cEnd2">調理モードを終える</button></div>` : "")
-      + steps.map((t, j) => { const tx = stepNo(scaleSteps(splitTool(t).text, c.k)); if (bkNote(t)) return `<button class="brow note" data-si="${j}"><span class="bt">${esc(tx)}</span></button>`;
-        const dn = bkDone(c, j), sec = timerSec(splitTool(t).text);
-        return `<button class="brow${dn ? " done" : ""}" data-si="${j}"><span class="bn">${j + 1}</span><span class="bt">${esc(tx)}</span>${sec ? `<span class="bb">⏱${fmtDur(sec)}</span>` : ""}${dn ? `<span class="hanko${stamp === c.r.id + "|" + j ? " pop" : ""}">済</span>` : ""}</button>`; }).join("");
-    if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
-  } else {
-    // 手順を開いたところ: 大きい字・道具・調理台の絵・「済」のボタン
-    const dn = bkDone(c, i), note = bkNote(steps[i]), mj = CK.steps.findIndex(s => s.c === c && s.i === i);
-    box.className = "cstep bdet";
-    box.innerHTML = `<div class="bdh"><button class="chip" data-bk="back">‹ 一覧へ</button><span class="cno">${note ? "メモ" : `手順 ${i + 1} / ${steps.length}`}${dn ? `<span class="hanko">済</span>` : ""}</span><span class="bnav"><button class="chip" data-bk="prev"${i <= 0 ? " disabled" : ""}>‹</button><button class="chip" data-bk="next"${i >= steps.length - 1 ? " disabled" : ""}>›</button></span></div>
-      <div class="bbody"><div class="ctext">${stepHtml(c, i).replace(/。$/, "")}${note ? "" : stepExtra({ c, i }, st).map(x => `。${esc(x).replace(QTY_RE, m0 => `<mark>${m0}</mark>`)}`).join("")}</div>${st.tool ? `<div class="ctool">🍳 ${esc(st.tool)}</div>` : ""}</div>
-      ${mj >= 0 ? kitchenSvg(mj) : ""}
-      ${note ? "" : `<button class="bstamp${dn ? " off" : ""}" data-bk="done">${dn ? "「済」を取り消す" : `<span class="hanko">済</span>できた`}</button>`}`;
-  }
+  // まん中: 手順の一覧（本の順・文は全部出す）。行を押すと赤い「済」のハンコ、もう一度押すと取り消し
+  const box = $("cStep"), kinds = bkKinds(c.r), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
+  box.className = "cstep blist"; box.dataset.rid = c.r.id;
+  box.innerHTML = (tn && td === tn ? `<div class="bfin"><b>${CK.review ? "この食事は調理済みです" : "完成　おつかれさまでした"}</b><button class="btn" id="cEnd2">調理モードを終える</button></div>` : "")
+    + steps.map((t, j) => { if (kinds[j] === "talk") return ""; const st = splitTool(t);
+      if (kinds[j] === "note") return `<div class="brow note"><span class="bt">${esc(stepNo(scaleSteps(st.text, c.k)))}</span></div>`;
+      const dn = bkDone(c, j), sec = timerSec(st.text) || timerSec(st.tool), ic = bkIcons(c, st.text, j), ex = [...(st.tool ? [st.tool] : []), ...stepExtra({ c, i: j }, st)];
+      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${j}"><span class="bn">${j + 1}</span><span class="bt">${ic ? `<span class="bi">${ic}</span>` : ""}${stepHtml(c, j)}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span>${sec ? `<button class="bb" data-alsec="${sec}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${j + 1}">⏱${fmtDur(sec)}</button>` : ""}${dn ? `<span class="hanko${stamp === c.r.id + "|" + j ? " pop" : ""}">済</span>` : ""}</div>`; }).join("")
+    + (kinds.includes("talk") ? `<details class="bmemo"><summary>💡 レシピのメモ（${kinds.filter(k => k === "talk").length}）</summary>${steps.map((t, j) => kinds[j] === "talk" ? `<p>${esc(stepNo(scaleSteps(splitTool(t).text, c.k)))}</p>` : "").join("")}</details>` : "");
+  if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
+  // 字の大きさ: スクロールしないで全部入るところまで、大きい字から順に小さくする（下限より小さくはしない）
+  { let fs = 21; box.style.fontSize = fs + "px"; while (fs > 14 && box.scrollHeight > box.clientHeight + 1) { fs -= 1; box.style.fontSize = fs + "px"; } box.scrollTop = keep; }
   // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
   const tabs = $("cTabs"); tabs.hidden = !multi;
-  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${tintOf(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
+  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${(k => { const p = cnt[j].n ? Math.round(cnt[j].d / cnt[j].n * 100) : 0; return `linear-gradient(to right, hsl(${k.h} ${Math.min(92, k.s + 18)}% ${Math.max(48, k.l - 15)}%) ${p}%, ${tintOf(k)} ${p}%)`; })(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
   paintTimers();
 }
 const fmtSec = v => `${Math.floor(v / 60)}:${pad(v % 60)}`;
