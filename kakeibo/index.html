@@ -1424,6 +1424,7 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 /* 2026-12-06：パソコン版の見え方（共通ルール）。<html> に pc の印が付いたときだけ効く。スマホ版の見た目は変えない。
    上の小さいアイコン（スマホ・パソコン）で切り替え、選んだ方を端末に覚える（localStorage kakeiLayout）。選んでいなければ幅900px以上でパソコン版 */
 /* 2026-12-09：二重の表記を省く。トップの右上メニュー、消耗品帳の合計を1行に */
+.ht summary .htw.htw1 { display: inline; padding: 0; margin-left: 4px; font-size: .8rem !important; }   /* 2026-12-09：使い道の札は🛒の印だけ（注意の文は上の箱に1回） */
 .tmenu { display: grid; gap: 8px; margin-top: 6px; } .tmenu .tmi { display: block; box-sizing: border-box; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink, inherit); font-size: 1rem; text-decoration: none; font-weight: 600; }
 .cpsum.cp1 .cprow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .cpsum.cp1 .cprow .k { margin-right: auto; } .cpsum.cp1 .cpst { margin: 0; font-size: .85rem; white-space: nowrap; }
 .howrow { display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; } html.shomo .tabs { display: none !important; }
@@ -1719,7 +1720,7 @@ function syncBadge(){
   if (SH.busy || SH.sending){ $("syncState").innerHTML = `<span class="badge warn sending" role="status"><i class="spin" aria-hidden="true"></i>${esc(SH.prog || "シートへ送信中…")}</span>`; return; }
   const here = !UI.nav.length && (UI.tab === "tx" || UI.tab === "cons"), n = UI.tab === "tx" ? txc : cc;
   { const lc = $("layCons"); if (lc) lc.innerHTML = here ? layHtml() : ""; }
-  $("syncState").innerHTML = !here ? "" : n ? `<button class="badge warn bbtn" data-act="mark">シート未反映 ${n}件</button>${UI.mark ? `<button class="badge bbtn" data-act="markoff">非表示</button><button class="badge done bbtn" data-act="sheetsync">シートへ反映</button>` : ""}` : `<span class="badge done">シートと同期済み</span>`;
+  $("syncState").innerHTML = !here ? "" : n ? `<button class="badge warn bbtn" data-act="mark">シート未反映 ${n}件</button>${UI.mark ? `<button class="badge bbtn" data-act="markoff">非表示</button><button class="badge done bbtn" data-act="sheetsync">シートへ反映</button>` : ""}` : "";   /* 2026-12-09：うまくいっているときは札を出さない（シート未反映のときだけ出す） */
 }
 /* お知らせの一覧（「！」をタップで出す） */
 function notices(){
@@ -1834,10 +1835,9 @@ function howtoView(){ const L = htList(), cats = [...new Set(L.map(x => x.cat ||
   const body = v => `<h4>使うもの</h4><ul class="htul">${(v.uses || []).map(u => `<li>${esc(u)}</li>`).join("")}</ul>
     <h4>手順</h4><ol class="htol">${(v.steps || []).map(t => `<li>${esc(t)}</li>`).join("")}</ol>
     ${v.note ? `<p class="htn">${esc(v.note)}</p>` : ""}`;
-  const card = x => { const w = htWait(x), v = w ? x.alt : x; return `<details class="ht" data-q="${esc([x.title, x.cat, ...(v.uses || []), v.note].join(" "))}"><summary><span class="htt">${esc(x.title)}</span><span class="htu">${(v.uses || []).slice(0, 3).map(esc).join("・")}${(v.uses || []).length > 3 ? " ほか" : ""}</span>${w ? `<span class="htw">🛒 ${esc(x.wait)}は購入してから・今は重曹で</span>` : ""}</summary>
+  const card = x => { const w = htWait(x), v = w ? x.alt : x; return `<details class="ht" data-q="${esc([x.title, x.cat, ...(v.uses || []), v.note].join(" "))}"><summary><span class="htt">${esc(x.title)}${w ? `<span class="htw htw1" title="${esc(x.wait)}は購入してから・今は重曹で" aria-label="${esc(x.wait)}は購入してから・今は重曹で">🛒</span>` : ""}</span><span class="htu">${(v.uses || []).slice(0, 3).map(esc).join("・")}${(v.uses || []).length > 3 ? " ほか" : ""}</span></summary>
     <div class="htb">${body(v)}${w ? `<details class="htlater"><summary>${esc(x.wait)}を買ってからの方法</summary>${body(x)}</details>` : ""}<div class="sheet-actions"><button type="button" class="sbtn ghost2" data-act="htedit" data-id="${x.id}">直す</button></div></div></details>`; };
   return `<section class="card htcard"><div class="card-head"><h2>使い道</h2><button type="button" class="btn" data-act="htedit" data-id="">＋ 足す</button></div>
-    <p class="note">こんなときに、何を使ってどうするか。タップで開きます。</p>
     ${waits.map(n => `<div class="htwait"><span>🛒 <b>${esc(n)}</b>は重曹を使い切ってから買う予定。それまでは重曹での方法を出しています。</span><button type="button" class="sbtn ghost2" data-act="htbought" data-name="${esc(n)}">買った</button></div>`).join("")}
     ${htBought().length ? `<p class="note">${htBought().map(esc).join("・")}は購入済み。<button type="button" class="linkbtn" data-act="htunbuy">まだ買っていないに戻す</button></p>` : ""}
     <input id="htq" class="htq" type="search" placeholder="さがす（例 におい・カビ・排水口）" aria-label="使い道をさがす">
@@ -3811,7 +3811,7 @@ function lifeView(){
     <tr class="bal"><th class="lh"><button type="button" class="lbl" data-act="lifeEdit" data-id="bal">貯蓄の合計</button></th>${cols.map(c => { const v = endOf(c); return `<td class="${v < 0 ? "negb" : ""}" data-act="lifeBal" data-col="${c.key}">${lifeK(v) || "0"}</td>`; }).join("")}${af("bal")}</tr>
     ${L.nisa || L.nisa0 ? `<tr class="nisa"><th class="lh"><button type="button" class="lbl" data-act="lifeEdit" data-id="nisa">NISA評価額</button></th>${cols.map(c => `<td>${lifeK(nv[c.ix[c.ix.length - 1]]) || "0"}</td>`).join("")}${af("nisaV")}</tr>` : ""}`;
   // 65歳からの取り崩し
-  return `<div class="lifetop">${lifeTree()}</div><div class="lifehead"><span class="lhl"><button type="button" class="linkbtn lhelp" data-act="lifeHelp">📖 見方</button>${layHtml()}</span><span class="lt">${yms[0].slice(0, 4)}〜${L.endY}年<small>万円</small>${info(`${L.endAge}歳（${L.endY}年）までの見通しです。<br>・左の項目名をタップ → その項目の入力。▸をタップ → 内訳<br>・年をタップ → その年の1〜12月。月をタップ → 年に戻る<br>・🚗（車の購入）・👶（生まれる月）・💼（次の会社に入る月）・📌（1回だけの予定）・🏥（老人ホームに入る月）は長押しして横に動かすと、時期が変わり、費用や収入・税金も一緒にずれます<br>・項目はFPのキャッシュフロー表の分け方（基本生活費・住居関連費・車両費・教育費・保険料・税・社会保険料・一時的な支出・その他の支出）です<br>・収入は額面（税・社会保険料を引く前）。税・社会保険料は別の行で引きます。会社にいる間は健康保険・厚生年金・雇用保険（額面の約15%）・所得税・住民税、退職して次の会社に入るまでは国保・国民年金・住民税、65歳からは年金から国保（75歳から後期高齢者医療）・介護保険・所得税・住民税（どれも目安）<br>・貯蓄残高がマイナスの年は赤くなります<br>・NISAは退職するまで積み立て、そのあとも年${num0(L.nisaR)}%で運用。貯蓄が生活費の${L.bufM}か月分を下回る月だけ、足りない分を売って貯蓄に入れます（売る年は、その年の積立を止めます）${L.infl ? `<br>・支出は毎年${L.infl}%ずつ上がる計算` : ""}`)}</span><button class="sbtn ghost2" data-act="lifeSet">⚙ 設定</button></div>
+  return `<div class="lifetop">${lifeTree()}</div><div class="lifehead"><span class="lhl"><button type="button" class="linkbtn lhelp" data-act="lifeHelp">📖 見方</button>${layHtml()}</span><span class="lt">${yms[0].slice(0, 4)}〜${L.endY}年</span><button class="sbtn ghost2" data-act="lifeSet">⚙ 設定</button></div>
   <div class="lifewrap"><table class="lifet"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
   ${L.nisa || L.nisa0 ? `<p class="note nmkl"><span><i class="nmk-up"></i>余りをNISAへ</span><span><i class="nmk-down"></i>積立を減らす・止める（色は変わり目の年だけ）</span><span><i class="nmk-sell"></i>NISAを売る</span><span class="nmkh">「NISAへ積立」をタップ → 毎月の積立額をくらべる</span>${(k => k ? `<span class="nmkh">🛡️ 生活防衛資金：生活費${k.m}か月分 ≈ ${Math.round(k.keep / 10000)}万</span>` : "")(M.kp?.[yms.indexOf(TODAY.slice(0, 7))])}</p>` : ""}
 `;
@@ -3880,12 +3880,14 @@ function howtoSheet(){ openSheet(`<h3>家計簿のつけ方</h3><div class="help
   <p><b>建替</b><br>・2人まとめての「👬建替」は2025年12月で終わりました。今は「🧑🏻建替」「👩🏼建替」を使います。<br>・返ってきたお金は、それぞれの副収入に入れます。</p>
   <p><b>ドコモ銀行へ移す額</b><br>・楽天銀行の残高 −（楽天カードの負債総額 ＋「自動反映前集計用」の合計）＝ドコモ銀行へ移せる額です。1人ずつ計算します。<br>・メモに「還元分」と書いた行があれば、その額も「自動反映前集計用」の合計に足します（カードからは還元前の額が引き落とされるため）。<br>・「貯蓄」の見出しの「移す額」ボタンで計算できます。給料が入ったあと、月に1回が目安です。</p>
 </div><button type="button" class="btn ghost" data-act="close">閉じる</button>`); }
-function lifeHelp(){ openSheet(`<h3>ライフプランの見方</h3><div class="helpb">
+/* 2026-12-09：説明の入口は「📖 見方」の1つに（上の段の「？」の中身はここの「細かい使い方」へ）。単位「万円」は表の左上の1か所に */
+function lifeHelp(){ const {L} = lifeModel(); openSheet(`<h3>ライフプランの見方</h3><div class="helpb">
   <p><b>これは何？</b><br>2人がこの先、毎年いくら入ってきて、いくら出ていくかを、${esc(String(lifeDoc().endAge))}歳まで計算した表です。いまの給料・家賃・予定（子ども・車など）から、お金が足りなくならないかを見ます。</p>
   <p><b>まずここを見る</b><br>・一番下の<b>「貯蓄残高」</b>：その年の終わりに残っている貯金。<span class="neg">赤い数字</span>になったら、お金が足りない（赤字）ということです。<br>・<b>「NISA評価額」</b>：積み立てている投資の金額。足りない年はここから少しずつ使う計算です。<br>・数字の単位は<b>万円</b>です（12.3＝12万3千円）。</p>
   <p><b>上の箱「今の計画」と「もし〇〇としたら」</b><br>右の箱をタップすると、その場合の表に切り替わります（例：もし車を持たなかったら）。箱の中の「90歳 ○万」は、最後に残るお金です。もう一度「今の計画」をタップすると元に戻ります。</p>
   <p><b>行の見方</b><br>・上の緑の行が<b>入ってくるお金</b>（給料・年金・児童手当など）、下が<b>出ていくお金</b>（生活費・家・車・子ども・税金など）。<br>・▸をタップすると中身が開きます。項目名をタップすると、その金額を直せます。<br>・年をタップすると1〜12月に分かれます。</p>
   <p><b>マークの意味</b><br>🚗 車を買う年　👶 子どもが生まれる月　💼 転職する月　📌 1回だけの予定　🏥 老人ホームに入る月</p>
+  <p><b>細かい使い方</b><br>${L.endAge}歳（${L.endY}年）までの見通しです。<br>・左の項目名をタップ → その項目の入力。▸をタップ → 内訳<br>・年をタップ → その年の1〜12月。月をタップ → 年に戻る<br>・🚗（車の購入）・👶（生まれる月）・💼（次の会社に入る月）・📌（1回だけの予定）・🏥（老人ホームに入る月）は長押しして横に動かすと、時期が変わり、費用や収入・税金も一緒にずれます<br>・項目はFPのキャッシュフロー表の分け方（基本生活費・住居関連費・車両費・教育費・保険料・税・社会保険料・一時的な支出・その他の支出）です<br>・収入は額面（税・社会保険料を引く前）。税・社会保険料は別の行で引きます。会社にいる間は健康保険・厚生年金・雇用保険（額面の約15%）・所得税・住民税、退職して次の会社に入るまでは国保・国民年金・住民税、65歳からは年金から国保（75歳から後期高齢者医療）・介護保険・所得税・住民税（どれも目安）<br>・貯蓄残高がマイナスの年は赤くなります<br>・NISAは退職するまで積み立て、そのあとも年${num0(L.nisaR)}%で運用。貯蓄が生活費の${L.bufM}か月分を下回る月だけ、足りない分を売って貯蓄に入れます（売る年は、その年の積立を止めます）${L.infl ? `<br>・支出は毎年${L.infl}%ずつ上がる計算` : ""}</p>
   <p class="note">数字はあくまで目安です。物価は毎年少しずつ上がる計算になっています。</p></div>
   <div class="sheet-actions"><button type="button" class="btn" data-act="close">閉じる</button></div>`); }
 function consHelp(){ openSheet(`<h3>消耗品の見方</h3><div class="helpb">
