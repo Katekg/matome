@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v127';
+  var CACHE = 'matome-v128';
   try {
     var rc = window.caches;
     if (rc) {
@@ -407,7 +407,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '127', updOff = false, updLast = 0, updNew = false;
+  var SVER = '128', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -641,18 +641,24 @@
   //   選んでいるタブは「うすい紫の丸＋緑の字」（献立・家計・作品と同じ）
   //   参考：Apple の決まり（押す所は 44pt 以上・タブは常に見える）、Material Design 3（形は大きさごとに段階を決める・選んだタブは丸い印）
   var NEU = '#efecf5', PRI = 'background:var(--fill)!important;color:var(--fill-ink)!important;border-radius:14px!important;font-weight:700!important;';
+  // 2026-12-10（Mobbin で人気アプリの画面を見て足した決まり）
+  //   ・下から出る紙の「決める」ボタン（保存・記録する・これで決める）は1つだけ、濃い緑の塗り＋白い字、高さ44以上。やめる・閉じるは目立たせない
+  //   ・札は線で囲まず、白い面だけで見せる（地の色との差で分かる）
+  var SOLID = 'background:var(--acc,var(--accent))!important;color:#fff!important;border-radius:14px!important;font-weight:700!important;min-height:44px!important;', FLAT = 'border-color:transparent!important;box-shadow:0 1px 0 var(--line)!important;';
   var SHAPE = {
-    home: '.sq{border-radius:22px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.sheet{border-radius:26px 26px 0 0!important}html.pc .sheet{border-radius:26px!important}',
-    hibi: '.today.sq{border-radius:22px!important}.btn:not(.ghost):not(.warn){' + PRI + '}.btn.ghost,.btn.warn{border-radius:14px!important}' +
+    kakeibo: '.sheet-actions .btn[type=submit]{' + SOLID + '}',
+    shomo: '.sheet-actions .btn[type=submit]{' + SOLID + '}',
+    home: '.app.sq{' + FLAT + '}.sheet .btn:not(.sub){' + SOLID + '}.sq{border-radius:22px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.sheet{border-radius:26px 26px 0 0!important}html.pc .sheet{border-radius:26px!important}',
+    hibi: '.today.sq{' + FLAT + '}dialog .acts .btn[data-a=save]{' + SOLID + '}.today.sq{border-radius:22px!important}.btn:not(.ghost):not(.warn){' + PRI + '}.btn.ghost,.btn.warn{border-radius:14px!important}' +
       '.chip[aria-pressed=true]{background:var(--fill)!important;color:var(--fill-ink)!important;border-color:var(--fill)!important;font-weight:700}' +
       'nav button:not(#add){border-radius:999px!important;font-weight:700!important}nav button[aria-current=true]{background:var(--lav)!important;color:var(--acc)!important;box-shadow:none!important}nav #add{border-radius:14px!important}' +
       'dialog:not(#big){border-radius:26px 26px 0 0!important}html.pc dialog:not(#big){border-radius:26px!important}.f input[type=text],.f input[type=date],.f input[type=search],.f textarea{border-radius:12px!important}',
-    sanpo: '.sq{border-radius:22px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.btn.sub{background:' + NEU + '!important}' +
+    sanpo: '.card.sq,.pick.sq,.ep.sq:not(.on){' + FLAT + '}.foot .btn:not(.sub){' + SOLID + '}.sq{border-radius:22px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.btn.sub{background:' + NEU + '!important}' +
       '.eprow button,.show button,.opt,.seg{background:' + NEU + '!important}.eprow button{color:var(--ink)!important}.chip{border-radius:999px!important}.sheet{border-radius:26px 26px 0 0!important}html.pc .sheet{border-radius:26px!important}#pl .ctl button{border-radius:14px!important}',
     squat: '.chip{border-radius:999px!important;border-color:var(--line)!important}.chip.on{border-color:var(--blue2)!important;color:var(--fill-ink)!important}.art,.list{border-radius:22px!important}html.pc .list{border-radius:0!important}' +
-      '.sheet{border-radius:26px 26px 0 0!important}html.pc .sheet{border-radius:26px!important}.btns button{border-radius:14px!important}.pri,.sqbtn:not(.on){' + PRI + '}.sqbtn.on{border-radius:14px!important;background:' + NEU + '!important}' +
+      '.sheet{border-radius:26px 26px 0 0!important}html.pc .sheet{border-radius:26px!important}.btns button{border-radius:14px!important}.sqbtn:not(.on){' + PRI + '}.btns .pri{' + SOLID + '}.sqbtn.on{border-radius:14px!important;background:' + NEU + '!important}' +
       '.bar:not(.resting):not(.achieved),.bigstar,.sec2,.qm,.why,.hlp{background-color:' + NEU + '!important}.pb{background:var(--line)!important}.why .wk.p,.layb[aria-pressed="true"]{color:var(--fill-ink)!important}.fld select,.fld input[type=number]{border-color:var(--line)!important}.orig{background:var(--soft)!important;border-radius:14px!important}',
-    shiori: '.tabs button.on{background:var(--fill)!important;color:var(--fill-ink)!important}.acts button{border-radius:14px!important}.acts .main{' + PRI + '}dialog{border-radius:26px 26px 0 0!important}html.pc dialog{border-radius:26px!important}dialog input,dialog textarea,dialog select{border-radius:12px!important}'
+    shiori: '.tabs button.on{background:var(--fill)!important;color:var(--fill-ink)!important}.acts button{border-radius:14px!important}.acts .main{' + SOLID + '}dialog{border-radius:26px 26px 0 0!important}html.pc dialog{border-radius:26px!important}dialog input,dialog textarea,dialog select{border-radius:12px!important}'
   };
   var FIXCSS = {
     home: '.todo a{min-height:36px}',
