@@ -76,6 +76,10 @@ dialog:focus{outline:none}
 #update{background:var(--leg);color:#fff;padding:9px;font-size:13px}
 #update[hidden]{display:none}
 .empty{margin:auto;color:var(--sub);font-size:13px}
+/* 2026-12-11：スマホでは、全部の日を横に並べて、指について来るスワイプで日を切り替える（本人の希望）。前は、指を離した後にぱっと切り替わっていた */
+html:not(.pc) #list{flex-direction:row;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;background:none;margin:0 -12px;-webkit-overflow-scrolling:touch}
+html:not(.pc) #list::-webkit-scrollbar{display:none}
+html:not(.pc) .dcol{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:0 12px;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:always}
 .bar{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;position:sticky;bottom:0;z-index:6;background:var(--bg);padding:4px 0 calc(env(safe-area-inset-bottom) + 8px);flex:0 0 auto}
 .bar button{background:var(--card);padding:5px 10px;text-align:left;font-size:10px;color:var(--sub);border:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between}
 .bar button:nth-child(2){justify-content:center}
@@ -456,7 +460,12 @@ function render() {
   if (isPc()) {
     $('tabs').style.setProperty('--n', all.length); $('list').style.setProperty('--n', all.length);
     $('list').innerHTML = all.map(function (d) { return '<div class="dcol' + (d === day ? ' cur' : '') + '">' + (dayHtml(d, today, nm) || '<div class="empty">この日の予定はありません</div>') + '</div>'; }).join('');
-  } else $('list').innerHTML = dayHtml(day, today, nm) || '<div class="empty">この日の予定はありません</div>';
+  } else {
+    // スマホ：全部の日を横に並べる。今の日の所まで横にずらす（指で動かしている間は、位置をさわらない）
+    var L = $('list');
+    L.innerHTML = all.map(function (d) { return '<div class="dcol" data-day="' + d + '">' + (dayHtml(d, today, nm) || '<div class="empty">この日の予定はありません</div>') + '</div>'; }).join('');
+    if (!swiping) pageTo(false);
+  }
   $('total').textContent = yen(costs().reduce(function (t, c) { return t + c.v; }, 0));
 }
 // 1日分の予定の並び（スマホ版は選んだ日だけ、パソコン版は全部の日を横に並べる）
@@ -732,7 +741,27 @@ function memoEdit() {
   open_('<h2>予約・持ち物</h2><label>メモ<textarea id="f_tmemo" rows="10">' + esc(S.trip.memo) + '</textarea></label>' + btns('saveMemo'));
 }
 
-$('tabs').onclick = function (ev) { var d = ev.target.dataset.day; if (d) { day = d; render(); } };
+$('tabs').onclick = function (ev) {
+  var b = ev.target.closest('[data-day]'), d = b && b.dataset.day; if (!d) return;
+  if (isPc()) { day = d; render(); return; }
+  day = d; markTab(); pageTo(true);
+};
+// 日の横スワイプ（スマホ）
+var swiping = false, swipeT = 0;
+function markTab() { [].forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.day === day); }); }
+function pageTo(smooth) {
+  var L = $('list'), i = days().indexOf(day), x = Math.max(0, i) * L.clientWidth;
+  if (Math.abs(L.scrollLeft - x) < 2) return;
+  if (smooth && L.scrollTo) L.scrollTo({ left: x, behavior: 'smooth' }); else L.scrollLeft = x;
+}
+$('list').addEventListener('scroll', function () {
+  if (isPc() || !S) return;
+  var L = $('list'), w = L.clientWidth; if (!w) return;
+  swiping = true; clearTimeout(swipeT); swipeT = setTimeout(function () { swiping = false; }, 200);
+  var d = days()[Math.round(L.scrollLeft / w)];
+  if (d && d !== day) { day = d; markTab(); }
+}, { passive: true });
+window.addEventListener('resize', function () { if (!isPc() && S) pageTo(false); });
 $('list').onclick = function (ev) {
   var b = ev.target.closest('.row');
   if (b) viewSheet(S.events.filter(function (e) { return e.id === b.dataset.id; })[0]);
@@ -744,16 +773,6 @@ $('addBtn').onclick = function () {
   var hm = function (n) { return pad(Math.floor(n / 60)) + ':' + pad(n % 60); };
   eventSheet({ id: '', day: day, start: hm(from), end: hm(from + 30), title: '', place: '', memo: '' });
 };
-var touch = null;
-$('list').addEventListener('touchstart', function (ev) { touch = [ev.touches[0].clientX, ev.touches[0].clientY]; }, { passive: true });
-$('list').addEventListener('touchend', function (ev) {
-  if (!touch || !S) return;
-  var dx = ev.changedTouches[0].clientX - touch[0], dy = ev.changedTouches[0].clientY - touch[1];
-  touch = null;
-  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  var all = days(), i = all.indexOf(day) + (dx < 0 ? 1 : -1);
-  if (all[i]) { day = all[i]; render(); }
-}, { passive: true });
 $('costBtn').onclick = function () { if (S) costSheet(); };
 $('memoBtn').onclick = function () { if (S) memoSheet(); };
 $('help').onclick = function () {
