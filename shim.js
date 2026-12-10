@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v202';
+  var CACHE = 'matome-v203';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '202', updOff = false, updLast = 0, updNew = false;
+  var SVER = '203', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -977,6 +977,9 @@
       '.seg.row .box{background:transparent!important;box-shadow:none!important;border-color:transparent!important}' +
       '.seg.row .at,.seg.row .em span,.seg.leg .em,.seg.leg .txt{background:transparent!important}' +
       '.at:not(.s):not(.f){background:transparent!important;color:var(--sub)!important}' +
+      // 2026-12-11（本人の希望）：予定の印（絵）を、始まりと終わりの時刻の間から、時刻と題名の間の空いていた所へ移す。題名の左はしの位置は変えない
+      '.seg.row:not(#_){grid-template-columns:38px 18px 1fr!important;column-gap:2px!important}.seg.row > .at:not(#_){width:38px!important}' +
+      '.seg.row > .em:not(#_){grid-column:2!important;grid-row:1 / 4!important}.seg.row > .box:not(#_){grid-column:3!important}.seg.row .in:not(#_){padding-left:1px!important}' +
       // 上のもや対策と、縦にがくがく動くのを止める：上に黒い帯（#mtBand）を固定したので、もや対策で2pxはみ出させていたのをやめる
       '#app::after{display:none!important}#app{overscroll-behavior:none!important}'
   };
@@ -1068,6 +1071,13 @@
       sakuhin: P + '#app.wrap::before{' + T + 'margin-top:-3px}' + P + '#refreshBtn:not(#_){margin-right:0!important}' + P + '#app.wrap > .subrow:not(#_){padding-right:0!important}',
       squat: P + '#scr::before{' + T + 'margin:5px 0 0 8px}',
       hibi: P + '#app>header h1:not(#_){' + H + 'flex:none!important}' + P + '#app>header:not(#_){align-items:flex-start!important;padding-top:5px!important}',
+      // 旅のしおり（本人が選んだ案B）：1段目＝題・あと◯日・ボタン、2段目＝旅の名前と日付の小さい枠。
+      //   1画面に収める考え方を守るため、2段目は高さ24の細い段にしている（iPhone 13 mini で、はみ出し0を確認）
+      shiori: (function () { var Q = P + '#top header'; return Q + ':not(#_){flex-wrap:wrap!important;row-gap:5px!important;column-gap:4px!important;margin-top:5px!important}' +
+        Q + '::before{' + T + 'order:0;margin-right:auto}' + Q + ' #stamp:not(#_){order:1!important}' + Q + ' > div:not(#_){order:2!important}' +
+        Q + ' #homeBtn:not(#_){order:3!important}' +
+        Q + ' h1:not(#_){order:4!important;flex:0 1 auto!important;min-width:0!important;display:flex!important;gap:8px!important;align-items:baseline!important;font-size:13.5px!important;line-height:24px!important;height:24px!important;box-sizing:border-box!important;white-space:nowrap!important;overflow:hidden!important;box-shadow:none!important;border-radius:8px!important;padding:0 10px!important}' +
+        Q + ' h1 #title:not(#_){display:inline!important;font-size:13.5px!important;overflow:hidden!important;text-overflow:ellipsis!important}' + Q + ' h1 #sub:not(#_){display:inline!important;font-size:11px!important;flex:none!important}'; })(),
       sanpo: P + '#ttl:not(#_){' + H + 'flex:0 1 auto!important;margin-right:auto!important;overflow:hidden!important;text-overflow:ellipsis!important}'
     };
     return M[FACE] || '';
