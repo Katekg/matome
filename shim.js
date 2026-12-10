@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v191';
+  var CACHE = 'matome-v192';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '191', updOff = false, updLast = 0, updNew = false;
+  var SVER = '192', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -985,7 +985,7 @@
   //   ・枠の上にのる色つきの面は、枠との明るさの比を 1.5 未満にする（色あいで見分ける。明るさでは見分けない）
   //   ・字と地の比は 4.5 以上を保つ
   //   アプリが直接決めている明るい色（style属性）は、上にうすい黒を重ねて落ち着かせる
-  FRAME.kondate += '.tilebtn:not(#_){background-image:linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.16))!important}';
+  FRAME.kondate += '.tilebtn:not(#_){background-image:linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.16))!important}.tilebtn .tuse:not(#_){filter:brightness(.66)}';   // 札を落ち着かせた分、札の中の色つきの小さい字（今週◯g使う）を濃くして、字と地の比 4.5 を保つ
   FRAME.kakeibo += '.monthnav .navbtn:not(:disabled):not(#_),.monthnav .ssbtn:not(#_){background:#a8a8ae!important;color:#1c1c1e!important;border-color:transparent!important}';
   FRAME.home += '.grid{gap:12px!important}.app{border-radius:16px!important}';
   FRAME.kakeibo += '.monthnav .navbtn:not(#_),.monthnav .ssbtn:not(#_),.navbtn:not(#_),.ssbtn:not(#_){' + IB + '}';
