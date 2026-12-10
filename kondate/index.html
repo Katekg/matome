@@ -1330,7 +1330,9 @@ const ING_SUB = {"だししょうゆ": [{"use": "醤油", "amount": "同量", "n
 //   わかめ: 基本は乾燥わかめ。生・塩蔵・戻したわかめ 8g ＝ 乾燥わかめ 1g
 ING_SUB["白だし"] = [{ use: "和風だし顆粒", amount: "白だし大さじ1＝和風だし顆粒小さじ1/2＋醤油小さじ1＋水大さじ1", note: "みりん少々を足すと近い味" }];
 const GOMA_I = ["いり白ごま", "いり黒ごま", "白いりごま", "黒いりごま", "炒り白ごま", "炒り黒ごま", "白炒りごま", "黒炒りごま", "白ごま", "黒ごま", "いりごま"], GOMA_S = ["すり白ごま", "すり黒ごま", "白すりごま", "黒すりごま", "すりごま", "半ずり白ごま"];
-[GOMA_I, GOMA_S].forEach(g => g.forEach(n => { ING_SUB[n] = g.filter(x => x !== n).map(x => ({ use: x, amount: "同量", note: "白ごまと黒ごまはどちらでもよい" })); }));
+// 2026-12-10: いりごまとすりごまも、同じ物として扱う（本人の決定）。同じ種類を先に、もう一方も代わりになる。買い物リストも1行
+const GOMA_ALL = [...GOMA_I, ...GOMA_S];
+[GOMA_I, GOMA_S].forEach(g => g.forEach(n => { ING_SUB[n] = [...g.filter(x => x !== n), ...GOMA_ALL.filter(x => !g.includes(x))].map(x => ({ use: x, amount: "同量", note: "いりごま・すりごま、白・黒はどれでもよい" })); }));
 ["わかめ", "生わかめ", "塩蔵わかめ"].forEach(n => { ING_SUB[n] = ["乾燥わかめ", "カットわかめ"].map(x => ({ use: x, amount: "わかめ（生・塩蔵・戻したもの）8g＝乾燥わかめ1g", note: "乾燥わかめは水で戻して使う" })); });
 //   薄口醤油: ふつうの醤油で同じ量（色が少し濃くなる）。鰹節: 書き方（鰹節・かつお節・カツオ節・削り節）は同じ物
 ["薄口醤油", "薄口しょうゆ", "うすくち醤油", "うすくちしょうゆ", "淡口醤油", "淡口しょうゆ", "うす口しょうゆ", "うす口醤油"].forEach(n => { ING_SUB[n] = [{ use: "醤油", amount: "同量", note: "色が少し濃くなる" }, { use: "しょうゆ", amount: "同量", note: "色が少し濃くなる" }]; });
@@ -1458,8 +1460,7 @@ markLast(["ほうれん草"], ["小松菜"]); markLast(["小松菜", "チンゲ�
 // 買い物リストでの名前・量: ごまは白黒まとめて1行、わかめは乾燥わかめの量に直す（戻したもの8g＝乾燥1g）
 const shopCanon = (name, buy) => {
   const n = normName(name);
-  if (GOMA_I.includes(n)) return { name: "いりごま（白か黒）", buy };
-  if (GOMA_S.includes(n)) return { name: "すりごま（白か黒）", buy };
+  if (GOMA_ALL.includes(n)) return { name: "すりごま（いりごまでも・白か黒）", buy };
   if (/^(わかめ|生わかめ|塩蔵わかめ)$/.test(n)) { const p = pqAll(buy).find(x => x.u === "g"); return { name: "乾燥わかめ", buy: p ? `${Math.max(1, Math.ceil(p.n / 8 * 2) / 2)}g` : "" }; }
   if (n === "カットわかめ") return { name: "乾燥わかめ", buy };
   if (KATSUO.includes(n)) return { name: "鰹節", buy };
@@ -3019,6 +3020,7 @@ function drawMenu() {
   $("app").innerHTML = `${head}
     ${dd.length ? `<section class="card jobbn stack"><div><b>📝 献立の案があります（まだ決めていません）</b><small>${+dd[0].slice(5, 7)}/${+dd[0].slice(8)}〜${+dd[dd.length - 1].slice(5, 7)}/${+dd[dd.length - 1].slice(8)} の案</small></div><button class="chip" id="dfShow">見る</button></section>` : ""}
     ${(u => u.length && u[0].d <= shiftDay(today(), 6) && today() > usePeriod(u[0]) ? `<section class="card jobbn stack"><div><b>🥕 余り物で作る枠（${u.map(x => `${+x.d.slice(5, 7)}/${+x.d.slice(8)}${x.m}`).join("・")}）</b><small>今の在庫に残る食材だけで組みます（買い足しなし）</small></div><button class="chip" id="useGo">在庫で組む</button></section>` : "")(useOpen())}
+    ${(u => u.length ? `<section class="card jobbn stack"><div><b>📝 記録していない食事があります</b><small>${u.map(x => `${fmtDay(x.d)} ${MEAL_LABEL[x.m]}`).join("・")}</small></div><button class="chip" id="unrecGo">確認する</button></section>` : "")(unrecSlots())}
     ${(a => a && a.at >= shiftDay(today(), -1) ? `<section class="card jobbn stack"><div><b>🔄 買わなかった物を使わない献立に入れ替えました</b><small>買い物リスト ${a.from}品 → ${a.to}品（${esc((a.titles || []).join("・"))}）</small></div><button class="chip" id="asUndo">元に戻す</button><button class="chip" id="asOk">OK</button></section>` : "")(lsGet("autoSwap"))}
     ${lsGet("buyChk") ? `<section class="card jobbn stack"><div><b>🧾 買った物の確認がまだです</b><small>量の直し・合計金額の入力</small></div><button class="chip" id="bcOpen">開く</button></section>` : ""}
     ${(l => l.length ? `<section class="card jobbn stack"><div><b>📕 本のレシピではない料理</b><small>${esc(uniqPlans(l).map(p => `${+p.date.slice(5, 7)}/${+p.date.slice(8)}${MEAL_LABEL[p.meal]}「${p.title}」`).join("・"))}</small></div><button class="chip" id="nbOpen" data-d="${l[0].date}" data-m="${l[0].meal === SIKOMI ? "夜" : l[0].meal}">開く</button></section>` : "")(notBookPlans())}
@@ -3039,6 +3041,7 @@ function drawMenu() {
   bindHead();
   if ($("bcOpen")) $("bcOpen").onclick = openBuyCheck;
   if ($("useGo")) $("useGo").onclick = () => { $("useGo").disabled = true; fillUseSlots(); };
+  if ($("unrecGo")) $("unrecGo").onclick = () => openUnrec();
   if ($("asUndo")) $("asUndo").onclick = () => { $("asUndo").disabled = true; undoAutoSwap(); };
   if ($("asOk")) $("asOk").onclick = () => { lsDel("autoSwap"); draw(); };
   if ($("nbOpen")) $("nbOpen").onclick = e => { S.day = e.currentTarget.dataset.d; openSlot(S.day, e.currentTarget.dataset.m); };
@@ -3256,7 +3259,8 @@ function openSlot(d, m) {
   bindSwap(d, m);
   if (ph) { $("slPh").onclick = () => showPhoto(ph); if ($("slPhDel")) $("slPhDel").onclick = async () => { if (!confirm("この写真を消しますか？")) return; busy(true, "消しています…"); try { await run("deletePhoto", ph.id); S.photos = S.photos.filter(x => x.id !== ph.id); draw(); openSlot(d, m); } catch (e) { alert(e.message); } busy(false); }; }
   const sd = $("slDel"); if (sd) sd.onclick = async () => { const ids = list.filter(x => x.status !== "作った").map(x => x.id); if (!confirm(`${fmtDay(d)} ${MEAL_LABEL[m]}の料理（${uniq.map(p => p.title).join("・")}）を献立から外しますか？`)) return; const lo0 = new Set(leftovers(S.plans).map(x => x.s.id + x.left)); busy(true, "外しています…"); try { await run("deletePlans", ids); await load(); busy(false); if (await offerLeftovers(lo0)) return; openSlot(d, m); } catch (e) { alert(e.message); } busy(false); };
-  const ck = $("slCook"); if (ck) ck.onclick = () => allDone ? startCook(ckC, d, m) : askServings(ckC, d, m);
+  const ck = $("slCook"); if (ck) ck.onclick = () => { if (!allDone && !S.unrecSkip && unrecSlots().some(x => x.d + MEALS.indexOf(x.m) < d + MEALS.indexOf(m))) { openUnrec(() => { S.unrecSkip = true; openSlot(d, m); }); return; }   // 先に、記録していない前の食事を聞く
+    allDone ? startCook(ckC, d, m) : askServings(ckC, d, m); };
   const skd = $("slSikDel"); if (skd) skd.onclick = async () => { const own = sikI.list.filter(x => x.status !== "作った"), lo = own.flatMap(chainOf), ids = [...new Set([...own, ...lo].map(x => x.id))]; if (!confirm(`${fmtDay(d)}の仕込み（${uniqPlans(own).map(p => p.title).join("・")}）を外しますか？${lo.length ? `\n副菜として入っている分（${[...new Set(lo.map(p => `${fmtDay(p.date)}${MEAL_LABEL[p.meal]}`))].join("・")}）も外します。` : ""}`)) return; busy(true, "外しています…"); try { await run("deletePlans", ids); await load(); } catch (e) { alert(e.message); } busy(false); openSlot(d, m); };
 }
 // 予定の並び順（日付＋食事）
@@ -3310,17 +3314,37 @@ async function offerLeftovers(lo0) {
   if (!confirm(`献立を変えたので、次の食材が使われずに残る見込みです:\n${nw.map(x => `${x.s.name} ${x.left}`).join("\n")}\n\nこの食材を使い切るように、これからの献立を考え直しますか？`)) return false;
   closeSheet(); await useLeftovers(leftovers(S.plans)); return true;
 }
+// 2026-12-10: 記録していない食事（きのうと今日の、時間を過ぎた食事で「作った」になっていない予定）を聞く（本人の希望）。
+//   予定どおり食べた → 作り置きだけなら、その場で「作った」にする。作る料理があれば、調理の画面で在庫を引く
+//   別の物で済ませた → 「献立にない物を作った」の画面（使った在庫を直す）。食べなかった → 献立から外す（今の「食べない」と同じ）
+const unrecSlots = () => { const t = today(), y = shiftDay(t, -1), hm = nowHM(), out = [];
+  [y, t].forEach(d => MEALS.forEach(m => { if (d === t && !(hm > MEAL_END[m])) return; const l = S.plans.filter(p => p.date === d && p.meal === m && p.status !== "作った" && !isOut(p)); if (l.length) out.push({ d, m, l }); })); return out; };
+function openUnrec(back) {
+  const L = unrecSlots(); if (!L.length) { if (back) back(); else closeSheet(); return; }
+  openSheet(`<h2>📝 記録していない食事</h2><p class="note">食べたのに記録していないと、在庫が実際より多く残ってしまいます。どうしたかを教えてください。</p>
+    ${L.map((x, i) => { const lo = x.l.every(isLo); return `<div class="card"><h3>${fmtDay(x.d)} ${MEAL_LABEL[x.m]}</h3><p class="note">${uniqPlans(x.l).map(p => esc(p.title) + (isLo(p) ? "（作り置き）" : "")).join("・")}</p>
+      <button class="btn wide" data-uok="${i}">${lo ? "予定どおり作り置きを食べた" : "予定どおり食べた（在庫を引く画面へ）"}</button>
+      <div class="grid2"><button class="btn ghost" data-uot="${i}">別の物で済ませた</button><button class="btn ghost" data-uno="${i}">食べなかった</button></div></div>`; }).join("")}
+    <button class="btn ghost wide" id="unLater">${back ? "あとで（このまま進む）" : "閉じる"}</button>`);
+  $("unLater").onclick = () => { S.unrecSkip = true; if (back) back(); else closeSheet(); };
+  $("sheetBody").querySelectorAll("[data-uok]").forEach(b => b.onclick = async () => { const x = L[+b.dataset.uok]; b.disabled = true;
+    if (!x.l.every(isLo)) { S.unrecSkip = true; openSlot(x.d, x.m); const c = $("slCook"); if (c) c.click(); return; }
+    busy(true, "記録しています…"); try { await run("markCooked", x.l.map(p => p.id), [], []); await load(); } catch (e) { busy(false); alert(e.message); return; } busy(false); draw();
+    if (unrecSlots().length) openUnrec(back); else if (back) back(); else closeSheet(); });
+  $("sheetBody").querySelectorAll("[data-uot]").forEach(b => b.onclick = () => { const x = L[+b.dataset.uot]; openMadeOther(x.d, x.m); });
+  $("sheetBody").querySelectorAll("[data-uno]").forEach(b => b.onclick = () => { const x = L[+b.dataset.uno]; if (confirm(`${fmtDay(x.d)} ${MEAL_LABEL[x.m]}（${uniqPlans(x.l).map(p => p.title).join("・")}）を食べなかったことにして、献立から外しますか？`)) { b.disabled = true; replaceSlot(x.d, x.m, null); } });
+}
 // 2026-12-09: 献立にない物を作った（在庫タブ「…」から）。在庫の一覧から使った物を選び、残る量に直して、まとめて減らす。
 //   その食事の献立は「そのまま」か「作った物に替える」（「違うものを食べたい → 在庫から → 食べた」と同じ replaceSlot）を、その場で選ぶ
-function openMadeOther() {
+function openMadeOther(d0, mArg) {
   const cats = String(SET("カテゴリ") || "").split(",").filter(Boolean), ci = s => { const i = cats.indexOf(s.cat); return i < 0 ? 999 : i; };
   const list = S.stock.filter(s => s.qty !== OUT).sort((a, b) => ci(a) - ci(b) || String(a.name).localeCompare(String(b.name), "ja"));
-  const h = new Date().getHours(), m0 = h < 10 ? "朝" : h < 15 ? "昼" : "夜";
+  const h = new Date().getHours(), m0 = mArg || (h < 10 ? "朝" : h < 15 ? "昼" : "夜");
   let lastCat = null;
   openSheet(`<h2>🍳 献立にない物を作った</h2><p class="note">使った在庫に印をつけて、使ったあとに<b>残る量</b>に直してください（空欄は「全部使った」）。</p>
     <input id="moQ" placeholder="🔍 在庫を探す" aria-label="在庫を探す">
     <ul class="list alhit molist" id="moList">${list.map((s, i) => { const c = s.cat || "その他", hd = c !== lastCat ? `<li class="mocat">${esc(c)}</li>` : ""; lastCat = c; return `${hd}<li class="qrow" data-n="${esc(normName(s.name) + " " + s.name)}"><label class="nm"><input type="checkbox" data-mo="${i}"><span>${esc(s.name)}</span><small>今 ${esc(s.qty)}</small></label><span class="moq" hidden></span></li>`; }).join("")}</ul>
-    <div class="grid2"><label>日<input type="date" id="moD" value="${today()}" max="${today()}"></label><label>食事<select id="moM">${MEALS.map(m => `<option value="${m}" ${m === m0 ? "selected" : ""}>${MEAL_LABEL[m]}</option>`).join("")}</select></label></div>
+    <div class="grid2"><label>日<input type="date" id="moD" value="${d0 || today()}" max="${today()}"></label><label>食事<select id="moM">${MEALS.map(m => `<option value="${m}" ${m === m0 ? "selected" : ""}>${MEAL_LABEL[m]}</option>`).join("")}</select></label></div>
     <label class="mork"><input type="radio" name="moK" value="keep" checked><span>献立はそのまま（在庫だけ減らす）</span></label>
     <label class="mork"><input type="radio" name="moK" value="rep"><span>この食事の献立を、作った物に替える<small>予定していた料理は作らなかったことにします</small></span></label>
     <label id="moTw" hidden>作った物の名前<input id="moT" placeholder="例: 野菜炒め"></label>
@@ -3329,6 +3353,7 @@ function openMadeOther() {
   $("moQ").oninput = () => { const q = normName($("moQ").value.trim()), raw = $("moQ").value.trim(); $("moList").querySelectorAll("li.qrow").forEach(li => { li.hidden = !!raw && !li.dataset.n.includes(q || raw) && !li.dataset.n.includes(raw) && !li.querySelector("input[data-mo]").checked; }); $("moList").querySelectorAll("li.mocat").forEach(li => { let n = li.nextElementSibling, any = false; while (n && !n.classList.contains("mocat")) { if (!n.hidden) any = true; n = n.nextElementSibling; } li.hidden = !any; }); };
   $("moList").querySelectorAll("input[data-mo]").forEach(cb => cb.onchange = () => { const i = +cb.dataset.mo, s = list[i], box = cb.closest("li").querySelector(".moq"); box.hidden = !cb.checked; box.innerHTML = cb.checked ? `<small class="moql">残り</small>${qtyBox(s.qty, "q aq", i, s.name)}` : ""; });
   document.querySelectorAll("#sheetBody input[name=moK]").forEach(r => r.onchange = () => { $("moTw").hidden = !$("sheetBody").querySelector("input[name=moK][value=rep]").checked; });
+  if (d0) { const r = $("sheetBody").querySelector("input[name=moK][value=rep]"); r.checked = true; $("moTw").hidden = false; }   // 記録のない食事から来たときは「献立を替える」を選んでおく
   $("moGo").onclick = async () => {
     const ups = [], rems = [], ings = [], lines = [];
     $("moList").querySelectorAll(".aq").forEach(box => { const s = list[+box.dataset.i], v = qtyVal(box), u = diffQty(s.qty, v); if (!v) rems.push(s.id); else if (v !== s.qty) ups.push({ ...s, qty: v }); else return; if (u) ings.push(`${s.name}：${u}`); lines.push(`${s.name}: ${s.qty} → ${v || "なくなる"}`); });
