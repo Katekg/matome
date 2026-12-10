@@ -78,13 +78,17 @@ dialog:focus{outline:none}
 .dvl::before,.dvl::after{content:"";flex:1 1 0}
 /* 全体の画面は、余白を作らず、まとまりの数で画面をきれいに等分する（本人の希望）。字は枠の中で上下の中央 */
 .ov{gap:12px;padding-bottom:2px}
-.blk{flex:1 1 0;min-height:76px;display:flex;flex-direction:column;justify-content:center;width:100%;text-align:left;background:var(--surface,var(--card));border-radius:16px;padding:14px;color:#1c1c1e}
+.blk{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;width:100%;text-align:left;background:var(--surface,var(--card));border-radius:16px;padding:14px;color:#1c1c1e}
 .blk .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .blk .bh b{font-size:22px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .blk .bh small{font-size:14px;color:#38383c;white-space:nowrap;font-variant-numeric:tabular-nums}
 .blk .bd{font-size:15px;line-height:1.55;margin-top:8px;color:#38383c}
 .blk .bn{font-size:15px;font-weight:700;margin-top:10px}
 .blk.past{opacity:.4}
+/* まとまりが多い日も、全体の画面はスクロールさせない（本人の希望）。5つ以上・7つ以上で、字と余白を段階的に小さくして1画面に収める */
+.ov{overflow:hidden}
+.ov.n5{gap:8px}.ov.n5 .blk{padding:6px 12px}.ov.n5 .bh b{font-size:18px}.ov.n5 .bd{font-size:13px;line-height:1.4;margin-top:3px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.ov.n5 .bn{font-size:13px;margin-top:4px}
+.ov.n7{gap:6px}.ov.n7 .blk{padding:4px 12px;border-radius:12px}.ov.n7 .bh b{font-size:16px}.ov.n7 .bh small{font-size:12.5px}.ov.n7 .bd{font-size:12px;margin-top:1px;-webkit-line-clamp:1}.ov.n7 .bn{font-size:12px;margin-top:1px}
 .blk.now{background:var(--fill,var(--soft))}
 .blk.nx{box-shadow:inset 0 0 0 2.5px var(--fill,var(--acc))}
 .dv{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
@@ -538,7 +542,7 @@ function render() {
 // 1枚目：その日のまとまりを並べた全体の画面
 function overHtml(g, d, today, nm) {
   var nxDone = false;
-  return '<div class="ov">' + g.map(function (x, i) {
+  return '<div class="ov' + (g.length >= 7 ? ' n5 n7' : g.length >= 5 ? ' n5' : '') + '">' + g.map(function (x, i) {
     var a = mins(x.items[0].start), b = mins(x.items[x.items.length - 1].end);
     var past = d < today || (d === today && b <= nm), on = d === today && a <= nm && nm < b, nx = d === today && !on && !past && !nxDone, tip = '';
     if (on) {
