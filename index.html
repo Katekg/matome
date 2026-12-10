@@ -47,6 +47,8 @@ main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;padding:0
 .app:active{transform:scale(.97)}
 .app img{flex:0 1 64px;min-height:34px;max-height:64px;width:auto;aspect-ratio:1;border-radius:15px}
 @supports (corner-shape:squircle){.app img{border-radius:21px;corner-shape:squircle}}
+.app svg{flex:0 1 46px;min-height:30px;max-height:46px;width:auto;aspect-ratio:1;color:var(--ink)}
+.todo a svg{flex:none;color:var(--ink)}
 .app strong{font-size:14px;font-weight:600}
 .app em{font-style:normal;font-size:11px;color:var(--sub);text-align:center;line-height:1.35}
 .note{flex:none;margin:8px 4px 0;font-size:11px;color:var(--sub);line-height:1.4;text-align:center}
@@ -106,7 +108,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '186';
+var VER = '187';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
@@ -119,8 +121,10 @@ var APPS = [
   { id: 'shomo', name: '消耗品帳', sub: '買う物・なくなる日' }
 ];
 function $(id) { return document.getElementById(id); }
+// 2026-12-11：タイルの絵は、色つきの画像をやめて、下のタブと同じ線だけの絵にした（shim.js の MATOME.icon）。絵が引けないときだけ元の画像
+function icon(id, size) { return (M && M.icon && M.icon(id, size)) || '<img src="' + id + '/icon-192.png" alt="">'; }
 $('grid').innerHTML = APPS.map(function (a) {
-  return '<a class="app sq" href="' + a.id + '/"><img src="' + a.id + '/icon-192.png" alt="" loading="lazy"><strong>' + a.name + '</strong></a>'   // 2026-12-09: 名前の下の小さい説明（a.sub）は、名前と絵で分かるので出さない;
+  return '<a class="app sq" href="' + a.id + '/">' + icon(a.id, 46) + '<strong>' + a.name + '</strong></a>'   // 2026-12-09: 名前の下の小さい説明（a.sub）は、名前と絵で分かるので出さない;
 }).join('');
 // 2026-12-10: アプリの札を長押しすると、そのアプリの使い方が出る（各アプリのホームボタンは、押したらすぐ入口に戻るようにしたので、使い方の置き場所をここに移した）
 (function () {
@@ -164,7 +168,7 @@ function todoNow(now) {
 function paintTodo() {
   var list = todoNow(new Date());
   $('todo').innerHTML = list.length ? '<h2>おすすめ</h2>' + list.map(function (x) {
-    return '<a href="' + x.app + '/"><img src="' + x.app + '/icon-192.png" alt=""><span>' + x.t + '</span></a>';
+    return '<a href="' + x.app + '/">' + icon(x.app, 20) + '<span>' + x.t + '</span></a>';
   }).join('') : '';
 }
 paintTodo();

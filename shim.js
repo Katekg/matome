@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v186';
+  var CACHE = 'matome-v187';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '186', updOff = false, updLast = 0, updNew = false;
+  var SVER = '187', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -775,11 +775,22 @@
     meal: "<path d='M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1.2-3.5 4-3.5 7.5V13H17'/>",
     box: "<path d='M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7zM4 8.5l8 4.5 8-4.5M12 13v7'/>",
     book: "<path d='M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5zM5 17a3 3 0 0 1 3-3h11M9 8.5h6'/>",
-    pan: "<circle cx='9.5' cy='13.5' r='6'/><path d='M14.5 9.5 21 4.5'/>"
+    pan: "<circle cx='9.5' cy='13.5' r='6'/><path d='M14.5 9.5 21 4.5'/>",
+    // 入口のタイルの絵（2026-12-11：下のタブと同じ、線だけの絵にそろえた。本人の希望）
+    wallet: "<path d='M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5H20V8H6.5A2.5 2.5 0 0 1 4 7.5z'/><path d='M16 13.8h.01'/>",
+    film: "<rect x='3.5' y='5' width='17' height='14' rx='3'/><path d='M10 9.5v5l4.5-2.5z'/>",
+    bell: "<path d='M6.5 8v8M3.5 10v4M17.5 8v8M20.5 10v4M6.5 12h11'/>",
+    bag: "<rect x='4' y='8' width='16' height='11.5' rx='2.5'/><path d='M9 8V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v2M9 12v4M15 12v4'/>",
+    phones: "<path d='M4.5 14v-2a7.5 7.5 0 0 1 15 0v2'/><rect x='3.5' y='13.5' width='4' height='6' rx='1.8'/><rect x='16.5' y='13.5' width='4' height='6' rx='1.8'/>",
+    bottle: "<path d='M10 3.5h4M10.5 3.5v3M13.5 3.5v3M8 10a3.5 3.5 0 0 1 3.5-3.5h1A3.5 3.5 0 0 1 16 10v8a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 8 18z'/><path d='M8 12.5h8'/>"
   };
+  // アプリごとの絵。core.icon('hibi') のように、アプリの名前でも絵の名前でも引ける
+  var APPICON = { hibi: 'cal', kondate: 'meal', kakeibo: 'wallet', sakuhin: 'film', squat: 'bell', shiori: 'bag', sanpo: 'phones', shomo: 'bottle' };
+  core.icon = function (name, size) { var d = ICONS[APPICON[name] || name]; if (!d) return ''; size = size || 24;
+    return '<svg class="mt-ic" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d.replace(/'/g, '"') + '</svg>'; };
   var TBAR = function (sel, pre) { pre = pre || 'html:not(.pc) '; return pre + sel + '{left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;border-radius:0!important;border:0!important;border-top:1px solid var(--line)!important;box-shadow:none!important;gap:4px!important;padding:5px 8px max(5px,calc(env(safe-area-inset-bottom,0px) - 14px))!important;background:rgba(168,168,174,.96)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
     pre + sel + ' button{display:grid!important;justify-items:center!important;align-content:center!important;gap:1px!important;padding:5px 0 4px!important;font-size:10.5px!important;line-height:1.2!important;font-weight:700!important;border-radius:16px!important;min-height:44px!important}' +
-    pre + sel + ' button svg{width:24px!important;height:24px!important}'; };
+    pre + sel + ' button svg{width:24px!important;height:24px!important}' + sel + ':empty{display:none!important}'; };   // 読み込み中でタブがまだ無い間は、帯だけが灰色で出るので隠す（2026-12-11）
   var TICON = function (sel, attr, map) { var c = sel + ' button[' + attr + ']::before{content:"";display:block;width:24px;height:24px;margin:0 auto 1px;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat}'; for (var k in map) c += sel + ' button[' + attr + '="' + k + '"]{--mi:' + IC(ICONS[map[k]]) + '}'; return c; };
   var TABCSS = {
     kondate: TBAR('#tabs') + TICON('#tabs', 'data-t', { menu: 'meal', stock: 'box', recipes: 'book', tools: 'pan' }),
@@ -889,13 +900,28 @@
     '.group > h3,.whoh,.cath{display:flex!important;align-items:center!important;gap:8px!important;margin:0!important}' +
     '.group > h3 > span:first-child,.whoh .t,.cath .t{flex:1 1 auto!important;min-width:0!important}' +
     '.group > h3 .num,.whoh .num,.cath .num,.salesw,.cath .linkbtn{flex:none!important;white-space:nowrap!important}';
+  // 読み込み中の見た目（全アプリ共通の決まり・2026-12-11 本人の希望）：「読み込んでいます…」の字や札は出さず、灰色の輪がぐるぐる回る絵を出す。
+  //   各アプリが置いた「読み込み中」の札（字だけの .card / .empty / p.note / .loading）を見つけて、印（mt-loading）を付ける。画面にそれ1つだけなら、画面の真ん中に出す
+  var loadT = 0, LOADRE = /^(データを|最新の内容を)?読み込(んでいます|み中(です)?)[…。.]*$/;
+  function markLoading() {
+    var els; try { els = document.querySelectorAll('.card,.empty,p.note,.loading,[data-mt-load]'); } catch (e) { return; }
+    for (var i = 0; i < els.length && i < 400; i++) { var e = els[i];
+      if (e.classList.contains('mt-loading') || e.firstElementChild) continue;
+      var t = (e.textContent || '').trim(); if (t.length > 16 || !LOADRE.test(t)) continue;
+      e.classList.add('mt-loading'); if (e.parentElement && e.parentElement.children.length === 1) e.classList.add('mt-loading-full'); e.setAttribute('role', 'status'); e.setAttribute('aria-label', '読み込み中'); }
+  }
+  var LOADCSS = '@keyframes mtSpin{to{transform:rotate(360deg)}}' +
+    '.mt-loading:not(#_){background:transparent!important;border:0!important;box-shadow:none!important;font-size:0!important;line-height:0!important;color:transparent!important;display:grid!important;place-items:center!important;min-height:72px!important;padding:0!important;margin:0!important}' +
+    '.mt-loading-full:not(#_){position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:0!important;min-height:0!important;pointer-events:none!important;z-index:1}' +
+    '.mt-loading::after{content:"";width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:3.5px solid #3a3a3c;border-top-color:#98989f;animation:mtSpin .9s linear infinite}' +
+    '@media (prefers-reduced-motion:reduce){.mt-loading::after{animation-duration:2.4s}}';
   function start() {
-    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS; document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:40;pointer-events:none'; document.body.appendChild(bd); }
-    place();
-    try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
+    place(); markLoading();
+    try { new MutationObserver(function () { place(); clearTimeout(loadT); loadT = setTimeout(markLoading, 120); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
     window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
     askWho(); checkUpd();
