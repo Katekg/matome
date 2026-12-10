@@ -3629,7 +3629,7 @@ function openRules() {
       "たれ・ドレッシング・ペーストなど、調味料と薬味だけで作る物は、料理として選ばない（本で副菜・主食になっていても）",
       "在庫にある物で代われる材料は、在庫の物を使う（買わない）。買い物リストに、代わりに使える物どうしが両方あるときは、片方にまとめて買う（例: 白ごまと黒ごま、片栗粉と強力小麦粉）",
       "野菜が在庫に無いときは、在庫の近い野菜で代える（レタス→キャベツ・水菜、ほうれん草→小松菜、小松菜→ほうれん草・チンゲン菜・水菜・豆苗、白菜→キャベツ、きゅうり→大根）。生でも加熱でも使える組だけにしている",
-      "朝の納豆は週2回まで、牛乳は週3回まで（1回＝その食事に2人分）",
+      "朝の納豆・牛乳に「週に何回まで」の決まりは無い（2026-12-10 本人の決定: 栄養が守れていれば、何を食べてもよい）",
       `予算は、その週に使う量の材料費で見る（在庫の物も使う分は入れる。買って余る分は入れない）。予算は目安で、栄養を先に守る。その中で、なるべく安い料理・材料を選ぶ`,
       "在庫に残り続けている物（使う予定のないトマト缶など）や、半分以上余る物は、それを使う料理を選んで組み直す",
       "買う物も、買う量（1パック・1缶など）の半分以上をその週に使えるように選ぶ。玉ねぎ・じゃがいも・にんじんなど長くもつ物は、翌週に回してよい",
@@ -6289,7 +6289,7 @@ function rulePlan(tg, keepPlans, opt) {
   if (PLC_ && !PLC_.pool) PLC_.pool = pool;
   const single = re => pool.find(r => !bookOf(r) && re.test(String(r.title || "")));
   // 2026-12-01: 朝の納豆・牛乳は、週に何回までにする（納豆9パック・牛乳3Lと、実際に食べる量より多かった）。1回＝その食事に1品（2人分）
-  const NATTO_MAX = 2, MILK_MAX = opt.stockFirst ? 2 : 3;
+  const NATTO_MAX = 7, MILK_MAX = 7;   // 2026-12-10: 「納豆は週2回・牛乳は週3回まで」はやめた（本人の決定）。1日1回まで
   //   牛乳・納豆の料理は同じ名前で何件かあるので、回数は料理名で数える
   const isMilkT = t => /^牛乳$/.test(String(t || "")), isNattoT = t => /^納豆$/.test(String(t || ""));
   // 2026-12-03: 同じ週の、組み直さない献立の納豆・牛乳も数える（今週は納豆が4回になっていた）
@@ -7893,7 +7893,7 @@ function weekCheck(ws, plans) {
   // 期限までに使い切れない食材
   try { wasteRaw(P.filter(p => p.date >= t), we).forEach(x => add("ng", "使い切り", `${x.s.name} ${x.left}が期限（${fmtDay(x.s.exp)}）までに使い切れない`)); } catch (e) {}
   // 納豆は週2回・牛乳は週3回まで（朝）
-  [["納豆", /^納豆$/, 2], ["牛乳", /^牛乳$/, 3]].forEach(([nm, re, mx]) => { const n = new Set(P.filter(p => p.date >= days[0] && p.date <= we && re.test(p.title)).map(p => p.date + p.meal)).size; if (n > mx) add("ng", nm, `${nm}が週${n}回（週${mx}回まで）`); });
+  [].forEach(([nm, re, mx]) => { const n = new Set(P.filter(p => p.date >= days[0] && p.date <= we && re.test(p.title)).map(p => p.date + p.meal)).size; if (n > mx) add("ng", nm, `${nm}が週${n}回（週${mx}回まで）`); });
   // 3日以内に作った料理（ほかに合う料理がどうしても無いときだけ）
   uniqPlans(fut.filter(p => !isLo(p) && !isOut(p) && !isSik(p))).forEach(p => { const r = recipeOf(p.recipeId); if (!r || !bookOf(r)) return;
     const q = P.find(x => x.id !== p.id && x.recipeId === p.recipeId && !isLo(x) && x.date < p.date && x.date >= shiftDay(p.date, -REPEAT_D)); if (q) add("warn", "3日以内", `${dm(p.date, p.meal)}「${p.title}」は${fmtDay(q.date)}にも作った（3日以内）`); });
