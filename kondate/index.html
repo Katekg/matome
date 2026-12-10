@@ -3259,7 +3259,7 @@ function openSlot(d, m) {
   bindSwap(d, m);
   if (ph) { $("slPh").onclick = () => showPhoto(ph); if ($("slPhDel")) $("slPhDel").onclick = async () => { if (!confirm("この写真を消しますか？")) return; busy(true, "消しています…"); try { await run("deletePhoto", ph.id); S.photos = S.photos.filter(x => x.id !== ph.id); draw(); openSlot(d, m); } catch (e) { alert(e.message); } busy(false); }; }
   const sd = $("slDel"); if (sd) sd.onclick = async () => { const ids = list.filter(x => x.status !== "作った").map(x => x.id); if (!confirm(`${fmtDay(d)} ${MEAL_LABEL[m]}の料理（${uniq.map(p => p.title).join("・")}）を献立から外しますか？`)) return; const lo0 = new Set(leftovers(S.plans).map(x => x.s.id + x.left)); busy(true, "外しています…"); try { await run("deletePlans", ids); await load(); busy(false); if (await offerLeftovers(lo0)) return; openSlot(d, m); } catch (e) { alert(e.message); } busy(false); };
-  const ck = $("slCook"); if (ck) ck.onclick = () => { if (!allDone && !S.unrecSkip && unrecSlots().some(x => x.d + MEALS.indexOf(x.m) < d + MEALS.indexOf(m))) { openUnrec(() => { S.unrecSkip = true; openSlot(d, m); }); return; }   // 先に、記録していない前の食事を聞く
+  const ck = $("slCook"); if (ck) ck.onclick = () => { S.pastRec = S.pastRecNext ? { d, m } : null; S.pastRecNext = false; if (!allDone && !S.unrecSkip && unrecSlots().some(x => x.d + MEALS.indexOf(x.m) < d + MEALS.indexOf(m))) { openUnrec(() => { S.unrecSkip = true; openSlot(d, m); }); return; }   // 先に、記録していない前の食事を聞く
     allDone ? startCook(ckC, d, m) : askServings(ckC, d, m); };
   const skd = $("slSikDel"); if (skd) skd.onclick = async () => { const own = sikI.list.filter(x => x.status !== "作った"), lo = own.flatMap(chainOf), ids = [...new Set([...own, ...lo].map(x => x.id))]; if (!confirm(`${fmtDay(d)}の仕込み（${uniqPlans(own).map(p => p.title).join("・")}）を外しますか？${lo.length ? `\n副菜として入っている分（${[...new Set(lo.map(p => `${fmtDay(p.date)}${MEAL_LABEL[p.meal]}`))].join("・")}）も外します。` : ""}`)) return; busy(true, "外しています…"); try { await run("deletePlans", ids); await load(); } catch (e) { alert(e.message); } busy(false); openSlot(d, m); };
 }
@@ -3328,7 +3328,7 @@ function openUnrec(back) {
     <button class="btn ghost wide" id="unLater">${back ? "あとで（このまま進む）" : "閉じる"}</button>`);
   $("unLater").onclick = () => { S.unrecSkip = true; if (back) back(); else closeSheet(); };
   $("sheetBody").querySelectorAll("[data-uok]").forEach(b => b.onclick = async () => { const x = L[+b.dataset.uok]; b.disabled = true;
-    if (!x.l.every(isLo)) { S.unrecSkip = true; openSlot(x.d, x.m); const c = $("slCook"); if (c) c.click(); return; }
+    if (!x.l.every(isLo)) { S.unrecSkip = true; openSlot(x.d, x.m); const c = $("slCook"); if (c) { S.pastRecNext = true; c.click(); } return; }
     busy(true, "記録しています…"); try { await run("markCooked", x.l.map(p => p.id), [], []); await load(); } catch (e) { busy(false); alert(e.message); return; } busy(false); draw();
     if (unrecSlots().length) openUnrec(back); else if (back) back(); else closeSheet(); });
   $("sheetBody").querySelectorAll("[data-uot]").forEach(b => b.onclick = () => { const x = L[+b.dataset.uot]; openMadeOther(x.d, x.m); });
@@ -5189,7 +5189,7 @@ function drawPrep() {
     <p class="note">${done ? "この食事は調理済みです。在庫はもう引いてあるので、ここでは引きません。手順を振り返れます。" : "残りが違っていたら直してください。"}</p>
     <div class="plist pil">${withRow.length ? `<ul class="list pcks">${withRow.map(rowHtml).join("")}</ul>` : ""}
     ${other.length ? `<div class="pgh">${done ? "使った材料" : withRow.length ? "ほかの材料（在庫は引きません）" : "材料"}</div><ul class="list pother">${other.map(otherHtml).join("")}</ul>` : ""}</div>
-    <button class="btn wide" id="ppGo">${done ? "手順へ" : CK.steps.length || cooks.some(c => stepsOf(c.r).length) ? "在庫から引いて手順へ" : "在庫から引く"}</button>${!done && cooks.some(c => stepsOf(c.r).length) ? `<button class="chip pskip" id="ppSkip">在庫は引かずに手順を見る</button>` : ""}</div>`;
+    <button class="btn wide" id="ppGo">${done ? "手順へ" : CK.steps.length || cooks.some(c => stepsOf(c.r).length) ? (S.pastRec ? "在庫から引いて記録する" : "在庫から引いて手順へ") : "在庫から引く"}</button>${!done && cooks.some(c => stepsOf(c.r).length) ? `<button class="chip pskip" id="ppSkip">${S.pastRec ? "やめる（記録しない）" : "在庫は引かずに手順を見る"}</button>` : ""}</div>`;
   const go = async upd => {
     if (upd) {
       const ups = [], rems = [];
@@ -5203,6 +5203,8 @@ function drawPrep() {
       busy(false);
     }
     if (!CK) return;
+    // 2026-12-10: 記録していない食事から来たときは、手順（米を研ぐ など）は出さず、在庫を引いて記録したら終わる
+    if (S.pastRec) { S.pastRec = null; endCook(); draw(); if (unrecSlots().length) openUnrec(); return; }
     if (!CK.cooks.some(c => stepsOf(c.r).length)) { const d = CK.d, m = CK.m; endCook(); if (d) openSlot(d, m); return; }
     CK.phase = "cook"; $("cook").classList.remove("prep");
     drawCook(); return;
