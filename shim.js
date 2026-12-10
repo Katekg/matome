@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v158';
+  var CACHE = 'matome-v159';
   try {
     var rc = window.caches;
     if (rc) {
@@ -171,7 +171,7 @@
   var TOK_ROOT = '--bg:#000;--ink:#d6d6db;--sub:#98989f;--muted:#98989f;--line:#3a3a3c;--acc:#4cc38a;--accent:#4cc38a;--blue:#4cc38a;--star:#4cc38a;--alert:#ff6b61;--bad:#ff6b61;--neg:#ff6b61;--ok:#5fd38d;--warn:#f0b44a;' +
     '--butter-ink:#ffd666;--miso:#f0a37e;--sky-ink:#7fbcff;--free-ink:#7fbcff;--b-ink:#7fbcff;--b-strong:#5aa5ee;--fill-ink:#8fe3bd;--iv-ink:#8fe3bd;--r-ink:#ff9d94;--faint:#6e6e73;--mut2:#98989f;--ink2:#d6d6db;--sep:#3a3a3c;--leg:#5fc2c7;--frame-line:#48484a;';
   var TOK_SCOPE = '--bg:#bfbfc5;--ink:#1c1c1e;--sub:#4a4a4f;--muted:#4a4a4f;--line:#a8a8af;--acc:#27694f;--accent:#27694f;--blue:#27694f;--star:#27694f;--alert:#b3261e;--bad:#b3261e;--neg:#c62828;--ok:#146c2e;--warn:#8a5200;' +
-    '--butter-ink:#6f5300;--miso:#9a4e2a;--sky-ink:#1d5a92;--free-ink:#1d5a92;--b-ink:#1d5a92;--b-strong:#2b6fb3;--fill-ink:#1e5a44;--iv-ink:#1e5a40;--r-ink:#a2584e;--faint:#a3a3a8;--mut2:#5c5c61;--ink2:#1c1c1e;--sep:#a8a8af;--leg:#2f6f73;--frame-line:#9a9aa1;';
+    '--butter-ink:#6f5300;--miso:#9a4e2a;--sky-ink:#1d5a92;--free-ink:#1d5a92;--b-ink:#1d5a92;--b-strong:#2b6fb3;--fill-ink:#1e5a44;--iv-ink:#1e5a40;--r-ink:#a2584e;--faint:#77777d;--mut2:#5c5c61;--ink2:#1c1c1e;--sep:#a8a8af;--leg:#2f6f73;--frame-line:#9a9aa1;';
   if (FACE === 'hibi') { TOK_ROOT += '--sat:#6aa5e8;'; TOK_SCOPE += '--sat:#3d6fa3;'; }   // 日々記録帳の --sat は土曜の青（スクワットの --sat は別物なので、ここだけ）
   function imp(t) { return t.replace(/;/g, '!important;'); }
   var TOK_ACC = TOK_SCOPE.replace('--ink:#1c1c1e;', '--ink:#fff;').replace(/--(sub|muted):#4a4a4f;/g, '--$1:#e6efe9;');   // 濃い色で塗った枠（緑のボタンなど）の中の字は白
@@ -248,7 +248,7 @@
   var BLKSEL = { kakeibo: 'html,body,.wrap,html.lifelock,html.lifelock body,html.lifelock #app,html.toplock.mjon,html.toplock.mjon body,html.toplock.mjon #app,html.pgbud,html.pgbud body,html.pgbud #app,html.pgact,html.pgact body,html.pgact #app,.monthnav.mn2.stk,#subnav,html.pgbud .monthnav.mn2.stk,html.pgact .monthnav.mn2.stk,html.mjon.pgbud .monthnav.mn2.stk,html.mjon.pgact .monthnav.mn2.stk,.lifetop', sakuhin: 'body' };
   BLKSEL.shomo = BLKSEL.kakeibo;
   // アプリが自分で色の名前を入れ直している所（黒い地の上にあるもの）
-  var FIXTOK = { sakuhin: '.dline:not(.miss):not(.seen):not(#_){background:#c6c6cc!important;' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', kakeibo: '.ios .icard:not(#_){color:var(--ink)!important}.ios .icard .neg:not(#_){color:#cf2a20!important}.ios .icard .gr:not(#_){color:#1b7f45!important}.ios .icard .yl:not(#_){color:#946500!important}.ios:not(#_){--ink2:#d6d6db!important;--mut2:#98989f!important;--sep:#3a3a3c!important}' };
+  var FIXTOK = { sakuhin: '.dline:not(.miss):not(.seen):not(#_){background:#c6c6cc!important;' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', kakeibo: '.ios .icard:not(#_){color:var(--ink)!important}.ios .icard .neg:not(#_){color:#cf2a20!important}.ios .icard .gr:not(#_){color:#1b7f45!important}.ios .icard .yl:not(#_){color:#946500!important}.ios .icard .z:not(#_){color:#85858b!important}.cpst.ok:not(#_),.cpst.ok .num:not(#_),b.num.ok:not(#_){color:#1b6e40!important}.ios:not(#_){--ink2:#d6d6db!important;--mut2:#98989f!important;--sep:#3a3a3c!important}' };
   FIXTOK.shomo = FIXTOK.kakeibo;
   var BLKCSS = ('html,body' + (BLKSEL[FACE] ? ',' + BLKSEL[FACE] : '')).split(',').map(function (x) { return x + ':not(#_)'; }).join(',') + '{background:#000!important;color:var(--ink)!important;' + imp(TOK_ROOT) + '}';
   var UICSS = '[data-mt-press]{box-shadow:inset 0 0 0 999px rgba(0,0,0,.1)!important;filter:brightness(.93)!important;transition:none!important}' +
@@ -502,7 +502,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '158', updOff = false, updLast = 0, updNew = false;
+  var SVER = '159', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
