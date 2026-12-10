@@ -103,7 +103,7 @@ body.test #topband { background: #f59e0b; }
 .sheet[hidden] { display: none; }
 html.sheetOpen, html.sheetOpen body { overflow: hidden; }
 .sheet-bg { position: absolute; inset: 0; background: rgba(30, 25, 45, .35); }
-.sheet-body { position: relative; background: var(--surface); border-radius: 20px 20px 0 0; max-height: 90%; overflow: auto; overscroll-behavior: contain; padding: 16px 14px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.sheet-body { position: relative; background: var(--bg); border-radius: 20px 20px 0 0; max-height: 90%; overflow: auto; overscroll-behavior: contain; padding: 16px 14px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
 .busy { position: fixed; inset: 0; z-index: 40; background: rgba(20, 18, 28, .82); color: #fff; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 20px; }
 .busy[hidden] { display: none; }
 .spin { width: 46px; height: 46px; border-radius: 999px; border: 5px solid #3a3644; border-top-color: #cfc9dd; animation: spin 1s linear infinite; }
@@ -314,7 +314,7 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .dpcell span { position: absolute; top: 6px; left: 8px; background: rgba(0,0,0,.55); border-radius: 999px; padding: 0 10px; font-size: .74rem; }
 .dpcell.none { color: #77737f; }
 .phv:has(.dp3) { place-items: stretch; }
-.cook { position: fixed; inset: 0; z-index: 35; background: var(--surface); display: grid; grid-template-rows: auto auto minmax(0, .95fr) minmax(0, 1.3fr) auto auto; gap: 4px; transition: background-color .25s; padding: calc(8px + env(safe-area-inset-top)) 14px calc(4px + env(safe-area-inset-bottom)); }
+.cook { position: fixed; inset: 0; z-index: 35; background: var(--bg); display: grid; grid-template-rows: auto auto minmax(0, .95fr) minmax(0, 1.3fr) auto auto; gap: 4px; transition: background-color .25s; padding: calc(8px + env(safe-area-inset-top)) 14px calc(4px + env(safe-area-inset-bottom)); }
 .cook[hidden] { display: none; }
 .cook .chead:has(.crev) { flex-wrap: wrap; }
 .cook .crev { flex-basis: 100%; background: var(--fill); color: var(--fill-ink); font-size: .8rem; font-weight: 700; border-radius: 999px; padding: 3px 12px; margin: 6px 0 2px; justify-self: start; width: fit-content; }
@@ -924,6 +924,21 @@ html.pc .ovl, html.pc .cook { padding-left: max(14px, calc(50% - 400px)); paddin
 .slopt { border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 11px 12px; font: inherit; font-size: .9rem; text-align: left; color: var(--ink); cursor: pointer; }
 .slopt.on { border-color: var(--accent); background: var(--fill); color: var(--fill-ink); font-weight: 700; }
 .slopt.slx { text-align: center; color: var(--muted); background: none; }
+/* 2026-12-10: 地は黒のまま、中身は枠（灰色）で囲む。黒い地にじかに字を並べない（本人の希望）。調理モードは枠を料理別の色にする */
+.sheet-body > ul.list { background: var(--surface); border-radius: 16px; padding: 2px 12px; }
+.sheet-body > .note, .sheet-body > p { background: var(--surface); border-radius: 12px; padding: 8px 12px; margin: 0; }
+.sheet-body .btn.ghost { background: var(--surface); }
+.cprep .plist { border: 0; }
+.cprep .plist .list { display: grid; gap: 8px; }
+.cprep li.pck { background: var(--surface); border-radius: 16px; padding: 10px 12px; border: 0; }
+.cprep .pother { background: var(--surface); border-radius: 16px; padding: 2px 12px; }
+.cprep > .note { background: var(--surface); border-radius: 12px; padding: 8px 12px; }
+.cprep .pgh { color: var(--ink); }
+.cook .cings, .cook.multi .cings { background: var(--dish, var(--surface)); }
+.cook .brow:not(.note) { background: var(--dish, var(--surface)); border-color: transparent; }
+.cook .cstep.bdet { background: var(--dish, var(--surface)); border-radius: 18px; padding: 10px 12px; }
+.cook .ctbar { background: var(--dish, var(--surface)); }
+.brow .bt mark, .ctext mark, .cgrp li.hit { background: #26262a; color: #fff; }
 </style>
 </head>
 <body>
@@ -4797,6 +4812,8 @@ function dishColors(cooks, ai) {
   return cooks.map((c, i) => { const hs = hexHS(ai && ai[c.r.id]) || hexHS(dishHex(c.r)) || { h: (30 + i * 137) % 360, s: 45 }; for (let k = 0; k < 6 && gap(hs.h) < 50; k++) hs.h = (hs.h + 60) % 360; used.push(hs.h); return { h: hs.h, s: Math.min(58, Math.max(30, hs.s)), l: cooks.length > 1 ? Math.round(93 - i / (cooks.length - 1) * 12) : 94 }; });
 }
 const tintOf = c => `hsl(${c.h} ${c.s}% ${c.l}%)`;
+// 調理モードの枠の色（料理別）。黒い地との差が大きくならないよう、中くらいの明るさにそろえる
+const frameOf = c => `hsl(${c.h} ${Math.min(46, Math.max(30, c.s))}% 68%)`;
 // 段取りは、同じ料理・同じ人数ならこの端末に覚えておき、AIを何度も呼ばない
 const planKey = cooks => { let h = 7; const t = cooks.map(c => c.r.id + ":" + c.total + ":" + stepsOf(c.r).join("|")).join("#"); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "cookplan10:" + h; };
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
@@ -5358,7 +5375,7 @@ function drawCook() {
   const c = cooks[CK.di], steps = stepsOf(c.r), cnt = cooks.map(bkCount), tn = cnt.reduce((n, x) => n + x.n, 0), td = cnt.reduce((n, x) => n + x.d, 0);
   CK.si = -1; const hits = new Set(), stamp = CK.stamp; CK.stamp = "";
   $("cProg").style.width = `${tn ? td / tn * 100 : 0}%`;
-  ov.style.background = multi ? tintOf(CK.colors[CK.di]) : ""; ov.style.setProperty("--halo", multi ? tintOf(CK.colors[CK.di]) : "var(--bg)");
+  ov.style.background = ""; ov.style.setProperty("--dish", multi ? frameOf(CK.colors[CK.di]) : "var(--surface)"); ov.style.setProperty("--halo", "transparent");   // 2026-12-10: 地は黒のまま。枠を料理別の色にする（本人の希望）
   const hb = ov.querySelector(".chead b"); if (hb) hb.textContent = `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}${bkDishIcon(c)} ${c.r.title}（${c.total}人分）`;
   // 上: いま選んでいる料理の材料（いつも出す）
   $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(withGram(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))), fr = (CK.frac || {})[c.r.id + "|" + (normName(b) || b)] || "";   // 元のページの注の印（※）は出さない
@@ -5380,7 +5397,7 @@ function drawCook() {
   if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
   // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
   const tabs = $("cTabs"); tabs.hidden = !multi;
-  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${(k => { const p = cnt[j].n ? Math.round(cnt[j].d / cnt[j].n * 100) : 0; return `linear-gradient(to right, hsl(${k.h} ${Math.min(92, k.s + 18)}% ${Math.max(48, k.l - 15)}%) ${p}%, ${tintOf(k)} ${p}%)`; })(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${bkDishIcon(x)}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
+  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${(k => { const p = cnt[j].n ? Math.round(cnt[j].d / cnt[j].n * 100) : 0; return `linear-gradient(to right, hsl(${k.h} ${Math.min(70, k.s + 18)}% 52%) ${p}%, ${frameOf(k)} ${p}%)`; })(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${bkDishIcon(x)}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
   paintTimers();
   // 字の大きさ: スクロールしないで全部入るところまで、大きい字から順に小さくする（下限より小さくはしない）。
   //   下の札とタイマーの段を出し終えてから測る。ハンコの「押した動き」は測ったあとに付ける（大きく広がるので、先に付けると字が小さくなりすぎる）
