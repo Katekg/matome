@@ -3243,7 +3243,7 @@ function openSlot(d, m) {
       return `<div class="card"><h3>🍽 食べてみてどうでしたか？</h3><p class="note">献立を組むときの参考にします（「また食べたい」は少し優先し、「いまいち」の料理は選びません）。「また食べたい」でも同じ料理ばかりにはせず、「いまいち」でもこの作り方を避けるだけで、似た料理は出ます。</p>${uniqPlans(rs.map(p => ({ ...p, title: recipeOf(p.recipeId).title }))).map(p => `<div class="raterow"><span>${esc(p.title)}</span><span class="seg">${[["good", "また食べたい"], ["ok", "ふつう"], ["bad", "いまいち"]].map(([v, l]) => `<button data-rid="${esc(p.recipeId)}" data-rv="${v}" aria-pressed="${Rt[p.recipeId] === v}">${l}</button>`).join("")}</span></div>`).join("")}</div>`; })()}
     ${swapHtml(d, m)}
     ${lk.length ? `<div class="msg">足りない材料: ${lk.map(o => `${esc(normName(o.it.name))} ${esc(o.lk.red)}`).join("、")}</div>` : ""}
-    ${cooks.length ? `<div class="card"><h3>材料（${cooks.map(c => `${esc(c.p.title)} ${c.total}人分`).join("・")}）</h3><ul class="list">${[...ings.values()].map(i => { const s = matchStock(i.name), x = ingState(i.name, i.amts[0], 1), amt = esc((sumAmounts(i.amts) || i.amts.join(" ＋ ")).split(" ＋ ").map(a => withGram(i.name, a)).join(" ＋ ") + lessTag(i.name));
+    ${cooks.length ? `<div class="card"><h3>材料（${cooks.map(c => `${esc(c.p.title)} ${c.total}人分`).join("・")}）</h3><ul class="list">${[...ings.values()].map(i => { const s = matchStock(i.name), x = ingState(i.name, i.amts[0], 1), amt = esc((sumAmounts(i.amts) || i.amts.join(" ＋ ")).split(" ＋ ").map(a => cmAmt(i.name, withGram(i.name, a))).join(" ＋ ") + lessTag(i.name));
         // 調理モードと同じ見方: 在庫に無い飾りなどは「省く」、代わりの在庫があれば「〇〇で代用」
         // 2026-11-27: 作った後は、在庫の状態（代用・在庫なし）は出さず「調理済み」とだけ出す（もう在庫から引いてあるため）
         if (done && x.st !== "skip") return `<li><span class="nm">${esc(i.name)}<small>調理済み</small></span><b>${amt}</b></li>`;
@@ -4741,6 +4741,13 @@ function vegFmt(n, v, min) {
   return w && f ? `${w}と${f}/${dd}${v.u}` : w ? `${w}${v.u}` : `${f}/${dd}${v.u}`;
 }
 const vegQ = (name, q) => { const v = vegOf(name), n = v ? vegN(name, q, v) : null; return n == null ? q : (vegFmt(n, v) || "なし"); };
+// 2026-12-10: 長い野菜の「1/12本」のような量は、長さの目安（約3cm）を前に出す（本人の希望。分数だけではピンとこない）。1本の長さは目安
+const VEG_CM = [[/^(?!.*(切り?干|切干|葉)).*大根/, 36], [/にんじん|人参|ニンジン/, 16], [/^(長)?ねぎ|^(長)?ネギ|白ねぎ|白ネギ/, 30], [/きゅうり/, 21], [/ごぼう/, 70], [/セロリ/, 30], [/さつまいも|さつま芋/, 20], [/れんこん/, 12], [/ゴーヤ/, 25], [/ズッキーニ/, 20]];
+function cmAmt(name, t) {
+  const s = String(t || "").trim(), m = s.match(/^約?(\d+\/\d+)(本|節)$/); if (!m) return t;
+  const L = VEG_CM.find(x => x[0].test(normName(name))), n = L ? numOf(m[1]) : 0; if (!(n > 0 && n < 1)) return t;
+  const cm = n * L[1]; return `約${cm < 3 ? Math.round(cm * 2) / 2 : Math.round(cm)}cm（${m[1]}${m[2]}）`;
+}
 function withGram(name, amt) {
   const a = String(amt || ""); if (!a) return a;
   { const v = vegOf(name); if (v && pqAll(a).some(p => p.u === v.u)) return a.replace(/[（(][^）)]*g[）)]/, "").trim(); const n = v ? vegN(name, a, v) : null; if (n != null && n > 0) return vegFmt(n, v); }
@@ -5220,7 +5227,7 @@ function drawPrep() {
   const amtHtml = t => { const m = String(t).match(/^(.*?)\s*([（(][^）)]*[）)])\s*$/); return m && m[1] ? `${esc(m[1])}<small>${esc(m[2])}</small>` : esc(t); };
   const rowHtml = i => { const row = rows[i.ri], v = CK.prepVals && CK.prepVals[i.ri], pt = perTxt(i);
     // 2026-12-10: 材料名・使う量・残りの欄だけにした（在庫の式と「今週このあと」の行はやめた。料理の前に読む量を減らす）
-    return `<li class="pck"><div class="pckh"><b>${esc(subPlain(i.st) || i.show || i.name)}</b><span class="puse">${amtHtml(total(row.s.name, i.amts, row.s.qty))}</span></div>
+    return `<li class="pck"><div class="pckh"><b>${esc(subPlain(i.st) || i.show || i.name)}</b><span class="puse">${amtHtml(cmAmt(row.s.name, total(row.s.name, i.amts, row.s.qty)))}</span></div>
       <div class="pck3"><span class="pc pin${/[（(]約?\d/.test(v != null ? v : row.after || "") ? " pg" : ""}"><small>残り</small>${qtyBox(v != null ? v : row.after, "q pq", i.ri, row.s.name)}</span></div></li>`; };
   const otherHtml = i => { if (i.st.st === "skip") return ""; const lb = i.st.st === "skip" ? "在庫に無いので省く" : subNote(i), amt = i.amts.length > 1 ? i.amts.join("＋") : i.amts[0] || "";
     return `<li${i.st.st === "skip" ? ` class="pskp"` : ""}><span><b>${esc(subPlain(i.st) || i.show || i.name)}</b> ${i.st.st === "skip" ? `<s>${esc(amt)}</s>` : esc(amt)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${done && i.st.st !== "skip" ? "調理済み" : lb ? esc(lb) : i.s ? `在庫 ${esc(i.s.qty || "なし")}` : "在庫なし"}</small></li>`; };
@@ -5393,7 +5400,7 @@ function drawCook() {
   ov.style.background = ""; ov.style.setProperty("--dish", multi ? frameOf(CK.colors[CK.di]) : "var(--surface)"); ov.style.setProperty("--halo", "transparent");   // 2026-12-10: 地は黒のまま。枠を料理別の色にする（本人の希望）
   const hb = ov.querySelector(".chead b"); if (hb) hb.textContent = `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}${bkDishIcon(c)} ${c.r.title}（${c.total}人分）`;
   // 上: いま選んでいる料理の材料（いつも出す）
-  $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(withGram(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))), fr = (CK.frac || {})[c.r.id + "|" + (normName(b) || b)] || "";   // 元のページの注の印（※）は出さない
+  $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(cmAmt(g.name, withGram(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)))), fr = (CK.frac || {})[c.r.id + "|" + (normName(b) || b)] || "";   // 元のページの注の印（※）は出さない
       if (fr) am.sub = [am.sub, fr.replace(/[（）]/g, "")].filter(Boolean).join("・");   // 肉・魚は「今ある分の半分」も添える
       const sp = subPlain(x), sub = sp ? "" : x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";
       if (sp && x.sub.user) { const a2 = cookAmt(userSubAmt(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))); am.main = a2.main; am.sub = a2.sub; }   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
