@@ -3654,7 +3654,7 @@ function openRules() {
       "新しい調味料は買わない。在庫に無い調味料（使わなくてもよい物は除く）が要る料理は選ばない。ただし、ごま油・オリーブ油・オイスターソースは常備する物として、無ければ買ってよい",
       "栄養・バランスの決まりを守った中で、買う物の金額が一番安くなるように組む（副菜・汁物を夜2品・昼1品まで減らす、量を1人前に戻す、同じ種類の安い料理に替える）",
       "そのまま食べる物は、栄養が足りないときか、料理より安いときに入れる。ただし1日2つまで（牛乳か豆乳で1つ、果物か乳製品でもう1つ。朝のたんぱく質のおかずの納豆・冷ややっこなどは数えない）",
-      "朝は「主食＋たんぱく質のおかず」。昼は「主食＋主菜（作り置きでよい）＋副菜か汁物1品」（副菜・汁物は1品まで）。夜は「主食＋主菜＋副菜＋汁物か副菜をもう1品」（丼・カレーなど主食が入る料理は主菜を兼ねる）",
+      "朝は「主食＋たんぱく質のおかず」。夜に作った汁物（みそ汁・スープ）は、次の日の朝にも回してよい（必ずではない。栄養が良くなり、買う物が増えないときだけ。2026-12-10 本人の決定）。昼は「主食＋主菜（作り置きでよい）＋副菜か汁物1品」（副菜・汁物は1品まで）。夜は「主食＋主菜＋副菜＋汁物か副菜をもう1品」（丼・カレーなど主食が入る料理は主菜を兼ねる）",
       `野菜は定番（もやし・キャベツ・白菜・大根・にんじん・玉ねぎ・じゃがいも・きのこ・ねぎ・小松菜・豆苗・ピーマン・にら）を中心にする。定番以外の野菜（ほうれん草・ブロッコリー・かぼちゃ・トマトなど）は、週（月〜日）に${VEG_OTHER_MAX}種類まで（薬味・飾り・少しだけ使う物は数えない）`,
       "1皿の量は、1人前の0.8〜1.2倍まで。余りそうな物は、量を増やさずに、それを使う別の料理で使い切る",
       "主菜（昼・夜）は、鶏むね・豚こま・ひき肉・卵・豆腐・さば缶など安い定番を中心にくり返す。「肉・卵・大豆・魚を週に何回以上」という決まりは無い（2026-12-10 本人の決定: 栄養が守れていれば、何を食べてもよい）。同じ食材は週2回まで、安い定番（鶏むね・豚・ひき肉・卵・豆腐・さば・ツナ）は週3回まで（作る回を数える。作り置きを食べる回は数えない）",
@@ -6809,7 +6809,7 @@ function rulePlanU(tg, keepPlans, opt) {
   try { res = microFill(res, toPlans); } catch (e) { console.warn("microFill", e); }
   try { res = saltCut(res, toPlans); res = microFill(res, toPlans); } catch (e) { console.warn("saltCut", e); }
   try { res = packUse(res, toPlans); } catch (e) { console.warn("packUse", e); }
-  try { res = balPass(res, toPlans, true); res = nutFill(res, toPlans); res = microFill(res, toPlans); } catch (e) { console.warn("balPass2", e); }
+  try { res = balPass(res, toPlans, true); res = nutFill(res, toPlans); res = microFill(res, toPlans); res = morningSoup(res, toPlans); } catch (e) { console.warn("balPass2", e); }
   try { res = cheapPass(res, toPlans); } catch (e) { console.warn("cheapPass", e); }
   // 2026-12-08: 「在庫だけで」の日（noBuyDays）に、買う物が出る料理が残っていたら外す（あとの調整でバナナ・牛乳などが足され、買い物が出ていた）。
   //   そのまま食べる物 → 副菜・汁物 → 主菜の順に、外すと買う物が一番減る料理から外す。在庫で作れない食事は、空きのままにして知らせる
@@ -7276,11 +7276,30 @@ function packUse(res, toPlans) {
   }
   return { ...res, meals, cost: Math.round(usedCost(meals)) };
 }
+// 2026-12-10: 夜に作った汁物（みそ汁・スープ）は、次の日の朝にも回してよい（本人の希望。必ずではない）。
+//   回すのは、その週の栄養が良くなり、買う物が増えず、バランスの決まりを破らないときだけ
+function morningSoup(res, toPlans) {
+  const t0 = Date.now(), meals = res.meals.map(x => ({ ...x })), days = [...new Set(meals.map(x => x.date))].sort();
+  const isSoup = r => r && bookOf(r) && kindOf(r) === "汁物" && !/冷製|冷や|ガスパチョ|ビシソワーズ/.test(r.title);
+  const shopN = P => shopItems(P).filter(i => !isRice(i.name)).length;
+  for (const d of days) {
+    if (Date.now() - t0 > 8000) break;
+    if (!meals.some(x => x.date === d && x.meal === "朝" && x.recipe_id !== "OUT")) continue;
+    const sp = meals.find(x => x.date === shiftDay(d, -1) && x.meal === "夜" && !x.leftover && isSoup(recipeOf(x.recipe_id))); if (!sp) continue;
+    if (meals.some(x => x.date === d && x.meal === "朝" && x.recipe_id === sp.recipe_id)) continue;
+    const P0 = toPlans({ meals }), wd = weekDays(weekStartOf(d)), b0 = balN(P0, [d]), n0 = weekNutScore(P0, wd), s0 = shopN(P0);
+    meals.push({ date: d, meal: "朝", dish: sp.dish, people: 2, who: 0, leftover: true, recipe_id: sp.recipe_id });
+    const P1 = toPlans({ meals });
+    if (balN(P1, [d]) > b0 || shopN(P1) > s0 || !(weekNutScore(P1, wd) < n0 - .02)) meals.pop();
+  }
+  return { ...res, meals };
+}
 function microFill(res, toPlans) {
   const t0 = Date.now(), meals = res.meals.map(x => ({ ...x })), days = [...new Set(meals.map(x => x.date))].sort().filter(d => d > today()), Rt = rates();
   const R = id => recipeOf(id), P = () => toPlans({ meals });
   const SG = ["8d87b14da90d4a0e", "single0cheese001", "single0tofu00001", "single0edamame1", "single0broccol1", "single0onyasai1", "single0minitom01", "single0mikan0001", "single0natto0001", "single0nori00001", "single0soymilk01"].map(R).filter(Boolean);
-  const CAP = { "牛乳": 3, "納豆": 2 }, capOf = r => CAP[r.title] || 3, morningOnly = r => /^(牛乳|納豆|豆乳)$/.test(r.title);
+  const CAP = { "牛乳": 7, "納豆": 7 }, capOf = r => CAP[r.title] || 3,   /* 2026-12-10: 牛乳・納豆の「週に何回まで」は無い（本人の決定）。ここにだけ残っていた */
+  morningOnly = r => /^(牛乳|納豆|豆乳)$/.test(r.title);
   const recent = new Set(S.plans.filter(p => p.date >= shiftDay(today(), -REPEAT_D) && p.date < (days[0] || today())).map(p => p.recipeId)), T1 = nutTarget(1);
   const sides = recipeBook().filter(r => bookOf(r) && /^(副菜|汁物)$/.test(kindOf(r)) && (kindOf(r) !== "副菜" || hasVegR(r)) && !isSauce(r) && Rt[r.id] !== "bad" && !restDish(r) && !recent.has(r.id) && (n => n && n.salt < 2)(recipeNut(r)))
     .map(r => ({ r, d: (n => MICRO.reduce((t, k) => t + Math.min(1, n[k] / (T1[k] / 3)), 0))(recipeNut(r)) })).filter(o => o.d > 3.5).sort((a, b) => b.d - a.d).slice(0, 40).map(o => o.r);
