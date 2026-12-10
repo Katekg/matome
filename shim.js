@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v125';
+  var CACHE = 'matome-v126';
   try {
     var rc = window.caches;
     if (rc) {
@@ -175,6 +175,12 @@
     'button:not(:disabled):active,a[href]:active,summary:active,[role=button]:active,[role=tab]:active{opacity:.6!important;transition:opacity 0s!important}' +
     // 2026-12-09: 電波がないときの小さい知らせ（全アプリ共通）。つながったら消える
     'html.mt-rail #mtOff{bottom:20px}#mtOff{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99994;padding:4px 10px;border-radius:999px;background:rgba(60,60,67,.88);color:#fff;font:600 11.5px/1.3 -apple-system,sans-serif;white-space:nowrap;pointer-events:none}' +
+    // 2026-12-10: 全アプリを同じテーマにそろえる（もとは献立・家計・消耗品の「うすい藤色の地＋白い札＋ミントの緑」。いちばん大きい3つがすでにこの形だったので、これを基準にした）。
+    //   各アプリは色を変数で持っている（--bg/--card/--ink/--sub/--line/--acc/--soft の組と、--bg/--surface/--ink/--muted/--line/--accent/--fill/--lav の組）ので、両方の名前に同じ色を入れる。
+    //   注意・警告の色（赤・黄）や、種類を表す色（作品の種類の札、家計の費目の印）は、意味があるので変えない
+    ':root{--bg:#f6f4fa!important;--card:#fff!important;--surface:#fff!important;--ink:#2b2a33!important;--sub:#66637a!important;--muted:#66637a!important;--line:#e4e0ee!important;' +
+    '--acc:#2f7a5f!important;--accent:#2f7a5f!important;--soft:#dff0e8!important;--fill:#c8ebdd!important;--fill-ink:#1e4d3c!important;--lav:#e9e2f8!important;' +
+    '--blue:#2f7a5f!important;--blue2:#c8ebdd!important;--star:#2f7a5f!important;--shadow:0 6px 18px rgba(98,84,150,.16)!important}' +
     '#updBar,#update{display:none!important}' +   // 各アプリが自分で出す「新しい版があります」は隠し、共通の帯（#mtUpd）を出す
     /* 2026-12-09: 上いっぱいの帯だと見出し（旅の名前・月の送りなど）が隠れるので、下のタブの少し上に、中身の幅だけの小さい札で出す */ '#mtUpd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99996;box-sizing:border-box;max-width:calc(100vw - 16px);white-space:nowrap;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#2c2b3a;color:#fff;font:700 13px/1.3 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.22)}' +
     'html.mt-rail #mtUpd{bottom:20px}#mtUpd span{flex:none}#mtUpd button{flex:none;border:0;margin:0;border-radius:10px;padding:7px 12px;font:inherit;background:#fff;color:#2c2b3a;cursor:pointer}#mtUpd .updX{background:transparent;color:#fff;padding:7px 8px}' +
@@ -401,7 +407,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '125', updOff = false, updLast = 0, updNew = false;
+  var SVER = '126', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -448,6 +454,9 @@
   window.addEventListener('online', paintOff); window.addEventListener('offline', paintOff); document.addEventListener('visibilitychange', paintOff);
   if (document.body) paintOff(); else document.addEventListener('DOMContentLoaded', paintOff);
   try { document.addEventListener('touchstart', function () { }, { passive: true }); } catch (e) { }   // iPhone で :active（押した手ごたえ）を効かせる
+
+  // 上の帯（時計のまわり）の色も、共通の地の色にそろえる
+  try { var tc = document.querySelector('meta[name="theme-color"]'); if (!tc) { tc = document.createElement('meta'); tc.name = 'theme-color'; (document.head || document.documentElement).appendChild(tc); } tc.content = '#f6f4fa'; document.addEventListener('DOMContentLoaded', function () { var t2 = document.querySelectorAll('meta[name="theme-color"]'); for (var i = 0; i < t2.length; i++) t2[i].content = '#f6f4fa'; }); } catch (e) { }
 
   // ---- 誰として開いているか ----
   var asking = false;
