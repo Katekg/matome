@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v128';
+  var CACHE = 'matome-v129';
   try {
     var rc = window.caches;
     if (rc) {
@@ -407,7 +407,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '128', updOff = false, updLast = 0, updNew = false;
+  var SVER = '129', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -660,6 +660,30 @@
       '.bar:not(.resting):not(.achieved),.bigstar,.sec2,.qm,.why,.hlp{background-color:' + NEU + '!important}.pb{background:var(--line)!important}.why .wk.p,.layb[aria-pressed="true"]{color:var(--fill-ink)!important}.fld select,.fld input[type=number]{border-color:var(--line)!important}.orig{background:var(--soft)!important;border-radius:14px!important}',
     shiori: '.tabs button.on{background:var(--fill)!important;color:var(--fill-ink)!important}.acts button{border-radius:14px!important}.acts .main{' + SOLID + '}dialog{border-radius:26px 26px 0 0!important}html.pc dialog{border-radius:26px!important}dialog input,dialog textarea,dialog select{border-radius:12px!important}'
   };
+  // ---- 下のタブをそろえる（2026-12-10）。Mobbin で見た人気アプリと同じ「画面の下に付いた帯＋絵と字」 ----
+  //   帯：左右いっぱい・上に細い線・角は丸めない・白の半透明。下の余白は、ホームバーの分を少しだけ取る（家計の今までの高さとほぼ同じ）
+  //   タブ：絵（24px）の下に小さい字。選んでいるタブは、うすい紫の丸＋緑（今までどおり）
+  //   絵のないアプリ（献立・日々記録帳）は、ここで絵を足す（CSSのマスク。各アプリのHTMLは変えない）
+  var IC = function (d) { return 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" + d + '</svg>') + '")'; };
+  var ICONS = {
+    cal: "<rect x='3.5' y='5' width='17' height='15.5' rx='3'/><path d='M3.5 10h17M8 3v4M16 3v4'/>",
+    list: "<path d='M9 6.5h10.5M9 12h10.5M9 17.5h10.5M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01'/>",
+    pin: "<path d='M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z'/><circle cx='12' cy='10.5' r='2.3'/>",
+    meal: "<path d='M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1.2-3.5 4-3.5 7.5V13H17'/>",
+    box: "<path d='M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7zM4 8.5l8 4.5 8-4.5M12 13v7'/>",
+    book: "<path d='M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5zM5 17a3 3 0 0 1 3-3h11M9 8.5h6'/>",
+    pan: "<circle cx='9.5' cy='13.5' r='6'/><path d='M14.5 9.5 21 4.5'/>"
+  };
+  var TBAR = function (sel, pre) { pre = pre || 'html:not(.pc) '; return pre + sel + '{left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;border-radius:0!important;border:0!important;border-top:1px solid var(--line)!important;box-shadow:none!important;gap:4px!important;padding:5px 8px max(5px,calc(env(safe-area-inset-bottom,0px) - 14px))!important;background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
+    pre + sel + ' button{display:grid!important;justify-items:center!important;align-content:center!important;gap:1px!important;padding:5px 0 4px!important;font-size:10.5px!important;line-height:1.2!important;font-weight:700!important;border-radius:14px!important;min-height:44px!important}' +
+    pre + sel + ' button svg{width:24px!important;height:24px!important}'; };
+  var TICON = function (sel, attr, map) { var c = sel + ' button[' + attr + ']::before{content:"";display:block;width:24px;height:24px;margin:0 auto 1px;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat}'; for (var k in map) c += sel + ' button[' + attr + '="' + k + '"]{--mi:' + IC(ICONS[map[k]]) + '}'; return c; };
+  var TABCSS = {
+    kondate: TBAR('#tabs') + TICON('#tabs', 'data-t', { menu: 'meal', stock: 'box', recipes: 'book', tools: 'pan' }),
+    kakeibo: TBAR('nav.tabs.bottom', 'html:not(.pc):not(.lifewide) '),
+    sakuhin: TBAR('nav.tabs'),
+    hibi: TBAR('#app>nav') + TICON('#app>nav', 'data-tab', { days: 'cal', recs: 'list', map: 'pin' }) + 'html:not(.pc) #app>nav{position:sticky!important;margin:0 -14px!important;width:auto!important;grid-template-columns:1fr 1fr 1fr 52px!important}html:not(.pc) #app>nav #add{min-height:44px!important;align-self:center;font-size:22px!important;font-weight:400!important}'
+  };
   var FIXCSS = {
     home: '.todo a{min-height:36px}',
     hibi: 'nav button{min-height:44px}.btn{min-height:38px}.today .btn{min-height:40px;padding:0 16px}.chip{min-height:36px}.cands button{min-height:40px}' +
@@ -696,7 +720,7 @@
   } catch (e) { }
 
   function start() {
-    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || ''); document.head.appendChild(stl);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || ''); document.head.appendChild(stl);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
