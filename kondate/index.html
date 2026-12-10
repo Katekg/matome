@@ -938,7 +938,7 @@ html.pc .ovl, html.pc .cook { padding-left: max(14px, calc(50% - 400px)); paddin
 .cook .brow:not(.note) { background: var(--dish, var(--surface)); border-color: transparent; }
 .cook .cstep.bdet { background: var(--dish, var(--surface)); border-radius: 18px; padding: 10px 12px; }
 .cook .ctbar { background: var(--dish, var(--surface)); }
-.brow .bt mark, .ctext mark, .cgrp li.hit { background: #26262a; color: #fff; }
+.brow .bt mark, .ctext mark, .cgrp li.hit { background: #3a3a3e; color: #d6d6db; }
 </style>
 </head>
 <body>
@@ -4813,7 +4813,9 @@ function dishColors(cooks, ai) {
 }
 const tintOf = c => `hsl(${c.h} ${c.s}% ${c.l}%)`;
 // 調理モードの枠の色（料理別）。黒い地との差が大きくならないよう、中くらいの明るさにそろえる
-const frameOf = c => `hsl(${c.h} ${Math.min(46, Math.max(30, c.s))}% 68%)`;
+// 2026-12-10: 色によって見た目の明るさが違う（緑や黄は同じ数字でも明るく見える）ので、灰色の枠 #a8a8ae と同じ明るさ（輝度）になるよう色ごとに合わせる
+const hslLum = (h, s, l) => { const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12, v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(0) + .7152 * f(8) + .0722 * f(4); };
+const frameOf = c => { const s = Math.min(40, Math.max(28, c.s)) / 100; let lo = .3, hi = .9; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (hslLum(c.h, s, m) < .395) lo = m; else hi = m; } return `hsl(${c.h} ${Math.round(s * 100)}% ${Math.round(lo * 1000) / 10}%)`; };
 // 段取りは、同じ料理・同じ人数ならこの端末に覚えておき、AIを何度も呼ばない
 const planKey = cooks => { let h = 7; const t = cooks.map(c => c.r.id + ":" + c.total + ":" + stepsOf(c.r).join("|")).join("#"); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "cookplan10:" + h; };
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
@@ -5397,7 +5399,7 @@ function drawCook() {
   if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
   // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
   const tabs = $("cTabs"); tabs.hidden = !multi;
-  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${(k => { const p = cnt[j].n ? Math.round(cnt[j].d / cnt[j].n * 100) : 0; return `linear-gradient(to right, hsl(${k.h} ${Math.min(70, k.s + 18)}% 52%) ${p}%, ${frameOf(k)} ${p}%)`; })(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${bkDishIcon(x)}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
+  if (multi) tabs.innerHTML = cooks.map((x, j) => `<button class="btab${j === CK.di ? " now" : ""}" data-di="${j}" style="background:${(k => { const p = cnt[j].n ? Math.round(cnt[j].d / cnt[j].n * 100) : 0; return `linear-gradient(to right, hsl(${k.h} ${Math.min(60, k.s + 12)}% 48%) ${p}%, ${frameOf(k)} ${p}%)`; })(CK.colors[j])}"><span class="bx">${"①②③④⑤⑥"[j] || ""}${bkDishIcon(x)}${esc(x.r.title)}</span>${cnt[j].n && cnt[j].d === cnt[j].n ? `<span class="hanko">済</span>` : `<span class="bc">${cnt[j].d}/${cnt[j].n}</span>`}<span class="ba"></span></button>`).join("");
   paintTimers();
   // 字の大きさ: スクロールしないで全部入るところまで、大きい字から順に小さくする（下限より小さくはしない）。
   //   下の札とタイマーの段を出し終えてから測る。ハンコの「押した動き」は測ったあとに付ける（大きく広がるので、先に付けると字が小さくなりすぎる）
