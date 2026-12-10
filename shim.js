@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v194';
+  var CACHE = 'matome-v195';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '194', updOff = false, updLast = 0, updNew = false;
+  var SVER = '195', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -947,7 +947,7 @@
   //   FR = 塗り＋同じ色の輪（box-shadow）。輪で少しはみ出させるので、並びや大きさは変わらない
   function FR(sel, n, r) { return sel + '{background-color:var(--surface)!important;box-shadow:0 0 0 ' + (n === undefined ? 4 : n) + 'px var(--surface)!important;border-radius:' + (r || 8) + 'px!important}'; }
   var FRAME = {
-    home: FR('#scr > header h1', 0) + '#scr > header h1{padding-left:8px!important;margin-right:6px!important}',
+    home: FR('#scr > header h1', 0) + '#scr > header h1{padding:2px 10px!important;flex:0 1 auto!important;width:fit-content!important;margin-right:auto!important}',   // 2026-12-11: 題の札を字の長さに合わせる（右に長くのびていた）
     hibi: FR('#app > header h1') + FR('.mon', 0) + '.mon{padding-left:10px!important;margin:6px 0 4px!important}' + FR('#moreDays', 0, 999) + '.gapd > summary{background-color:var(--surface)!important;border-radius:12px!important;padding-left:10px!important;padding-right:10px!important;margin-bottom:4px!important}' +
       '.day.none{background-color:var(--surface)!important;border-radius:10px!important;padding:3px 10px!important;margin-bottom:3px!important;border-bottom:0!important}',
     sanpo: FR('#ttl', 0) + '#ttl{padding-left:8px!important;margin-right:4px!important}' + FR('#gear.ib,#back.ib', 0, 999) + FR('#podMsg') + FR('p.ask'),
