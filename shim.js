@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v207';
+  var CACHE = 'matome-v208';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '207', updOff = false, updLast = 0, updNew = false;
+  var SVER = '208', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1089,6 +1089,14 @@
     };
     return M[FACE] || '';
   }
+  // 下から出る入力画面が、iPhone で左右にぐらつくのを止める（2026-12-11 本人の報告：旅のしおりの「予定を直す」）。
+  //   iPhone の日付・時刻の入力らんは、決まった幅より細くならず、2つ並べると画面からはみ出す。はみ出すと画面が横にも動いて、ぐらぐらする。
+  //   → 入力らんが列の幅まで細くなれるようにし、画面は横に動かないようにする（全アプリ共通）
+  var DLGFIX = 'dialog:not(#_),.sheet:not(#_),.sheet-body:not(#_){overflow-x:hidden!important;overscroll-behavior:contain!important}' +
+    'dialog label,dialog div,dialog form,.sheet label,.sheet-body label{min-width:0!important}' +
+    'dialog input,dialog select,dialog textarea,.sheet input,.sheet select,.sheet textarea,.sheet-body input,.sheet-body select,.sheet-body textarea{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}' +
+    'input[type=date]:not(#_),input[type=time]:not(#_),input[type=month]:not(#_){-webkit-appearance:none!important;appearance:none!important;min-width:0!important;max-width:100%!important;min-height:38px;text-align:left!important}' +
+    'input::-webkit-date-and-time-value{text-align:left!important;margin:0!important}';
   function sheetSwipe() {
     if (FACE === 'kakeibo' || FACE === 'shomo') return;
     var P = null, y0 = 0, x0 = 0, dy = 0, t0 = 0, on = false, moved = false;
@@ -1135,7 +1143,7 @@
     }, { passive: true, capture: true });
   }
   function start() {
-    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR + titleCss() + (FACE === 'hibi' ? MONCSS : ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR + DLGFIX + titleCss() + (FACE === 'hibi' ? MONCSS : ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:40;pointer-events:none'; document.body.appendChild(bd); }
