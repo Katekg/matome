@@ -1328,6 +1328,8 @@ function scaleAmount(text, k, name) {
 }
 // 2026-12-10: 肉・魚は「今ある分の半分」のように、在庫に対する割合も出す（量って分けなくてよいように。本人の希望）。
 //   きれいな割合（全部・3/4・2/3・半分・1/3・1/4）に近いときだけ。在庫を引く前（下ごしらえの画面）に計算して、調理中も同じ表示を使う
+// 「約160g（今ある分の1/3）」→「今ある分の1/3（約160g）」
+const fracFirst = t => { const m = String(t || "").match(/^(.*?)（(今ある分の[^）]+)）$/); return m ? `${m[2]}（${m[1].replace(/[（(][^）)]*[）)]/g, "").trim()}）` : t; };
 function stockFrac(name, amt) {
   try { if (!RAW_RE.test(normName(name))) return ""; const s = matchStock(name); if (!s || !hasQty(s)) return "";
     const have = pqAll(s.qty)[0]; if (!have || !(have.n > 0)) return ""; const need = convIn(pqAll(String(amt || "").replace(/^約/, "")), have.u); if (need == null || !(need > 0)) return "";
@@ -5227,7 +5229,7 @@ function drawPrep() {
   const amtHtml = t => { const m = String(t).match(/^(.*?)\s*([（(][^）)]*[）)])\s*$/); return m && m[1] ? `${esc(m[1])}<small>${esc(m[2])}</small>` : esc(t); };
   const rowHtml = i => { const row = rows[i.ri], v = CK.prepVals && CK.prepVals[i.ri], pt = perTxt(i);
     // 2026-12-10: 材料名・使う量・残りの欄だけにした（在庫の式と「今週このあと」の行はやめた。料理の前に読む量を減らす）
-    return `<li class="pck"><div class="pckh"><b>${esc(subPlain(i.st) || i.show || i.name)}</b><span class="puse">${amtHtml(cmAmt(row.s.name, total(row.s.name, i.amts, row.s.qty)))}</span></div>
+    return `<li class="pck"><div class="pckh"><b>${esc(subPlain(i.st) || i.show || i.name)}</b><span class="puse">${amtHtml(fracFirst(cmAmt(row.s.name, total(row.s.name, i.amts, row.s.qty))))}</span></div>
       <div class="pck3"><span class="pc pin${/[（(]約?\d/.test(v != null ? v : row.after || "") ? " pg" : ""}"><small>残り</small>${qtyBox(v != null ? v : row.after, "q pq", i.ri, row.s.name)}</span></div></li>`; };
   const otherHtml = i => { if (i.st.st === "skip") return ""; const lb = i.st.st === "skip" ? "在庫に無いので省く" : subNote(i), amt = i.amts.length > 1 ? i.amts.join("＋") : i.amts[0] || "";
     return `<li${i.st.st === "skip" ? ` class="pskp"` : ""}><span><b>${esc(subPlain(i.st) || i.show || i.name)}</b> ${i.st.st === "skip" ? `<s>${esc(amt)}</s>` : esc(amt)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${done && i.st.st !== "skip" ? "調理済み" : lb ? esc(lb) : i.s ? `在庫 ${esc(i.s.qty || "なし")}` : "在庫なし"}</small></li>`; };
@@ -5401,7 +5403,7 @@ function drawCook() {
   const hb = ov.querySelector(".chead b"); if (hb) hb.textContent = `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}${bkDishIcon(c)} ${c.r.title}（${c.total}人分）`;
   // 上: いま選んでいる料理の材料（いつも出す）
   $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(cmAmt(g.name, withGram(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)))), fr = (CK.frac || {})[c.r.id + "|" + (normName(b) || b)] || "";   // 元のページの注の印（※）は出さない
-      if (fr) am.sub = [am.sub, fr.replace(/[（）]/g, "")].filter(Boolean).join("・");   // 肉・魚は「今ある分の半分」も添える
+      if (fr) { am.sub = am.main; am.main = fr.replace(/[（）]/g, ""); }   // 2026-12-10: 肉・魚は「今ある分の1/3」を前に出し、g は下に小さく（本人の希望）
       const sp = subPlain(x), sub = sp ? "" : x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";
       if (sp && x.sub.user) { const a2 = cookAmt(userSubAmt(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))); am.main = a2.main; am.sub = a2.sub; }   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
       if (x.st === "skip") return "";   // 使わない材料は出さない
