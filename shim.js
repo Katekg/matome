@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v190';
+  var CACHE = 'matome-v191';
   try {
     var rc = window.caches;
     if (rc) {
@@ -170,7 +170,7 @@
   // 2026-12-11（4回目）: 地を真っ黒 #000 に戻し、枠を中くらいの灰色 #a8a8ae（白の約66%）にした。地と枠の差を小さくするため。
   //   これより暗くすると、枠の中の黒い字が読みにくくなる（字 #1c1c1e との明るさの比が 7 を下回る）。色の付いた塗りは、灰色と見分けられるよう少し鮮やかにしてある
   var TOK_FILL = '--card:#a8a8ae;--surface:#a8a8ae;--soft:#93b3a3;--fill:#88b8a0;--lav:#94949b;--blue2:#88b8a0;--frame-bg:#b0b0b5;--accent-ink:#fff;' +
-    '--butter:#cdb95e;--alert-fill:#cf9289;--miso-bg:#cc9f84;--sky:#8fb0d2;--free:#8fb0d2;--b-fill:#8fb0d2;--sp-fill:#cdb95e;--iv-fill:#86ba9f;--r-fill:#c4a09b;--warn2:#ccb06e;--ok2:#84bd95;--bad2:#cc9793;--k-bg-l:66%;';
+    '--butter:#bfae5c;--alert-fill:#cf9289;--miso-bg:#cc9f84;--sky:#8fb0d2;--free:#8fb0d2;--b-fill:#8fb0d2;--sp-fill:#bfae5c;--iv-fill:#86ba9f;--r-fill:#c4a09b;--warn2:#ccb06e;--ok2:#84bd95;--bad2:#cc9793;--k-bg-l:66%;';
   var TOK_ROOT = '--bg:#000;--ink:#d6d6db;--sub:#98989f;--muted:#98989f;--line:#3a3a3c;--acc:#4cc38a;--accent:#4cc38a;--blue:#4cc38a;--star:#4cc38a;--alert:#ff6b61;--bad:#ff6b61;--neg:#ff6b61;--ok:#5fd38d;--warn:#f0b44a;' +
     '--butter-ink:#ffd666;--miso:#f0a37e;--sky-ink:#7fbcff;--free-ink:#7fbcff;--b-ink:#7fbcff;--b-strong:#5aa5ee;--fill-ink:#8fe3bd;--iv-ink:#8fe3bd;--r-ink:#ff9d94;--faint:#6e6e73;--mut2:#98989f;--ink2:#d6d6db;--sep:#3a3a3c;--leg:#5fc2c7;--frame-line:#48484a;';
   var TOK_SCOPE = '--bg:#98989e;--ink:#1c1c1e;--sub:#38383c;--muted:#38383c;--line:#85858c;--acc:#123d2e;--accent:#123d2e;--blue:#123d2e;--star:#123d2e;--alert:#7a120d;--bad:#7a120d;--neg:#7d1212;--ok:#0b4a1e;--warn:#633b00;' +
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '190', updOff = false, updLast = 0, updNew = false;
+  var SVER = '191', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -980,6 +980,13 @@
   FRAME.hibi += '.today{margin-bottom:12px!important}.mon{margin:0 0 6px!important}.gapd{margin-bottom:12px!important}.gapd > summary{border-radius:16px!important;margin-bottom:0!important}.gapd[open] > summary{margin-bottom:6px!important}' +
     '.day.none{border-radius:8px!important;margin-bottom:6px!important}.day:not(.none){margin-bottom:12px!important}#q{border-radius:16px!important;margin-bottom:10px!important}.chips{padding-bottom:12px!important}';
   FRAME.sanpo += '.ep,.card{border-radius:16px!important;margin-bottom:12px!important}';
+  // 2026-12-11: 面と面の明るさの差をおだやかにする（本人の希望）。決まり：
+  //   ・黒い地の上の面は、枠の灰色（#a8a8ae）より明るくしない（白い丸ボタンなどは枠と同じ灰色にする）
+  //   ・枠の上にのる色つきの面は、枠との明るさの比を 1.5 未満にする（色あいで見分ける。明るさでは見分けない）
+  //   ・字と地の比は 4.5 以上を保つ
+  //   アプリが直接決めている明るい色（style属性）は、上にうすい黒を重ねて落ち着かせる
+  FRAME.kondate += '.tilebtn:not(#_){background-image:linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.16))!important}';
+  FRAME.kakeibo += '.monthnav .navbtn:not(:disabled):not(#_),.monthnav .ssbtn:not(#_){background:#a8a8ae!important;color:#1c1c1e!important;border-color:transparent!important}';
   FRAME.home += '.grid{gap:12px!important}.app{border-radius:16px!important}';
   FRAME.kakeibo += '.monthnav .navbtn:not(#_),.monthnav .ssbtn:not(#_),.navbtn:not(#_),.ssbtn:not(#_){' + IB + '}';
   FRAME.kondate += '#moreBtn{' + IB + '}';
