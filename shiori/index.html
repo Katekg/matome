@@ -75,14 +75,15 @@ dialog:focus{outline:none}
    1日ぶんを1画面に詰めると字が小さすぎたため。まとまりは、予定のメモの「まとまり：名前｜説明」の行で始まる（旅を作るときにAIが区切る）。印の無い日は、今までの1枚の画面のまま。
    どちらの画面も、決まった大きさの枠を画面の中央に寄せ、数が増えると上下に広がる。入りきらなくなったら行が細くなり、それでも入らなければ縦に動く */
 .ov,.dvl{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
-.ov::before,.ov::after,.dvl::before,.dvl::after{content:"";flex:1 1 0}
-.ov{gap:12px}
-.blk{flex:0 0 auto;display:block;width:100%;text-align:left;background:var(--surface,var(--card));border-radius:16px;padding:14px;color:#1c1c1e}
+.dvl::before,.dvl::after{content:"";flex:1 1 0}
+/* 全体の画面は、余白を作らず、まとまりの数で画面をきれいに等分する（本人の希望）。字は枠の中で上下の中央 */
+.ov{gap:12px;padding-bottom:2px}
+.blk{flex:1 1 0;min-height:76px;display:flex;flex-direction:column;justify-content:center;width:100%;text-align:left;background:var(--surface,var(--card));border-radius:16px;padding:14px;color:#1c1c1e}
 .blk .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.blk .bh b{font-size:19px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.blk .bh small{font-size:13px;color:#38383c;white-space:nowrap;font-variant-numeric:tabular-nums}
-.blk .bd{font-size:14px;line-height:1.5;margin-top:6px;color:#38383c}
-.blk .bn{font-size:13.5px;font-weight:700;margin-top:8px}
+.blk .bh b{font-size:22px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk .bh small{font-size:14px;color:#38383c;white-space:nowrap;font-variant-numeric:tabular-nums}
+.blk .bd{font-size:15px;line-height:1.55;margin-top:8px;color:#38383c}
+.blk .bn{font-size:15px;font-weight:700;margin-top:10px}
 .blk.past{opacity:.4}
 .blk.now{background:var(--fill,var(--soft))}
 .blk.nx{box-shadow:inset 0 0 0 2.5px var(--fill,var(--acc))}
@@ -91,7 +92,12 @@ dialog:focus{outline:none}
 .dvh .bk{flex:none;width:34px;height:34px;border-radius:999px;background:var(--surface,var(--card));color:#1c1c1e;font-size:20px;line-height:1;display:grid;place-items:center}
 .dvh b{font-size:16px;font-weight:700;background:var(--surface,var(--card));color:#1c1c1e;border-radius:8px;padding:3px 10px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dvh small{font-size:13px;color:#8e8e93;white-space:nowrap;font-variant-numeric:tabular-nums}
-.dvl .row{flex:0 1 62px!important;min-height:35px;max-height:none;grid-template-rows:15px 1fr 15px}
+.dvl .row{flex:0 1 62px!important;min-height:35px;max-height:none;grid-template-rows:1fr 15px 12px 15px 1fr}
+/* 中身の画面の時刻：始まりと終わりを上下の端ではなく中央に寄せ、間に縦の波線（〜）を入れる（本人の希望。いつからいつまでかが分かりやすい） */
+.dvl .row>.at.s{grid-row:2}
+.dvl .row>.at.f{grid-row:4}
+.dvl .row>.box{grid-row:1 / -1}
+.dvl .row:has(>.at.f)::before{content:"〜";grid-column:1;grid-row:3;justify-self:start;align-self:center;width:37px;text-align:center;font-size:11px;line-height:12px;color:#38383c;transform:rotate(90deg)}
 .dvl .row.ride{flex:0 1 46px!important}
 .dvl .leg{flex:0 0 19px;height:19px;font-size:13px}
 .dvl .at{font-size:13px;line-height:15px;flex-basis:15px}
