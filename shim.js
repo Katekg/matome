@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v132';
+  var CACHE = 'matome-v133';
   try {
     var rc = window.caches;
     if (rc) {
@@ -414,7 +414,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '132', updOff = false, updLast = 0, updNew = false;
+  var SVER = '133', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -663,7 +663,7 @@
       'nav button:not(#add){border-radius:999px!important;font-weight:700!important}nav button[aria-current=true]{background:var(--lav)!important;color:var(--acc)!important;box-shadow:none!important}nav #add{border-radius:16px!important}' +
       'dialog:not(#big){border-radius:28px 28px 0 0!important}html.pc dialog:not(#big){border-radius:28px!important}.f input[type=text],.f input[type=date],.f input[type=search],.f textarea{border-radius:14px!important}',
     sanpo: '.card.sq,.pick.sq,.ep.sq:not(.on){' + FLAT + '}.foot .btn:not(.sub){' + SOLID + '}.sq{border-radius:24px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.btn.sub{background:' + NEU + '!important}' +
-      '.eprow button,.show button,.opt,.seg{background:' + NEU + '!important}.eprow button{color:var(--ink)!important}.eprow button,.eprow .apl,.show button{border-radius:999px!important}.opt{border-radius:16px!important}.chip{border-radius:999px!important}.sheet{border-radius:28px 28px 0 0!important}html.pc .sheet{border-radius:28px!important}#pl .ctl button{border-radius:16px!important}',
+      '.eprow button,.show button,.opt,.seg{background:' + NEU + '!important}.eprow button{color:var(--ink)!important}.eprow button,.eprow .apl,.show button{border-radius:999px!important}.eprow button,.eprow .apl{padding-left:9px!important;padding-right:9px!important}.eprow{gap:5px!important}.opt{border-radius:16px!important}.chip{border-radius:999px!important}.sheet{border-radius:28px 28px 0 0!important}html.pc .sheet{border-radius:28px!important}#pl .ctl button{border-radius:16px!important}',
     squat: '.chip{border-radius:999px!important;border-color:var(--line)!important}.chip.on{border-color:var(--blue2)!important;color:var(--fill-ink)!important}.art,.list{border-radius:24px!important}html.pc .list{border-radius:0!important}' +
       '.sheet{border-radius:28px 28px 0 0!important}html.pc .sheet{border-radius:28px!important}.btns button{border-radius:999px!important}.sqbtn:not(.on){' + PRI + '}.btns .pri{' + SOLID + '}.sqbtn.on{border-radius:999px!important;background:' + NEU + '!important}' +
       '.bar:not(.resting):not(.achieved),.bigstar,.sec2,.qm,.why,.hlp{background-color:' + NEU + '!important}.pb{background:var(--line)!important}.why .wk.p,.layb[aria-pressed="true"]{color:var(--fill-ink)!important}.fld select,.fld input[type=number]{border-color:var(--line)!important}.orig{background:var(--soft)!important;border-radius:16px!important}',
