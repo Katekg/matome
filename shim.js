@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v171';
+  var CACHE = 'matome-v172';
   try {
     var rc = window.caches;
     if (rc) {
@@ -251,7 +251,7 @@
   var BLKSEL = { kakeibo: 'html,body,.wrap,html.lifelock,html.lifelock body,html.lifelock #app,html.toplock.mjon,html.toplock.mjon body,html.toplock.mjon #app,html.pgbud,html.pgbud body,html.pgbud #app,html.pgact,html.pgact body,html.pgact #app,.monthnav.mn2.stk,#subnav,html.pgbud .monthnav.mn2.stk,html.pgact .monthnav.mn2.stk,html.mjon.pgbud .monthnav.mn2.stk,html.mjon.pgact .monthnav.mn2.stk,.lifetop', sakuhin: 'body' };
   BLKSEL.shomo = BLKSEL.kakeibo;
   // アプリが自分で色の名前を入れ直している所（黒い地の上にあるもの）
-  var FIXTOK = { squat: '.st:not(.on):not(#_){color:#4a4f55!important}', sakuhin: '.dline:not(.miss):not(.seen):not(#_){background:#9e9ea4!important;' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', kakeibo: '.ios .icard:not(#_){color:var(--ink)!important}.ios .icard .neg:not(#_){color:#7d1212!important}.ios .icard .gr:not(#_){color:#0c4a20!important}.ios .icard .yl:not(#_){color:#5e4000!important}.ios .icard .z:not(#_){color:#4e4e54!important}.cpst.ok:not(#_),.cpst.ok .num:not(#_),b.num.ok:not(#_){color:#0c4a20!important}.cath .t:not(#_){color:var(--ink)!important}.lifet tr.lsec.in th:not(#_),.lifet tr.lsec.in td:not(#_){color:#0f4a2c!important}.lifet tr.lsec.out th:not(#_),.lifet tr.lsec.out td:not(#_){color:#6e2416!important}.lifet tr.lsec.nx th:not(#_),.lifet tr.lsec.nx td:not(#_){color:#4f3d00!important}.pgtag:not(#_){color:#133f69!important}.ios:not(#_){--ink2:#d6d6db!important;--mut2:#98989f!important;--sep:#3a3a3c!important}' };
+  var FIXTOK = { shiori: '.seg.row:not(#_){' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', squat: '.st:not(.on):not(#_){color:#4a4f55!important}', sakuhin: '.dline:not(.miss):not(.seen):not(#_){background:#9e9ea4!important;' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', kakeibo: '.ios .icard:not(#_){color:var(--ink)!important}.ios .icard .neg:not(#_){color:#7d1212!important}.ios .icard .gr:not(#_){color:#0c4a20!important}.ios .icard .yl:not(#_){color:#5e4000!important}.ios .icard .z:not(#_){color:#4e4e54!important}.cpst.ok:not(#_),.cpst.ok .num:not(#_),b.num.ok:not(#_){color:#0c4a20!important}.cath .t:not(#_){color:var(--ink)!important}.lifet tr.lsec.in th:not(#_),.lifet tr.lsec.in td:not(#_){color:#0f4a2c!important}.lifet tr.lsec.out th:not(#_),.lifet tr.lsec.out td:not(#_){color:#6e2416!important}.lifet tr.lsec.nx th:not(#_),.lifet tr.lsec.nx td:not(#_){color:#4f3d00!important}.pgtag:not(#_){color:#133f69!important}.ios:not(#_){--ink2:#d6d6db!important;--mut2:#98989f!important;--sep:#3a3a3c!important}' };
   FIXTOK.shomo = FIXTOK.kakeibo;
   var BLKCSS = ('html,body' + (BLKSEL[FACE] ? ',' + BLKSEL[FACE] : '')).split(',').map(function (x) { return x + ':not(#_)'; }).join(',') + '{background:#000!important;color:var(--ink)!important;' + imp(TOK_ROOT) + '}';
   var UICSS = '[data-mt-press]{box-shadow:inset 0 0 0 999px rgba(0,0,0,.1)!important;filter:brightness(.93)!important;transition:none!important}' +
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '171', updOff = false, updLast = 0, updNew = false;
+  var SVER = '172', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -851,10 +851,17 @@
     kondate: FR('.h2row h2') + FR('#moreBtn', 0, 999) + FR('p.note'),
     kakeibo: FR('.monthnav.mn2.stk strong', 6, 999) + FR('.ios .ihd') + FR('.lifehead') + FR('p.note.nmkl') + FR('.group > h3') + FR('.whoh') + FR('.cath'),
     shiori: FR('#top header h1', 2) + FR('#stamp', 0, 999) + '.icon{' + 'width:34px!important;height:34px!important;border-radius:999px!important;padding:0!important' + '}' +
-      // 旅：予定の表全体を1つの面にするとのっぺりするので、やめた。黒い地の上に、時刻は小さい札、予定・移動は1つずつ枠にする（2026-12-11）
-      '.at{background-color:var(--surface)!important;border-radius:6px!important}' +
-      '.seg.row.ride .box{background-color:var(--surface)!important;border-radius:12px!important;box-shadow:0 0 0 4px var(--surface)!important}.seg.row.ride{margin:5px 0!important}' +
-      '.seg.leg .txt{background-color:var(--surface)!important;border-radius:999px!important;width:fit-content!important;justify-self:start!important;margin-left:9px!important}'
+      // 旅（2026-12-11 3回目・本人の希望）：時刻だけの小さい札が黒い地に散らばって「穴ぼこ」に見えたので、やめた。
+      //   予定1つを「左に時刻、右に中身」の横1本の帯（枠）にする。移動の前後の時刻と「徒歩10分」は、枠にせず黒い地の上の字にする。
+      //   高さは元のまま（行の高さ・すき間を足さない）＝ 1枚に収めてスクロールさせない、というこのアプリの考え方を守る
+      '#list,html.pc .dcol{background:none!important}' +
+      '.seg.row{background-color:var(--surface)!important;border-radius:12px!important;border-top:1.5px solid transparent!important;border-bottom:1.5px solid transparent!important;background-clip:padding-box!important;box-sizing:border-box!important;margin:0!important}' +
+      '.seg.row.ride{border-radius:7px!important}.seg.row.now{background-color:var(--fill)!important}' +
+      '.seg.row .box{background:transparent!important;box-shadow:none!important;border-color:transparent!important}' +
+      '.seg.row .at,.seg.row .em span,.seg.leg .em,.seg.leg .txt{background:transparent!important}' +
+      '.at:not(.s):not(.f){background:transparent!important;color:var(--sub)!important}' +
+      // 上のもや対策と、縦にがくがく動くのを止める：上に黒い帯（#mtBand）を固定したので、もや対策で2pxはみ出させていたのをやめる
+      '#app::after{display:none!important}#app{overscroll-behavior:none!important}'
   };
   // 2026-12-11: 1文字のボタンの大きさを 34×34 の丸にそろえる（本人の希望。ホームボタンも同じ大きさ）
   var IB = 'width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:999px!important;box-sizing:border-box!important';
@@ -884,6 +891,9 @@
     '.group > h3 .num,.whoh .num,.cath .num,.salesw,.cath .linkbtn{flex:none!important;white-space:nowrap!important}';
   function start() {
     var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
+    //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
+    if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:40;pointer-events:none'; document.body.appendChild(bd); }
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
