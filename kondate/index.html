@@ -3019,7 +3019,7 @@ function drawMenu() {
   $("app").innerHTML = `${head}
     ${dd.length ? `<section class="card jobbn stack"><div><b>📝 献立の案があります（まだ決めていません）</b><small>${+dd[0].slice(5, 7)}/${+dd[0].slice(8)}〜${+dd[dd.length - 1].slice(5, 7)}/${+dd[dd.length - 1].slice(8)} の案</small></div><button class="chip" id="dfShow">見る</button></section>` : ""}
     ${(u => u.length && u[0].d <= shiftDay(today(), 6) && today() > usePeriod(u[0]) ? `<section class="card jobbn stack"><div><b>🥕 余り物で作る枠（${u.map(x => `${+x.d.slice(5, 7)}/${+x.d.slice(8)}${x.m}`).join("・")}）</b><small>今の在庫に残る食材だけで組みます（買い足しなし）</small></div><button class="chip" id="useGo">在庫で組む</button></section>` : "")(useOpen())}
-    ${(a => a && a.at >= shiftDay(today(), -1) ? `<section class="card jobbn stack"><div><b>🔄 買わなかった物を使わない献立に入れ替えました</b><small>買い物リスト ${a.from}品 → ${a.to}品（外した料理: ${esc((a.titles || []).join("・"))}）</small></div><button class="chip" id="asUndo">元に戻す</button><button class="chip" id="asOk">OK</button></section>` : "")(lsGet("autoSwap"))}
+    ${(a => a && a.at >= shiftDay(today(), -1) ? `<section class="card jobbn stack"><div><b>🔄 買わなかった物を使わない献立に入れ替えました</b><small>買い物リスト ${a.from}品 → ${a.to}品（${esc((a.titles || []).join("・"))}）</small></div><button class="chip" id="asUndo">元に戻す</button><button class="chip" id="asOk">OK</button></section>` : "")(lsGet("autoSwap"))}
     ${lsGet("buyChk") ? `<section class="card jobbn stack"><div><b>🧾 買った物の確認がまだです</b><small>量の直し・合計金額の入力</small></div><button class="chip" id="bcOpen">開く</button></section>` : ""}
     ${(l => l.length ? `<section class="card jobbn stack"><div><b>📕 本のレシピではない料理</b><small>${esc(uniqPlans(l).map(p => `${+p.date.slice(5, 7)}/${+p.date.slice(8)}${MEAL_LABEL[p.meal]}「${p.title}」`).join("・"))}</small></div><button class="chip" id="nbOpen" data-d="${l[0].date}" data-m="${l[0].meal === SIKOMI ? "夜" : l[0].meal}">開く</button></section>` : "")(notBookPlans())}
     ${future ? planCardHtml(ws) : ""}
@@ -8114,39 +8114,44 @@ async function fillUseSlots() {
 //   決まりのチェック（weekCheck）が今より悪くならず、買い物リストが減るときだけ入れ替える。だめなら何も変えない（買い物リストはそのまま出す）。
 //   入れ替えたら、献立タブに「元に戻す」を出す（ls の autoSwap に、外した予定を覚える）。dry = true は試すだけ（書き込まない）
 async function autoSwapAfterBuy(dry) {
-  const t = today(), ws = weekStartOf(t), nb = nextWeekOf(ws), gs = planGroups();
+  const t = today(), ws = weekStartOf(t), nb = nextWeekOf(ws), st0 = slotTypes();
   const inP = x => x.meal !== SIKOMI && x.date >= t && (x.date < nb || (x.date === nb && /^(朝|昼|おやつ)$/.test(x.meal))) && !(x.date === t && nowHM() > MEAL_END[x.meal]);
-  const bad = gs.filter(x => inP(x) && lacksOf(x, null, true).some(o => !isSeasN(normName(o.it.name))));
+  const bad = planGroups().filter(x => inP(x) && !x.lo && x.recipe && bookOf(x.recipe) && lacksOf(x, null, true).some(o => !isSeasN(normName(o.it.name))));
   if (!bad.length) return { why: "足りない料理なし" };
-  // 作り直すのは、足りない料理と、その作り置きの予定だけ（同じ枠のほかの料理はそのまま）
-  const slots = new Set(), ids = new Set();
-  bad.forEach(x => { slots.add(x.date + "|" + x.meal); x.ids.forEach(i => ids.add(i)); if (x.recipe) gs.filter(y => y.lo && y.recipe && y.recipe.id === x.recipe.id && y.date >= x.date).forEach(y => { slots.add(y.date + "|" + y.meal); y.ids.forEach(i => ids.add(i)); }); });
-  const slotKeys = [...slots].sort(), removeIds = [...ids], st0 = slotTypes();
-  const tg = slotKeys.map(k => { const [d, m] = k.split("|"), l = S.plans.filter(p => p.date === d && p.meal === m && removeIds.includes(p.id)); return { d, m, st: st0[k] && st0[k] !== "skip" ? st0[k] : l.length && l.every(isLo) ? "lo" : m === "朝" ? "easy" : "new" }; }).filter(x => x.m !== SIKOMI);
-  if (!tg.length) return { why: "枠なし" };
-  const keepPlans = S.plans.filter(p => !removeIds.includes(p.id)), cnt = P => shopItems(P.filter(p => notYet(p))).length;
-  const ng0 = weekCheck(ws, S.plans).ng, shop0 = cnt(S.plans);
+  const cnt = P => shopItems(P.filter(p => notYet(p))).length, ngOf = P => { try { return weekCheck(ws, P).ng; } catch (e) { return 999; } };
+  let P = S.plans.slice(); const ng0 = ngOf(P), shop0 = cnt(P); let ngC = ng0;
   await busyPaint("買わなかった物なしで献立が回るか確かめています…", "20秒ほどかかります（画面は止まって見えます）");
-  let res; try { res = rulePlanBest(tg, keepPlans, { wish: "", mustUse: [], seed: "", avoid: [], noBuyDays: [...new Set(tg.map(x => x.d))], noBuyBefore: nb }); } catch (e) { busy(false); return { why: "組めない: " + e.message }; }
-  busy(false); if (!res || !res.meals.length) return { why: "組める料理なし" };
-  const P = keepPlans.concat(res.meals.map((x, i) => ({ id: "rq" + i, date: x.date, meal: x.meal, title: x.dish, recipeId: x.recipe_id, people: String(x.people), leftover: x.leftover ? "TRUE" : "", status: "予定" })));
-  let ng1; try { ng1 = weekCheck(ws, P).ng; } catch (e) { return { why: "確かめられない" }; }
-  const shop1 = cnt(P), info = { ng0, ng1, shop0, shop1, slots: slotKeys, meals: res.meals.map(m => `${m.date.slice(8)}${m.meal}:${m.dish}`) };
+  // 足りない料理を1品ずつ、在庫の量で足りる同じ種類の料理に差し替える（作り置きの予定も一緒に）。同じ枠のほかの料理はそのまま。
+  //   候補は、残りそうな在庫を使う料理を先に見て、買い物リストが減る料理のうち、決まりのチェックが一番少ない料理。チェックが増える差し替えはしない
+  const swaps = [], ch = new Map(); try { NBC_.clear(); } catch (e) {}
+  try {
+    for (const x of bad) { const r0 = x.recipe, rows = P.filter(p => p.recipeId === r0.id && ((p.date === x.date && p.meal === x.meal) || (isLo(p) && p.date >= x.date && p.date <= shiftDay(x.date, 2) && (p.date + MEALS.indexOf(p.meal)) > (x.date + MEALS.indexOf(x.meal)))));
+      if (!rows.length || rows.some(p => p.status === "作った")) continue;
+      const isMain = /^(主菜|主食)$/.test(kindOf(r0)), k0 = kindOf(r0), easy = st0[x.date + "|" + x.meal] === "easy", n0 = cnt(P);
+      const used = new Set(P.filter(p => p.date >= shiftDay(x.date, -REPEAT_D) && p.date <= shiftDay(x.date, REPEAT_D)).map(p => p.recipeId));
+      const left = new Set(); try { leftovers(P, nb).forEach(o => left.add(o.s.id)); } catch (e) {}
+      const score = r => ingsOf(r).reduce((v, i) => { const m = matchStock(i.name); return v + (m && left.has(m.id) ? 2 : 0); }, 0) - ingsOf(r).length * .05;
+      const cands = S.recipes.filter(r => r.id !== r0.id && !used.has(r.id) && bookOf(r) && (isMain ? kindOf(r) === k0 : /^(副菜|汁物)$/.test(kindOf(r))) && (x.meal !== "朝" || isMorningEasy(r)) && (!easy || isEasyRecipe(r)) && stockOnlyR(r)).map(r => ({ r, v: score(r) })).sort((a, b) => b.v - a.v).slice(0, 30);
+      const sub = r => P.map(p => rows.includes(p) ? { ...p, title: r.title, recipeId: r.id } : p); let best = null, tried = 0;
+      for (const { r, v } of cands) { const P2 = sub(r); if (!(cnt(P2) < n0)) continue; const ng = ngOf(P2); tried++; if (!best || ng < best.ng) best = { r, ng, P2 }; if (best.ng < ngC || tried >= 8) break; }
+      if (best && best.ng <= ngC) { P = best.P2; ngC = best.ng; swaps.push(`${x.date.slice(8)}${x.meal}:${r0.title}→${best.r.title}`); rows.forEach(p => ch.set(p.id, P.find(q => q.id === p.id))); } }
+  } catch (e) { busy(false); console.warn("autoSwap", e); return { why: "確かめられない: " + e.message }; }
+  busy(false);
+  const shop1 = cnt(P), info = { ng0, ng1: ngC, shop0, shop1, swaps };
   // 決まりを守れない・買い物リストが減らない → 何も変えない
-  if (ng1 > ng0 || shop1 >= shop0) return { ...info, why: "そのまま" };
+  if (!swaps.length || ngC > ng0 || shop1 >= shop0) return { ...info, why: "そのまま" };
   if (dry) return { ...info, why: "入れ替える（試し）" };
-  const prev = S.plans.filter(p => removeIds.includes(p.id)).map(({ _row, updatedAt, ...o }) => o), before = new Set(S.plans.map(p => p.id));
-  S.draft = null; await applyAi(res, { mode: "fix", picked: bad.map(x => x.key), removeIds, slotKeys, retried: true, rule: true, ctx: { slotSel: S.slotSel, rbWish: "", dealText: "" } }, "", "r" + Date.now());
-  const added = S.plans.filter(p => !before.has(p.id)).map(p => p.id);
-  if (added.length && !S.draft) lsSet("autoSwap", { at: t, prev, added, from: shop0, to: cnt(S.plans), titles: [...new Set(prev.map(p => p.title))].slice(0, 6) });
-  return { ...info, why: "入れ替えた" };
+  const strip = ({ _row, updatedAt, ...o }) => o, prev = S.plans.filter(p => ch.has(p.id)).map(strip);
+  busy(true, "在庫で作れる料理に入れ替えています…");
+  try { await run("savePlans", [...ch.values()].map(strip)); lsSet("autoSwap", { at: t, prev, from: shop0, to: shop1, titles: swaps.map(w => w.replace(/^\d+[^:]*:/, "")).slice(0, 6) }); await load(); } catch (e) { busy(false); alert(e.message); return { ...info, why: "保存できない" }; }
+  busy(false); return { ...info, why: "入れ替えた" };
 }
 // 自動の入れ替えを元に戻す（入れた予定を外し、外した予定を戻す）
 async function undoAutoSwap() {
   const a = lsGet("autoSwap"); if (!a) return;
   if (!confirm("自動で入れ替えた献立を、元に戻しますか？（買い物リストも元に戻ります）")) return;
   busy(true, "元に戻しています…");
-  try { await run("commitPlan", { recipes: [], removeIds: a.added.filter(id => S.plans.some(p => p.id === id && p.status !== "作った")), plans: a.prev }); lsDel("autoSwap"); await load(); } catch (e) { alert(e.message); }
+  try { const back = a.prev.filter(o => S.plans.some(p => p.id === o.id && p.status !== "作った")); if (back.length) await run("savePlans", back); lsDel("autoSwap"); await load(); } catch (e) { alert(e.message); }
   busy(false); draw();
 }
 // 2026-12-10: both = true のとき、肉・魚は少なく買った分（7割以上）も、使う料理の分量を同じ割合で減らして合わせる（買い足しの行を出さない）
