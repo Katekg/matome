@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v149';
+  var CACHE = 'matome-v150';
   try {
     var rc = window.caches;
     if (rc) {
@@ -422,7 +422,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '149', updOff = false, updLast = 0, updNew = false;
+  var SVER = '150', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -797,7 +797,7 @@
       D('.lifet tr.lsec.nx th,.lifet tr.lsec.nx td', 'color:#e0c060') + D('.lifet tr.lsec.in th,.lifet tr.lsec.in td', 'color:#6fd3a0') + D('.lifet tr.lsec.out th,.lifet tr.lsec.out td', 'color:#ff9d84') +
       D('.salesw[aria-checked="true"]', 'color:#ff6b61') + D('.ltsheet.busy::after', 'border-color:#48484a;border-top-color:#4cc38a');
     // 緑の地の上の字は、白だと読みにくいので濃い色にする（緑を明るくしたため）
-    var ONA = {"home": ".btn", "hibi": "nav #add", "sanpo": ".btn:not(.sub),.km[aria-pressed=true]", "squat": ".sqbtn:not(.on),.pri", "shiori": ".tabs button.on,#update,.bar .add,.acts .main,.chips button.on,.spin.done", "kondate": ".calday.today b,.brow .bn,.brow .bb.run,.cboxes .cbox.on,.ctbar #tGo,.wbtn.go .wno,.stkSub button[aria-current]", "sakuhin": ".newb,.tbadge.td,.svcb.on"};
+    var ONA = {"home": ".btn", "hibi": "nav #add", "sanpo": ".btn:not(.sub),.km[aria-pressed=true]", "squat": ".pri", "shiori": "#update,.bar .add:not(.fun),.acts .main,.spin.done", "kondate": ".calday.today b,.brow .bn,.brow .bb.run,.cboxes .cbox.on,.ctbar #tGo,.wbtn.go .wno,.stkSub button[aria-current]", "sakuhin": ".newb,.tbadge.td,.svcb.on"};
     Object.keys(ONA).forEach(function (k) { DARK[k] += D(ONA[k], 'color:' + ONACC); });
     KK += D('.info[open] summary,.fab,.later .btn.ok,.nowb,.list li.iopen .ichev,.chip2 input:checked + span', 'color:' + ONACC);
     DARK.kakeibo = KK; DARK.shomo = KK;
