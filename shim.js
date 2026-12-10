@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v199';
+  var CACHE = 'matome-v200';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '199', updOff = false, updLast = 0, updNew = false;
+  var SVER = '200', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1034,6 +1034,32 @@
   //   指について動き、90px より下まで引くか、すばやく払うと閉じる。足りなければ元の場所へ戻る。
   //   閉じ方は「後ろに見えている前の画面を押す」のと同じ（そのアプリの閉じる処理をそのまま呼ぶので、書きかけの確認なども同じに出る）。
   //   家計予算帳・消耗品帳は、アプリ自身が同じ動きを持っているので、ここでは何もしない
+  // 左上の題（アプリの名前）を、入口の「生活改善帳」と同じ形で全アプリに出す（2026-12-11 本人の希望）。スマホ版だけ。
+  //   決まり：いちばん上の段は「左＝題の枠（19px 太字・角8・高さ33・地は枠の灰色）／右＝ホームボタン」。アプリごとの道具（月送り・タブ・絞り込み）はその下の段から。
+  //   題の左はしは、そのアプリの中身の枠の左はしにそろえる。題は中身といっしょに流れる（上に張り付かない）。
+  //   作り直しで消えないよう、本物の要素ではなく、変わらない入れ物の ::before で出す。日々記録帳・さんぽは、もとからある h1 を同じ形にする。
+  //   旅のしおりは入れていない：段を足すと iPhone 13 mini で1画面に収まらなくなるため（本人に相談中）
+  // 日々記録帳の月の区切り（2026年11月）：横いっぱいの細い枠だったのを、字の長さの見出しにする（題の枠と同じ角8）。
+  //   上は 16（前の月との切れ目）、下は 6（見出し→その月の枠）。枠どうしは 12 のまま
+  var MONCSS = '.mon:not(#_){width:fit-content!important;padding:2px 10px!important;margin:4px 0 6px!important;border-radius:8px!important;box-shadow:none!important;font-weight:700!important}';
+  function titleCss() {
+    if (APP === 'home') return '';
+    var name = ''; APPS.forEach(function (a) { if (a[0] === FACE) name = a[1]; }); if (!name) return '';
+    var SA = 'env(safe-area-inset-top,0px)', P = 'html:not(.pc) ';
+    var BOX = 'box-sizing:border-box;height:33px;font-size:19px;font-weight:700;line-height:29px;letter-spacing:.02em;padding:2px 10px;border-radius:8px;white-space:nowrap;';
+    var T = 'content:"' + name + '";display:block;width:fit-content;' + BOX + 'background:var(--surface);color:#1c1c1e;flex:none;justify-self:start;align-self:flex-start;';
+    var H = imp(BOX) + 'box-shadow:none!important;';
+    var M = {
+      kondate: P + 'main#app::before{' + T + '}' + P + 'main#app:not(#_):not(#_){padding-top:calc(' + SA + ' + 11px)!important}' + P + '.stkTop .h2row:not(#_){padding-right:0!important}',
+      kakeibo: P + '#app.wrap::before{' + T + 'margin-top:1px}',
+      shomo: P + '#app.wrap::before{' + T + 'margin-top:calc(' + SA + ' + 11px);margin-bottom:-6px}' + P + '#app #subnav .subtabs:not(#_){padding-right:16px!important}',
+      sakuhin: P + '#app.wrap::before{' + T + 'margin-top:-3px}' + P + '#refreshBtn:not(#_){margin-right:0!important}' + P + '#app.wrap > .subrow:not(#_){padding-right:0!important}',
+      squat: P + '#scr::before{' + T + 'margin:5px 0 0 8px}',
+      hibi: P + '#app>header h1:not(#_){' + H + 'flex:none!important}' + P + '#app>header:not(#_){align-items:flex-start!important;padding-top:5px!important}',
+      sanpo: P + '#ttl:not(#_){' + H + 'flex:0 1 auto!important;margin-right:auto!important;overflow:hidden!important;text-overflow:ellipsis!important}'
+    };
+    return M[FACE] || '';
+  }
   function sheetSwipe() {
     if (FACE === 'kakeibo' || FACE === 'shomo') return;
     var P = null, y0 = 0, x0 = 0, dy = 0, t0 = 0, on = false, moved = false;
@@ -1080,7 +1106,7 @@
     }, { passive: true, capture: true });
   }
   function start() {
-    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR; document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR + titleCss() + (FACE === 'hibi' ? MONCSS : ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:40;pointer-events:none'; document.body.appendChild(bd); }
