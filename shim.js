@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v166';
+  var CACHE = 'matome-v167';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '166', updOff = false, updLast = 0, updNew = false;
+  var SVER = '167', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -791,16 +791,16 @@
   //   スマホ版では、どのアプリでも「右上のすみ」（上から14・右から12、26×26）。本人の希望：「全てのアプリでそのホームボタンの位置を同じ場所にしたい」
   //   上の段が画面に付いて動かないアプリは fixed、上の段が中身と一緒に流れるアプリ（献立・作品・消耗品）は absolute（一緒に流れる。流れた先の中身に重ならないように）
   //   もともと右上にあった各アプリのボタン（探す・⚙・?・表）は、その分だけ左へ寄せる
-  var HP = 'html:not(.pc) #mtHome{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 14px)!important;right:12px!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;padding:0!important;z-index:9!important;box-shadow:none!important;background:transparent!important}';
+  var HP = 'html:not(.pc) #mtHome{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;right:8px!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;padding:0!important;z-index:9!important;box-shadow:none!important;background:transparent!important;width:34px!important;height:34px!important}html:not(.pc) #mtHome img{width:34px!important;height:34px!important;border-radius:10px!important}';   // 2026-12-11: 1文字のボタン（⚙ ? ‹ など）と同じ 34×34 にそろえた
   var HPABS = 'html:not(.pc) #mtHome{position:absolute!important}';
   var HOMEPOS = {
-    hibi: HP + 'html:not(.pc) #app>header{min-height:40px!important;box-sizing:border-box}', sanpo: HP + 'html:not(.pc) #gear{margin-right:34px!important}',
-    kondate: HP + HPABS + 'html:not(.pc) main#app:not(:has(.stkTop)){padding-top:calc(env(safe-area-inset-top,0px) + 46px)!important}html:not(.pc) #mtHome{z-index:19!important}html:not(.pc) .stkTop .h2row{padding-right:36px!important}',
-    sakuhin: HP + HPABS + 'html:not(.pc) #mtHome{top:8px!important}html:not(.pc) #refreshBtn{margin-right:34px!important}',
+    hibi: HP + 'html:not(.pc) #app>header{min-height:46px!important;box-sizing:border-box}', sanpo: HP + 'html:not(.pc) #gear{margin-right:40px!important}',
+    kondate: HP + HPABS + 'html:not(.pc) main#app:not(:has(.stkTop)){padding-top:calc(env(safe-area-inset-top,0px) + 50px)!important}html:not(.pc) #mtHome{z-index:19!important}html:not(.pc) .stkTop .h2row{padding-right:42px!important}',
+    sakuhin: HP + HPABS + 'html:not(.pc) #mtHome{top:4px!important}html:not(.pc) #refreshBtn{margin-right:40px!important}',
     shomo: HP + HPABS,
-    squat: HP + 'html:not(.pc) #btnSettings{margin-right:38px!important}',
-    shiori: HP + 'html:not(.pc) #top header{padding-right:34px!important}',
-    kakeibo: HP + 'html:not(.pc) .monthnav.pgnav,html:not(.pc) .lifehead{padding-right:38px!important}html:not(.pc) .monthnav.pgnav .ssbtn{right:38px!important}html:not(.pc) .lifetop .ltbar{width:calc(100% - 38px)!important}'
+    squat: HP + 'html:not(.pc) #btnSettings{margin-right:44px!important}',
+    shiori: HP + 'html:not(.pc) #top header{padding-right:40px!important}',
+    kakeibo: HP + 'html:not(.pc) .monthnav.pgnav,html:not(.pc) .lifehead{padding-right:44px!important}html:not(.pc) .monthnav.pgnav .ssbtn{right:44px!important}html:not(.pc) .lifetop .ltbar{width:calc(100% - 44px)!important}'
   };
   var FIXCSS = {
     home: '.todo a{min-height:36px}',
@@ -837,6 +837,7 @@
   } catch (e) { }
 
   // 日々記録帳：一覧の行は、黒い地にじかに字を置かず、1行ずつうすい色の札にする（2026-12-11）
+  var _ = 0;
   SHAPE.hibi = (SHAPE.hibi || '') + '.rec,.day:not(.none){background:var(--surface)!important;border-radius:16px!important;padding:8px 12px!important;margin-bottom:6px!important;border-bottom:0!important}';
   // 見出しなど、黒い地にじかに置かれていた字も、うすい色の枠に入れる（2026-12-11・本人の希望）。
   //   FR = 塗り＋同じ色の輪（box-shadow）。輪で少しはみ出させるので、並びや大きさは変わらない
@@ -850,9 +851,27 @@
     sakuhin: FR('#sub.sub', 2) + 'html:not(.pc) #app.wrap > .subrow{padding-right:40px!important}' + FR('.nextw h3', 2) + FR('.nmore', 0, 999) + FR('.avgnote') + FR('h3.chead') + FR('.setcol a.linkbtn', 0, 999),
     kondate: FR('.h2row h2') + FR('#moreBtn', 0, 999) + FR('p.note'),
     kakeibo: FR('.monthnav.mn2.stk strong', 6, 999) + FR('.ios .ihd') + FR('.lifehead') + FR('p.note.nmkl') + FR('.group > h3') + FR('.whoh') + FR('.cath'),
-    shiori: FR('#top header h1', 2) + FR('#stamp', 0, 999) + '#list{background-color:#98989e!important;border-radius:16px!important}'
+    shiori: FR('#top header h1', 2) + FR('#stamp', 0, 999) + '.icon{' + 'width:34px!important;height:34px!important;border-radius:999px!important;padding:0!important' + '}' +
+      // 旅：予定の表全体を1つの面にするとのっぺりするので、やめた。黒い地の上に、時刻は小さい札、予定・移動は1つずつ枠にする（2026-12-11）
+      '.at{background-color:var(--surface)!important;border-radius:6px!important}' +
+      '.seg.row.ride .box{background-color:var(--surface)!important;border-radius:12px!important;box-shadow:0 0 0 4px var(--surface)!important}.seg.row.ride{margin:5px 0!important}' +
+      '.seg.leg .txt{background-color:var(--surface)!important;border-radius:999px!important;width:fit-content!important;justify-self:start!important;margin-left:9px!important}'
   };
-  FRAME.shomo = FRAME.kakeibo;
+  // 2026-12-11: 1文字のボタンの大きさを 34×34 の丸にそろえる（本人の希望。ホームボタンも同じ大きさ）
+  var IB = 'width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:999px!important;box-sizing:border-box!important';
+  FRAME.kakeibo += '.monthnav .navbtn,.monthnav .ssbtn{' + IB + '}';
+  FRAME.kondate += '#moreBtn{' + IB + '}';
+  FRAME.squat += '#btnSettings{' + IB + '}';
+  FRAME.sanpo += '#gear,#back{' + IB + '}';
+  // 消耗品帳：見出しを別の帯にするのをやめ、「見出し＋中身」を1つの枠にまとめる。角の丸みは 16、枠どうしのすき間は 12 にそろえる（2026-12-11・本人の指摘：丸みとすき間がばらばら、よく分からない枠がある、「1品」が縦になる）
+  FRAME.shomo = '#view{gap:12px!important}#view > *{margin-top:0!important;margin-bottom:0!important}' +
+    '.group{background-color:var(--surface)!important;border-radius:16px!important;padding:10px!important;gap:8px!important}' +
+    '.group.whoblk{padding-left:10px!important}.subblk{display:grid!important;gap:6px!important}' +
+    '.group ul.list{box-shadow:none!important;border:1px solid var(--line)!important;border-radius:12px!important;overflow:hidden}' +
+    '.card,#isq{border-radius:16px!important}.cpgrid{gap:12px!important}.sbtn{border-radius:999px!important}' +
+    '.group > h3,.whoh,.cath{display:flex!important;align-items:center!important;gap:8px!important;margin:0!important}' +
+    '.group > h3 > span:first-child,.whoh .t,.cath .t{flex:1 1 auto!important;min-width:0!important}' +
+    '.group > h3 .num,.whoh .num,.cath .num,.salesw,.cath .linkbtn{flex:none!important;white-space:nowrap!important}';
   function start() {
     var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     place();
