@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v193';
+  var CACHE = 'matome-v194';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '193', updOff = false, updLast = 0, updNew = false;
+  var SVER = '194', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1012,12 +1012,23 @@
       e.classList.add('mt-loading'); var alone = !!e.parentElement, sib = alone ? e.parentElement.children : [];   // ホームボタンなど shim が足した物（id が mt で始まる）は数えない
       for (var j = 0; j < sib.length; j++) if (sib[j] !== e && !/^mt/.test(sib[j].id || '') && !sib[j].hidden && (sib[j].textContent || '').trim()) alone = false;   // 字の無い物（ホームボタン・印）は数えない
       if (alone) e.classList.add('mt-loading-full'); e.setAttribute('role', 'status'); e.setAttribute('aria-label', '読み込み中'); }
+    spinSync();
   }
+  // 2026-12-11（2回目・本人の希望）: 灰色の輪はやめて、白っぽい弧（はしが丸い線）だけが回る絵にした。
+  //   画面いっぱいの読み込みは、札の場所に頼らず、画面そのものの中央に置く（#mtSpin を html の直下に足す。実機で下に寄って見えたため）
+  var ARC = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'><circle cx='20' cy='20' r='15' stroke='black' stroke-width='4.5' stroke-linecap='round' stroke-dasharray='30 64.2'/></svg>";
+  var ARCURL = 'url("data:image/svg+xml,' + encodeURIComponent(ARC) + '")';
   var LOADCSS = '@keyframes mtSpin{to{transform:rotate(360deg)}}' +
-    '.mt-loading:not(#_){background:transparent!important;border:0!important;box-shadow:none!important;font-size:0!important;line-height:0!important;color:transparent!important;display:grid!important;place-items:center!important;min-height:72px!important;padding:0!important;margin:0!important}' +
-    '.mt-loading-full:not(#_){position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:0!important;min-height:0!important;pointer-events:none!important;z-index:1}' +
-    '.mt-loading::after{content:"";width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:4px solid #3a3a3c;border-top-color:#a8a8ae;animation:mtSpin .9s linear infinite}' +
-    '@media (prefers-reduced-motion:reduce){.mt-loading::after{animation-duration:2.4s}}';
+    '.mt-loading:not(#_){background:transparent!important;border:0!important;box-shadow:none!important;font-size:0!important;line-height:0!important;display:grid!important;place-items:center!important;min-height:72px!important;padding:0!important;margin:0!important}' +
+    '.mt-loading-full:not(#_){min-height:0!important;height:0!important;visibility:hidden!important}' +
+    '.mt-loading::after,#mtSpin::after{content:"";width:40px;height:40px;background:currentColor;-webkit-mask:' + ARCURL + ' center/contain no-repeat;mask:' + ARCURL + ' center/contain no-repeat;animation:mtSpin .85s linear infinite}' +
+    '#mtSpin{position:fixed;left:0;right:0;top:0;bottom:0;display:grid;place-items:center;pointer-events:none;z-index:8;color:#d6d6db;padding-bottom:6vh;box-sizing:border-box}' +
+    '@media (prefers-reduced-motion:reduce){.mt-loading::after,#mtSpin::after{animation-duration:2.4s}}';
+  function spinSync() {
+    var need = !!document.querySelector('.mt-loading-full'), sp = document.getElementById('mtSpin');
+    if (need && !sp) { sp = document.createElement('div'); sp.id = 'mtSpin'; sp.setAttribute('role', 'status'); sp.setAttribute('aria-label', '読み込み中'); document.documentElement.appendChild(sp); }
+    else if (!need && sp) sp.remove();
+  }
   function start() {
     var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR; document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
