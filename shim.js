@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v201';
+  var CACHE = 'matome-v202';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '201', updOff = false, updLast = 0, updNew = false;
+  var SVER = '202', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -804,6 +804,17 @@
     camera: "<rect x='3.5' y='7' width='17' height='12' rx='2.5'/><circle cx='12' cy='13' r='3.2'/><path d='M9 7l1-2.5h4L15 7'/>",
     thumb: "<path d='M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8'/>",
     thumbd: "<g transform='rotate(180 12 12)'><path d='M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8'/></g>",
+    // 旅のしおりの予定の印（2026-12-11 追加）
+    robot: "<rect x='5' y='8' width='14' height='11' rx='2.5'/><path d='M12 8V4.5M9.5 12.5v1.5M14.5 12.5v1.5M9.5 16.5h5M3 12v3M21 12v3'/>",
+    tree: "<path d='M12 3l4 5h-2l4 5h-3l4 5H5l4-5H6l4-5H8zM12 18v3'/>",
+    tower: "<path d='M12 3v3M10 6h4l1 7H9zM9 13l-3 8M15 13l3 8M8 17h8'/>",
+    wine: "<path d='M8 3h8c0 5-1.5 8-4 8s-4-3-4-8zM12 11v9M8.5 20h7'/>",
+    wheel: "<circle cx='12' cy='10' r='7'/><path d='M12 3v14M5 10h14M8 21l4-7 4 7'/>",
+    bread: "<path d='M5 10a3.5 3.5 0 0 1 3.5-4h7A3.5 3.5 0 0 1 19 10v8.5H5zM9.5 6v3M14.5 6v3'/>",
+    sunrise: "<path d='M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M4.5 9.5l2 2M19.5 9.5l-2 2'/>",
+    rabbit: "<path d='M9.5 11C8 8 8 4 9.5 3.5S12 6 11.5 10M12.5 10C12 6 13 3 14.5 3.5S16 8 14.5 11'/><circle cx='12' cy='15.5' r='5'/>",
+    burger: "<path d='M4 11a8 6 0 0 1 16 0zM3.5 14.5h17M5 18h14v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z'/>",
+    coaster: "<path d='M3 19c4 0 4-12 9-12s5 12 9 12M3 19h18M12 7v12M7.5 14v5M16.5 14v5'/>",
     spark: "<path d='M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z'/>",
     snow: "<path d='M12 12L12.0 3.2M12.0 6.8L9.8 4.9M12.0 6.8L14.2 4.9M12 12L19.6 7.6M16.5 9.4L17.0 6.5M16.5 9.4L19.2 10.4M12 12L19.6 16.4M16.5 14.6L19.2 13.6M16.5 14.6L17.0 17.5M12 12L12.0 20.8M12.0 17.2L14.2 19.1M12.0 17.2L9.8 19.1M12 12L4.4 16.4M7.5 14.6L7.0 17.5M7.5 14.6L4.8 13.6M12 12L4.4 7.6M7.5 9.4L4.8 10.4M7.5 9.4L7.0 6.5'/>",   // 雪の結晶（6本の腕に小さい枝）。3本線だけの形は見た目が良くなかったので描き直した
     clock: "<circle cx='12' cy='12.5' r='7.5'/><path d='M12 8.5v4l2.8 1.8'/>",
@@ -850,10 +861,11 @@
     '🍽': 'meal', '🍴': 'meal', '🍳': 'pan', '🎬': 'film', '🎧': 'phones', '🧳': 'bag', '🎒': 'bag', '💼': 'bag', '🧴': 'bottle', '🍚': 'rice', '🍱': 'bento', '🥕': 'leaf', '🥒': 'leaf', '🥬': 'leaf', '🐟': 'fish',
     '🔔': 'ring', '🎤': 'mic', '👬': 'people', '🤝': 'people', '👤': 'person', '💾': 'save', '🧾': 'receipt', '📜': 'receipt', '🏨': 'bldg', '🏥': 'bldg', '♨': 'onsen',
     '☀': 'sun', '☁': 'cloud', '🌫': 'cloud', '🌤': 'suncloud', '⛅': 'suncloud', '🌥': 'suncloud', '🌦': 'rain', '☔': 'rain', '⛈': 'rain', '🌧': 'rain', '🌙': 'moon', '🚪': 'door', '🔑': 'key', '🛡': 'shield', '🎲': 'dice', '🛍': 'shop',
-    '☕': 'cup', '👕': 'shirt', '💪': 'bell', '🧭': 'compass', '⏸': 'pause', '⏩': 'ff', '⬇': 'down', '⬆': 'up' };
+    '☕': 'cup', '👕': 'shirt', '💪': 'bell', '🧭': 'compass', '⏸': 'pause', '⏩': 'ff', '⬇': 'down', '⬆': 'up',
+    '🤖': 'robot', '🎄': 'tree', '🗼': 'tower', '🍷': 'wine', '🎡': 'wheel', '🥐': 'bread', '🍞': 'bread', '🌅': 'sunrise', '🌄': 'sunrise', '🐰': 'rabbit', '🍔': 'burger', '🚤': 'ship', '⛴': 'ship', '🎢': 'coaster' };
   var EMCOL = { warn: 'var(--warn)', ok: 'var(--ok)', no: 'var(--bad)', ban: 'var(--bad)' };
   var EMRE = null; try { EMRE = new RegExp('(' + Object.keys(EMOJI).join('|') + ')[\\uFE0E\\uFE0F]?', 'u'); } catch (e) { }
-  var EMCSS = '.mt-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:-9em;font-style:normal;flex:none}';
+  var EMCSS = '.mt-e:not(#_):not(#_){display:inline-block!important;width:1.15em!important;height:1.15em!important;background:currentColor!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}.mt-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:-9em;font-style:normal;flex:none}';
   var EMVAR = ''; (function () { var seen = {}; for (var k in EMOJI) { var n = EMOJI[k]; if (!seen[n]) { seen[n] = 1; EMVAR += '.mt-e-' + n + '{--mi:' + IC(ICONS[n]) + (EMCOL[n] ? ';color:' + EMCOL[n] : '') + '}'; } } })();
   // 字の中の絵文字を、線の絵に置きかえる。字そのもの（textContent）は変えないので、アプリの中の判定には影響しない。入力らん・選ぶらんの中は変えない
   function emojiIn(root) {
