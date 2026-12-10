@@ -3660,6 +3660,7 @@ function openRules() {
       "主菜（昼・夜）は、鶏むね・豚こま・ひき肉・卵・豆腐・さば缶など安い定番を中心にくり返す。「肉・卵・大豆・魚を週に何回以上」という決まりは無い（2026-12-10 本人の決定: 栄養が守れていれば、何を食べてもよい）。同じ食材は週2回まで、安い定番（鶏むね・豚・ひき肉・卵・豆腐・さば・ツナ）は週3回まで（作る回を数える。作り置きを食べる回は数えない）",
       "野菜の色: 1日に、緑（小松菜・ブロッコリーなど）、赤や橙（にんじん・トマト・かぼちゃなど）、白や茶（大根・きのこ・玉ねぎ・キャベツなど）の野菜を、それぞれ1つ以上使う（薬味・飾りは数えない）",
       "1食の中で、炒め物どうし・煮物どうしにしない（汁物は除く）。揚げ物は週2回まで",
+      "同じ日に、同じ食材を2品以上の料理で使わない（玉ねぎ・にんじん・ねぎ・薬味・調味料・少しだけ使う物は除く。同じ作り置きを続けて食べるのは数えない）。買った食材は1日にまとめて使わず、週の中に分けて使う。日持ちする物（缶詰・乾物・根菜）は続く日にも重ねず日を空け、傷みやすい物（もやし・葉物・肉）は早い日に使う（2026-12-10: 給食の献立作成の決まり・1週間献立の記事を調べて入れた）",
       "夜のたんぱく質のおかず（肉・魚・卵・大豆を使い、1人分のたんぱく質が6g以上の料理。主食は除く）は2品まで",
       "たれ・ドレッシング・ペーストなど、調味料と薬味だけで作る物は、料理として選ばない（本で副菜・主食になっていても）",
       "在庫にある物で代われる材料は、在庫の物を使う（買わない）。買い物リストに、代わりに使える物どうしが両方あるときは、片方にまとめて買う（例: 白ごまと黒ごま、片栗粉と強力小麦粉）",
@@ -6388,9 +6389,10 @@ function rulePlan(tg, keepPlans, opt) {
   const wishHit = (w, x) => (g => g ? x.kind === "主菜" && GRILL_RE.test(x.r.title) && (g[1] === "魚" ? /^(魚)$/.test(x.pc) : wishRe(g[1]).test(kanaN(x.r.title))) : null)(/^焼き(.+)$/.exec(w)) ?? (w === "魚" ? /^(魚|魚介)$/.test(x.pc) : W_CU[w] ? x.t.cu === W_CU[w] && x.kind === "主菜" : wishRe(w).test(kanaN(x.r.title + " " + ingsOf(x.r).map(i => i.name).join(" "))));
   const wishDone = {};
   const wishB = x => { let v = 0; wishW.forEach(w => { if ((wishDone[w] || 0) < (wishN[w] || 1) && wishHit(w, x)) v += x.kind === "主菜" || x.kind === "主食" ? 40 : 20; }); return v; };   // 2026-12-03: 9・6 → 40・20（「焼き鮭」と書いても、安い料理に負けて入らなかった。希望は本人の指定なので、書いた回数までは必ず入るようにする）   // 2026-11-30: 3 → 6（値段の点に負けて、希望の食材が入らなかった）
-  const styles = new Set(), used = new Set(), stockUse = new Map(), toBuy = new Map(), dayMains = new Map(), dayPC = new Map(), dayFl = new Map(), cuCount = {}, cooked = [], meals = [];
+  const styles = new Set(), used = new Set(), stockUse = new Map(), toBuy = new Map(), dayMains = new Map(), dayPC = new Map(), dayFl = new Map(), dayIng = new Map(), cuCount = {}, cooked = [], meals = [];
+  const addDI = (d, r) => { if (!r || isSingleR(r)) return; let st = dayIng.get(d); if (!st) dayIng.set(d, st = new Set()); dayIngKeys(r).forEach(k => st.add(k)); };   // 2026-12-10: その日に使う食材（同じ日に重ねない）
   // 2026-11-30: 前から決まっている献立（前の週の夜・作り置きを食べる昼など）の主な食材も、似た料理を避ける判断に入れる（作り置きの豆もやしのナムルと、同じ日の夜にもやしと卵の炒めもの、になっていた）
-  const regDay = (d, x) => { if (!x) return; if (x.main) dayMains.set(d, (dayMains.get(d) || []).concat(x.main)); if (x.kind === "主菜" && x.pc) dayPC.set(d, (dayPC.get(d) || []).concat(x.pc)); };
+  const regDay = (d, x) => { if (!x) return; addDI(d, x.r); if (x.main) dayMains.set(d, (dayMains.get(d) || []).concat(x.main)); if (x.kind === "主菜" && x.pc) dayPC.set(d, (dayPC.get(d) || []).concat(x.pc)); };
   const recent = new Set(S.plans.filter(p => p.date >= shiftDay(t0, -REPEAT_D) && !isLo(p)).map(p => p.recipeId));
   keepPlans.filter(p => p.date >= t0 && !isLo(p)).forEach(p => used.add(p.recipeId));
   // 料理名の呼び名（「豚薄切り肉のしょうが焼き」→「しょうが焼き」）
@@ -6427,6 +6429,9 @@ function rulePlan(tg, keepPlans, opt) {
     if (Rt[x.id] === "good") v += 1;
     const near = [shiftDay(d, -1), d, shiftDay(d, 1)].flatMap(dd => dayMains.get(dd) || []);
     if (x.book && x.main && near.includes(x.main)) v -= 8;
+    // 2026-12-10: 同じ日に同じ食材を2品以上で使わない。日持ちする物（缶詰・乾物・根菜）は、続く日にも重ねず日を空ける
+    if (x.book) { const ik = dayIngKeys(x.r), sd = dayIng.get(d); let n = 0, n2 = 0; if (sd) ik.forEach(k => { if (sd.has(k)) n++; });
+      [shiftDay(d, -1), shiftDay(d, 1)].forEach(dd => { const s2 = dayIng.get(dd); if (s2) ik.forEach(k => { if (DAY_KEEP.test(k) && s2.has(k)) n2++; }); }); v -= n * 25 + n2 * 3; }
     // 2026-11-30: 麺の料理は、同じ日と次の日に続けない（昼うどん・夜にゅうめん、になっていた）
     if (NOODLE_RE.test(x.r.title) && meals.some(y => (y.date === d || y.date === shiftDay(d, -1) || y.date === shiftDay(d, 1)) && NOODLE_RE.test(y.dish))) v -= 10;
     // 2026-11-30: アプリの「似た料理あり」と同じ見方（主な材料・種類・手間が同じ）で、前後の日に似た料理があれば避ける（ツナのパンの次の日に、ツナのご飯 など）
@@ -6467,7 +6472,7 @@ function rulePlan(tg, keepPlans, opt) {
   const mainCnt = {}, pcCnt = {};
   const commit = (x, d) => { if (!x) return; used.add(x.id); x.buy.forEach(n => { if (packWant.has(n)) packCnt.set(n, (packCnt.get(n) || 0) + 1); }); x.sids.forEach(id => { if (must.has(id)) { mustDone.add(id); mustCnt.set(id, (mustCnt.get(id) || 0) + 1); } }); wishW.forEach(w => { if (wishHit(w, x)) wishDone[w] = (wishDone[w] || 0) + 1; });   // 2026-11-30: 希望の食材は、副菜・汁物で使っても1回と数える
     if (x.kind === "主菜") { if (x.main) mainCnt[x.main] = (mainCnt[x.main] || 0) + 1; if (x.pc) pcCnt[x.pc] = (pcCnt[x.pc] || 0) + 1; } x.sids.forEach(id => stockUse.set(id, (stockUse.get(id) || 0) + 1)); { const f = /^(主菜|副菜|汁物)$/.test(x.kind) ? 4 : 2; Object.entries(x.sidG || {}).forEach(([id, g]) => { if (stLeft.has(id)) stLeft.set(id, stLeft.get(id) - g * f); }); } x.buy.forEach(n => toBuy.set(n, (toBuy.get(n) || 0) + 1));
-    if (x.main) dayMains.set(d, (dayMains.get(d) || []).concat(x.main));
+    if (x.main) dayMains.set(d, (dayMains.get(d) || []).concat(x.main)); addDI(d, x.r);
     if (x.kind === "主菜") { styles.add(x.pc + "|" + x.t.how + "|" + x.t.fl[0]); styles.add(coreT(x.r.title)); cuCount[x.t.cu] = (cuCount[x.t.cu] || 0) + 1; if (x.pc) dayPC.set(d, (dayPC.get(d) || []).concat(x.pc)); dayFl.set(d, (dayFl.get(d) || []).concat(x.t.fl)); } };
   // 2026-11-30: 人ごとに別々に用意する枠では、料理にその人（who）を付ける。ご飯は2人で同じ物を1つだけ（who 0）
   let curWho = 0, curSplit = false; const riceSlot = new Set();
@@ -6978,6 +6983,19 @@ const monOf = d => shiftDay(d, -((new Date(d + "T00:00:00").getDay() + 6) % 7));
 const mainLike = r => kindOf(r) === "主菜" || (kindOf(r) === "主食" && !!bookOf(r) && (+r.p || 0) >= 12);
 const baseP = x => { const so = soloOf(x.date, x.meal), w = so ? so : +x.who || 0; return w ? sh(w) : 2; };
 // その日の料理（同じ食事の同じ料理は1つ）
+// 2026-12-10: 献立の立て方の基本（給食の献立作成の決まり・1週間献立の記事を調べて入れた。本人の依頼）
+//   同じ日に、同じ食材を2品以上の料理で使わない（玉ねぎ・にんじん・ねぎ・薬味・調味料・少しだけ使う物は除く。同じ作り置きを続けて食べるのは数えない）
+const DAY_FREE = /玉ねぎ|たまねぎ|玉葱|にんじん|人参|ニンジン|ねぎ|ネギ|葱|にんにく|しょうが|生姜/;
+const DAY_KEEP = /ツナ|さば|缶|乾燥|干し|春雨|わかめ|ひじき|じゃがいも|かぼちゃ|さつまいも|大根|ごぼう|れんこん|冷凍/;   // 日持ちする物（続く日にも重ねず、日を空けて使う）
+const DIK_ = new WeakMap();
+const dayIngKeys = r => { const src = String(r.ingredients || ""); let c = DIK_.get(r); if (c && c.src === src) return c.s; const s = new Set();
+  ingsOf(r).forEach(i => { const n = normName(i.name) || i.name, a = String(i.amount || "").trim(); if (isSeasN(n) || isRice(i.name) || /^(水|湯)$/.test(n) || DAY_FREE.test(n) || isOptIng(i.name, a, false) || smallAmt(a)) return;
+    const mw = MEAT_W.find(([k, re]) => !/じゃがいも|かぼちゃ/.test(k) && re.test(n)); s.add(mw ? mw[0] : (vegBase(i.name) || {}).name || kanaN(n)); });
+  DIK_.set(r, { src, s }); return s; };
+const dayIngDup = (d, P) => { const seen = new Map(), m = new Map();
+  P.filter(p => p.date === d && !isSik(p) && !isOut(p)).forEach(p => { const r = recipeOf(p.recipeId); if (!r || isSingleR(r)) return; const o = seen.get(r.id); if (o) { if (!isLo(p)) o.lo = false; return; } seen.set(r.id, { r, t: p.title, lo: isLo(p) }); });
+  seen.forEach(o => dayIngKeys(o.r).forEach(k => m.set(k, (m.get(k) || []).concat(o))));
+  return [...m].filter(([, v]) => v.length >= 2 && v.some(o => !o.lo)).map(([k, v]) => [k, v.map(o => o.t), v]); };
 const balRows = (d, P) => { const seen = new Set(), L = []; P.filter(p => p.date === d && !isSik(p) && !isOut(p)).forEach(p => { const k = p.meal + "|" + p.title; if (seen.has(k)) return; seen.add(k); const r = recipeOf(p.recipeId); if (r) L.push({ p, r }); }); return L; };
 const amProt = L => { const c = L.filter(x => x.p.meal === "朝" && kindOf(x.r) !== "主食" && !BAL_DRINK.test(x.r.title)).sort((a, b) => (+b.r.p || 0) - (+a.r.p || 0))[0]; return c && (+c.r.p || 0) >= 4 ? c : null; };
 const colorsOf = L => { const col = new Set(); L.forEach(({ r }) => ingsOf(r).forEach(i => { const n = normName(i.name) || i.name, a = String(i.amount || "").trim();
@@ -7016,6 +7034,8 @@ function balDay(d, P) {
   // ⑥ 1食の中の作り方
   //   作り置きだけを食べる食事（もう作った物）は、ここでは数えない（作る食事のほうで見る）
   ["昼", "夜"].forEach(m => { if (of(m).every(x => isLo(x.p) || kindOf(x.r) === "主食")) return; const hs = of(m).filter(x => !isSingleR(x.r) && kindOf(x.r) !== "汁物").map(x => tagsOf(x.r).how); [["炒める", "炒め物"], ["煮る", "煮物"]].forEach(([h, l]) => { if (hs.filter(y => y === h).length >= 2) out.push(`${MEAL_LABEL[m] || m}に${l}が2品`); }); });
+  // ⑦ 同じ日に、同じ食材を2品以上で使わない（2026-12-10）
+  if (!td) dayIngDup(d, P).forEach(([k, ts]) => out.push(`同じ日に「${k}」を使う料理が${ts.length}品（${ts.join("・")}）`));
   return out;
 }
 // 2026-12-04: 野菜は定番（安くていつも売っている物）を中心にし、定番以外の野菜は週（月〜日）に${VEG_OTHER_MAX}種類まで（本人の決定「節約。3つ全部」）。
@@ -7082,6 +7102,11 @@ function balPass(res, toPlans, strict) {
       // 夜・昼に副菜・汁物を足す（足りない色の野菜を使う物）
       ["夜", "昼"].forEach(m => { const here = meals.filter(y => y.date === d && y.meal === m); if (!here.length || here.every(y => y.leftover) || sideN(d, m) >= 3) return;
         [...cand("副菜", hasCol), ...cand("汁物", hasCol)].forEach(o => { if (slotFit(d, m, o.r) && !meatClash(d, m, o.r, meals)) addRow(d, m, o.r, 1 - o.nn); }); });
+      // 2026-12-10: 同じ日に同じ食材が重なる料理は、その日のほかの料理と食材が重ならない料理に替える
+      { const dup = dayIngDup(d, PP); if (dup.length) { const ids = new Set(dup.flatMap(([, , v]) => v.map(o => o.r.id)));
+        meals.filter(y => y.date === d && !y.leftover && /^(昼|夜)$/.test(y.meal) && ids.has(y.recipe_id)).forEach(x => { const r0 = recipeOf(x.recipe_id); if (!r0 || !bookOf(r0)) return; const k = kindOf(r0); if (!/^(主菜|副菜|汁物)$/.test(k)) return;
+          const oth = new Set(); meals.filter(y => y.date === d && y.recipe_id !== x.recipe_id).forEach(y => { const q = recipeOf(y.recipe_id); if (q && !isSingleR(q)) dayIngKeys(q).forEach(z => oth.add(z)); });
+          cand(k, r => wishKeep(r0, r) && ![...dayIngKeys(r)].some(z => oth.has(z)) && (k !== "主菜" || ((+r.p || 0) >= (+r0.p || 0) * .8 && !/サラダ|マリネ|あえ|和え/.test(r.title)))).forEach(o => swapRows(x, o.r, 1 - o.nn)); }); } }
       // 副菜・汁物・主菜を替える
       meals.filter(y => y.date === d && !y.leftover && /^(昼|夜)$/.test(y.meal)).forEach(x => { const r0 = recipeOf(x.recipe_id); if (!r0 || !bookOf(r0) || /漬|ピクルス/.test(r0.title)) return; const k = kindOf(r0); if (!/^(主菜|副菜|汁物)$/.test(k)) return;
         cand(k, r => wishKeep(r0, r) && hasCol(r) && tagsOf(r).how !== tagsOf(r0).how && (k !== "主菜" || ((+r.p || 0) >= (+r0.p || 0) * .8 && !(FISH_RE.test(r0.title) && !FISH_RE.test(r.title)) && !/サラダ|マリネ|あえ|和え/.test(r.title)))).forEach(o => swapRows(x, o.r, -o.nn)); });
