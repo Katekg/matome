@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v189';
+  var CACHE = 'matome-v190';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '189', updOff = false, updLast = 0, updNew = false;
+  var SVER = '190', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -585,7 +585,8 @@
     if (!btn) return;
     // 2026-12-09: 顔の印だと「押すと何が起きるか」が分かりにくいので、生活改善帳（入口）のアイコンの絵にする。
     //   だれとして開いているかは、ここには出さない（端末ごとに決まっていて、ふだん気にしない）。押して出る一覧の右上に出る
-    if (!btn.firstChild || btn.firstChild.tagName !== 'IMG') btn.innerHTML = '<img src="' + ROOT + 'icon-192.png" alt="" width="26" height="26" style="display:block;width:26px;height:26px;border-radius:7px">';
+    // 2026-12-11: 色つきの画像をやめて、ほかのボタンと同じ灰色の地に、線だけの絵（四角4つ＝アプリの一覧）にした。生活改善帳のアイコンと同じ絵柄
+    if (!btn.firstChild || btn.firstChild.className !== 'mt-hi') btn.innerHTML = '<span class="mt-hi" style="display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#a8a8ae;color:#1c1c1e">' + HOME_SVG.replace('width="15" height="15"', 'width="62%" height="62%"') + '</span>';
     btn.style.padding = '0'; btn.style.background = 'transparent'; btn.style.height = '26px';
     if (!btn.style.position) btn.style.marginRight = narrow() ? '3px' : '6px';
   }
@@ -782,8 +783,101 @@
     bell: "<path d='M6.5 8v8M3.5 10v4M17.5 8v8M20.5 10v4M6.5 12h11'/>",
     bag: "<rect x='4' y='8' width='16' height='11.5' rx='2.5'/><path d='M9 8V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v2M9 12v4M15 12v4'/>",
     phones: "<path d='M4.5 14v-2a7.5 7.5 0 0 1 15 0v2'/><rect x='3.5' y='13.5' width='4' height='6' rx='1.8'/><rect x='16.5' y='13.5' width='4' height='6' rx='1.8'/>",
-    bottle: "<path d='M10 3.5h4M10.5 3.5v3M13.5 3.5v3M8 10a3.5 3.5 0 0 1 3.5-3.5h1A3.5 3.5 0 0 1 16 10v8a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 8 18z'/><path d='M8 12.5h8'/>"
+    bottle: "<path d='M10 3.5h4M10.5 3.5v3M13.5 3.5v3M8 10a3.5 3.5 0 0 1 3.5-3.5h1A3.5 3.5 0 0 1 16 10v8a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 8 18z'/><path d='M8 12.5h8'/>",
+    // 絵文字の代わりに出す絵（2026-12-11）
+    home: "<path d='M4 11 12 4.5 20 11v8.5H4zM10 19.5v-5h4v5'/>",
+    cart: "<path d='M3.5 5h2.2l2 9.5h9.8l1.8-6.5H7'/><circle cx='9' cy='18.5' r='1.3'/><circle cx='16.5' cy='18.5' r='1.3'/>",
+    search: "<circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/>",
+    gear: "<path d='M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1'/><circle cx='12' cy='12' r='6.2'/><circle cx='12' cy='12' r='2.5'/>",
+    warn: "<path d='M12 4.5 21 19.5H3z'/><path d='M12 10v4.5M12 17h.01'/>",
+    ok: "<circle cx='12' cy='12' r='8.5'/><path d='M8 12.3l2.8 2.8L16 9.5'/>",
+    no: "<circle cx='12' cy='12' r='8.5'/><path d='M9 9l6 6M15 9l-6 6'/>",
+    ban: "<circle cx='12' cy='12' r='8.5'/><path d='M6 6l12 12'/>",
+    clip: "<rect x='5' y='5' width='14' height='15.5' rx='2.5'/><path d='M9 5V3.5h6V5M9 10.5h6M9 14.5h6'/>",
+    pen: "<path d='M5 19l1-4L16.5 4.5l3 3L9 18zM14.5 6.5l3 3'/>",
+    train: "<rect x='5.5' y='4' width='13' height='13' rx='3'/><path d='M5.5 11h13M9 20l1.5-3M15 20l-1.5-3M9 14h.01M15 14h.01'/>",
+    bus: "<rect x='4' y='5' width='16' height='12.5' rx='2.5'/><path d='M4 11.5h16M7.5 17.5v2M16.5 17.5v2M8 14.5h.01M16 14.5h.01'/>",
+    walk: "<circle cx='12.5' cy='5' r='1.7'/><path d='M12.5 8.5 11 14l-2.5 6M11 14l3 2.5 1 4M9 11l3.5-2.5 2.5 3 2.5 1'/>",
+    car: "<path d='M4 16.5v-4l2-5h12l2 5v4zM4 12.5h16M7 16.5v2M17 16.5v2M7.5 14.5h.01M16.5 14.5h.01'/>",
+    ship: "<path d='M4 14h16l-2 5H6zM7 14V9h10v5M12 9V5'/>",
+    plane: "<path d='M3.5 13 20.5 5l-5 15-3.5-6zM12 14l8.5-9'/>",
+    camera: "<rect x='3.5' y='7' width='17' height='12' rx='2.5'/><circle cx='12' cy='13' r='3.2'/><path d='M9 7l1-2.5h4L15 7'/>",
+    thumb: "<path d='M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8'/>",
+    thumbd: "<g transform='rotate(180 12 12)'><path d='M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8'/></g>",
+    spark: "<path d='M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z'/>",
+    snow: "<path d='M12 3.5v17M4.6 7.8l14.8 8.4M19.4 7.8 4.6 16.2'/>",
+    clock: "<circle cx='12' cy='12.5' r='7.5'/><path d='M12 8.5v4l2.8 1.8'/>",
+    redo: "<path d='M19.5 12a7.5 7.5 0 0 1-13 5M4.5 12a7.5 7.5 0 0 1 13-5'/><path d='M17.5 3.5V7H14M6.5 20.5V17H10'/>",
+    link: "<path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/>",
+    bulb: "<path d='M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9V15h7v-.6A6 6 0 0 0 12 3.5z'/>",
+    yen: "<circle cx='12' cy='12' r='8.5'/><path d='M9 7.5l3 4.5 3-4.5M12 12v5M9.5 12.5h5M9.5 15h5'/>",
+    chart: "<path d='M4 20h16M7 20v-6M12 20V7M17 20v-9'/>",
+    rice: "<path d='M4 11h16a8 8 0 0 1-16 0zM8.5 11a3.5 3.5 0 0 1 7 0'/>",
+    bento: "<rect x='4' y='6' width='16' height='12' rx='2.5'/><path d='M12 6v12M4 12h8'/>",
+    leaf: "<path d='M5 19c0-8 5-13.5 14-14-.5 9-6 14-14 14zM5 19 13 11'/>",
+    fish: "<path d='M3.5 12c3-4.5 9-5.5 13 0-4 5.5-10 4.5-13 0zM16.5 12l4-3.5v7zM8 11h.01'/>",
+    ring: "<path d='M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 20.5h4'/>",
+    mic: "<rect x='9.5' y='3.5' width='5' height='10' rx='2.5'/><path d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5v4'/>",
+    people: "<circle cx='8.5' cy='8' r='2.7'/><circle cx='16' cy='9' r='2.2'/><path d='M3.5 19a5 5 0 0 1 10 0M14.5 14.2a4.3 4.3 0 0 1 6 4.3'/>",
+    person: "<circle cx='12' cy='8' r='3.3'/><path d='M5 20a7 7 0 0 1 14 0'/>",
+    save: "<path d='M5 4.5h11l3 3v12H5zM8 4.5v5h7v-5M8 19.5v-6h8v6'/>",
+    receipt: "<path d='M6.5 3.5h11v17l-2.2-1.5-1.6 1.5-1.7-1.5-1.7 1.5-1.6-1.5-2.2 1.5zM9.5 8.5h5M9.5 12h5'/>",
+    bldg: "<rect x='5' y='4' width='14' height='16.5' rx='1.5'/><path d='M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M10.5 20.5v-4h3v4'/>",
+    onsen: "<path d='M5 14a7 4 0 0 0 14 0zM8.5 4c-1.5 2 1.5 3 0 5.5M12 4c-1.5 2 1.5 3 0 5.5M15.5 4c-1.5 2 1.5 3 0 5.5'/>",
+    sun: "<circle cx='12' cy='12' r='4'/><path d='M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8'/>",
+    cloud: "<path d='M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6-1A4.5 4.5 0 0 1 17 18.5z'/>",
+    suncloud: "<path d='M8 5.5V4M3.5 10H5M4.8 6.3l1 1M11.2 6.3l-.6.6M5.8 11.5A3.2 3.2 0 0 1 10.5 8'/><path d='M9 19a3.5 3.5 0 0 1-.4-7 5 5 0 0 1 9.6-.8A4 4 0 0 1 18 19z'/>",
+    rain: "<path d='M7 15.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6-1A4.5 4.5 0 0 1 17 15.5zM8.5 18.5v2M12 18.5v2M15.5 18.5v2'/>",
+    moon: "<path d='M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z'/>",
+    door: "<rect x='6.5' y='3.5' width='11' height='17' rx='1.5'/><path d='M14 12.5h.01'/>",
+    key: "<circle cx='8' cy='15.5' r='3.5'/><path d='M10.5 13 19 4.5M15.5 8l2.5 2.5'/>",
+    shield: "<path d='M12 3.5 19 6v5.5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z'/>",
+    dice: "<rect x='4.5' y='4.5' width='15' height='15' rx='3'/><path d='M9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01'/>",
+    shop: "<path d='M5.5 8h13l1 12.5h-15zM9 8V6.5a3 3 0 0 1 6 0V8'/>",
+    cup: "<path d='M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2'/>",
+    shirt: "<path d='M8.5 4 4 6.5l1.5 4L8 9.5v10.5h8V9.5l2.5 1 1.5-4L15.5 4a3.5 3.5 0 0 1-7 0z'/>",
+    compass: "<circle cx='12' cy='12' r='8.5'/><path d='M15 9l-1.8 4.2L9 15l1.8-4.2z'/>",
+    pause: "<path d='M9 6v12M15 6v12'/>",
+    ff: "<path d='M5 7l6 5-6 5zM13 7l6 5-6 5z'/>",
+    down: "<path d='M12 5v14M6 13l6 6 6-6'/>",
+    up: "<path d='M12 19V5M6 11l6-6 6 6'/>"
   };
+  // 絵文字 → 絵の名前。ここに無い絵文字（顔、めずらしい物）は、絵文字のまま出る。顔（👩🏼 🧑🏻）は「だれか」を表す印なので変えない
+  var EMOJI = { '🏠': 'home', '🛒': 'cart', '🔍': 'search', '🔎': 'search', '⚙': 'gear', '⚠': 'warn', '🚨': 'warn', '✅': 'ok', '❌': 'no', '🚫': 'ban',
+    '📋': 'clip', '📝': 'pen', '✏': 'pen', '✎': 'pen', '🖍': 'pen', '🚃': 'train', '🚌': 'bus', '🚶': 'walk', '🚗': 'car', '🚢': 'ship', '✈': 'plane', '📸': 'camera',
+    '👍': 'thumb', '👎': 'thumbd', '✨': 'spark', '🎉': 'spark', '🎊': 'spark', '❄': 'snow', '🧊': 'snow', '⏰': 'clock', '⏱': 'clock', '⏳': 'clock', '🔄': 'redo', '🔁': 'redo', '🔗': 'link', '💡': 'bulb',
+    '💴': 'yen', '💰': 'yen', '📊': 'chart', '💹': 'chart', '📅': 'cal', '🗓': 'cal', '☰': 'list', '📍': 'pin', '📌': 'pin', '📖': 'book', '📓': 'book', '📗': 'book', '📔': 'book', '📦': 'box',
+    '🍽': 'meal', '🍴': 'meal', '🍳': 'pan', '🎬': 'film', '🎧': 'phones', '🧳': 'bag', '🎒': 'bag', '💼': 'bag', '🧴': 'bottle', '🍚': 'rice', '🍱': 'bento', '🥕': 'leaf', '🥒': 'leaf', '🥬': 'leaf', '🐟': 'fish',
+    '🔔': 'ring', '🎤': 'mic', '👬': 'people', '🤝': 'people', '👤': 'person', '💾': 'save', '🧾': 'receipt', '📜': 'receipt', '🏨': 'bldg', '🏥': 'bldg', '♨': 'onsen',
+    '☀': 'sun', '☁': 'cloud', '🌫': 'cloud', '🌤': 'suncloud', '⛅': 'suncloud', '🌥': 'suncloud', '🌦': 'rain', '☔': 'rain', '⛈': 'rain', '🌧': 'rain', '🌙': 'moon', '🚪': 'door', '🔑': 'key', '🛡': 'shield', '🎲': 'dice', '🛍': 'shop',
+    '☕': 'cup', '👕': 'shirt', '💪': 'bell', '🧭': 'compass', '⏸': 'pause', '⏩': 'ff', '⬇': 'down', '⬆': 'up' };
+  var EMCOL = { warn: 'var(--warn)', ok: 'var(--ok)', no: 'var(--bad)', ban: 'var(--bad)' };
+  var EMRE = null; try { EMRE = new RegExp('(' + Object.keys(EMOJI).join('|') + ')[\\uFE0E\\uFE0F]?', 'u'); } catch (e) { }
+  var EMCSS = '.mt-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:-9em;font-style:normal;flex:none}';
+  var EMVAR = ''; (function () { var seen = {}; for (var k in EMOJI) { var n = EMOJI[k]; if (!seen[n]) { seen[n] = 1; EMVAR += '.mt-e-' + n + '{--mi:' + IC(ICONS[n]) + (EMCOL[n] ? ';color:' + EMCOL[n] : '') + '}'; } } })();
+  // 字の中の絵文字を、線の絵に置きかえる。字そのもの（textContent）は変えないので、アプリの中の判定には影響しない。入力らん・選ぶらんの中は変えない
+  function emojiIn(root) {
+    if (!EMRE || !root) return;
+    var tw = document.createTreeWalker(root, 4, null), n, hits = [];
+    while ((n = tw.nextNode())) { if (n.nodeValue.length > 0 && EMRE.test(n.nodeValue)) hits.push(n); }
+    for (var i = 0; i < hits.length; i++) { n = hits[i]; var p = n.parentNode;
+      if (!p || !p.closest || p.closest('.mt-e,script,style,textarea,select,option,svg,[contenteditable],#mtHome')) continue;
+      var m, guard = 0;
+      while (n && (m = EMRE.exec(n.nodeValue)) && guard++ < 40) {
+        var rest = n.splitText(m.index), after = rest.splitText(m[0].length);
+        var sp = document.createElement('span'); sp.className = 'mt-e mt-e-' + EMOJI[m[1]]; sp.setAttribute('aria-hidden', 'true'); sp.textContent = rest.nodeValue;
+        p.replaceChild(sp, rest); n = after;
+      }
+    }
+  }
+  var emQ = [], emT = 0;
+  function emojiWatch() {
+    emojiIn(document.body);
+    try { new MutationObserver(function (recs) {
+      for (var i = 0; i < recs.length; i++) { var r = recs[i]; if (r.type === 'characterData') emQ.push(r.target.parentNode); else for (var j = 0; j < r.addedNodes.length; j++) { var a = r.addedNodes[j]; if (a.nodeType === 3) emQ.push(a.parentNode); else if (a.nodeType === 1 && !(a.classList && a.classList.contains('mt-e'))) emQ.push(a); } }
+      if (emQ.length && !emT) emT = setTimeout(function () { emT = 0; var q = emQ; emQ = []; if (q.length > 60) emojiIn(document.body); else for (var k = 0; k < q.length; k++) if (q[k] && q[k].isConnected) emojiIn(q[k]); }, 30);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { }
+  }
   // アプリごとの絵。core.icon('hibi') のように、アプリの名前でも絵の名前でも引ける
   var APPICON = { hibi: 'cal', kondate: 'meal', kakeibo: 'wallet', sakuhin: 'film', squat: 'bell', shiori: 'bag', sanpo: 'phones', shomo: 'bottle' };
   core.icon = function (name, size) { var d = ICONS[APPICON[name] || name]; if (!d) return ''; size = size || 24;
@@ -802,7 +896,7 @@
   //   スマホ版では、どのアプリでも「右上のすみ」（上から14・右から12、26×26）。本人の希望：「全てのアプリでそのホームボタンの位置を同じ場所にしたい」
   //   上の段が画面に付いて動かないアプリは fixed、上の段が中身と一緒に流れるアプリ（献立・作品・消耗品）は absolute（一緒に流れる。流れた先の中身に重ならないように）
   //   もともと右上にあった各アプリのボタン（探す・⚙・?・表）は、その分だけ左へ寄せる
-  var HP = 'html:not(.pc) #mtHome{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;right:8px!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;padding:0!important;z-index:9!important;box-shadow:none!important;background:transparent!important;width:34px!important;height:34px!important}html:not(.pc) #mtHome img{width:34px!important;height:34px!important;border-radius:10px!important}';   // 2026-12-11: 1文字のボタン（⚙ ? ‹ など）と同じ 34×34 にそろえた
+  var HP = 'html:not(.pc) #mtHome{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;right:8px!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;padding:0!important;z-index:9!important;box-shadow:none!important;background:transparent!important;width:34px!important;height:34px!important}html:not(.pc) #mtHome .mt-hi{width:34px!important;height:34px!important;border-radius:999px!important}';   // 2026-12-11: 1文字のボタン（⚙ ? ‹ など）と同じ 34×34 にそろえた
   var HPABS = 'html:not(.pc) #mtHome{position:absolute!important}';
   var HOMEPOS = {
     hibi: HP + 'html:not(.pc) #app>header{min-height:46px!important;box-sizing:border-box}', sanpo: HP + 'html:not(.pc) #gear{margin-right:40px!important}',
@@ -918,11 +1012,11 @@
     '.mt-loading::after{content:"";width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:4px solid #3a3a3c;border-top-color:#a8a8ae;animation:mtSpin .9s linear infinite}' +
     '@media (prefers-reduced-motion:reduce){.mt-loading::after{animation-duration:2.4s}}';
   function start() {
-    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS; document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR; document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:40;pointer-events:none'; document.body.appendChild(bd); }
-    place(); markLoading();
+    place(); markLoading(); emojiWatch();
     try { new MutationObserver(function () { place(); clearTimeout(loadT); loadT = setTimeout(markLoading, 120); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
     window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
