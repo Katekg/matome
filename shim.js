@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v164';
+  var CACHE = 'matome-v165';
   try {
     var rc = window.caches;
     if (rc) {
@@ -173,8 +173,8 @@
     '--butter:#cdb95e;--alert-fill:#cf9289;--miso-bg:#cc9f84;--sky:#8fb0d2;--free:#8fb0d2;--b-fill:#8fb0d2;--sp-fill:#cdb95e;--iv-fill:#86ba9f;--r-fill:#c4a09b;--warn2:#ccb06e;--ok2:#84bd95;--bad2:#cc9793;--k-bg-l:66%;';
   var TOK_ROOT = '--bg:#000;--ink:#d6d6db;--sub:#98989f;--muted:#98989f;--line:#3a3a3c;--acc:#4cc38a;--accent:#4cc38a;--blue:#4cc38a;--star:#4cc38a;--alert:#ff6b61;--bad:#ff6b61;--neg:#ff6b61;--ok:#5fd38d;--warn:#f0b44a;' +
     '--butter-ink:#ffd666;--miso:#f0a37e;--sky-ink:#7fbcff;--free-ink:#7fbcff;--b-ink:#7fbcff;--b-strong:#5aa5ee;--fill-ink:#8fe3bd;--iv-ink:#8fe3bd;--r-ink:#ff9d94;--faint:#6e6e73;--mut2:#98989f;--ink2:#d6d6db;--sep:#3a3a3c;--leg:#5fc2c7;--frame-line:#48484a;';
-  var TOK_SCOPE = '--bg:#98989e;--ink:#1c1c1e;--sub:#38383c;--muted:#38383c;--line:#85858c;--acc:#1c5540;--accent:#1c5540;--blue:#1c5540;--star:#1c5540;--alert:#8f1a14;--bad:#8f1a14;--neg:#9c1c1c;--ok:#0e5422;--warn:#633b00;' +
-    '--butter-ink:#463400;--miso:#6e361b;--sky-ink:#133f69;--free-ink:#133f69;--b-ink:#133f69;--b-strong:#1d5289;--fill-ink:#123f31;--iv-ink:#123f30;--r-ink:#6e352e;--faint:#5c5c62;--mut2:#45454a;--ink2:#1c1c1e;--sep:#85858c;--leg:#1e4a4d;--frame-line:#7a7a81;--k-fg-l:20%;';
+  var TOK_SCOPE = '--bg:#98989e;--ink:#1c1c1e;--sub:#38383c;--muted:#38383c;--line:#85858c;--acc:#123d2e;--accent:#123d2e;--blue:#123d2e;--star:#123d2e;--alert:#7a120d;--bad:#7a120d;--neg:#7d1212;--ok:#0b4a1e;--warn:#633b00;' +
+    '--butter-ink:#463400;--miso:#6e361b;--sky-ink:#133f69;--free-ink:#133f69;--b-ink:#133f69;--b-strong:#1d5289;--fill-ink:#123f31;--iv-ink:#123f30;--r-ink:#6e352e;--faint:#4a4a50;--mut2:#45454a;--ink2:#1c1c1e;--sep:#85858c;--leg:#1e4a4d;--frame-line:#7a7a81;--k-fg-l:20%;';
   if (FACE === 'hibi') { TOK_ROOT += '--sat:#6aa5e8;'; TOK_SCOPE += '--sat:#1f4f80;'; }   // 日々記録帳の --sat は土曜の青（スクワットの --sat は別物なので、ここだけ）
   function imp(t) { return t.replace(/;/g, '!important;'); }
   var TOK_ACC = TOK_SCOPE.replace('--ink:#1c1c1e;', '--ink:#fff;').replace(/--(sub|muted):#38383c;/g, '--$1:#e6efe9;');   // 濃い色で塗った枠（緑のボタンなど）の中の字は白
@@ -251,7 +251,7 @@
   var BLKSEL = { kakeibo: 'html,body,.wrap,html.lifelock,html.lifelock body,html.lifelock #app,html.toplock.mjon,html.toplock.mjon body,html.toplock.mjon #app,html.pgbud,html.pgbud body,html.pgbud #app,html.pgact,html.pgact body,html.pgact #app,.monthnav.mn2.stk,#subnav,html.pgbud .monthnav.mn2.stk,html.pgact .monthnav.mn2.stk,html.mjon.pgbud .monthnav.mn2.stk,html.mjon.pgact .monthnav.mn2.stk,.lifetop', sakuhin: 'body' };
   BLKSEL.shomo = BLKSEL.kakeibo;
   // アプリが自分で色の名前を入れ直している所（黒い地の上にあるもの）
-  var FIXTOK = { sakuhin: '.dline:not(.miss):not(.seen):not(#_){background:#9e9ea4!important;' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', kakeibo: '.ios .icard:not(#_){color:var(--ink)!important}.ios .icard .neg:not(#_){color:#9c1c1c!important}.ios .icard .gr:not(#_){color:#125c2c!important}.ios .icard .yl:not(#_){color:#5e4000!important}.ios .icard .z:not(#_){color:#606066!important}.cpst.ok:not(#_),.cpst.ok .num:not(#_),b.num.ok:not(#_){color:#125c2c!important}.ios:not(#_){--ink2:#d6d6db!important;--mut2:#98989f!important;--sep:#3a3a3c!important}' };
+  var FIXTOK = { squat: '.st:not(.on):not(#_){color:#4a4f55!important}', sakuhin: '.dline:not(.miss):not(.seen):not(#_){background:#9e9ea4!important;' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', kakeibo: '.ios .icard:not(#_){color:var(--ink)!important}.ios .icard .neg:not(#_){color:#7d1212!important}.ios .icard .gr:not(#_){color:#0c4a20!important}.ios .icard .yl:not(#_){color:#5e4000!important}.ios .icard .z:not(#_){color:#4e4e54!important}.cpst.ok:not(#_),.cpst.ok .num:not(#_),b.num.ok:not(#_){color:#0c4a20!important}.cath .t:not(#_){color:var(--ink)!important}.lifet tr.lsec.in th:not(#_),.lifet tr.lsec.in td:not(#_){color:#0f4a2c!important}.lifet tr.lsec.out th:not(#_),.lifet tr.lsec.out td:not(#_){color:#6e2416!important}.lifet tr.lsec.nx th:not(#_),.lifet tr.lsec.nx td:not(#_){color:#4f3d00!important}.pgtag:not(#_){color:#133f69!important}.ios:not(#_){--ink2:#d6d6db!important;--mut2:#98989f!important;--sep:#3a3a3c!important}' };
   FIXTOK.shomo = FIXTOK.kakeibo;
   var BLKCSS = ('html,body' + (BLKSEL[FACE] ? ',' + BLKSEL[FACE] : '')).split(',').map(function (x) { return x + ':not(#_)'; }).join(',') + '{background:#000!important;color:var(--ink)!important;' + imp(TOK_ROOT) + '}';
   var UICSS = '[data-mt-press]{box-shadow:inset 0 0 0 999px rgba(0,0,0,.1)!important;filter:brightness(.93)!important;transition:none!important}' +
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '164', updOff = false, updLast = 0, updNew = false;
+  var SVER = '165', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
