@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v126';
+  var CACHE = 'matome-v127';
   try {
     var rc = window.caches;
     if (rc) {
@@ -407,7 +407,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '126', updOff = false, updLast = 0, updNew = false;
+  var SVER = '127', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -635,6 +635,25 @@
   // 2026-12-08: 実際の使い方を通しで試して見つけた「押す所が小さい」「字が薄い」「上の段に入りきらない」を、ここでまとめて直している。
   // 見た目はなるべく変えず、押せる範囲（::after の透明な当たり判定）か高さだけを広げる。各アプリの画面の側を直したら、ここの同じ行は消してよい
   var HIT = function (sel, inset) { return sel + '{position:relative}' + sel + '::after{content:"";position:absolute;inset:' + inset + '}'; };
+  // ---- 形のテーマ（2026-12-10）。色に続いて、形も全アプリでそろえる。基準は献立・家計・作品の形 ----
+  //   大きい札 22px ／ ボタン 14px ／ 入力 12px ／ 絞り込みの札は丸（999px）／ 下から出る紙は上の角 26px
+  //   主のボタンは「うすい緑の地＋濃い緑の字」（家計の「買った」、作品の「第○話を見た」と同じ）。「足す（＋）」だけは濃い緑のまま
+  //   選んでいるタブは「うすい紫の丸＋緑の字」（献立・家計・作品と同じ）
+  //   参考：Apple の決まり（押す所は 44pt 以上・タブは常に見える）、Material Design 3（形は大きさごとに段階を決める・選んだタブは丸い印）
+  var NEU = '#efecf5', PRI = 'background:var(--fill)!important;color:var(--fill-ink)!important;border-radius:14px!important;font-weight:700!important;';
+  var SHAPE = {
+    home: '.sq{border-radius:22px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.sheet{border-radius:26px 26px 0 0!important}html.pc .sheet{border-radius:26px!important}',
+    hibi: '.today.sq{border-radius:22px!important}.btn:not(.ghost):not(.warn){' + PRI + '}.btn.ghost,.btn.warn{border-radius:14px!important}' +
+      '.chip[aria-pressed=true]{background:var(--fill)!important;color:var(--fill-ink)!important;border-color:var(--fill)!important;font-weight:700}' +
+      'nav button:not(#add){border-radius:999px!important;font-weight:700!important}nav button[aria-current=true]{background:var(--lav)!important;color:var(--acc)!important;box-shadow:none!important}nav #add{border-radius:14px!important}' +
+      'dialog:not(#big){border-radius:26px 26px 0 0!important}html.pc dialog:not(#big){border-radius:26px!important}.f input[type=text],.f input[type=date],.f input[type=search],.f textarea{border-radius:12px!important}',
+    sanpo: '.sq{border-radius:22px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.btn.sub{background:' + NEU + '!important}' +
+      '.eprow button,.show button,.opt,.seg{background:' + NEU + '!important}.eprow button{color:var(--ink)!important}.chip{border-radius:999px!important}.sheet{border-radius:26px 26px 0 0!important}html.pc .sheet{border-radius:26px!important}#pl .ctl button{border-radius:14px!important}',
+    squat: '.chip{border-radius:999px!important;border-color:var(--line)!important}.chip.on{border-color:var(--blue2)!important;color:var(--fill-ink)!important}.art,.list{border-radius:22px!important}html.pc .list{border-radius:0!important}' +
+      '.sheet{border-radius:26px 26px 0 0!important}html.pc .sheet{border-radius:26px!important}.btns button{border-radius:14px!important}.pri,.sqbtn:not(.on){' + PRI + '}.sqbtn.on{border-radius:14px!important;background:' + NEU + '!important}' +
+      '.bar:not(.resting):not(.achieved),.bigstar,.sec2,.qm,.why,.hlp{background-color:' + NEU + '!important}.pb{background:var(--line)!important}.why .wk.p,.layb[aria-pressed="true"]{color:var(--fill-ink)!important}.fld select,.fld input[type=number]{border-color:var(--line)!important}.orig{background:var(--soft)!important;border-radius:14px!important}',
+    shiori: '.tabs button.on{background:var(--fill)!important;color:var(--fill-ink)!important}.acts button{border-radius:14px!important}.acts .main{' + PRI + '}dialog{border-radius:26px 26px 0 0!important}html.pc dialog{border-radius:26px!important}dialog input,dialog textarea,dialog select{border-radius:12px!important}'
+  };
   var FIXCSS = {
     home: '.todo a{min-height:36px}',
     hibi: 'nav button{min-height:44px}.btn{min-height:38px}.today .btn{min-height:40px;padding:0 16px}.chip{min-height:36px}.cands button{min-height:40px}' +
@@ -671,7 +690,7 @@
   } catch (e) { }
 
   function start() {
-    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || ''); document.head.appendChild(stl);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || ''); document.head.appendChild(stl);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
