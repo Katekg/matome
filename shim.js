@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v188';
+  var CACHE = 'matome-v189';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '188', updOff = false, updLast = 0, updNew = false;
+  var SVER = '189', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -909,7 +909,7 @@
       if (e.classList.contains('mt-loading') || e.firstElementChild) continue;
       var t = (e.textContent || '').trim(); if (t.length > 16 || !LOADRE.test(t)) continue;
       e.classList.add('mt-loading'); var alone = !!e.parentElement, sib = alone ? e.parentElement.children : [];   // ホームボタンなど shim が足した物（id が mt で始まる）は数えない
-      for (var j = 0; j < sib.length; j++) if (sib[j] !== e && !/^mt/.test(sib[j].id || '') && !sib[j].hidden) alone = false;
+      for (var j = 0; j < sib.length; j++) if (sib[j] !== e && !/^mt/.test(sib[j].id || '') && !sib[j].hidden && (sib[j].textContent || '').trim()) alone = false;   // 字の無い物（ホームボタン・印）は数えない
       if (alone) e.classList.add('mt-loading-full'); e.setAttribute('role', 'status'); e.setAttribute('aria-label', '読み込み中'); }
   }
   var LOADCSS = '@keyframes mtSpin{to{transform:rotate(360deg)}}' +
