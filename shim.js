@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v154';
+  var CACHE = 'matome-v155';
   try {
     var rc = window.caches;
     if (rc) {
@@ -490,7 +490,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '154', updOff = false, updLast = 0, updNew = false;
+  var SVER = '155', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -762,7 +762,7 @@
     book: "<path d='M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5zM5 17a3 3 0 0 1 3-3h11M9 8.5h6'/>",
     pan: "<circle cx='9.5' cy='13.5' r='6'/><path d='M14.5 9.5 21 4.5'/>"
   };
-  var TBAR = function (sel, pre) { pre = pre || 'html:not(.pc) '; return pre + sel + '{left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;border-radius:0!important;border:0!important;border-top:1px solid var(--line)!important;box-shadow:none!important;gap:4px!important;padding:5px 8px max(5px,calc(env(safe-area-inset-bottom,0px) - 14px))!important;background:rgba(12,12,13,.92)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
+  var TBAR = function (sel, pre) { pre = pre || 'html:not(.pc) '; return pre + sel + '{left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;border-radius:0!important;border:0!important;border-top:1px solid var(--line)!important;box-shadow:none!important;gap:4px!important;padding:5px 8px max(5px,calc(env(safe-area-inset-bottom,0px) - 14px))!important;background:rgba(232,232,237,.96)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}' +
     pre + sel + ' button{display:grid!important;justify-items:center!important;align-content:center!important;gap:1px!important;padding:5px 0 4px!important;font-size:10.5px!important;line-height:1.2!important;font-weight:700!important;border-radius:16px!important;min-height:44px!important}' +
     pre + sel + ' button svg{width:24px!important;height:24px!important}'; };
   var TICON = function (sel, attr, map) { var c = sel + ' button[' + attr + ']::before{content:"";display:block;width:24px;height:24px;margin:0 auto 1px;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat}'; for (var k in map) c += sel + ' button[' + attr + '="' + k + '"]{--mi:' + IC(ICONS[map[k]]) + '}'; return c; };
@@ -823,8 +823,23 @@
 
   // 日々記録帳：一覧の行は、黒い地にじかに字を置かず、1行ずつうすい色の札にする（2026-12-11）
   SHAPE.hibi = (SHAPE.hibi || '') + '.rec,.day:not(.none){background:var(--surface)!important;border-radius:16px!important;padding:8px 12px!important;margin-bottom:6px!important;border-bottom:0!important}';
+  // 見出しなど、黒い地にじかに置かれていた字も、うすい色の枠に入れる（2026-12-11・本人の希望）。
+  //   FR = 塗り＋同じ色の輪（box-shadow）。輪で少しはみ出させるので、並びや大きさは変わらない
+  function FR(sel, n, r) { return sel + '{background-color:var(--surface)!important;box-shadow:0 0 0 ' + (n === undefined ? 4 : n) + 'px var(--surface)!important;border-radius:' + (r || 8) + 'px!important}'; }
+  var FRAME = {
+    home: FR('#scr > header h1'),
+    hibi: FR('#app > header h1') + FR('.mon') + FR('#moreDays', 0, 999) + '.gapd > summary{background-color:var(--surface)!important;border-radius:12px!important;padding-left:10px!important;padding-right:10px!important;margin-bottom:4px!important}' +
+      '.day.none{background-color:var(--surface)!important;border-radius:10px!important;padding:3px 10px!important;margin-bottom:3px!important;border-bottom:0!important}',
+    sanpo: FR('#ttl') + FR('#gear.ib,#back.ib', 0, 999) + FR('#podMsg') + FR('p.ask'),
+    squat: FR('#btnSettings.ib', 0, 999) + FR('.dh'),
+    sakuhin: FR('#sub.sub') + FR('.nextw h3') + FR('.nmore', 0, 999) + FR('.avgnote') + FR('h3.chead') + FR('.setcol a.linkbtn', 0, 999),
+    kondate: FR('.h2row h2') + FR('#moreBtn', 0, 999) + FR('p.note'),
+    kakeibo: FR('.monthnav.mn2.stk strong', 6, 999) + FR('.ios .ihd') + FR('.lifehead') + FR('p.note.nmkl') + FR('.group > h3') + FR('.whoh') + FR('.cath'),
+    shiori: FR('#top header h1') + FR('#stamp', 0, 999) + '#list{background-color:#d9d9df!important;border-radius:16px!important}'
+  };
+  FRAME.shomo = FRAME.kakeibo;
   function start() {
-    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
