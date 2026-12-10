@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v152';
+  var CACHE = 'matome-v153';
   try {
     var rc = window.caches;
     if (rc) {
@@ -172,6 +172,7 @@
     '--butter-ink:#6f5300;--miso:#9a4e2a;--sky-ink:#1d5a92;--free-ink:#1d5a92;--b-ink:#1d5a92;--b-strong:#2b6fb3;--fill-ink:#1e5a44;--iv-ink:#1e5a40;--r-ink:#a2584e;--faint:#a3a3a8;--mut2:#6e6e73;--ink2:#1c1c1e;--sep:#c4c4ca;--leg:#2f6f73;--frame-line:#b0b0b6;';
   if (FACE === 'hibi') { TOK_ROOT += '--sat:#6aa5e8;'; TOK_SCOPE += '--sat:#3d6fa3;'; }   // 日々記録帳の --sat は土曜の青（スクワットの --sat は別物なので、ここだけ）
   function imp(t) { return t.replace(/;/g, '!important;'); }
+  var TOK_ACC = TOK_SCOPE.replace('--ink:#1c1c1e;', '--ink:#fff;').replace(/--(sub|muted):#55555a;/g, '--$1:#e6efe9;');   // 濃い色で塗った枠（緑のボタンなど）の中の字は白
   var TOK_INH = TOK_ROOT.replace(/:[^;]+;/g, ':inherit;');
   // 背景の値を見て、その枠が「明るい面(L)」「暗い面(D)」「透けている・地と同じ(I)」のどれかを決める
   function bgKind(v) {
@@ -184,7 +185,7 @@
     if (!m) return '';
     var c = m[0];
     if (c === 'white') return 'L'; if (c === 'black') return 'D';
-    if (c.indexOf('var(') === 0) { var n = c.slice(6); return n === 'bg' ? 'I' : (n === 'pill' ? 'D' : (/^(line|sep|r|r-xl|r-lg|r-md|r-sm|shadow|sat|pad|h|s|n)$/.test(n) ? '' : 'L')); }
+    if (c.indexOf('var(') === 0) { var n = c.slice(6); return n === 'bg' ? 'I' : (n === 'pill' ? 'D' : /^(accent|acc|blue|star|ok|alert|bad|leg|miso|warn|neg|ink|ink2)$/.test(n) ? 'A' : (/^(line|sep|r|r-xl|r-lg|r-md|r-sm|shadow|sat|pad|h|s|n)$/.test(n) ? '' : 'L')); }
     var r, g, b, a = 1;
     if (c.charAt(0) === '#') { var h = c.slice(1); if (h.length <= 4) h = h.replace(/./g, '$&$&'); r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16); if (h.length === 8) a = parseInt(h.slice(6, 8), 16) / 255; }
     else { var q = c.match(/[\d.]+/g) || []; r = +q[0]; g = +q[1]; b = +q[2]; if (q.length > 3) a = +q[3]; }
@@ -200,12 +201,13 @@
         if (r.cssRules && r.conditionText !== undefined) { var n0 = out.length; walk(r.cssRules); if (out.length > n0) { var inner = out.splice(n0).join(''); out.push((r.constructor && /Supports/.test(r.constructor.name) ? '@supports ' : '@media ') + r.conditionText + '{' + inner + '}'); } continue; }
         if (!r.style || !r.selectorText) continue;
         var bc = r.style.getPropertyValue('background-color'), bi = r.style.getPropertyValue('background-image'), bg = r.style.getPropertyValue('background');
-        var v = bg || bc || ''; if (!v && !bi) continue;
+        var v = bg || bc || '';
+        if (!v && !bi) { if (r.style.getPropertyValue('color') === 'inherit' && !/^(html|body|:root)$/.test(r.selectorText.trim())) out.push(r.selectorText + '{color:var(--ink)' + (r.style.getPropertyPriority('color') ? '!important' : '') + '}'); continue; }
         if (!v && bi) v = bi;
         if (/^:root$|^html$/.test(r.selectorText.trim())) continue;
         var k = bgKind(v); if (!k && bi && bi !== 'none' && bi !== 'initial') k = bgKind(bi); if (!k) continue;
         var pr = (r.style.getPropertyPriority('background') || r.style.getPropertyPriority('background-color')) ? 1 : 0;
-        var t = k === 'L' ? TOK_SCOPE : k === 'D' ? TOK_ROOT : TOK_INH;
+        var t = k === 'L' ? TOK_SCOPE : k === 'A' ? TOK_ACC : k === 'D' ? TOK_ROOT : TOK_INH;
         out.push(r.selectorText + '{' + (pr ? imp(t) : t) + '}');
         if (k === 'L' && /^(#fff|#ffffff|white|rgb\(255, ?255, ?255\))$/i.test(String(v).trim())) out.push(r.selectorText + '{background-color:var(--surface)' + (pr ? '!important' : '') + '}');   // 真っ白はまぶしいので、札と同じうすい色にする
         var oc = r.style.getPropertyValue('color');
@@ -234,7 +236,7 @@
   var BLKSEL = { kakeibo: 'html,body,.wrap,html.lifelock,html.lifelock body,html.lifelock #app,html.toplock.mjon,html.toplock.mjon body,html.toplock.mjon #app,html.pgbud,html.pgbud body,html.pgbud #app,html.pgact,html.pgact body,html.pgact #app,.monthnav.mn2.stk,#subnav,html.pgbud .monthnav.mn2.stk,html.pgact .monthnav.mn2.stk,html.mjon.pgbud .monthnav.mn2.stk,html.mjon.pgact .monthnav.mn2.stk,.lifetop', sakuhin: 'body' };
   BLKSEL.shomo = BLKSEL.kakeibo;
   // アプリが自分で色の名前を入れ直している所（黒い地の上にあるもの）
-  var FIXTOK = { sakuhin: '.dline:not(.miss):not(.seen):not(#_){background:#dfdfe5!important;' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', kakeibo: '.ios .icard:not(#_){color:var(--ink)!important}.ios:not(#_){--ink2:#d6d6db!important;--mut2:#98989f!important;--sep:#3a3a3c!important}' };
+  var FIXTOK = { sakuhin: '.dline:not(.miss):not(.seen):not(#_){background:#dfdfe5!important;' + imp(TOK_SCOPE) + 'color:var(--ink)!important}', kakeibo: '.ios .icard:not(#_){color:var(--ink)!important}.ios .icard .neg:not(#_){color:#cf2a20!important}.ios .icard .gr:not(#_){color:#1b7f45!important}.ios .icard .yl:not(#_){color:#946500!important}.ios:not(#_){--ink2:#d6d6db!important;--mut2:#98989f!important;--sep:#3a3a3c!important}' };
   FIXTOK.shomo = FIXTOK.kakeibo;
   var BLKCSS = ('html,body' + (BLKSEL[FACE] ? ',' + BLKSEL[FACE] : '')).split(',').map(function (x) { return x + ':not(#_)'; }).join(',') + '{background:#000!important;color:var(--ink)!important;' + imp(TOK_ROOT) + '}';
   var UICSS = '[data-mt-press]{box-shadow:inset 0 0 0 999px rgba(0,0,0,.1)!important;filter:brightness(.93)!important;transition:none!important}' +
@@ -488,7 +490,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '152', updOff = false, updLast = 0, updNew = false;
+  var SVER = '153', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -819,6 +821,8 @@
     });
   } catch (e) { }
 
+  // 日々記録帳：一覧の行は、黒い地にじかに字を置かず、1行ずつうすい色の札にする（2026-12-11）
+  SHAPE.hibi = (SHAPE.hibi || '') + '.rec,.day:not(.none){background:var(--surface)!important;border-radius:16px!important;padding:8px 12px!important;margin-bottom:6px!important;border-bottom:0!important}';
   function start() {
     var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || ''); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     place();
