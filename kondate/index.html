@@ -3486,7 +3486,7 @@ function stockRows(cooks) {
     // 2026-11-29: 自分で決めた代用（量の対応つき）は、代わりの在庫から引く。2026-11-30: 「同量」の代用（塩鮭→秋鮭切り身 など）も引く
     const direct = matchStock(i.name, null, true), us = !direct && userSubs()[normName(i.name)], sb = !direct ? subOf(i.name) : null;
     const s = direct || (us && us.ru && us.su ? (sb || {}).s : null) || (sb && sameSub(sb) ? sb.s : null); if (!s || s.qty === OUT) return;
-    const used = userSubAmt(i.name, scaleExact(i.amount, c.k * partK(i.name))), x = rows.find(y => y.s.id === s.id);
+    const used = userSubAmt(i.name, scaleExact(i.amount, c.k * partK(i.name) * kOf(i.name))), x = rows.find(y => y.s.id === s.id);   // 2026-12-10: 画面に出す量（少し足りない物は kOf で減らした量）と同じ量を引く。減らす前の量で引いていて、にんじん・ピーマンが多く減り、あとの料理の分が足りなくなった
     if (x) { x.used.push(used); x.show.push(amt); } else rows.push({ s, used: [used], show: [amt] });
   }));
   rows.forEach(x => {
