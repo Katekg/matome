@@ -346,7 +346,7 @@ var E = null, E0 = '', mini = null, miniPin = null;
 function openEd(r, preset) {
   E = r ? JSON.parse(JSON.stringify(r)) : Object.assign({ id: '', kind: '映像', date: today(), title: '', rating: '', tags: '', memo: '', body: '', photos: '', place: '', lat: '', lng: '' }, preset || {});
   E._new = !r; if (E._new && !preset) E.body = TPL[E.kind] || '';
-  E0 = JSON.stringify(E); drawEd(); $('ed').showModal();
+  drawEd(); readEd(); E0 = JSON.stringify(E); $('ed').showModal();   // 2026-12-11: 画面に出した後の値で比べる（改行の形のちがいだけで「入力中の内容を捨てますか」と出ていた）
   if (E._new) setTimeout(function () { var t = $('e_title'); t && t.focus(); }, 60);
 }
 function readEd() { ['title', 'date', 'memo', 'body', 'place', 'tags'].forEach(function (k) { var el = $('e_' + k); if (el) E[k] = el.value; }); }

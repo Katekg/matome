@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v200';
+  var CACHE = 'matome-v201';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '200', updOff = false, updLast = 0, updNew = false;
+  var SVER = '201', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1040,8 +1040,8 @@
   //   作り直しで消えないよう、本物の要素ではなく、変わらない入れ物の ::before で出す。日々記録帳・さんぽは、もとからある h1 を同じ形にする。
   //   旅のしおりは入れていない：段を足すと iPhone 13 mini で1画面に収まらなくなるため（本人に相談中）
   // 日々記録帳の月の区切り（2026年11月）：横いっぱいの細い枠だったのを、字の長さの見出しにする（題の枠と同じ角8）。
-  //   上は 16（前の月との切れ目）、下は 6（見出し→その月の枠）。枠どうしは 12 のまま
-  var MONCSS = '.mon:not(#_){width:fit-content!important;padding:2px 10px!important;margin:4px 0 6px!important;border-radius:8px!important;box-shadow:none!important;font-weight:700!important}';
+  //   上は 16（前の月との切れ目。上の枠の下の余白 12 と重なって 16 になる）、下は 6（見出し→その月の枠）。枠どうしは 12 のまま
+  var MONCSS = '.mon:not(#_){width:fit-content!important;padding:3px 10px!important;line-height:1.4!important;font-size:13px!important;margin:16px 0 6px!important;border-radius:8px!important;box-shadow:none!important;font-weight:700!important}';
   function titleCss() {
     if (APP === 'home') return '';
     var name = ''; APPS.forEach(function (a) { if (a[0] === FACE) name = a[1]; }); if (!name) return '';
