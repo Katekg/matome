@@ -479,7 +479,7 @@ function dayHtml(day, today, nm) {
     if (v) {
       var go = s - v.min, next = '';
       if (day === today && !nextDone && go >= nm) { next = ' next'; nextDone = true; }
-      stamp(go);
+      // 2026-12-11：歩き始める時刻（例 9:05）は出さない。何の時刻か分かりにくいので（本人の希望）。「徒歩◯分」だけ出す
       out += '<div class="seg leg' + (day < today || (day === today && go < nm) ? ' past' : '') + next + '"><div class="em">' + v.icon + '</div>' +
         '<div class="txt">' + MOVES[v.icon] + v.min + '分' + (next ? '（出発まで' + span(go - nm) + '）' : '') + '</div></div>';
     }
