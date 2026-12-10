@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v170';
+  var CACHE = 'matome-v171';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '170', updOff = false, updLast = 0, updNew = false;
+  var SVER = '171', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -861,7 +861,7 @@
   // 2026-12-11: 形の決まりを全アプリでそろえる（本人の希望）。枠の角の丸み 16／枠の中に入る枠 12／見出しの小さい札 8／ボタンは丸。
   //   黒い地の上で枠どうしのすき間は 12、見出しの札とその下の枠は 6。消耗品帳は FRAME.shomo で同じ決まりにしてある
   FRAME.kakeibo += '.ios .icard:not(#_){border-radius:16px!important;margin-bottom:0!important}.ios .ihd:not(#_){margin:12px 0 6px!important}.ios .irow2:not(#_){gap:12px!important}' +
-    '.ios .icard + .icard:not(#_),.ios .icard + .irow2:not(#_),.ios .irow2 + .icard:not(#_){margin-top:12px!important}';
+    '.ios .icard + .icard:not(#_),.ios .icard + .irow2:not(#_),.ios .irow2 + .icard:not(#_){margin-top:12px!important}.ios .irow2 .icol > .ihd:first-child:not(#_){margin-top:0!important}';
   FRAME.kondate += '.rlist{gap:12px!important}.dbox,.fixbox,#rQ,.rsrc > summary{border-radius:12px!important}';
   FRAME.sakuhin += '.list,.dlist{gap:12px!important}.nextw{gap:12px!important}.nextw h3{margin-bottom:-6px!important}.dayc,.card{border-radius:16px!important}.dayc .dline,.dayc .cand{border-radius:12px!important}.dayc .dbodyw{gap:8px!important}';
   FRAME.squat += '.grp,.list:not(.days){border-radius:16px!important}.list.days .grp{margin-bottom:12px!important}.list.days .dh{margin-bottom:6px!important}';
