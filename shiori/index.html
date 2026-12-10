@@ -71,6 +71,37 @@ dialog:focus{outline:none}
 .leg .em{font-size:11px;background:var(--bg);height:11px;width:20px;margin:0 auto}
 .leg .txt{padding:0 9px}
 .row.past,.leg.past{opacity:.4}
+/* 2026-12-11（本人の案）：スマホ版を2段階にする。1枚目＝その日を大まかな「まとまり」に分けた全体の画面、2枚目＝まとまりの中の詳しい予定。
+   1日ぶんを1画面に詰めると字が小さすぎたため。まとまりは、予定のメモの「まとまり：名前｜説明」の行で始まる（旅を作るときにAIが区切る）。印の無い日は、今までの1枚の画面のまま。
+   どちらの画面も、決まった大きさの枠を画面の中央に寄せ、数が増えると上下に広がる。入りきらなくなったら行が細くなり、それでも入らなければ縦に動く */
+.ov,.dvl{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.ov::before,.ov::after,.dvl::before,.dvl::after{content:"";flex:1 1 0}
+.ov{gap:12px}
+.ov::before,.ov::after{margin:-6px 0}
+.blk{flex:0 0 auto;display:block;width:100%;text-align:left;background:var(--surface,var(--card));border-radius:16px;padding:14px;color:#1c1c1e}
+.blk .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.blk .bh b{font-size:19px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk .bh small{font-size:13px;color:#38383c;white-space:nowrap;font-variant-numeric:tabular-nums}
+.blk .bd{font-size:14px;line-height:1.5;margin-top:6px;color:#38383c}
+.blk .bn{font-size:13.5px;font-weight:700;margin-top:8px}
+.blk.past{opacity:.4}
+.blk.now{background:var(--fill,var(--soft))}
+.blk.nx{box-shadow:inset 0 0 0 2.5px var(--fill,var(--acc))}
+.dv{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.dvh{flex:none;display:flex;align-items:center;gap:8px;padding:2px 0 4px}
+.dvh .bk{flex:none;width:34px;height:34px;border-radius:999px;background:var(--surface,var(--card));color:#1c1c1e;font-size:20px;line-height:1;display:grid;place-items:center}
+.dvh b{font-size:16px;font-weight:700;background:var(--surface,var(--card));color:#1c1c1e;border-radius:8px;padding:3px 10px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dvh small{font-size:13px;color:#8e8e93;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dvl .row{flex:0 1 62px!important;min-height:35px;max-height:none;grid-template-rows:15px 1fr 15px}
+.dvl .row.ride{flex:0 1 46px!important}
+.dvl .leg{flex:0 0 19px;height:19px;font-size:13px}
+.dvl .at{font-size:13px;line-height:15px;flex-basis:15px}
+.dvl .row>.at.f{font-size:12px}
+.dvl .top b{font-size:16px}
+.dvl .ride .top b{font-size:14.5px}
+.dvl .top small{font-size:12px}
+.dvl .m{font-size:12.5px}
+html:not(.pc) #list.deep{overflow-x:hidden;scroll-snap-type:none}
 .row.now .card{background:var(--soft);border:1.5px solid var(--acc)}
 .leg.next{font-weight:700;color:var(--acc)}
 #update{background:var(--leg);color:#fff;padding:9px;font-size:13px}
@@ -280,6 +311,30 @@ var MOVE_RE = /(^|\n)移動：(🚶|🚃|🚌|🚗|🚢)\s*([0-9]+)分/;
 function move(e) { var m = String(e.memo || '').match(MOVE_RE); return m ? { icon: m[2], min: +m[3] } : null; }
 var HIDDEN_RE = /^(チェック|スタンプ|実費)：/, CHK_RE = /^チェック：/, FEE_RE = /^料金：\s*([0-9,]+)円?\s*(.*)$/, LINK_RE = /^リンク：\s*(.*?)\s*(https?:\/\/\S+)\s*$/;
 function lines(e) { return String(e.memo || '').split('\n'); }
+// まとまり（2段階の画面）：予定のメモに「まとまり：名前｜説明」の行があると、その予定から新しいまとまりが始まる。
+// 足した予定は、時刻の順で自動的にどこかのまとまりに入る（最初の印より前の予定は、最初のまとまりに入れる）
+var GRP_RE = /^まとまり：\s*([^｜|]*)(?:[｜|]\s*(.*))?$/;
+function grp(e) { var m = lines(e).map(function (l) { return l.match(GRP_RE); }).filter(Boolean)[0]; return m && m[1].trim() ? { name: m[1].trim(), desc: (m[2] || '').trim() } : null; }
+function grpLine(name, desc) { name = String(name || '').trim(); return name ? 'まとまり：' + name + '｜' + String(desc || '').trim() : ''; }
+function dayList(d) { return S.events.filter(function (e) { return e.day === d; }); }
+function groups(d) {
+  var out = [], pre = [];
+  dayList(d).forEach(function (e) {
+    var g = grp(e);
+    if (g) out.push({ name: g.name, desc: g.desc, items: pre.concat([e]) }), pre = [];
+    else if (out.length) out[out.length - 1].items.push(e);
+    else pre.push(e);
+  });
+  return out.length ? out : null;
+}
+var deep = null, autoDone = false, hiddenAt = 0;   // deep = { day, i }：中身の画面を開いているまとまり（スマホ版だけ）
+function nowInfo() { var n = new Date(); return { today: n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()), nm: n.getHours() * 60 + n.getMinutes() }; }
+// 旅の当日は、「いま」のまとまり（間の時間なら、つぎのまとまり）の中身を最初から開く
+function autoDeep() {
+  if (isPc() || !S) return;
+  var t = nowInfo(), g = days().indexOf(t.today) >= 0 && groups(t.today); if (!g) return;
+  for (var i = 0; i < g.length; i++) { if (t.nm < mins(g[i].items[g[i].items.length - 1].end)) { day = t.today; deep = { day: t.today, i: i }; return; } }
+}
 function fee(e) {
   var m = lines(e).map(function (l) { return l.match(FEE_RE); }).filter(Boolean)[0];
   return m ? { v: Number(m[1].replace(/,/g, '')), note: m[2] } : null;
@@ -287,7 +342,7 @@ function fee(e) {
 function links(e) {
   return lines(e).map(function (l) { return l.match(LINK_RE); }).filter(Boolean).map(function (m) { return { name: m[1] || '公式ページ', url: m[2] }; });
 }
-function note(e) { return lines(e).filter(function (l) { return !FEE_RE.test(l) && !LINK_RE.test(l) && !HIDDEN_RE.test(l); }).join('\n').replace(MOVE_RE, '').trim(); }
+function note(e) { return lines(e).filter(function (l) { return !FEE_RE.test(l) && !LINK_RE.test(l) && !HIDDEN_RE.test(l) && !GRP_RE.test(l); }).join('\n').replace(MOVE_RE, '').trim(); }
 function mins(t) { var a = t.split(':'); return a[0] * 60 + +a[1]; }
 function clock(n) { n = (n + 1440) % 1440; return Math.floor(n / 60) + ':' + pad(n % 60); }
 function span(n) { var x = Math.floor(n / 60), y = n % 60; return (x ? x + '時間' : '') + (y || !x ? y + '分' : ''); }
@@ -448,6 +503,9 @@ function render() {
   var all = days(), now = new Date();
   var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
   var nm = now.getHours() * 60 + now.getMinutes();
+  if (!autoDone) { autoDone = true; autoDeep(); }
+  if (deep && (isPc() || all.indexOf(deep.day) < 0 || !(groups(deep.day) || [])[deep.i])) deep = null;
+  if (deep) day = deep.day;
   if (all.indexOf(day) < 0) day = all.indexOf(today) >= 0 ? today : all[0];
   $('title').textContent = S.trip.title;
   $('title').className = S.trip.title.length > 9 ? 'long' : '';
@@ -463,14 +521,38 @@ function render() {
   } else {
     // スマホ：全部の日を横に並べる。今の日の所まで横にずらす（指で動かしている間は、位置をさわらない）
     var L = $('list');
-    L.innerHTML = all.map(function (d) { return '<div class="dcol" data-day="' + d + '">' + (dayHtml(d, today, nm) || '<div class="empty">この日の予定はありません</div>') + '</div>'; }).join('');
-    if (!swiping) pageTo(false);
+    L.innerHTML = all.map(function (d) {
+      var g = groups(d), h = !g ? dayHtml(d, today, nm) : deep && deep.day === d ? deepHtml(g[deep.i], d, today, nm) : overHtml(g, d, today, nm);
+      return '<div class="dcol" data-day="' + d + '">' + (h || '<div class="empty">この日の予定はありません</div>') + '</div>'; }).join('');
+    L.classList.toggle('deep', !!deep);
+    if (!swiping || deep) pageTo(false);
   }
   $('total').textContent = yen(costs().reduce(function (t, c) { return t + c.v; }, 0));
 }
 // 1日分の予定の並び（スマホ版は選んだ日だけ、パソコン版は全部の日を横に並べる）
-function dayHtml(day, today, nm) {
-  var list = S.events.filter(function (e) { return e.day === day; });
+// 1枚目：その日のまとまりを並べた全体の画面
+function overHtml(g, d, today, nm) {
+  var nxDone = false;
+  return '<div class="ov">' + g.map(function (x, i) {
+    var a = mins(x.items[0].start), b = mins(x.items[x.items.length - 1].end);
+    var past = d < today || (d === today && b <= nm), on = d === today && a <= nm && nm < b, nx = d === today && !on && !past && !nxDone, tip = '';
+    if (on) {
+      var cur = x.items.filter(function (e) { return mins(e.start) <= nm && nm < mins(e.end); })[0], nxt = x.items.filter(function (e) { return mins(e.start) > nm; })[0];
+      tip = cur ? 'いま：' + parts(cur.title).name + '（残り' + span(mins(cur.end) - nm) + '）' : nxt ? 'つぎ：' + parts(nxt.title).name + '（' + clock(mins(nxt.start)) + 'から）' : '';
+      nxDone = true;
+    } else if (nx) { tip = 'つぎ：' + clock(a) + 'から'; nxDone = true; }
+    return '<button class="blk' + (past ? ' past' : '') + (on ? ' now' : '') + (nx ? ' nx' : '') + '" data-g="' + i + '" data-gday="' + d + '"><div class="bh"><b>' + esc(x.name) + '</b><small>' + clock(a) + '〜' + clock(b) + '</small></div>' +
+      (x.desc ? '<div class="bd">' + esc(x.desc) + '</div>' : '') + (tip ? '<div class="bn">' + esc(tip) + '</div>' : '') + '</button>';
+  }).join('') + '</div>';
+}
+// 2枚目：まとまりの中の詳しい予定（右へなぞるか、‹ で全体の画面に戻る）
+function deepHtml(x, d, today, nm) {
+  var a = mins(x.items[0].start), b = mins(x.items[x.items.length - 1].end);
+  return '<div class="dv"><div class="dvh"><button class="bk" data-back="1" aria-label="全体の画面に戻る">‹</button><b>' + esc(x.name) + '</b><small>' + clock(a) + '〜' + clock(b) + '</small></div>' +
+    '<div class="dvl">' + dayHtml(d, today, nm, x.items) + '</div></div>';
+}
+function dayHtml(day, today, nm, only) {
+  var list = only || S.events.filter(function (e) { return e.day === day; });
   var nextDone = false, out = '', shown = null;
   function stamp(n) { if (n !== shown) { out += '<div class="at">' + clock(n) + '</div>'; shown = n; } }
   list.forEach(function (e, i) {
@@ -587,7 +669,9 @@ function eventSheet(e) {
     '<div class="pair"><label>料金（2人分・円）<input id="f_fee" type="number" inputmode="numeric" min="0" value="' + (fee(e) ? fee(e).v : '') + '"></label>' +
     '<label>料金の説明<input id="f_feenote" value="' + esc(fee(e) ? fee(e).note : '') + '"></label></div></div><div>' +
     '<label>リンク（1行に「名前 URL」）<textarea id="f_links" rows="2" autocapitalize="off">' + esc(links(e).map(function (l) { return l.name + ' ' + l.url; }).join('\n')) + '</textarea></label>' +
-    '<label>見どころ・メモ<textarea id="f_memo" rows="3">' + esc(note(e)) + '</textarea></label></div></div>' + btns('saveEvent', !!e.id));
+    '<label>見どころ・メモ<textarea id="f_memo" rows="3">' + esc(note(e)) + '</textarea></label>' +
+    '<div class="pair"><label>まとまりの名前<input id="f_gname" value="' + esc(grp(e) ? grp(e).name : '') + '" placeholder="空なら前の続き"></label>' +
+    '<label>まとまりの説明<input id="f_gdesc" value="' + esc(grp(e) ? grp(e).desc : '') + '"></label></div></div></div>' + btns('saveEvent', !!e.id));
   var len = mins(e.end) - mins(e.start);
   $('f_start').onchange = function () {
     var n = Math.min(mins(this.value || e.start) + len, 1439);
@@ -744,6 +828,7 @@ function memoEdit() {
 $('tabs').onclick = function (ev) {
   var b = ev.target.closest('[data-day]'), d = b && b.dataset.day; if (!d) return;
   if (isPc()) { day = d; render(); return; }
+  if (deep) { deep = null; day = d; render(); return; }
   day = d; markTab(); pageTo(true);
 };
 // 日の横スワイプ（スマホ）
@@ -762,7 +847,33 @@ $('list').addEventListener('scroll', function () {
   if (d && d !== day) { day = d; markTab(); }
 }, { passive: true });
 window.addEventListener('resize', function () { if (!isPc() && S) pageTo(false); });
+// 中身の画面では、左から右へなぞると全体の画面に戻る（指について動く）。右から左は何もしない＝日の切り替えは全体の画面だけ
+(function () {
+  var x0 = 0, y0 = 0, dx = 0, on = false, el = null, L = $('list');
+  L.addEventListener('touchstart', function (e) { if (!deep || e.touches.length !== 1) { el = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; el = L.querySelector('.dcol[data-day="' + deep.day + '"] .dv'); }, { passive: true });
+  L.addEventListener('touchmove', function (e) {
+    if (!el) return; var t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if (!on) { if (Math.abs(ddx) < 10 && Math.abs(ddy) < 10) return; if (ddx <= 0 || Math.abs(ddy) > Math.abs(ddx)) { el = null; return; } on = true; el.style.transition = 'none'; }
+    if (e.cancelable) e.preventDefault();
+    dx = Math.max(0, ddx); el.style.transform = 'translateX(' + dx + 'px)'; el.style.opacity = String(Math.max(.3, 1 - dx / 400));
+  }, { passive: false });
+  var end = function () {
+    if (!el || !on) { el = null; return; } var e2 = el; el = null; on = false;
+    if (dx > 70) { e2.style.transition = 'transform .14s ease-in,opacity .14s'; e2.style.transform = 'translateX(100%)'; e2.style.opacity = '0'; setTimeout(goBack, 130); }
+    else { e2.style.transition = 'transform .16s ease-out,opacity .16s'; e2.style.transform = ''; e2.style.opacity = ''; }
+  };
+  L.addEventListener('touchend', end); L.addEventListener('touchcancel', end);
+})();
+// しばらく（5分より長く）閉じていて戻ってきたら、「いま」のまとまりを開き直す
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (S && hiddenAt && Date.now() - hiddenAt > 5 * 60000 && !$('dlg').open) { deep = null; autoDeep(); render(); }
+});
+function goBack() { if (!deep) return; deep = null; render(); }
 $('list').onclick = function (ev) {
+  if (ev.target.closest('[data-back]')) return goBack();
+  var k = ev.target.closest('.blk');
+  if (k) { deep = { day: k.dataset.gday, i: +k.dataset.g }; day = deep.day; render(); return; }
   var b = ev.target.closest('.row');
   if (b) viewSheet(S.events.filter(function (e) { return e.id === b.dataset.id; })[0]);
 };
@@ -776,7 +887,7 @@ $('addBtn').onclick = function () {
 $('costBtn').onclick = function () { if (S) costSheet(); };
 $('memoBtn').onclick = function () { if (S) memoSheet(); };
 $('help').onclick = function () {
-  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・左上の🏠で、旅を切り替えられます\n・下の✨から、気になるリスト・写真スポット・ルーレット・天気・振り返りが開けます\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
+  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・まとまりを押すと、中の詳しい予定が出ます。右へなぞるか ‹ で戻ります\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・左上の🏠で、旅を切り替えられます\n・下の✨から、気になるリスト・写真スポット・ルーレット・天気・振り返りが開けます\n・直した内容はカレンダーにも反映されます\n・＋で足した予定は、相手も招待されます\n・カレンダー側で直したら ↻ で読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 };
 $('reload').onclick = function () { call('load', [S && S.trip.id]); };
 $('dlg').addEventListener('cancel', function (ev) { ev.preventDefault(); leave_(); });
@@ -853,14 +964,20 @@ $('dlg').onclick = function (ev) {
   }
   if (a === 'close') return close_();
   if (a === 'del') {
-    if (confirm('「' + editing.title + '」を消しますか？相手の予定からも消えます')) call('deleteEvent', [S.trip.id, editing.id], close_);
+    if (confirm('「' + editing.title + '」を消しますか？相手の予定からも消えます')) {
+      // まとまりの最初の予定を消すときは、まとまりの印を次の予定に引き継ぐ
+      var g0 = grp(editing), dl = dayList(editing.day), nx = dl[dl.map(function (x) { return x.id; }).indexOf(editing.id) + 1], did = editing.id;
+      var del = function () { call('deleteEvent', [S.trip.id, did], close_); };
+      if (g0 && nx && !grp(nx)) call('saveEvent', [S.trip.id, { id: nx.id, title: nx.title, day: nx.day, start: nx.start, end: nx.end, place: nx.place, memo: [nx.memo, grpLine(g0.name, g0.desc)].filter(Boolean).join('\n') }], del);
+      else del();
+    }
     return;
   }
   if (a === 'saveEvent') {
     return call('saveEvent', [S.trip.id, { id: editing.id, title: $('f_title').value.trim(), day: $('f_day').value, start: $('f_start').value, end: $('f_end').value, place: $('f_place').value, memo: [$('f_how').value && $('f_min').value ? '移動：' + $('f_how').value + Number($('f_min').value) + '分' : '',
       $('f_fee').value !== '' ? '料金：' + Number($('f_fee').value) + '円 ' + $('f_feenote').value.trim() : '']
       .concat($('f_links').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) { return 'リンク：' + l; }))
-      .concat([$('f_memo').value.trim()]).concat(lines(byId(editing.id) || editing).filter(function (x) { return HIDDEN_RE.test(x); })).filter(Boolean).join('\n') }], close_);
+      .concat([$('f_memo').value.trim(), grpLine($('f_gname').value, $('f_gdesc').value)]).concat(lines(byId(editing.id) || editing).filter(function (x) { return HIDDEN_RE.test(x); })).filter(Boolean).join('\n') }], close_);
   }
   var trip = JSON.parse(JSON.stringify(S.trip));
   if (a === 'saveCost') {
