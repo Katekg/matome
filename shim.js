@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v205';
+  var CACHE = 'matome-v206';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '205', updOff = false, updLast = 0, updNew = false;
+  var SVER = '206', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -797,7 +797,7 @@
     pen: "<path d='M5 19l1-4L16.5 4.5l3 3L9 18zM14.5 6.5l3 3'/>",
     train: "<rect x='5.5' y='4' width='13' height='13' rx='3'/><path d='M5.5 11h13M9 20l1.5-3M15 20l-1.5-3M9 14h.01M15 14h.01'/>",
     bus: "<rect x='4' y='5' width='16' height='12.5' rx='2.5'/><path d='M4 11.5h16M7.5 17.5v2M16.5 17.5v2M8 14.5h.01M16 14.5h.01'/>",
-    walk: "<circle cx='14' cy='4.5' r='2'/><path d='M7 21l3-5.5 1-5.5 3-1.5 2 3.5 3 1.5M11 10l-3 1.5-1 3.5M10.5 14.5l3.5 2.5 1 4'/>",   // 前かがみで歩く形に描き直した（棒人間がださいとのこと）
+    walk: "<circle cx='13' cy='4' r='1.6'/><path d='M7 21l3-4M16 21l-2-4-3-3 1-6M6 12l2-3 4-1 3 3 3 1'/>",   // 3回目の描き直し：背すじを伸ばして大またで歩く形（前の2つは、ださいとのこと）
     car: "<path d='M4 16.5v-4l2-5h12l2 5v4zM4 12.5h16M7 16.5v2M17 16.5v2M7.5 14.5h.01M16.5 14.5h.01'/>",
     ship: "<path d='M4 14h16l-2 5H6zM7 14V9h10v5M12 9V5'/>",
     plane: "<path d='M3.5 13 20.5 5l-5 15-3.5-6zM12 14l8.5-9'/>",
@@ -986,6 +986,8 @@
       '.seg.row .em .mt-e:not(#_):not(#_):not(#_){width:20px!important;height:20px!important;vertical-align:0!important}' +
       '.seg.row > .em:not(#_){grid-column:2!important;grid-row:1 / 4!important}.seg.row > .box:not(#_){grid-column:3!important}.seg.row .in:not(#_){padding-left:0!important}' +
       // 上のもや対策と、縦にがくがく動くのを止める：上に黒い帯（#mtBand）を固定したので、もや対策で2pxはみ出させていたのをやめる
+      // 「あと◯日」は、はんこ風に斜めにしていたが、今の見た目ではがたついて見えるので、まっすぐにする（本人の希望）
+      '#stamp:not(#_){transform:none!important}' +
       '#app::after{display:none!important}#app{overscroll-behavior:none!important}'
   };
   // 2026-12-11: 1文字のボタンの大きさを 34×34 の丸にそろえる（本人の希望。ホームボタンも同じ大きさ）
