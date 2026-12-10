@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v196';
+  var CACHE = 'matome-v197';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '196', updOff = false, updLast = 0, updNew = false;
+  var SVER = '197', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -805,7 +805,7 @@
     thumb: "<path d='M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8'/>",
     thumbd: "<g transform='rotate(180 12 12)'><path d='M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8'/></g>",
     spark: "<path d='M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z'/>",
-    snow: "<path d='M12 3.5v17M4.6 7.8l14.8 8.4M19.4 7.8 4.6 16.2'/>",
+    snow: "<path d='M12 12L12.0 3.2M12.0 6.8L9.8 4.9M12.0 6.8L14.2 4.9M12 12L19.6 7.6M16.5 9.4L17.0 6.5M16.5 9.4L19.2 10.4M12 12L19.6 16.4M16.5 14.6L19.2 13.6M16.5 14.6L17.0 17.5M12 12L12.0 20.8M12.0 17.2L14.2 19.1M12.0 17.2L9.8 19.1M12 12L4.4 16.4M7.5 14.6L7.0 17.5M7.5 14.6L4.8 13.6M12 12L4.4 7.6M7.5 9.4L4.8 10.4M7.5 9.4L7.0 6.5'/>",   // 雪の結晶（6本の腕に小さい枝）。3本線だけの形は見た目が良くなかったので描き直した
     clock: "<circle cx='12' cy='12.5' r='7.5'/><path d='M12 8.5v4l2.8 1.8'/>",
     redo: "<path d='M19.5 12a7.5 7.5 0 0 1-13 5M4.5 12a7.5 7.5 0 0 1 13-5'/><path d='M17.5 3.5V7H14M6.5 20.5V17H10'/>",
     link: "<path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/>",
@@ -1017,7 +1017,7 @@
   // 2026-12-11（2回目・本人の希望）: 灰色の輪はやめて、白っぽい弧（はしが丸い線）だけが回る絵にした。
   //   画面いっぱいの読み込みは、札の場所に頼らず、画面そのものの中央に置く（#mtSpin を html の直下に足す。実機で下に寄って見えたため）
   // 3回目（本人の希望）: 線を長く（円の半分弱）して円に見えるように。後ろは、だんだん小さく薄くなる点々（残像）
-  var ARC = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'><circle cx='20' cy='20' r='15' stroke='black' stroke-width='4.2' stroke-linecap='round' stroke-dasharray='44.5 49.7'/><circle cx='33.70' cy='13.90' r='2.1' fill='black' fill-opacity='0.85'/><circle cx='30.61' cy='9.39' r='1.8' fill='black' fill-opacity='0.65'/><circle cx='26.10' cy='6.30' r='1.5' fill='black' fill-opacity='0.45'/><circle cx='20.79' cy='5.02' r='1.2' fill='black' fill-opacity='0.30'/><circle cx='15.36' cy='5.73' r='0.9' fill='black' fill-opacity='0.18'/></svg>";
+  var ARC = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'><circle cx='20' cy='20' r='15' stroke='black' stroke-width='4.2' stroke-linecap='round' stroke-dasharray='56.3 38.0'/><circle cx='33.70' cy='13.90' r='2.1' fill='black' fill-opacity='0.85'/><circle cx='30.61' cy='9.39' r='1.8' fill='black' fill-opacity='0.65'/><circle cx='26.10' cy='6.30' r='1.5' fill='black' fill-opacity='0.45'/><circle cx='20.79' cy='5.02' r='1.2' fill='black' fill-opacity='0.30'/><circle cx='15.36' cy='5.73' r='0.9' fill='black' fill-opacity='0.18'/></svg>";   // 線は円の6割（215度）
   var ARCURL = 'url("data:image/svg+xml,' + encodeURIComponent(ARC) + '")';
   var LOADCSS = '@keyframes mtSpin{to{transform:rotate(360deg)}}' +
     '.mt-loading:not(#_){background:transparent!important;border:0!important;box-shadow:none!important;font-size:0!important;line-height:0!important;display:grid!important;place-items:center!important;min-height:72px!important;padding:0!important;margin:0!important}' +
