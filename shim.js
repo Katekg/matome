@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v130';
+  var CACHE = 'matome-v131';
   try {
     var rc = window.caches;
     if (rc) {
@@ -414,7 +414,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '130', updOff = false, updLast = 0, updNew = false;
+  var SVER = '131', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -617,7 +617,7 @@
     if (box && box.parentNode) {
       // 2026-12-09: 献立買物帳は切り替えの印だけの段（.layrow）がある。細い画面では印を隠すので、顔の印を見出しの右上（🔍探す の左）に入れて、その段をなくす
       var row = box.parentNode, tr2 = pcNarrow() && row.classList.contains('layrow') ? document.querySelector('#app .topr,#app [data-mt-face]') : null;
-      if (tr2) { if (btn.parentNode !== tr2) tr2.insertBefore(btn, tr2.firstChild); if (row.style.display !== 'none') row.style.display = 'none'; }
+      if (tr2) { var hp = APP === 'kondate' ? (document.getElementById('app') || tr2) : tr2; if (btn.parentNode !== hp) hp.insertBefore(btn, hp.firstChild); if (row.style.display !== 'none') row.style.display = 'none'; }
       else { if (btn.nextSibling !== box) row.insertBefore(btn, box); if (row.classList.contains('layrow') && row.style.display) row.style.display = ''; }
       // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く
       var pos = getComputedStyle(box).position, st = btn.style;
@@ -693,6 +693,21 @@
     sakuhin: TBAR('nav.tabs'),
     hibi: TBAR('#app>nav') + TICON('#app>nav', 'data-tab', { days: 'cal', recs: 'list', map: 'pin' }) + 'html:not(.pc) #app>nav{position:sticky!important;margin:0 -14px!important;width:auto!important;grid-template-columns:1fr 1fr 1fr 52px!important}html:not(.pc) #app>nav #add{min-height:44px!important;align-self:center;font-size:22px!important;font-weight:400!important}'
   };
+  // ---- ホームボタン（生活改善帳の印）を、全アプリで同じ場所に置く（2026-12-10）----
+  //   スマホ版では、どのアプリでも「右上のすみ」（上から14・右から12、26×26）。本人の希望：「全てのアプリでそのホームボタンの位置を同じ場所にしたい」
+  //   上の段が画面に付いて動かないアプリは fixed、上の段が中身と一緒に流れるアプリ（献立・作品・消耗品）は absolute（一緒に流れる。流れた先の中身に重ならないように）
+  //   もともと右上にあった各アプリのボタン（探す・⚙・?・表）は、その分だけ左へ寄せる
+  var HP = 'html:not(.pc) #mtHome{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 14px)!important;right:12px!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;padding:0!important;z-index:9!important;box-shadow:none!important;background:transparent!important}';
+  var HPABS = 'html:not(.pc) #mtHome{position:absolute!important}';
+  var HOMEPOS = {
+    hibi: HP, sanpo: HP + 'html:not(.pc) #gear{margin-right:34px!important}',
+    kondate: HP + HPABS + 'html:not(.pc) #mSrch{margin-right:34px!important}',
+    sakuhin: HP + HPABS + 'html:not(.pc) #mtHome{top:8px!important}',
+    shomo: HP + HPABS,
+    squat: HP + 'html:not(.pc) #btnSettings{margin-right:38px!important}',
+    shiori: HP + 'html:not(.pc) #top header{padding-right:34px!important}',
+    kakeibo: HP + 'html:not(.pc) .monthnav.pgnav,html:not(.pc) .lifehead{padding-right:38px!important}html:not(.pc) .monthnav.pgnav .ssbtn{right:38px!important}'
+  };
   var FIXCSS = {
     home: '.todo a{min-height:36px}',
     hibi: 'nav button{min-height:44px}.btn{min-height:38px}.today .btn{min-height:40px;padding:0 16px}.chip{min-height:36px}.cands button{min-height:40px}' +
@@ -701,7 +716,6 @@
     // 2026-12-09: 消耗品帳は「シートと同期済み」の札をやめたとき、札の段（.syncrow）ごと隠れて、中にある切り替えボタンも見えなくなっていた。
     //   札が無いときは、段の高さは0のまま、ボタンだけを上のタブ（月平均と品目／使い道）の右端に重ねて出す。タブはその分だけ左に寄せる
     shomo: 'html:not(.pc) .syncrow:has(#syncState:empty):has(#mtHome){display:block!important;height:0;margin:0}' +
-      'html:not(.pc) .syncrow:has(#syncState:empty) #mtHome{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 9px);right:12px;z-index:9;margin:0!important}' +
       'html:not(.pc) #app:has(#syncState:empty):has(#layCons #mtHome) #subnav .subtabs{padding-right:46px}',
     kakeibo: '@media (max-width:599px){html:not(.pc) .lifehead .lhl{gap:3px}html:not(.pc) .lifehead .lhl #mtHome{margin-right:0!important}html:not(.pc) .lifehead .lhl .lay{flex-direction:column;border-radius:12px}}' +
       'html:not(.pc) .monthnav.mn2>.lay .layb::after,html:not(.pc) .lifehead .lhl .lay .layb::after{inset:0 -8px}',
@@ -729,7 +743,7 @@
   } catch (e) { }
 
   function start() {
-    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || ''); document.head.appendChild(stl);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    var stl = document.createElement('style'); stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || ''); document.head.appendChild(stl);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     place();
     try { new MutationObserver(function () { place(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
