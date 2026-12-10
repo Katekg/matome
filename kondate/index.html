@@ -3323,7 +3323,7 @@ function openUnrec(back) {
   const L = unrecSlots(); if (!L.length) { if (back) back(); else closeSheet(); return; }
   openSheet(`<h2>📝 記録していない食事</h2><p class="note">食べたのに記録していないと、在庫が実際より多く残ってしまいます。どうしたかを教えてください。</p>
     ${L.map((x, i) => { const lo = x.l.every(isLo); return `<div class="card"><h3>${fmtDay(x.d)} ${MEAL_LABEL[x.m]}</h3><p class="note">${uniqPlans(x.l).map(p => esc(p.title) + (isLo(p) ? "（作り置き）" : "")).join("・")}</p>
-      <button class="btn wide" data-uok="${i}">${lo ? "予定どおり作り置きを食べた" : "予定どおり食べた（在庫を引く画面へ）"}</button>
+      <button class="btn wide" data-uok="${i}">${lo ? "予定どおり作り置きを食べた" : x.l.some(isLo) && x.l.every(p => isLo(p) || /^白ごはん/.test(p.title)) ? "予定どおり作り置きを食べた（ごはんの在庫を引く画面へ）" : "予定どおり食べた（在庫を引く画面へ）"}</button>
       <div class="grid2"><button class="btn ghost" data-uot="${i}">別の物で済ませた</button><button class="btn ghost" data-uno="${i}">食べなかった</button></div></div>`; }).join("")}
     <button class="btn ghost wide" id="unLater">${back ? "あとで（このまま進む）" : "閉じる"}</button>`);
   $("unLater").onclick = () => { S.unrecSkip = true; if (back) back(); else closeSheet(); };
