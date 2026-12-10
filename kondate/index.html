@@ -1616,6 +1616,9 @@ const subsOf = k => { const u = userSubs()[k]; return u && u.use ? [{ use: u.use
 const userSubAmt = (name, amount) => { const u = userSubs()[normName(name)]; if (!u || !u.use || !u.ru || !u.su || !(+u.rn > 0) || !(+u.sn > 0)) return amount; if (matchStock(name, null, true)) return amount; const p = pqAll(amount).find(x => x.u === u.ru); return p ? `${exactNum(p.n * u.sn / u.rn)}${u.su}` : amount; };
 // 量を変えずにそのまま使う代用（「同量」）。在庫から引ける
 const sameSub = o => !!o && (!o.amount || o.amount === "同量");
+// 2026-12-10: 同じ量でそのまま代わりに使う代用・自分で決めた代用は、「〇〇で代用」と書かず、代わりの物の名前で出す（本人の希望）。
+//   レシピ自体は書き換えない（元の材料名のまま残るので、あとで探すときも元の名前で当たる。元の画像を見れば元の材料が分かる）
+const subPlain = x => x && x.st === "sub" && x.sub && (!x.sub.amount || /^同量$/.test(x.sub.amount) || x.sub.user) ? ((x.sub.s && x.sub.s.name) || x.sub.use.split("・")[0]) : "";
 function subOf(name, stock) {
   stock = stock || S.stock; const l = subsOf(normName(name)); if (!l) return null;
   // 2026-12-03: 代わりの物の仲間（同じ量で代われる物）も見る（オリーブ油→サラダ油の代用で、在庫の「キャノーラ油」に当たっていなかった）
@@ -3216,6 +3219,7 @@ function openSlot(d, m) {
         // 2026-11-27: 作った後は、在庫の状態（代用・在庫なし）は出さず「調理済み」とだけ出す（もう在庫から引いてあるため）
         if (done && x.st !== "skip") return `<li><span class="nm">${esc(i.name)}<small>調理済み</small></span><b>${amt}</b></li>`;
         return x.st === "skip" ? `<li class="ingskip"><span class="nm">${esc(i.name)}<small>在庫に無いので省く</small></span><b><s>${amt}</s> 省く</b></li>`
+          : subPlain(x) ? `<li><span class="nm">${esc(subPlain(x))}<small>${x.s ? `在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${esc(i.amts.map(a => userSubAmt(i.name, a)).join(" ＋ "))}</b></li>`
           : x.st === "sub" ? `<li><span class="nm">${esc(i.name)}<small>${esc(x.sub.use.split("・")[0])}で代用${x.sub.amount ? `（${esc(x.sub.amount)}）` : ""}${x.s ? `・在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${amt}<br><small>→ ${esc(x.sub.use.split("・")[0])}で代用</small></b></li>`
           : `<li><span class="nm">${esc(i.name)}<small>${s ? `在庫: ${esc(s.qty)}` : "在庫なし"}</small></span><b>${amt}</b></li>`; }).join("")}</ul></div>
       ${cooks.some(c => stepsOf(c.r).length) ? `<div class="card"><h3>作り方</h3>${cooks.map(c => `${cooks.length > 1 ? `<p class="note"><b>${esc(c.p.title)}</b></p>` : ""}<ol class="steps">${stepsOf(c.r).map(s => `<li>${esc(scaleSteps(s, c.k))}</li>`).join("")}</ol>`).join("")}</div>` : ""}` : ""}
@@ -5178,14 +5182,14 @@ function drawPrep() {
   const perTxt = i => i.per.length > 1 ? i.per.map(x => `${no(x.c)}${x.amt}`).join("＋") : multi && i.per.length ? `${no(i.per[0].c)}だけ` : "";
   const seen = new Set(), withRow = [], other = [];
   list.forEach(i => { if (i.ri >= 0 && !seen.has(i.ri) && i.st.st !== "skip") { seen.add(i.ri); withRow.push(i); } else if (!(i.ri >= 0 && seen.has(i.ri))) other.push(i); else { const w = withRow.find(x => x.ri === i.ri); if (w) { w.amts = w.amts.concat(i.amts); w.per = w.per.concat(i.per); } } });
-  const subNote = i => i.st.st === "sub" ? `🔄 ${i.st.sub.use.split("・")[0]}で代用${i.st.sub.amount ? `（${i.st.sub.amount}）` : ""}${i.st.sub.note ? `。${i.st.sub.note}` : ""}` : "";
+  const subNote = i => subPlain(i.st) ? "" : i.st.st === "sub" ? `🔄 ${i.st.sub.use.split("・")[0]}で代用${i.st.sub.amount ? `（${i.st.sub.amount}）` : ""}${i.st.sub.note ? `。${i.st.sub.note}` : ""}` : "";
   // 量は「カップ1と1/2」を大きく、「（約300ml・315g）」を下に小さく（横に長くならないように）
   const amtHtml = t => { const m = String(t).match(/^(.*?)\s*([（(][^）)]*[）)])\s*$/); return m && m[1] ? `${esc(m[1])}<small>${esc(m[2])}</small>` : esc(t); };
   const rowHtml = i => { const row = rows[i.ri], v = CK.prepVals && CK.prepVals[i.ri], pt = perTxt(i);
-    return `<li class="pck"><div class="pckh"><b>${esc(i.show || i.name)}</b>${pt ? `<small>${esc(pt)}</small>` : ""}</div>${subNote(i) ? `<em class="pnote">${esc(subNote(i))}</em>` : ""}
+    return `<li class="pck"><div class="pckh"><b>${esc(subPlain(i.st) || i.show || i.name)}</b>${pt ? `<small>${esc(pt)}</small>` : ""}</div>${subNote(i) ? `<em class="pnote">${esc(subNote(i))}</em>` : ""}
       <div class="pck3"><span class="pc"><small>在庫</small><b>${amtHtml(row.s.qty || "なし")}</b></span><span class="pop">−</span><span class="pc"><small>今回使う</small><b>${amtHtml(total(row.s.name, i.amts, row.s.qty))}</b></span><span class="pop">＝</span><span class="pc pin${/[（(]約?\d/.test(v != null ? v : row.after || "") ? " pg" : ""}"><small>残り（直せます）</small>${qtyBox(v != null ? v : row.after, "q pq", i.ri, row.s.name)}</span></div>${laterHtml(row, v)}</li>`; };
   const otherHtml = i => { const lb = i.st.st === "skip" ? "在庫に無いので省く" : subNote(i), amt = i.amts.length > 1 ? i.amts.join("＋") : i.amts[0] || "";
-    return `<li${i.st.st === "skip" ? ` class="pskp"` : ""}><span><b>${esc(i.show || i.name)}</b> ${i.st.st === "skip" ? `<s>${esc(amt)}</s>` : esc(amt)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${done && i.st.st !== "skip" ? "調理済み" : lb ? esc(lb) : i.s ? `在庫 ${esc(i.s.qty || "なし")}` : "在庫なし"}</small></li>`; };
+    return `<li${i.st.st === "skip" ? ` class="pskp"` : ""}><span><b>${esc(subPlain(i.st) || i.show || i.name)}</b> ${i.st.st === "skip" ? `<s>${esc(amt)}</s>` : esc(amt)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${done && i.st.st !== "skip" ? "調理済み" : lb ? esc(lb) : i.s ? `在庫 ${esc(i.s.qty || "なし")}` : "在庫なし"}</small></li>`; };
   $("cStep").innerHTML = `<div class="cprep" id="cprep">${CK.d ? riceNote(CK.d, CK.m) : ""}<h3>${done ? "使った材料（振り返り）" : "材料の確認"}</h3>
     <p class="note">${done ? "この食事は調理済みです。在庫はもう引いてあるので、ここでは引きません。手順を振り返れます。" : "残りが違っていたら直してください。"}</p>
     <div class="plist pil">${withRow.length ? `<ul class="list pcks">${withRow.map(rowHtml).join("")}</ul>` : ""}
@@ -5357,8 +5361,9 @@ function drawCook() {
   // 上: いま選んでいる料理の材料（いつも出す）
   $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(withGram(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))), fr = (CK.frac || {})[c.r.id + "|" + (normName(b) || b)] || "";   // 元のページの注の印（※）は出さない
       if (fr) am.sub = [am.sub, fr.replace(/[（）]/g, "")].filter(Boolean).join("・");   // 肉・魚は「今ある分の半分」も添える
-      const sub = x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
-      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}"><span class="ci1"><span class="cin">${esc(b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
+      const sp = subPlain(x), sub = sp ? "" : x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";
+      if (sp && x.sub.user) { const a2 = cookAmt(userSubAmt(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))); am.main = a2.main; am.sub = a2.sub; }   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
+      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}"><span class="ci1"><span class="cin">${esc(sp || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
   // まん中: 手順の一覧（本の順・文は全部出す）。行を押すと赤い「済」のハンコ、もう一度押すと取り消し
   const box = $("cStep"), items = bkItems(c), talk = items.filter(x => x.kind === "talk"), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
   const show = x => stepNo(scaleSteps(x.text, c.k));
