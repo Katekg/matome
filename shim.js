@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v135';
+  var CACHE = 'matome-v136';
   try {
     var rc = window.caches;
     if (rc) {
@@ -414,7 +414,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '135', updOff = false, updLast = 0, updNew = false;
+  var SVER = '136', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -480,8 +480,10 @@
   var btn = null, t0 = Date.now();
   function make() {
     var a = document.createElement('a');
-    a.id = 'mtHome'; a.href = ROOT; a.title = '生活改善帳（アプリを切り替える・入口へ）'; a.setAttribute('aria-label', '生活改善帳。アプリを切り替える・入口へ');
-    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openSheet(); });
+    // 2026-12-10: 押したら、すぐ入口に戻る（本人の希望。前は「アプリを切り替える」の紙をはさんでいたが、入口に戻りたいだけのときに2回押すことになり、押したら何が起きるかも分かりにくかった）。
+    //   「このアプリの使い方」は、入口の画面でそのアプリの札を長押しすると出る（index.html）。パソコン版は左の帯に今までどおりある
+    a.id = 'mtHome'; a.href = ROOT; a.title = '生活改善帳の入口へ'; a.setAttribute('aria-label', '生活改善帳の入口へ戻る');
+    a.addEventListener('click', function (e) { e.stopPropagation(); a.style.opacity = '.5'; });
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
@@ -531,22 +533,23 @@
     kondate: ['「献立」の 1〜5 を上から順に押すと、1週間の献立と買い物リストができます', '買い物リストは「在庫」に出ます', '上の日にちを押すと、その日の朝・昼・夜が見られます', '「レシピ」で作り方を探せます', '買い物リストは、買った物に印を付けると、置き場所と期限が出ます。量・置き場所・期限が違えば直してから「在庫へ」を押すと、まとめて在庫に入ります', '食費の記録・予算、献立のルール、在庫の確認は、在庫の右上の「…」から開けます', 'レシピ帳は、料理名・材料で探せます。「、」で区切ると、両方を含むレシピだけ出ます']
   };
   function closeHelp() { var x = document.getElementById('mtHelp'); if (x) x.remove(); }
-  function openHelp() {
-    var list = HELP[FACE]; if (!list || document.getElementById('mtHelp')) return;
+  function openHelp(face) {
+    var F0 = typeof face === 'string' ? face : FACE, list = HELP[F0]; if (!list || document.getElementById('mtHelp')) return;
     closeSheet();
     var pc = !narrow(), w = document.createElement('div'), name = '';
-    APPS.forEach(function (a) { if (a[0] === FACE) name = a[1]; });
+    APPS.forEach(function (a) { if (a[0] === F0) name = a[1]; });
     w.id = 'mtHelp';
     w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.36);display:flex;justify-content:center;align-items:' + (pc ? 'center' : 'flex-end') + ';font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent';
     var h = '<div role="dialog" aria-label="使い方" style="background:#fff;color:#222;width:100%;max-width:' + (pc ? '420px' : '480px') + ';box-sizing:border-box;border-radius:' + (pc ? '24px' : '24px 24px 0 0') + ';corner-shape:squircle;padding:18px 18px calc(env(safe-area-inset-bottom, 0px) + 16px);box-shadow:0 8px 40px rgba(0,0,0,.25)">';
     h += '<b style="display:block;font-size:16px;margin-bottom:10px">' + name + 'の使い方</b>';
     list.forEach(function (t, i) { h += '<div style="display:flex;gap:10px;margin:0 0 9px"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#eef1f6;color:#444;font:700 12px/22px -apple-system,sans-serif;text-align:center;margin-top:1px">' + (i + 1) + '</span><span>' + t + '</span></div>'; });
-    h += '<div style="font-size:12px;color:#777;margin:10px 0 12px">もう一度見るときは、' + (core.who() || '顔') + ' の印 →「このアプリの使い方」</div>';
-    h += '<button type="button" style="display:block;width:100%;border:0;margin:0;padding:12px;border-radius:14px;corner-shape:squircle;background:#2c2b3a;color:#fff;font:600 15px/1.2 -apple-system,sans-serif;cursor:pointer">わかった</button></div>';
+    h += '<div style="font-size:12px;color:#777;margin:10px 0 12px">' + (narrow() ? 'もう一度見るときは、入口の画面でこのアプリの札を長押し' : 'もう一度見るときは、左の「このアプリの使い方」') + '</div>';
+    h += '<button type="button" style="display:block;width:100%;border:0;margin:0;padding:13px;border-radius:999px;background:#2f7a5f;color:#fff;font:700 15px/1.2 -apple-system,sans-serif;cursor:pointer">わかった</button></div>';
     w.innerHTML = h;
-    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('button')) closeHelp(); });
+    var t0h = Date.now();   // 長押しで開いた直後に指を離したときの「押した」で、すぐ閉じないようにする
+    w.addEventListener('click', function (e) { if (Date.now() - t0h < 700) return; if (e.target === w || e.target.closest('button')) closeHelp(); });
     document.body.appendChild(w);
-    try { RS.setItem(P + 'mtHelpSeen' + (FACE !== APP ? ':' + FACE : ''), '1'); } catch (e) { }
+    if (F0 === FACE) try { RS.setItem(P + 'mtHelpSeen' + (FACE !== APP ? ':' + FACE : ''), '1'); } catch (e) { }
   }
   // 👩🏼が初めて開いたアプリでは、1回だけ自動で出す（合言葉の入力画面などが出ているときは出さない）
   function firstHelp() {
@@ -554,7 +557,7 @@
     if (document.querySelector('dialog[open],#keyGate,#keygate')) return;
     openHelp();
   }
-  core.openHelp = openHelp;
+  core.openHelp = openHelp; core.hasHelp = function (f) { return !!HELP[f]; };
   // ---- パソコン版の「左の柱」（全アプリ共通・2026-12-07）----
   // <html> に pc の印が付いている間だけ出す。7つのアプリの一覧（今いる所に色）・誰として開いているか・使い方・スマホ版への切り替えを、どのアプリでも同じ場所に置く。
   // 各アプリにばらばらに置いてある顔の印と切り替えの印は、パソコン版では隠す（スマホ版はそのまま）。
