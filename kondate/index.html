@@ -6736,12 +6736,30 @@ function rulePlanU(tg, keepPlans, opt) {
   try { res = cheapPass(res, toPlans); } catch (e) { console.warn("cheapPass", e); }
   // 2026-12-08: 「在庫だけで」の日（noBuyDays）に、買う物が出る料理が残っていたら外す（あとの調整でバナナ・牛乳などが足され、買い物が出ていた）。
   //   そのまま食べる物 → 副菜・汁物 → 主菜の順に、外すと買う物が一番減る料理から外す。在庫で作れない食事は、空きのままにして知らせる
-  if (NB_ && NB_.size) { try { const cut = [], shopN = () => shopItems(toPlans(res)).filter(i => !isRice(i.name)).length, rank = x => { const r = recipeOf(x.recipe_id); return !r || !bookOf(r) ? 0 : /^(副菜|汁物)$/.test(kindOf(r)) ? 1 : 2; };
+  if (NB_ && NB_.size) { try { const cut = [], cutRows = [], shopN = () => shopItems(toPlans(res)).filter(i => !isRice(i.name)).length, rank = x => { const r = recipeOf(x.recipe_id); return !r || !bookOf(r) ? 0 : /^(副菜|汁物)$/.test(kindOf(r)) ? 1 : 2; };
     for (let g = 0, n0 = shopN(); g < 12 && n0 > 0; g++) { let bx = null;
       res.meals.filter(x => NB_.has(x.date) && !x.leftover && !/^白ごはん/.test(x.dish)).forEach(x => { const keep = res.meals, rm = keep.filter(y => y === x || (y.leftover && y.recipe_id === x.recipe_id && y.date > x.date && y.date <= shiftDay(x.date, 2)));
         res.meals = keep.filter(y => !rm.includes(y)); const n = shopN(); res.meals = keep; if (n < n0 && (!bx || rank(x) < rank(bx.x) || (rank(x) === rank(bx.x) && n < bx.n))) bx = { x, rm, n }; });
-      if (!bx) break; res.meals = res.meals.filter(y => !bx.rm.includes(y)); cut.push(bx.x.dish); n0 = bx.n; }
-    if (cut.length) res.note = String(res.note || "") + `在庫だけでは作れない料理を外しました（${cut.join("・")}）。`; } catch (e) { console.warn("noBuyCut", e); } }
+      if (!bx) break; res.meals = res.meals.filter(y => !bx.rm.includes(y)); cut.push(bx.x.dish); cutRows.push(bx); n0 = bx.n; }
+    // 2026-12-10: 外した料理の枠は、空きのままにせず、在庫の量で足りる同じ種類（主菜／副菜・汁物）の料理で埋め直す（本人の希望: 買わなかった物なしで献立を回す）。
+    //   候補は、残りそうな在庫を使う料理を先に見て（25品まで）、買う物が増えない料理のうち、決まりのチェックが一番少なくなる料理を選ぶ
+    const swapped = [];
+    if (cutRows.length) { try {
+      const all = res.meals.concat(...cutRows.map(c => c.rm)), ws0 = weekStartOf(all.reduce((m, x) => x.date < m ? x.date : m, "9999")), ngOf = () => { try { return weekCheck(ws0, toPlans(res)).ng; } catch (e) { return 999; } };
+      for (const c of cutRows) { const r0 = recipeOf(c.x.recipe_id); if (!r0 || !bookOf(r0)) continue;
+        const isMain = /^(主菜|主食)$/.test(kindOf(r0)), P0 = toPlans(res), used = new Set(P0.filter(p => p.date >= shiftDay(c.x.date, -REPEAT_D) && p.date <= shiftDay(c.x.date, REPEAT_D)).map(p => p.recipeId)), n0b = shopN();
+        const left = new Set(); try { leftovers(P0, end).forEach(x => left.add(x.s.id)); } catch (e) {}
+        const near = new Set(P0.filter(p => p.date >= shiftDay(c.x.date, -1) && p.date <= shiftDay(c.x.date, 1)).map(p => { const r = recipeOf(p.recipeId); return r && /^(主菜|主食)$/.test(kindOf(r)) ? mainIngOf(r) : ""; }).filter(Boolean));
+        const score = r => ingsOf(r).reduce((v, i) => { const st = matchStock(i.name); return v + (st && left.has(st.id) ? 2 : 0); }, 0) - (isMain && near.has(mainIngOf(r)) ? 3 : 0) - ingsOf(r).length * .05;
+        const cands = S.recipes.filter(r => r.id !== r0.id && !used.has(r.id) && !cut.includes(r.title) && bookOf(r) && (isMain ? kindOf(r) === "主菜" : /^(副菜|汁物)$/.test(kindOf(r))) && slotFit(c.x.date, c.x.meal, r)).map(r => ({ r, v: score(r) })).sort((a, b) => b.v - a.v).slice(0, 25);
+        const rowsOf = r => c.rm.map(y => ({ ...y, dish: r.title, recipe_id: r.id })); let best = null, tried = 0;
+        for (const { r, v } of cands) { const rows = rowsOf(r); res.meals.push(...rows); const ok = shopN() <= n0b; let ng = 999; if (ok) { ng = ngOf(); tried++; } res.meals.length -= rows.length;
+          if (ok && (!best || ng < best.ng)) best = { r, ng, v }; if (tried >= 6) break; }
+        if (best) { res.meals.push(...rowsOf(best.r)); swapped.push(`${c.x.dish}→${best.r.title}`); } }
+    } catch (e) { console.warn("noBuyRefill", e); } }
+    const gone = cut.filter(t => !swapped.some(w => w.startsWith(t + "→")));
+    if (swapped.length) res.note = String(res.note || "") + `在庫で作れる料理に替えました（${swapped.join("・")}）。`;
+    if (gone.length) res.note = String(res.note || "") + `在庫だけでは作れない料理を外しました（${gone.join("・")}）。`; } catch (e) { console.warn("noBuyCut", e); } }
   res.over = false; res.short = []; res.note = String(res.note || "").replace(/栄養が目標に届かない日があります: [^。]*。/, "").replace(/使う材料の値段の目安は約[\d,]+円/, `使う材料の値段の目安は約${Math.round(usedCost(res.meals)).toLocaleString()}円`);
   return res;
 }
