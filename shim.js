@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v197';
+  var CACHE = 'matome-v198';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '197', updOff = false, updLast = 0, updNew = false;
+  var SVER = '198', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1030,12 +1030,61 @@
     if (need && !sp) { sp = document.createElement('div'); sp.id = 'mtSpin'; sp.setAttribute('role', 'status'); sp.setAttribute('aria-label', '読み込み中'); document.documentElement.appendChild(sp); }
     else if (!need && sp) sp.remove();
   }
+  // 下から出る画面（シート）を、上の端を持って下へスワイプして閉じる（全アプリ共通・2026-12-11 本人の希望）。
+  //   指について動き、90px より下まで引くか、すばやく払うと閉じる。足りなければ元の場所へ戻る。
+  //   閉じ方は「後ろに見えている前の画面を押す」のと同じ（そのアプリの閉じる処理をそのまま呼ぶので、書きかけの確認なども同じに出る）。
+  //   家計予算帳・消耗品帳は、アプリ自身が同じ動きを持っているので、ここでは何もしない
+  function sheetSwipe() {
+    if (FACE === 'kakeibo' || FACE === 'shomo') return;
+    var P = null, y0 = 0, x0 = 0, dy = 0, t0 = 0, on = false, moved = false;
+    function panelOf(t) {
+      if (!t || !t.closest) return null;
+      var c = t.closest('.sheet-body,.sheet,dialog[open],#mtHelp > div');
+      if (!c) return null;
+      if (c.matches('.sheet') && c.querySelector('.sheet-body')) return null;   // 献立：.sheet は外わく、.sheet-body が中身
+      var r = c.getBoundingClientRect(), H = window.innerHeight;
+      if (r.bottom < H - 3 || r.top < 40) return null;   // 下に付いていて、上に前の画面が見えている物だけ
+      return c;
+    }
+    function closeIt(p) {
+      var d = p.matches('dialog') ? p : p.closest('dialog[open]'), tgt = d;
+      if (!tgt) { var bg = p.parentElement && p.parentElement.querySelector(':scope > .sheet-bg'); tgt = bg || p.parentElement; }
+      if (tgt) tgt.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 1, clientY: 1, view: window }));
+    }
+    function reset(p) { p.style.transition = ''; p.style.transform = ''; }
+    function mv(e) {
+      if (!P) return; var t = e.touches[0], ddx = t.clientX - x0; dy = t.clientY - y0;
+      if (!on) { if (Math.abs(dy) < 8 && Math.abs(ddx) < 8) return; if (dy <= 0 || Math.abs(ddx) > Math.abs(dy)) { end0(); return; } on = true; P.style.transition = 'none'; }
+      if (e.cancelable) e.preventDefault();
+      moved = true; P.style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
+    }
+    function end0() { document.removeEventListener('touchmove', mv, { passive: false }); document.removeEventListener('touchend', up, true); document.removeEventListener('touchcancel', up, true); if (P && !on) P = null; }
+    function up() {
+      var p = P, did = on; end0(); P = null; on = false; if (!p || !did) return;
+      var fast = dy > 40 && (Date.now() - t0) < 260;
+      if (dy > 90 || fast) {
+        p.style.transition = 'transform .16s ease-in'; p.style.transform = 'translateY(100%)';
+        setTimeout(function () { closeIt(p); setTimeout(function () { reset(p); }, 60); }, 150);
+      } else { p.style.transition = 'transform .18s ease-out'; p.style.transform = 'translateY(0)'; setTimeout(function () { reset(p); }, 200); }
+      // 引いた後に指を離した所の「押した」は、ボタンに伝えない
+      var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', stop, true); setTimeout(function () { document.removeEventListener('click', stop, true); }, 350);
+    }
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || P) return;
+      var p = panelOf(e.target); if (!p) return;
+      var t = e.touches[0], r = p.getBoundingClientRect();
+      if (t.clientY - r.top > 64 || p.scrollTop > 0) return;   // 上の端（64px）を持ったときだけ
+      if (e.target.closest('input,textarea,select,[contenteditable]')) return;
+      P = p; y0 = t.clientY; x0 = t.clientX; dy = 0; t0 = Date.now(); on = false; moved = false;
+      document.addEventListener('touchmove', mv, { passive: false }); document.addEventListener('touchend', up, true); document.addEventListener('touchcancel', up, true);
+    }, { passive: true, capture: true });
+  }
   function start() {
     var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR; document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:40;pointer-events:none'; document.body.appendChild(bd); }
-    place(); markLoading(); emojiWatch();
+    place(); markLoading(); emojiWatch(); sheetSwipe();
     try { new MutationObserver(function () { place(); clearTimeout(loadT); loadT = setTimeout(markLoading, 120); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
     window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
