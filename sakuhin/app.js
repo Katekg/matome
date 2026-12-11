@@ -86,7 +86,7 @@ const tlink = (t, k) => `<a class="ext" href="${esc(searchUrl(t, k))}" target="_
 const num = v => { const n = parseFloat(v); return isNaN(n) ? null : Math.round(Math.min(5, Math.max(0, n)) * 10) / 10; };
 // 2026-12-04: 記録はNotionの「記録」に一本化（タブはNotionを開くだけ）。相談タブは「設定」（配信サイトと好みの分析をそのまま並べる）
 const NOTION_REC = "https://katekg.github.io/hibi/";   // 2026-12-06: 記録の送り先は日々記録帳（名前は NOTION のまま残す）
-const TABS = [["", "追いかけ"], ["queue", "観たい"], ["chat", "設定"]];   // 2026-12-04: 記録タブはやめ、観たいタブの上に「見た・読んだの記録はこちら（Notion）」のリンクを置く
+const TABS = [["", "作品"], ["chat", "設定"]];   // 2026-12-11: 追いかけと観たいを1つのタブにまとめた（上から 毎週の作品 → 観たい（見放題）→ 観たい（そのほか））
 // 下のタブのアイコン（線画）
 const TAB_ICON = {
   "": `<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10.5 8.5v5l4-2.5Z"/><path d="M8 20h8"/>`,
@@ -225,7 +225,7 @@ function parseHash() {
   if (h.startsWith("w-")) { view = "detail"; detailId = h.slice(2); }
   else if (h.startsWith("chat-")) { view = "chat"; chatId = h.slice(5); detailId = null; }
   else if (h === "taste") { view = "chat"; chatId = "taste"; detailId = null; }
-  else { detailId = null; view = { "": "follow", follow: "follow", queue: "queue", chat: "chats" }[h] || "follow"; }
+  else { detailId = null; view = { "": "queue", follow: "queue", queue: "queue", chat: "chats" }[h] || "queue"; }
 }
 function renderView() {
   app.dataset.view = view; detailBuilt = false; formDirty = false; if (view !== "watched" && view !== "queue") openCard = null;
@@ -235,7 +235,7 @@ function renderView() {
 function refresh() {
   if (loaded) saveCacheSoon();
   const sd = $("#syncd"); if (sd) sd.outerHTML = syncHtml();
-  if (view === "watched" || view === "queue") { if (!(openCard && formDirty)) drawList(); }   // 入力中は、データ更新で入力を消さない
+  if (view === "watched" || view === "queue") { if (!(openCard && formDirty)) drawList(); if (view === "queue" && !formDirty) drawDaily(); }   // 入力中は、データ更新で入力を消さない
   else if (view === "follow") { if (!formDirty) drawFollow(); }
   else if (view === "chats") drawChatList();
   else if (view === "chat") { const c = chats.find(x => x.id === chatId); if (c && c.kind === "taste") drawTaste(); else if (c && c.kind === "services") drawServices(); }
@@ -381,8 +381,8 @@ function newWork(o) {
 function renderList(st) {
   const isW = st === "watched";
   // 2026-12-09: 観たいの上の「224作品」はチップ「観たい 224」と重なるのでやめ、その場所に日々記録帳への案内を出す。種類はチップをやめてプルダウンに
-  app.innerHTML = header(isW ? "" : `<a class="reclink" href="${esc(NOTION_REC)}" target="_blank" rel="noopener">見た・読んだの記録はこちら（日々記録帳）↗</a>`, isW ? "rec" : "queue") +
-    (isW ? "" : `<div class="chips" id="stChips"></div>`) + `
+  app.innerHTML = header(isW ? "" : `<a class="reclink" href="${esc(NOTION_REC)}" target="_blank" rel="noopener">見た・読んだの記録はこちら（日々記録帳）↗</a>`, isW ? "rec" : "") +
+    (isW ? "" : `<div id="dailyBox"></div><h3 class="qhead">観たい</h3><div class="chips" id="stChips"></div>`) + `
      <form class="row qrow" id="qForm"><input class="input" id="q" type="search" enterkeyhint="search" placeholder="作品名・タグで探す" value="${esc(F.q)}" autocomplete="off"><button class="btn" type="submit" id="netBtn">＋ ネットで探す</button></form>
      <div id="netBox"></div>
      <div class="row"><select class="input" id="kind" aria-label="種類"></select>
@@ -394,6 +394,7 @@ function renderList(st) {
   $("#q").oninput = e => { F.q = e.target.value; shown = 60; store.set("filt", { ...F, q: "" }); drawList(); };
   $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
   $("#qForm").onsubmit = e => { e.preventDefault(); netSearch(); };
+  if (!isW) { firstDraw = true; drawDaily(); }
   drawNet(); drawList(); fillPosters();
 }
 function drawList() {
@@ -432,7 +433,14 @@ function drawList() {
   if (!all.length) { box.innerHTML = `<p class="empty">${st === "watched" ? "まだ記録がありません。上の「＋ ネットで探す」から入れるか、「相談」タブで見終わった作品を伝えてください。" : "観たい作品はまだありません。上の欄に作品名を入れて「＋ ネットで探す」で足せます。"}</p>`; return; }
   if (!arr.length) { box.innerHTML = `<p class="empty">条件に合う作品がありません。${F.q.trim() ? "まだ入っていない作品なら、「＋ ネットで探す」で探せます。" : ""}</p>`; return; }
   const avgNote = arr.slice(0, shown).some(w => w.status !== "watched" && w.avg != null) ? `<p class="avgnote">右の数字は、Filmarksなどの平均★</p>` : "";
-  box.innerHTML = `${avgNote}<div class="list">${arr.slice(0, shown).map(w => cardHtml(w, st, badges && badges.get(w.id))).join("")}</div>` +
+  // 2026-12-11: 観たいは、契約中のサービスで見放題の作品を先に、そのほかを後に分けて並べる（それぞれの中は選んだ並び順のまま）
+  let listHtml;
+  if (nowOn && !F.now) {
+    const a1 = arr.filter(canNow), a2 = arr.filter(w => !canNow(w)); arr = a1.concat(a2);
+    const vis = arr.slice(0, shown), v1 = vis.filter(canNow), v2 = vis.filter(w => !canNow(w)), cards = l => `<div class="list">${l.map(w => cardHtml(w, st, badges && badges.get(w.id))).join("")}</div>`;
+    listHtml = (v1.length ? `<h4 class="qsub">見放題で見られる<small>${a1.length}</small></h4>${cards(v1)}` : "") + (v2.length ? `<h4 class="qsub">そのほか（見放題にない・本・漫画）<small>${a2.length}</small></h4>${cards(v2)}` : "");
+  } else listHtml = `<div class="list">${arr.slice(0, shown).map(w => cardHtml(w, st, badges && badges.get(w.id))).join("")}</div>`;
+  box.innerHTML = `${avgNote}${listHtml}` +
     (arr.length > shown ? `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost more" type="button" id="more">残り${arr.length - shown}件を表示</button></div>` : "");
   bindCards(box);
   const m = $("#more"); if (m) m.onclick = () => { shown += 60; drawList(); };
@@ -749,7 +757,7 @@ function drawDaily() {
   if (!loaded) { box.innerHTML = ""; return; }
   const tk = todayKey();
   const anchors = firstDraw ? null : takeAnchors(box); firstDraw = false;
-  const rnd = randPicks();
+  const rnd = [];   // 2026-12-11: 観たいの見放題の作品は、すぐ下の「見放題で見られる」に並ぶので、候補には出さない
   // 2026-12-11: 曜日ごとの箱をやめて、1本の並びにした（次に見る → 最新まで見た → 候補）。曜日は作品名の前の印で出す
   const U = [], S = [], C = [], empties = [], order = DAYS.map(d => d[0]), ti = order.indexOf(tk), copy = 0; let selAll = 0, newAll = 0;
   DAYS.forEach(([k, l]) => {
@@ -778,7 +786,7 @@ function drawDaily() {
   const candOpen = newAll > 0 || DAYS.some(([k]) => candState[k] && candState[k].open);
   const pick = (C.length || rnd.length)
     ? `<details class="cands" data-d="all" data-ak="d:all" ${candOpen ? "open" : ""}><summary>新しく追いかける候補（${C.length + rnd.length}件）${newAll ? ` ・ 新着 ${newAll}件` : ""}${selAll ? ` ・ 選択中 ${selAll}件` : ""}</summary>${C.length && rnd.length ? `<div class="subh">毎週の作品のおすすめ</div>` : ""}${C.join("")}${C.length ? `<button class="btn" type="button" data-ok="all" ${selAll ? "" : "disabled"}>${selAll ? `この${selAll}件で確定する` : "選んでから確定する"}</button><span class="note">「これにする」は何件でも選べます。確定するまで候補は消えません。</span>` : ""}${rhtml}</details>`
-    : `<p class="note">候補はありません。「観たい」に作品を足すと、ここに候補が出ます。</p>`;
+    : "";
   const restN = DAYS.reduce((a, [k]) => a + itemsOf(daily[k]).reduce((n, x) => { const is = itemState(x); return n + (is === "done" || (isSeen(k, x) && !isUnsure(x, is)) ? 0 : Math.max(0, (Number(x.latest) || 0) - seenEpOf(x))); }, 0), 0);
   const flat = `<div class="nextw"><h3>次に見る ${U.length ? `<span class="tbadge un">${U.length}作品</span>` : ""}${U.length && restN ? `<small class="meta">あと${restN}話</small>` : ""}</h3>${U.length ? U.map(x => x.html).join("") : `<p class="note">未視聴はありません。新しい話が出たら、ここに出ます。</p>`}</div>`
     + (S.length ? `<div class="nextw"><h3>最新まで見た <span class="tbadge">${S.length}作品</span><small class="meta">次の話が近い順</small></h3>${S.map(x => x.html).join("")}</div>` : "")
