@@ -217,6 +217,7 @@
     '#fk .day{position:absolute;inset:0;z-index:5;display:grid;place-content:center;text-align:center;color:#fff;background:rgba(10,18,10,.72);opacity:0;transition:opacity .4s;pointer-events:none}#fk .day.on{opacity:1}#fk .day b{font-size:32px;line-height:1.4}#fk .day span{font-size:17px}' +
     '#fk .ctl{position:absolute;inset:0;z-index:6;opacity:0;transition:opacity .2s}#fk .ctl.on{opacity:1}#fk .ctl:not(.on) button{pointer-events:none}' +
     '#fk .ctl .x{position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 12px)}#fk .ctl .mid{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 148px);display:flex;gap:22px;justify-content:center;align-items:center}#fk .ctl .mid .rd{width:52px;height:52px;font-size:18px}#fk .ctl .mid .go{width:68px;height:68px;background:#007aff;color:#fff;font-size:24px}' +
+    '#fk .ctl .sv{position:absolute;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 60px);max-width:340px;margin:0 auto;width:auto;display:none}#fk .ctl.end .sv{display:flex}#fk .info.off{display:none}' +
     '#fk .src{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:3;font-size:10px;color:#fff;opacity:.8;pointer-events:none}';
 
   function q(s) { return box && box.querySelector(s); }
@@ -339,14 +340,14 @@
     stop(); pick = null;
     box.innerHTML = '<div class="pl"><div class="tilt"><div class="gm"></div><svg><path/></svg></div></div><div class="shade a"></div><div class="shade z"></div><div class="clk"><span></span><b></b></div><div class="head"></div><div class="ph"></div>' +
       '<div class="info"><div class="ev"></div><div><small>経過時間</small><b class="el"></b></div><div><small>進んだ距離（おおよそ）</small><b class="km"></b></div></div><div class="src">地図：国土地理院</div><div class="day"></div>' +
-      '<div class="ctl"><button type="button" class="rd x" data-fk="home" aria-label="終わる">✕</button><div class="mid"><button type="button" class="rd" data-fk="prev" aria-label="前の写真">⏮&#xFE0E;</button><button type="button" class="rd go" data-fk="go" aria-label="再生・止める">❚❚</button><button type="button" class="rd" data-fk="next" aria-label="次の写真">⏭&#xFE0E;</button></div></div>';
+      '<div class="ctl"><button type="button" class="rd x" data-fk="home" aria-label="終わる">✕</button><div class="mid"><button type="button" class="rd" data-fk="prev" aria-label="前の写真">⏮&#xFE0E;</button><button type="button" class="rd go" data-fk="go" aria-label="再生・止める">❚❚</button><button type="button" class="rd" data-fk="next" aria-label="次の写真">⏭&#xFE0E;</button></div>' + (canVideo() ? '<button type="button" class="bt pr sv" data-fk="video">🎬 動画にして保存する</button>' : '') + '</div>';
     var m = L.map(q('.gm'), { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0, fadeAnimation: true }).setView([pts[0].la, pts[0].ln], Z);
     L.tileLayer(GSI, { maxZoom: 18, keepBuffer: 4, updateWhenIdle: false, updateWhenZooming: true }).addTo(m);
     play = { map: m, pts: pts, i: 0, on: true, end: false, tm: 0, say: {}, line: [], km: [0], step: null };
     for (var i = 1; i < pts.length; i++) play.km[i] = (pts[i].d === pts[i - 1].d ? play.km[i - 1] : 0) + (pts[i].d === pts[i - 1].d ? dist(pts[i - 1], pts[i]) : 0);
     m.on('move zoom', function () { if (!play) return; if (play.fly) moving(); else draw(); });
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (play) play.lock = l; else l.release(); }, function () {}); } catch (e) {}
-    dayCard(0);
+    findVideo(); dayCard(0);
   }
   function wait(ms, f) { clearTimeout(play.tm); play.step = f; play.tm = setTimeout(f, ms / speed); }
   function clockAt(s, d) { var x = new Date(s * 1000), t = x.toISOString(); q('.clk span').textContent = label(d); q('.clk b').textContent = hm(t); }
@@ -406,7 +407,7 @@
     draw(c);
     clockAt(s, f.a.d); elapsed(s, f.a.d); kmText(play.km[f.i - 1] + f.d * r);
   }
-  function ctl(on) { q('.ctl').classList.toggle('on', on); q('.go').textContent = play.end ? '↻' : play.on ? '❚❚' : '▶︎'; }
+  function ctl(on) { q('.ctl').classList.toggle('on', on); q('.ctl').classList.toggle('end', play.end); q('.info').classList.toggle('off', play.end); q('.go').textContent = play.end ? '↻' : play.on ? '❚❚' : '▶︎'; }
   function pause() {
     if (play.end) return;
     play.on = false; clearTimeout(play.tm);
