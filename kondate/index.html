@@ -956,7 +956,10 @@ html.pc .ovl, html.pc .cook { padding-left: max(14px, calc(50% - 400px)); paddin
 #app.cmp4 .jobbn.stack small { display: none; }
 #app.cmp4 .jobbn.stack .chip { padding: 3px 12px; }
 #app.cmp4 { gap: 8px; }
-#app.cmp4 .daycard .dbox { grid-template-columns: 5.2rem minmax(0, 1fr); column-gap: 8px; }
+#app.cmp4 .daycard .dbox { grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: 6px; padding-left: 7px; padding-right: 6px; }
+#app.cmp4 .daycard { --pmw: 2.6rem; }
+#app.cmp4 .daycard .mcards { justify-content: space-evenly; }
+html.sheetOpen #mtFanB { display: none !important; }
 #app.cmp4 .daycard .dbox > * { grid-column: 2; }
 #app.cmp4 .daycard .dbox > .slcol.dhd { grid-column: 1; grid-row: 1 / span 20; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px; height: auto; margin: 0; align-self: start; max-height: calc(var(--rh) * 2.2); }
 #app.cmp4 .daycard .dbox > .tag { grid-column: 1; grid-row: auto; align-self: end; white-space: nowrap; font-size: .6rem; padding-left: 4px; padding-right: 4px; max-width: 100%; overflow: hidden; }
@@ -3405,7 +3408,7 @@ function openUnrec(back) {
 // 2026-12-11: 食材の一覧は、スクロールしないで全部見えるように、名前だけの札を並べる（本人の希望）。札を選ぶ → 次の画面で残る量を直す、の2段
 function openMadeOther(d0, mArg) {
   const cats = String(SET("カテゴリ") || "").split(",").filter(Boolean), ci = s => { const i = cats.indexOf(s.cat); return i < 0 ? 999 : i; };
-  const seas = s => isSeas(s) || isSeasN(normName(s.name)) ? 1 : 0;   // 食材を先に、調味料をあとに
+  const seas = s => !/缶/.test(s.name) && isSeas(s) ? 1 : 0;   // 食材を先に、調味料をあとに
   const list = S.stock.filter(s => s.qty !== OUT).sort((a, b) => seas(a) - seas(b) || ci(a) - ci(b) || String(a.name).localeCompare(String(b.name), "ja"));
   const h = new Date().getHours(), F = { d: d0 || today(), m: mArg || (h < 10 ? "朝" : h < 15 ? "昼" : "夜"), rep: !!d0, t: "" }, picked = new Map();   // picked: 札の番号 → 残る量
   const step1 = () => {
