@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v300';
+  var CACHE = 'matome-v301';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '300', updOff = false, updLast = 0, updNew = false;
+  var SVER = '301', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -726,7 +726,7 @@
     sakuhin: 'html:not(.pc):not(.qtyping) #scr' + TN + '{top:' + TT + '!important}' + THIDE('#app.wrap') + TQ + '.qbar' + TN + '{right:var(--qx)!important}html.qtyping:not(.pc) .qbar' + TN + '{right:10px!important}',
     squat: TQ + '#scr' + TN + '{top:' + TT + '!important}' + THIDE('#scr'),
     sanpo: TQ + '#scr' + TN + '{top:' + TT + '!important}' + 'html:not(.pc){--dw:calc(100vw - 24px)!important}' + TQ + '#pl' + TN + '{right:12px!important}' + TQ + 'header' + TN + '{padding-top:2px!important}',
-    shiori: TQ + '#app' + TN + '{top:' + TT + '!important;padding-top:0!important}' + THIDE('#top header') + TQ + '#top' + TN + '{top:0!important;margin-top:0!important;padding-top:0!important}' + TQ + '#top header' + TN + '{margin-top:0!important;flex-wrap:nowrap!important}' + TQ + '#top header h1' + TN + '{order:0!important;margin-right:auto!important}',
+    shiori: TQ + '#app' + TN + '{top:' + TT + '!important;padding-top:0!important}' + THIDE('#top header') + TQ + '#top' + TN + '{top:0!important;margin-top:0!important;padding-top:0!important}' + TQ + '#top header' + TN + '{margin-top:0!important;flex-wrap:nowrap!important}' + TQ + '#top header h1' + TN + '{order:0!important;margin-right:auto!important}' + TQ + '#top header h1 #title' + TN + '{flex:none!important;max-width:100%!important}' + TQ + '#top header h1 #sub' + TN + '{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}',
     kondate: TGHOST('main#app') + TSTK('.stkTop'),
     kakeibo: TGHOST('#app.wrap') + TSTK('#subnav,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel'),
     shomo: TGHOST('#app.wrap') + TSTK('#subnav,.monthnav.stk,.txseg,.wigbar,.linkbar,.advsel,#view > .isearch') + TQ + '#cdock' + TN + '{right:14px!important}'
