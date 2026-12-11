@@ -718,6 +718,25 @@ function editFields(ans, style) {
 }
 $('diagBtn').onclick = startDiag;
 
+// ===== Apple Watch にまとめて送る（今日の一覧を、自分専用の番組としてフォローする）=====
+// 番組の URL は、知っている人ならだれでも読めるので、画面には出さずにコピーだけさせる
+function openWatch() {
+  api('getFeed', []).then(function (r) {
+    var url = M.api + '?feed=' + r.token;
+    var s = openOv('<h2>Apple Watch にまとめて送る</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.7">今日の一覧を、自分専用の番組としてフォローします。最初に1回だけです。</p>' +
+      '<button class="btn" data-x="copy" style="width:100%;padding:14px">1. 番組のURLをコピー</button>' +
+      '<p style="margin:12px 0 0;font-size:14px;line-height:1.8"><b>2.</b> iPhone の「ポッドキャスト」を開き、「ライブラリ」の右上の「…」を押す<br><b>3.</b>「URLで番組をフォロー」を選び、貼り付けて「フォロー」を押す</p>' +
+      '<p style="margin:10px 0 0;font-size:12.5px;line-height:1.7;opacity:.75">URL を知っている人は一覧を見られるので、ほかの人には渡さないでください。</p>' +
+      '<div class="foot"><button class="btn sub" data-x="close">閉じる</button></div>');
+    s.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-x]'); if (!b) return;
+      if (b.dataset.x === 'close') return closeOv();
+      var ng = function () { prompt('この文字を全部コピーしてください', url); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { b.textContent = '✓ コピーしました'; toast('コピーしました'); }, ng); else ng();
+    });
+  }, function (x) { toast(x.message); });
+}
+
 // ===== 設定 =====
 $('gear').onclick = function () {
   if (!D) return toast('読み込み中です。少し待ってください');
@@ -728,12 +747,14 @@ $('gear').onclick = function () {
     '<div class="setrow"><span>長い回は出さない</span>' + sel('sMax', [[0, '気にしない'], [45, '45分より長い'], [75, '1時間15分より長い'], [120, '2時間より長い']], s0.maxMin) + '</div>' +
     '<div class="setrow"><span>一覧の本数</span>' + sel('sSize', [[5, '5本'], [10, '10本'], [15, '15本'], [20, '20本']], s0.size) + '</div>' +
     '<button class="opt soft" data-x="fields" style="margin-top:12px">分野ごとの出し方を直す</button>' +
+    '<button class="opt soft" data-x="watch" data-busy="用意しています…">Apple Watch にまとめて送る</button>' +
     '<div class="foot"><button class="btn sub" data-x="cancel">やめる</button><button class="btn" data-x="save" data-busy="保存中…">保存</button></div>');
   var dirty = false; s.addEventListener('change', function () { dirty = true; }); ovDirty = function () { return dirty; };
   s.addEventListener('click', function (e) {
     var b = e.target.closest('[data-x]'); if (!b) return;
     if (b.dataset.x === 'cancel') closeOv();
     else if (b.dataset.x === 'fields') { if (closeOv()) editFields({}, {}); }
+    else if (b.dataset.x === 'watch') { if (dirty && !confirm('変えた設定は、まだ保存していません。このまま進みますか？')) return; openWatch(); }
     else api('saveSettings', [{ explore: $('sEx').value, minMin: Number($('sMin').value), maxMin: Number($('sMax').value), size: Number($('sSize').value) }]).then(function (r) {
       D.settings = r; lsSet('data', D); closeOv(true); toast('保存しました。次に集め直すときから変わります');
     }, function (x) { toast('保存できませんでした：' + x.message); });
