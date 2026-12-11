@@ -66,7 +66,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .row > * { min-width: 0; }
 .input, .field input, .field select, .field textarea, .addbox input, .addbox select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 12px; min-width: 0; box-sizing: border-box; }
-#q { flex: 1 1 10em; }
 #sort, #kind { flex: 0 0 auto; }
 #app:not([data-view="chats"]) .syncd:not(.stale), #app:not([data-view="chats"]) .subrow:has(.syncd:not(.stale)) .rbtn { display: none; }
 #app:not([data-view="chats"]) .subrow:has(.syncd:not(.stale)) > .sub { flex: 1 1 auto; }
@@ -79,9 +78,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .addbox summary::-webkit-details-marker { display: none; }
 .addbox[open] summary { border-bottom: 1px solid var(--line); }
 .addbox form { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 14px; }
-.qrow { flex-wrap: nowrap; }
-.qrow #q { flex: 1 1 auto; min-width: 0; }
-.qrow .btn { flex: none; white-space: nowrap; }
 .netbox { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r-lg); padding: 10px 12px; }
 .nethead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .88rem; }
 .netbox .note { margin: 0; }
@@ -90,10 +86,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .netbox .arow select { flex: 0 1 7em; }
 .netbox .arow .btn { flex: 1 1 10em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card.hasimg { grid-template-columns: auto minmax(0, 1fr) auto; }
-.gearb { flex: none; display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 4px 11px 4px 8px; font-size: .74rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.gearb svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .hback { flex: none; text-decoration: none; padding: 4px 0; }
-.wrap { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
+.wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
 .dline.hasimg { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 9px; align-items: start; }
 .dline.hasimg > * { grid-column: 2; min-width: 0; }
 .dline.hasimg > .dpic { grid-column: 1; grid-row: 1 / span 3; width: 40px; height: 56px; object-fit: cover; border-radius: 6px; background: var(--lav); align-self: center; }
@@ -108,15 +102,35 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .picfile { text-align: center; cursor: pointer; }
 .picurl .input { flex: 1 1 0; min-width: 0; }
 .picend { justify-content: space-between; align-items: center; }
-#qForm { position: sticky; top: 0; z-index: 15; background: var(--bg); padding: 6px 0; margin: 0; }
 #dailyBox:not([hidden]), #dailyBox > .sec { display: contents; }
-.nextw.nx { position: sticky; top: var(--qh, 56px); z-index: 14; background: var(--bg); margin: 0; padding: 2px 0 8px; box-shadow: 0 6px 8px -6px rgba(50, 60, 140, .18); }
+.nextw.nx { position: sticky; top: 0; z-index: 14; background: var(--bg); margin: 0; padding: 2px 0 8px; box-shadow: 0 6px 8px -6px rgba(50, 60, 140, .18); }
 .nextw.nrest { margin-top: 0; }
+/* 2026-12-11: Safariのような下のバー。左=設定の歯車、中=検索窓（右端の＋=ネットで探す）、右=ホーム（shim.js の #mtFanB 52px と高さ・位置をそろえる） */
+#addMsg:empty { display: none; }
+.qbar { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 15; background: var(--bg); padding: 6px 0; margin: 0; }
+html.pc .nextw.nx { top: var(--qh, 64px); }
+.qside, .qpill, .qplus { corner-shape: round !important; }
+.qside { flex: none; width: 52px; height: 52px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 2px 14px rgba(0,0,0,.16); color: #1c1c1e; text-decoration: none; }
+.qside svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.qside.gearb:not(#_):not(#_)::before { width: 25px; height: 25px; }
+.qpill { flex: 1 1 0; min-width: 0; height: 52px; box-sizing: border-box; display: flex; align-items: center; border-radius: 999px; padding: 0 4px 0 15px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 2px 14px rgba(0,0,0,.16); }
+.qmag { flex: none; width: 20px; height: 20px; fill: none; stroke: #1c1c1e; stroke-width: 2.2; stroke-linecap: round; }
+.qpill #q:not(#_):not(#_):not(#_) { flex: 1 1 0; min-width: 0; width: auto; height: 44px; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: 0; padding: 0 6px 0 9px; font-size: 16px; color: #1c1c1e; border-radius: 0 !important; -webkit-appearance: none; appearance: none; }
+.qplus:not(#_):not(#_) { flex: none; width: 44px !important; height: 44px !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #1c1c1e !important; display: grid; place-items: center; border-radius: 50%; cursor: pointer; }
+.qplus svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.qplus.busy svg { animation: qspin .8s linear infinite; opacity: .5; }
+@keyframes qspin { to { transform: rotate(360deg); } }
+html:not(.pc) .qbar { position: fixed; top: auto; left: 10px; right: 70px; bottom: calc(max(5px, env(safe-area-inset-bottom, 0px) - 14px) - 1px); padding: 0; background: none; z-index: 22; }
+html:not(.pc) .qback { position: fixed; left: 10px; bottom: calc(max(5px, env(safe-area-inset-bottom, 0px) - 14px) - 1px); z-index: 22; }
+html:not(.pc) .hback, html.pc .qback { display: none !important; }
+html.qtyping:not(.pc) .qbar { right: 10px; bottom: calc(var(--kb, 0px) + 8px); }
+html.qtyping:not(.pc) .qbar .qside, html.qtyping:not(.pc) #mtFanB:not(#_):not(#_) { display: none !important; }
+html.qtyping:not(.pc) #scr:not(#_) { top: max(calc(env(safe-area-inset-top, 0px) + 6px), var(--vt, 0px)); bottom: var(--kb, 0px); }
 .qhead { margin: 18px 0 6px; font-size: 1.05rem; }
 .qsub { margin: 12px 0 6px; font-size: .88rem; color: var(--muted); display: flex; align-items: baseline; gap: 6px; }
 .qsub small { font-weight: 400; }
 .cpic { width: 38px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--lav); grid-row: 1 / span 3; align-self: center; }
-.scands { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+.scands { display: grid; gap: 6px; }
 .scand { display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
 .scand img, .scand .noimg { width: 40px; height: 56px; object-fit: cover; border-radius: 6px; flex: none; background: var(--lav); }
 .scand .cbody { flex: 1; min-width: 0; display: grid; gap: 1px; }

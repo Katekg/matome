@@ -110,7 +110,7 @@ function syncHtml() {
 // タイトルは出さない（2026-10-19）。タブは画面の下に固定。作品数などの要約と「自動更新」「今すぐ更新」を1行に
 // 2026-12-09: 「自動更新」「今すぐ更新」は設定のタブだけに出す。追いかけ・観たいでは、未実施・2日以上前（.stale）のときだけ出す（CSS）
 // 2026-12-11: 下のタブをやめた。作品の画面は右上に「設定」、設定の画面は左上に「← 作品へ」
-const header = (sub, tab) => `<div class="subrow">${tab === "chat" ? `<a class="back hback" href="#">← 作品へ</a>` : ""}<p class="sub" id="sub">${sub}</p>${syncHtml()}${layHtml()}<button class="rbtn" id="refreshBtn" type="button">今すぐ更新</button>${tab === "chat" ? "" : `<a class="gearb" href="#chat" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.chat}</svg>設定</a>`}</div>`;
+const header = (sub, tab) => `<div class="subrow">${tab === "chat" ? `<a class="back hback" href="#">← 作品へ</a>` : ""}<p class="sub" id="sub">${sub}</p>${syncHtml()}${layHtml()}<button class="rbtn" id="refreshBtn" type="button">今すぐ更新</button>${tab === "chat" ? `<a class="qside qback" href="#" aria-label="作品へ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></a>` : ""}</div>`;
 
 // ===== データ購読 =====
 let dbState = "loading", services = [], picks = [], chats = [], works = [], taste = null, loaded = false, daily = {}, cands = [], refreshInfo = null, loadError = "", lastLoad = 0, sheetUrl = "";
@@ -404,12 +404,22 @@ function drawNet() {
     catch { addMsg("保存できませんでした。もう一度試してください。"); }
   };
 }
+// 2026-12-11: 検索窓はSafariのように画面の下。キーボードが出ているあいだは、バーをキーボードのすぐ上に移し、一覧も見えている範囲に収める
+(function () {
+  const vv = window.visualViewport, root = document.documentElement; if (!vv) return;
+  const fit = () => {
+    const a = document.activeElement, on = !!(a && a.id === "q") && vv.scale < 1.05, kb = on ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    root.classList.toggle("qtyping", on); root.style.setProperty("--kb", kb + "px"); root.style.setProperty("--vt", (on ? Math.round(vv.offsetTop) : 0) + "px");
+  };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit);
+  document.addEventListener("focusin", fit); document.addEventListener("focusout", () => setTimeout(fit, 60));
+})();
 async function netSearch() {
   const q = String($("#q").value || "").trim(); if (!q) { $("#q").focus(); return; }
-  const b = $("#netBtn"); b.disabled = true; b.textContent = "探し中…"; addMsg("");
-  try { addCands = (await rpc("searchWorks", q)) || []; netQ = q; drawNet(); }
+  const b = $("#netBtn"); b.disabled = true; b.classList.add("busy"); $("#q").blur(); scTo(0); addMsg("ネットで探しています…");
+  try { addCands = (await rpc("searchWorks", q)) || []; netQ = q; addMsg(""); drawNet(); }
   catch { addMsg("ネットで探せませんでした。少しして、もう一度試してください。"); }
-  finally { b.disabled = false; b.textContent = "＋ ネットで探す"; }
+  finally { b.disabled = false; b.classList.remove("busy"); }
 }
 // 登録ずみの作品の絵（Filmarksのポスター）がまだ無いものを、サーバーで少しずつ集める（観たいを開いたとき、1回につき最大20件×数回）
 let posterBusy = false, posterDone = false;
@@ -437,16 +447,15 @@ function renderList(st) {
   const isW = st === "watched";
   // 2026-12-09: 観たいの上の「224作品」はチップ「観たい 224」と重なるのでやめ、その場所に日々記録帳への案内を出す。種類はチップをやめてプルダウンに
   app.innerHTML = header(isW ? "" : `<a class="reclink" href="${esc(NOTION_REC)}" target="_blank" rel="noopener">見た・読んだの記録はこちら（日々記録帳）↗</a>`, isW ? "rec" : "") +
-    `<form class="row qrow" id="qForm"><input class="input" id="q" type="search" enterkeyhint="search" placeholder="作品名・タグで探す" value="${esc(F.q)}" autocomplete="off"><button class="btn" type="submit" id="netBtn">＋ ネットで探す</button></form>
-     <div id="netBox"></div>` +
+    `<form class="qbar" id="qForm"><a class="qside gearb" href="#chat" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.chat}</svg></a><div class="qpill"><svg class="qmag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="作品を探す" aria-label="作品を探す" value="${esc(F.q)}" autocomplete="off"><button class="qplus" type="submit" id="netBtn" aria-label="ネットで探して追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></form>
+     <p class="msg" id="addMsg"></p><div id="netBox"></div>` +
     (isW ? "" : `<div id="dailyBox"></div><h3 class="qhead">観たい</h3><div class="chips" id="stChips"></div>`) + `
      <div class="row"><select class="input" id="kind" aria-label="種類"></select>
        <select class="input" id="sort" aria-label="並び順">${isW ? "" : `<option value="aff">好みに近い順</option>`}<option value="score">${isW ? "★が高い順" : "平均スコア順"}</option><option value="new">新しい順</option><option value="title">五十音順</option></select></div>
-     <p class="msg" id="addMsg"></p>
      <div id="listBox"></div>`;
   bindTabs();
   $("#sort").value = isW ? F.sort : F.qsort;
-  $("#q").oninput = e => { F.q = e.target.value; shown = 60; store.set("filt", { ...F, q: "" }); drawList(); };
+  $("#q").oninput = e => { F.q = e.target.value; shown = 60; scTo(0); store.set("filt", { ...F, q: "" }); drawList(); };
   $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
   $("#qForm").onsubmit = e => { e.preventDefault(); netSearch(); };
   if (!isW) { firstDraw = true; drawDaily(); }
@@ -487,8 +496,8 @@ function drawList() {
   } else arr.sort(SORTS[st === "queue" && F.qsort !== "aff" ? F.qsort : F.sort](st === "queue" ? "queue" : st));
   const rated = all.filter(w => w.rating != null);
   if (st === "watched") $("#sub").textContent = `${all.length}作品${rated.length ? `・平均★${(rated.reduce((s, w) => s + w.rating, 0) / rated.length).toFixed(1)}` : ""}`;   // 2026-12-04: 要約は短く（長いと「中」だけが2行目に落ちていた）
-  if (!all.length) { box.innerHTML = `<p class="empty">${st === "watched" ? "まだ記録がありません。上の「＋ ネットで探す」から入れるか、「相談」タブで見終わった作品を伝えてください。" : "観たい作品はまだありません。上の欄に作品名を入れて「＋ ネットで探す」で足せます。"}</p>`; return; }
-  if (!arr.length) { box.innerHTML = `<p class="empty">条件に合う作品がありません。${F.q.trim() ? "まだ入っていない作品なら、「＋ ネットで探す」で探せます。" : ""}</p>`; return; }
+  if (!all.length) { box.innerHTML = `<p class="empty">${st === "watched" ? "まだ記録がありません。下の検索窓の「＋」から入れるか、「相談」タブで見終わった作品を伝えてください。" : "観たい作品はまだありません。下の検索窓に作品名を入れて「＋」を押すと足せます。"}</p>`; return; }
+  if (!arr.length) { box.innerHTML = `<p class="empty">条件に合う作品がありません。${F.q.trim() ? "まだ入っていない作品なら、検索窓の「＋」でネットから探せます。" : ""}</p>`; return; }
   const avgNote = arr.slice(0, shown).some(w => w.status !== "watched" && w.avg != null) ? `<p class="avgnote">右の数字は、Filmarksなどの平均★</p>` : "";
   // 2026-12-11: 観たいは、契約中のサービスで見放題の作品を先に、そのほかを後に分けて並べる（それぞれの中は選んだ並び順のまま）
   let listHtml;
@@ -751,7 +760,7 @@ xStyle.textContent = `
 .dlday { flex: none; font-size: .7rem; font-weight: 700; border-radius: 999px; padding: 0 7px; margin-right: 6px; background: var(--lav); color: var(--muted); }
 .dlday.td { background: var(--accent); color: #fff; }
 .prog .btn { padding: 6px 8px; }
-.undo { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60; display: flex; gap: 14px; align-items: center; background: #2c2b3a; color: #fff; border-radius: 999px; padding: 8px 16px; font-size: .85rem; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: calc(100% - 32px); }
+.undo { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 60; display: flex; gap: 14px; align-items: center; background: #2c2b3a; color: #fff; border-radius: 999px; padding: 8px 16px; font-size: .85rem; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: calc(100% - 32px); }
 .undo[hidden] { display: none; }
 .undo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dpeek { font-size: .74rem; color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
