@@ -457,6 +457,7 @@ function renderList(st) {
   $("#sort").value = isW ? F.sort : F.qsort;
   $("#q").oninput = e => { F.q = e.target.value; shown = 60; scTo(0); store.set("filt", { ...F, q: "" }); drawList(); };
   $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
+  const pill = $("#qForm .qpill"); if (pill) pill.onclick = e => { if (!e.target.closest("button, input")) $("#q").focus(); };   // 虫めがねや余白を押しても、打てるように
   $("#qForm").onsubmit = e => { e.preventDefault(); netSearch(); };
   if (!isW) { firstDraw = true; drawDaily(); }
   document.documentElement.style.setProperty("--qh", $("#qForm").offsetHeight + "px");   // 2026-12-11: 検索窓と「次に見る」は上に固定する（次に見るは検索窓のすぐ下）
