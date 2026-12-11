@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v227';
+  var CACHE = 'matome-v228';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '227', updOff = false, updLast = 0, updNew = false;
+  var SVER = '228', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1044,6 +1044,42 @@
     shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}header{gap:3px}header h1{font-size:14.5px}#stamp{padding:3px 5px}header .icon{width:27px}header #mtHome{padding:0 4px!important;margin-right:1px!important}}' + HIT('#tabs button', '-8px 0 -5px'),
     sanpo: '.eprow button{min-height:38px}' + HIT('.ib', '-5px')
   };
+  // ---- 大きいデータの置き場（2026-12-11）----
+  //   献立のデータ（レシピ5000件・約3.5MB）は、iPhoneの localStorage（約5MB、日本語は1字2バイト）に入りきらず、前回の内容を覚えられなかった。
+  //   そのため開くたびに10秒ほど「ぐるぐる」していた。大きいものは IndexedDB に置く。core.bigPut(名前, 値) / core.bigGet(名前)（どちらも約束を返す。だめなときは false / null）
+  var bigDB = null;
+  function bigOpen() {
+    if (bigDB) return bigDB;
+    bigDB = new Promise(function (ok, ng) {
+      var q = indexedDB.open('matome-big', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
+      q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ng(q.error); };
+    });
+    bigDB.catch(function () { bigDB = null; });
+    return bigDB;
+  }
+  core.bigPut = function (k, v) {
+    return bigOpen().then(function (db) { return new Promise(function (ok) { var t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { ok(true); }; t.onerror = t.onabort = function () { ok(false); }; }); }).catch(function () { return false; });
+  };
+  core.bigGet = function (k) {
+    var got = bigOpen().then(function (db) { return new Promise(function (ok) { var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { ok(q.result === undefined ? null : q.result); }; q.onerror = function () { ok(null); }; }); }).catch(function () { return null; });
+    return Promise.race([got, new Promise(function (ok) { setTimeout(function () { ok(null); }, 2500); })]);   // まれに返事が来ない端末があるので、待ちすぎない
+  };
+  // ---- 献立のデータを、ほかのアプリを開いている間に裏で読んでおく（2026-12-11 本人の希望）----
+  //   開いて5秒たってから。1回約2.7MBあるので、前に読んでから1時間は読み直さない（献立を開いたときは、いつもどおり最新を読む）
+  function preKondate() {
+    if (FACE === 'kondate' || APP === 'home' || document.hidden || navigator.onLine === false || !core.key() || !core.who()) return;
+    var cn = navigator.connection || {}; if (cn.saveData || /2g/.test(cn.effectiveType || '')) return;
+    var at = Date.now(), old = Number(RS.getItem(NS + 'preK')) || 0; if (at - old < 60 * 60e3) return;
+    try { RS.setItem(NS + 'preK', String(at)); } catch (e) { return; }
+    rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'kondate', fn: 'getData', key: core.key(), args: [], z: typeof DecompressionStream === 'function' ? 1 : 0 }) })
+      .then(function (r) { return r.text(); }).then(function (t) { var j = JSON.parse(t); if (!j.z && !j.ok) throw 0; return core.bigGet('kondate').then(function (x) { return x && x.at > at ? true : core.bigPut('kondate', { at: at, raw: t }); }); })
+      .then(function (ok) { if (!ok) throw 0; }).catch(function () { try { RS.setItem(NS + 'preK', String(Date.now() - 50 * 60e3)); } catch (e) { } });   // 失敗したら10分後にもう一度
+  }
+  core.preDone = function () { try { RS.setItem(NS + 'preK', String(Date.now())); } catch (e) { } };
+  window.addEventListener('load', function () { setTimeout(preKondate, 5000); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(preKondate, 5000); });
+
   // ---- 先読み：まだ開いたことのないアプリの画面のファイルを、裏で端末に覚えておく（初めて開くとき・電波が弱いときに早く出る）----
   // 開いて4秒たってから、1つずつ。すでに覚えている物は取りに行かない。通信量を節約する設定・とても遅い回線のときはしない。覚えるのは sw.js（データは扱わない）
   try {

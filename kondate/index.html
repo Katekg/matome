@@ -1177,6 +1177,8 @@ const $ = id => document.getElementById(id);
 // 前回読んだデータをスマホに残しておき、開いたらまずそれを出す（裏で最新を読んで入れ替える）
 const DATA_KEY = "dataCache1";
 function saveCache(d) {
+  // 2026-12-11: 約3.5MBあってiPhoneの localStorage には入りきらないので、大きいデータの置き場（shim.js の bigPut）に置く。使えないときだけ今までの場所
+  if (!TEST && window.MATOME && MATOME.bigPut) { const at = Date.now(); MATOME.bigPut("kondate", { at, json: JSON.stringify({ ...d, job: null }) }).then(ok => { if (ok) { try { localStorage.removeItem(DATA_KEY); } catch (e) {} } }); return; }
   try { localStorage.setItem(DATA_KEY, JSON.stringify({ ...d, job: null })); }
   catch (e) { try { localStorage.setItem(DATA_KEY, JSON.stringify({ ...d, job: null, photos: [] })); } catch (e2) {} }
 }
@@ -1187,11 +1189,12 @@ async function load() {
   const d = await run0("getData");
   WQ.forEach(op => wqApply(d, op.fn, op.a));
   (d.stock || []).forEach(s => { s.qty = toFrac(s.qty); });
-  Object.assign(S, d); S.stale = false; showStale(false); saveCache(d);
+  Object.assign(S, d); S.stale = false; showStale(false); saveCache(d); if (window.MATOME && MATOME.preDone) MATOME.preDone();
   vegMigrate(); unitMigrate(); unitMigrate2(); bookUnitMigrate(); countMigrate(); laurierMigrate();
   // 2026-11-30: AIで考える仕組みはやめた（AIの作業の記録は読まない。段取りの先作りもしない）
   S.job = null; S.jobWait = null; S.jobFail = null; try { localStorage.removeItem("jobFail"); } catch (e) {}
-  draw();
+  // 2026-12-11: 前回の内容を出したあとで最新が届いたとき、画面の中の欄に字を入れている途中なら、入れ終わってから描き直す
+  const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && $("app").contains(ae)) ae.addEventListener("blur", () => setTimeout(draw, 300), { once: true }); else draw();
 }
 // 2026-12-01: 重い計算（献立を組む）の前に使う。ぐるぐるを画面に出してから計算を始める（出す前に計算が始まると、画面が固まったように見えた）
 const busyPaint = (text, sub) => { busy(true, text, sub); return new Promise(r => requestAnimationFrame(() => setTimeout(r, 60))); };
@@ -8327,12 +8330,21 @@ function todayBtns(root) {
 }
 new MutationObserver(() => todayBtns()).observe(document.body, { childList: true, subtree: true }); todayBtns();
 testBar(); if (TEST) document.title = "🧪 " + document.title;
-try { const c = JSON.parse(localStorage.getItem(DATA_KEY) || "null"); if (c) { WQ.forEach(op => wqApply(c, op.fn, op.a)); Object.assign(S, c); S.stale = true; draw(); showStale(true); } } catch (e) { S.stale = false; }
+// 前回の内容を出す。20分以内に読んだものなら、裏で読み直している印（ぐるぐる）は出さない
+const bootCache = (async () => {
+  try {
+    let c = null, at = 0;
+    const x = !TEST && window.MATOME && MATOME.bigGet ? await MATOME.bigGet("kondate") : null;
+    if (x) { at = x.at; if (x.json) c = JSON.parse(x.json); else { const j = await unGz(JSON.parse(x.raw)); c = j && j.ok ? { ...j.r, job: null } : null; if (c) (c.stock || []).forEach(s => { s.qty = toFrac(s.qty); }); } }
+    if (!c) c = JSON.parse(localStorage.getItem(DATA_KEY) || "null");
+    if (c) { WQ.forEach(op => wqApply(c, op.fn, op.a)); Object.assign(S, c); S.stale = true; draw(); showStale(Date.now() - at > 20 * 60e3); }
+  } catch (e) { S.stale = false; }
+})();
 // 2026-12-02: 残っている献立の案は、作ってから12時間たったら捨てる（前の日の古い案を「決める」で取り込み、献立が1週間分ふえていた）
 { const k0 = lsGet("draftKeep"), t0 = k0 && k0.draft ? +String(k0.draft.jobId || "").replace(/^\D+/, "") : 0; if (k0 && (!t0 || Date.now() - t0 > 12 * 3600e3)) { try { localStorage.removeItem("draftKeep"); } catch (e) {} } }
 { const k = lsGet("draftKeep"); if (k && k.draft && !S.draft) { S.draft = k.draft; S.applied = k.draft.jobId; const c = k.ctx || {}; S.slotSel = S.slotSel || c.slotSel; S.rbWish = S.rbWish || c.rbWish || ""; S.dealText = S.dealText || c.dealText || ""; S.tab = "menu"; } }
 { const f = lsGet("jobFail"); if (f) S.jobFail = f; }
-load().catch(e => { if (S.stale) { const b = $("staleBn"); b.textContent = "最新の内容を読み込めませんでした（前回の内容を表示中）: " + String(e && e.message || e).slice(0, 120); return; } $("app").innerHTML = `<div class="msg">読み込めませんでした: ${esc(e.message)}<br>スプレッドシートで setup() を実行したか確かめてください。</div>`; });
+bootCache.then(load).catch(e => { if (S.stale) { const b = $("staleBn"); b.textContent = "最新の内容を読み込めませんでした（前回の内容を表示中）: " + String(e && e.message || e).slice(0, 120); return; } $("app").innerHTML = `<div class="msg">読み込めませんでした: ${esc(e.message)}<br>スプレッドシートで setup() を実行したか確かめてください。</div>`; });
 </script>
 <datalist id="qUnits"><option value="個"><option value="本"><option value="枚"><option value="パック"><option value="袋"><option value="束"><option value="株"><option value="切れ"><option value="玉"><option value="丁"><option value="節"><option value="尾"><option value="g"><option value="ml"><option value="あり"></datalist>
 </body>
