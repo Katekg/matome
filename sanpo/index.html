@@ -111,6 +111,7 @@ body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}
 .foot{display:flex;gap:8px;margin-top:14px}
 .foot .btn{flex:1;padding:12px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 190px);z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
+#toast .tu{margin-left:10px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13px}
 /* パソコン版 */
 html.pc main,html.pc header{max-width:980px;margin-left:auto;margin-right:auto}
 html.pc #home{max-width:560px;margin:20px auto 0}
@@ -238,7 +239,17 @@ function api(fn, args) {
   });
 }
 var toastT = 0;
-function toast(t) { var x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { x.hidden = true; }, 3200); }
+var toastEnd = null;   // 「元に戻す」つきの知らせが消えるときにやること（サーバーへ送るのを、それまで待たせている）
+function toastFlush() { var f = toastEnd; toastEnd = null; if (f) f(); }
+function toast(t) { toastFlush(); var x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { x.hidden = true; }, 3200); }
+// 2026-12-11: 試しに押した「興味なし」「＋ 登録」を戻せなかったので、押した直後の知らせに「元に戻す」を付ける。end は、戻さずに消えたときにやること
+function toastUndo(t, label, undo, end) {
+  toastFlush(); var x = $('toast'); x.innerHTML = esc(t) + '<button class="tu">' + esc(label) + '</button>'; x.hidden = false; clearTimeout(toastT);
+  toastEnd = end || null;
+  x.querySelector('.tu').onclick = function () { toastEnd = null; clearTimeout(toastT); x.hidden = true; undo(); };
+  toastT = setTimeout(function () { x.hidden = true; toastFlush(); }, 7000);
+}
+addEventListener('pagehide', toastFlush); document.addEventListener('visibilitychange', function () { if (document.hidden) toastFlush(); });   // アプリを閉じる前に、待たせていた分を送る
 function mins(sec) { return sec ? Math.max(1, Math.round(sec / 60)) + '分' : ''; }
 function clock(s) { s = Math.max(0, Math.floor(s || 0)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
 
@@ -520,11 +531,19 @@ $('eps').addEventListener('click', function (e) {
   else if (act === 'down') {
     var wasCur = cur && cur.id === ep.id;
     if (wasCur) { done[ep.id] = 1; next(true); if (cur && cur.id === ep.id) { cur = null; A.removeAttribute('src'); A.load(); $('pl').hidden = true; document.body.classList.remove('playing'); } }
+    var at = D.eps.indexOf(ep);
     D.eps = D.eps.filter(function (x) { return x.id !== ep.id; }); lsSet('data', D); paint();
-    toast('この番組は、もう出しません');
-    api('rate', [ep.id, -1]).catch(function () { toast('保存できませんでした'); });
+    // サーバーへは「元に戻す」の知らせが消えてから送る（送ったあとは、番組ごと出なくなって戻せないため）
+    toastUndo('この番組は、もう出しません', '元に戻す', function () {
+      D.eps.splice(Math.min(at, D.eps.length), 0, ep); if (wasCur) { delete done[ep.id]; lsSet('done', done); } lsSet('data', D); paint(); toast('元に戻しました');
+    }, function () { api('rate', [ep.id, -1]).catch(function () { toast('保存できませんでした'); }); });
   }
-  else if (act === 'sub') api('subscribe', [{ id: ep.showId }]).then(function (s) { D.shows = s; lsSet('data', D); paint(); }, function (x) { toast(x.message); });
+  else if (act === 'sub') api('subscribe', [{ id: ep.showId }]).then(function (s) {
+    D.shows = s; lsSet('data', D); paint();
+    toastUndo('登録しました。下の「登録した番組」に入りました', '取り消す', function () {
+      api('unsubscribe', [ep.showId]).then(function () { D.shows = D.shows.filter(function (x) { return x.id !== String(ep.showId); }); lsSet('data', D); paint(); toast('登録を取り消しました'); }, function (x) { toast(x.message); });
+    });
+  }, function (x) { toast(x.message); });
 });
 $('subs').addEventListener('click', function (e) {
   var b = e.target.closest('[data-unsub]'); if (!b) return;
