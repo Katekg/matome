@@ -636,7 +636,7 @@
     hibi: 'html:not(.pc):not(.qtyping) #app' + TN + '{top:' + TT + '!important}' + TQ + '#app>header h1' + TN + '{display:none!important}' + TQ + '#app>header' + TN + '{min-height:0!important;padding:2px 0!important}' +
       TQ + '#bar' + TN + '{right:var(--qx)!important}html.qtyping:not(.pc) #bar' + TN + '{right:10px!important}' + TQ + '#map' + TN + '{height:calc(100dvh - env(safe-area-inset-top,0px) - var(--hh,20px) - var(--qb) - 116px)!important}',
     sakuhin: 'html:not(.pc):not(.qtyping) #scr' + TN + '{top:' + TT + '!important}' + THIDE('#app.wrap') + TQ + '.qbar' + TN + '{right:var(--qx)!important}html.qtyping:not(.pc) .qbar' + TN + '{right:10px!important}',
-    squat: TQ + '#scr' + TN + '{top:' + TT + '!important}' + THIDE('#scr'),
+    squat: THIDE('#scr'),
     sanpo: TQ + '#scr' + TN + '{top:' + TT + '!important}' + 'html:not(.pc){--dw:calc(100vw - 24px)!important}' + TQ + '#pl' + TN + '{right:12px!important}' + TQ + 'header' + TN + '{padding-top:2px!important}',
     shiori: TQ + '#app' + TN + '{top:' + TT + '!important;padding-top:0!important}' + THIDE('#top header') + TQ + '#top' + TN + '{top:0!important;margin-top:0!important;padding-top:0!important}' + TQ + '#top header' + TN + '{margin-top:0!important;flex-wrap:nowrap!important}' + TQ + '#top header h1' + TN + '{order:0!important;margin-right:auto!important}' + TQ + '#top header h1 #title' + TN + '{flex:none!important;max-width:100%!important}' + TQ + '#top header h1 #sub' + TN + '{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}',
     kondate: TGHOST('main#app') + TSTK('.stkTop'),
@@ -1014,7 +1014,7 @@
       'html:not(.pc) .monthnav.mn2>.lay .layb::after,html:not(.pc) .lifehead .lhl .lay .layb::after{inset:0 -8px}',
     sakuhin: '@media (max-width:599px){.subrow{flex-wrap:wrap;row-gap:4px}.subrow>.sub{flex:1 0 100%;white-space:nowrap}}' +
       '.dline .btn{min-height:40px}.rbtn{min-height:32px}.fchip{min-height:34px}.dtitle{min-height:30px}' + HIT('a.watch', '-10px -6px') + HIT('.denb', '-9px -4px'),
-    squat: '#mtUpd{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}.adj{width:34px;height:34px;line-height:34px;font-size:17px}.sqbtn{min-height:38px;padding:0 16px;font-size:13px}' + HIT('.st', '-12px -8px -12px -12px') +
+    squat: '#mtUpd{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}.adj{width:34px;height:34px;line-height:34px;font-size:17px}.sqbtn{min-height:38px;padding:0 16px;font-size:13px}' + HIT('.st', '-12px -8px -12px -12px') +
       'html:not(.pc) .top h1{font-size:15px;white-space:nowrap}.tag{font-size:11px}',
     shiori: '@media (max-width:599px){header .icon{width:29px}header .stamp{margin-left:-2px;margin-right:-2px}header{gap:3px}header h1{font-size:14.5px}#stamp{padding:3px 5px}header .icon{width:27px}header #mtHome{padding:0 4px!important;margin-right:1px!important}}' + HIT('#tabs button', '-8px 0 -5px'),
     sanpo: '.eprow button{min-height:38px}' + HIT('.ib', '-5px')

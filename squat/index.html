@@ -79,7 +79,7 @@ html.sa .top{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 /* もや対策（作品鑑賞帳と同じ）：画面全体はスクロールさせず、ステータスバーの下の枠（#scr）の中だけを動かす。上には同じ色の不透明な帯を固定する */
 :root{--sat:env(safe-area-inset-top,0px)}
 html,body{height:100%;overflow:hidden}
-#topband{position:fixed;top:0;left:0;right:0;height:calc(var(--sat) + 6px);background:var(--bg);z-index:30}
+#topband{position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--bg);z-index:30}
 #scr{position:fixed;top:calc(var(--sat) + 6px);left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .det .pg{will-change:transform}
 .navpos{margin-left:auto;font-size:12px;color:var(--sub);font-weight:500}
@@ -205,21 +205,96 @@ html.pc .chiprow .chips{position:fixed;padding:0}
 html.pc .list.days{display:block}
 html.pc .list.days .grp{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;background:transparent;border-radius:0;overflow:visible}
 html.pc .list.days .dh{padding-left:4px}
+
+/* 2026-12-12：スクワットの札を上へ（iPhoneのリマインダーのような色の札）。アプリの切り替えタブのすぐ下に固定し、一覧と記事はその下で動く。
+   下には、3本線（しぼる）・検索窓・歯車を浮かせる（iPhoneのメールと同じ。色と大きさは日々記録帳の下のバーに合わせる） */
+:root{--tt:calc(env(safe-area-inset-top,0px) + 50px);--qx:8.4vw;--qb:max(12px,env(safe-area-inset-bottom,0px))}
+html.pc{--tt:var(--sat)}
+html.land{--tt:var(--sat);--qx:8.4vh;--qb:12px}
+.top:not(#_){top:var(--tt);bottom:auto;padding:4px 8px 8px!important;box-shadow:none}
+html.pc .top:not(#_){padding-top:10px!important;border-radius:0 0 24px 24px}
+#scr:not(#_){top:calc(var(--tt) + var(--toph,104px))}
+.goals{margin:0;gap:8px}
+.goal:not(#_),.mini:not(#_){background:linear-gradient(180deg,#4da3ff,#0a6ff0);color:#fff;box-shadow:none;border-radius:20px;corner-shape:squircle}
+.goal:not(#_){position:relative;overflow:hidden;padding:9px 11px 12px;min-height:93px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+#gLike:not(#_){background:linear-gradient(180deg,#ff6f8f,#e0284f)}
+.goal.ok:not(#_):not(#_){background:linear-gradient(180deg,#4cc56c,#1d8f3e)}
+.goal.sq{flex:1.6}
+.g1,.g2{display:flex;align-items:center;gap:6px}
+.g2{align-items:flex-end;justify-content:space-between}
+.gic{flex:none;width:32px;height:32px;display:grid;place-items:center;margin-left:-3px}
+.gic svg{width:29px;height:29px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.goal .gv:not(#_){margin-left:auto;color:#fff;font-size:28px;font-weight:800;line-height:1.1}
+.goal .gv small:not(#_){color:#fff;font-size:15px;font-weight:700}
+.glb{min-width:0;font-size:14px;font-weight:700;line-height:1.25;white-space:nowrap}
+.glb small{display:block;font-size:11.5px;font-weight:600;min-height:14px}
+.top .adj:not(#_){background:rgba(255,255,255,.24)!important;color:#fff!important;border-radius:50%;corner-shape:round;flex:none}
+.top .sqbtn:not(#_){background:#fff!important;color:#0057c2!important;border-radius:99px!important;min-height:34px;padding:0 14px;font-size:14px;font-weight:700;flex:none}
+.goal .pb:not(#_){position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:0;margin:0;background:rgba(255,255,255,.28)!important}
+.goal .pb i:not(#_){background:#fff!important}
+.fold:not(#_){color:#fff;margin:0 -4px 0 0;flex:none}
+.mini:not(#_){padding:5px 7px 5px 14px}.mtxt:not(#_),.mtxt .mar:not(#_){color:#fff!important}
+.bar:not(#_){margin:0;border-radius:20px;corner-shape:squircle;min-height:93px}
+html.sqfold .bar:not(#_){min-height:46px}html.sqfold .rest b{font-size:22px}html.sqfold .rest br{display:none}
+.top:has(.bar.resting) .goals,.top:has(.bar.resting) .mini{display:none!important}
+#qbar{position:fixed;left:var(--qx);right:var(--qx);bottom:var(--qb);z-index:22;display:flex;align-items:center;gap:8px}
+html.pc #qbar{left:50%;right:auto;width:min(520px,80%);transform:translateX(-50%)}
+html.mt-rail.pc #qbar{left:calc(50% + 98px)}
+html.pc #qbar .fw,html.pc #qbtn{display:none!important}
+html.indet #qbar{display:none}
+#qbar .cir:not(#_),#qbar .qp,#qbar .fw{corner-shape:round!important;background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
+#qbar .cir{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0}
+#qbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+#qbar #gearBtn svg{width:25px;height:25px;stroke-width:1.7}
+#qbar .qp{flex:1 1 0;min-width:0;height:48px;border-radius:99px;display:flex;align-items:center;gap:9px;padding:0 6px 0 15px}
+#qbar .qp svg{width:20px;height:20px}
+#qbar #q{flex:1 1 0;min-width:0;width:auto;height:44px;font:inherit;font-size:16px;color:#1c1c1e;border:0!important;outline:0;background:none!important;box-shadow:none!important;margin:0!important;padding:0!important;-webkit-appearance:none;appearance:none}
+#q::-webkit-search-cancel-button{display:none}
+#qx{width:36px;height:44px;display:grid;place-items:center;color:#8a8a8e}#qx[hidden]{display:none}
+#qbar .fw{display:contents}#flab,#qbtn{display:none!important}
+html:not(.pc) #qbar.on:not(.qopen) .fw{flex:1 1 0;min-width:0;display:flex;align-items:center;height:48px;border-radius:99px;padding:0 10px 0 4px;gap:7px}
+html:not(.pc) #qbar.on:not(.qopen) #fbtn{width:40px;height:40px;box-shadow:none}
+#qbar.on #fbtn:not(#_):not(#_){background:#007aff!important;color:#fff!important}
+html:not(.pc) #qbar.on:not(.qopen) #flab{display:block!important;flex:1;min-width:0;text-align:left;line-height:1.25;height:48px;padding:0}
+#flab b{display:block;font-size:12.5px;font-weight:700;color:#1c1c1e}#flab span{display:block;font-size:12.5px;font-weight:700;color:#007aff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(.pc) #qbar.on:not(.qopen) #qbtn{display:grid!important}html:not(.pc) #qbar.on:not(.qopen) .qp{display:none}
+html.qtyping:not(.pc) #qbar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px)}
+html.qtyping:not(.pc) #qbar .cir,html.qtyping:not(.pc) #top{display:none!important}
+html.qtyping:not(.pc) #scr:not(#_){top:max(calc(var(--sat) + 6px),var(--vt,0px));bottom:var(--kb,0px)}
+.botsp{height:calc(var(--qb) + 72px)}
+.det{padding-bottom:calc(var(--qb) + 48px)}
+.mkbtn{bottom:calc(var(--qb) + 12px)}
+.toast{bottom:calc(var(--qb) + 60px)}
+html.mt-rail #sLay{display:none}
+@media (max-width:599px){#sLay{display:none}}
+html:not(.pc) .chiprow,#btnRefresh{display:none!important}
+html.pc .chiprow{position:static;padding:0}
+html.pc .chiprow .chips{top:calc(var(--sat) + var(--toph,60px) + 18px)}
+/* しぼる画面（メールの「フィルタ」と同じ形） */
+.sheet.flt:not(#_){background:#f2f2f7;padding:12px 16px calc(env(safe-area-inset-bottom) + 20px)}
+.flhd{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-bottom:10px}
+.flhd b{text-align:center;font-size:17px}
+.flok:not(#_){width:44px;height:44px;border-radius:50%;corner-shape:round;background:#007aff;color:#fff;display:grid;place-items:center}
+.sheet.flt svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fltl{font-size:13px;color:#6b6b70;margin:0 0 6px 14px}
+.flg{background:#fff;border-radius:24px;corner-shape:squircle;overflow:hidden}
+.flr:not(#_){display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 16px;text-align:left;font-size:17px;color:#1c1c1e}
+.flr + .flr{border-top:1px solid #e5e5ea}
+.flr svg:first-child{color:#007aff}.flr span{flex:1}.flr .ck{color:#007aff;visibility:hidden}.flr[aria-pressed="true"] .ck{visibility:visible}
 </style>
 </head>
 <body>
 <div class="top" id="top">
-  <div class="mini" id="mini"><button type="button" class="mtxt" id="miniOpen" aria-label="スクワットの箱を開く"><span id="miniTxt">スクワット</span><span class="mar">▲</span></button><button type="button" class="sqbtn" id="miniSq">開始</button></div>
+  <div class="mini" id="mini"><button type="button" class="mtxt" id="miniOpen" aria-label="スクワットの札を開く"><span id="miniTxt">スクワット</span><span class="mar">▼</span></button><button type="button" class="sqbtn" id="miniSq">開始</button></div>
   <div class="goals">
-    <div class="goal sq r" id="gSq">
-      <div class="gl"><span id="sqLabel">Lv1 スクワット</span><span class="sqrow"><button class="adj" id="minus">−</button><button class="adj" id="plus">+</button></span></div>
-      <div class="sqrow"><div class="gv" id="sqVal">0<small>/10回</small></div><span style="flex:1"></span><button class="sqbtn" id="sqBtn">開始</button></div>
+    <div class="goal sq" id="gSq">
+      <div class="g1"><span class="gic"><svg viewBox="0 0 24 24"><path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10"/></svg></span><button class="adj" id="minus" aria-label="1回へらす">−</button><button class="adj" id="plus" aria-label="1回ふやす">+</button><div class="gv" id="sqVal">0<small>/10</small></div></div>
+      <div class="g2"><div class="glb"><small id="phase"></small><span id="sqLabel">スクワット Lv1</span></div><button class="sqbtn" id="sqBtn">開始</button></div>
       <div class="pb"><i id="sqBar"></i></div>
-      <div class="phase" id="phase"></div>
     </div>
-    <div class="goal r" id="gLike">
-      <div class="gl"><span>今日のいいね</span><button type="button" class="fold" id="goalFold" aria-label="スクワットの箱をたたむ">▼</button></div>
-      <div class="gv" id="likeVal">0<small>/5</small></div>
+    <div class="goal" id="gLike">
+      <div class="g1"><span class="gic"><svg viewBox="0 0 24 24"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></svg></span><div class="gv" id="likeVal">0<small>/5</small></div></div>
+      <div class="g2"><div class="glb">今日のいいね</div><button type="button" class="fold" id="goalFold" aria-label="スクワットの札をたたむ">▲</button></div>
       <div class="pb"><i id="likeBar"></i></div>
     </div>
   </div>
@@ -233,13 +308,19 @@ html.pc .list.days .dh{padding-left:4px}
 <div id="scr">
 <div id="listView">
   <div id="notes"></div>
-  <div class="chiprow" id="chiprow"><div class="chips" id="chips"></div><div class="tools" id="listTools"><span id="layBox"></span><button class="ib" id="btnRefresh" title="新しい記事を取得">⟳</button><button class="ib" id="btnSettings" title="設定">⚙︎</button></div></div>
+  <div class="chiprow" id="chiprow"><div class="chips" id="chips"></div><button class="ib" id="btnRefresh" title="新しい記事を取得" hidden>⟳</button></div>
   <div class="list" id="list"></div>
   <div class="botsp"></div>
 </div>
 <div class="det" id="detView"></div>
 </div>
 
+<div id="qbar">
+  <div class="fw"><button type="button" class="cir" id="fbtn" aria-label="しぼる"><svg viewBox="0 0 24 24"><path d="M4 7h16M6.5 12h11M9.5 17h5"/></svg></button><button type="button" id="flab"><b>フィルタ</b><span></span></button></div>
+  <div class="qp"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="検索" aria-label="記事を探す" autocomplete="off"><button type="button" id="qx" aria-label="検索をやめる" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button type="button" class="cir" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+  <button type="button" class="cir" id="gearBtn" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
 <button class="mkbtn" id="mkBtn">🖍 マーカーして関連記事を探す</button>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn"></button></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -367,17 +448,64 @@ function impHit(id){
   lsSet('snImp',IMP);
 }
 var impIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){var el=e.target;if(e.isIntersecting){clearTimeout(el._imp);el._imp=setTimeout(function(){impHit(el.dataset.id)},1500)}else clearTimeout(el._imp)})},{root:$('scr'),threshold:0.6}):null;
-function observeRows(){if(!impIO)return;impIO.disconnect();if(filter!=='all'&&filter!=='rec')return;Array.prototype.forEach.call($('list').querySelectorAll('.row'),function(r){impIO.observe(r)})}
+function observeRows(){if(!impIO)return;impIO.disconnect();if(query)return;if(filter!=='all'&&filter!=='rec')return;Array.prototype.forEach.call($('list').querySelectorAll('.row'),function(r){impIO.observe(r)})}
 function hasMarker(id){return D.markers.some(function(m){return m.id===id})}
 
 /* ---------- 一覧 ---------- */
 var revisit={};
 /* 2026-12-09：スマホ幅では印だけ（👍☆🖍👎）にして、6つが1行に収まるようにする。パソコン版は字も出す */
 var CHIPS=[['all','すべて'],['rec','おすすめ'],['good','👍','グッド'],['star','☆','お気に入り'],['rel','🖍','関連・マーカー'],['bad','👎','バッド']];
-function renderChips(){$('chips').innerHTML=CHIPS.map(function(c){return '<button class="chip'+(c[2]?' ic':'')+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'"'+(c[2]?' title="'+c[2]+'" aria-label="'+c[2]+'"':'')+'>'+c[1]+(c[2]?'<span class="cx"> '+c[2]+'</span>':'')+'</button>'}).join('')}
-$('chips').onclick=function(e){var b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;if((filter==='star'||filter==='rel'||filter==='good')&&!saved)loadSaved();renderChips();renderList();$('scr').scrollTop=0};
-function loadSaved(){saved=[];run('getSaved',[],function(r){saved=r||[];renderList()})}
+function renderChips(){drawBar();$('chips').innerHTML=CHIPS.map(function(c){return '<button class="chip'+(c[2]?' ic':'')+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'"'+(c[2]?' title="'+c[2]+'" aria-label="'+c[2]+'"':'')+'>'+c[1]+(c[2]?'<span class="cx"> '+c[2]+'</span>':'')+'</button>'}).join('')}
+$('chips').onclick=function(e){var b=e.target.closest('.chip');if(b)setFilter(b.dataset.f)};
+function setFilter(f){filter=f;if((f==='star'||f==='rel'||f==='good')&&!saved)loadSaved();$('qbar').classList.remove('qopen');renderChips();renderList();$('scr').scrollTop=0}
+var savedBusy=false;
+function loadSaved(){saved=[];savedBusy=true;run('getSaved',[],function(r){savedBusy=false;saved=r||[];renderList()},function(e){savedBusy=false;saved=null;renderList();toast('保存した記事を読み込めませんでした：'+(e&&e.message||e))})}
+/* 2026-12-12：検索。空白で区切った言葉が全部入っている記事を出す。「すべて」のときは、評価済みやお気に入りも含めて探す */
+var query='';
+function norm(t){return String(t||'').normalize('NFKC').toLowerCase()}
 function listItems(){
+  var ws=norm(query).split(/\s+/).filter(Boolean);if(!ws.length)return baseItems();
+  var pool=filter==='all'?allArts().sort(function(x,y){return (y.added||0)-(x.added||0)}):baseItems();
+  return pool.filter(function(a){var t=norm([a.title,a.lead,a.source,a.keywords,a.rel,a.summary].join(' '));return ws.every(function(w){return t.indexOf(w)>=0})});
+}
+/* 下のバー（3本線・検索窓・歯車） */
+function drawBar(){
+  var c=CHIPS.filter(function(x){return x[0]===filter})[0],on=filter!=='all';
+  $('qbar').classList.toggle('on',on);$('flab').querySelector('span').textContent=(c[2]||c[1])+' ⌄';
+  if(query||document.activeElement===$('q'))$('qbar').classList.add('qopen');else $('qbar').classList.remove('qopen');
+  $('qx').hidden=!query;
+}
+var FICON={all:'<path d="M4 6h16M4 12h16M4 18h16"/>',rec:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 17v4M17 19h4"/>',good:'<path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>',star:'<path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17l-5.6 3.2 1.2-6.3L3 9.6l6.3-.8z"/>',rel:'<path d="m14 4 6 6-8 8H8l-2-2v-4z"/><path d="M4 21h8"/>',bad:'<path transform="rotate(180 12 12)" d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>'};
+function openFilter(){
+  var ck='<svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
+  $('sheet').className='sheet flt';
+  $('sheet').innerHTML='<div class="flhd"><span></span><b>フィルタ</b><button type="button" class="flok" aria-label="決定"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></div><div class="fltl">表示する記事:</div><div class="flg">'+
+    CHIPS.map(function(c){return '<button type="button" class="flr" data-f="'+c[0]+'" aria-pressed="'+(filter===c[0])+'"><svg viewBox="0 0 24 24">'+FICON[c[0]]+'</svg><span>'+(c[2]||c[1])+'</span>'+ck+'</button>'}).join('')+'</div>';
+  $('modal').classList.add('on');sheet0=sheetSnap();
+  $('sheet').querySelector('.flok').onclick=closeModal;
+  Array.prototype.forEach.call($('sheet').querySelectorAll('.flr'),function(b){b.onclick=function(){
+    Array.prototype.forEach.call($('sheet').querySelectorAll('.flr'),function(x){x.setAttribute('aria-pressed',String(x===b))});
+    setFilter(b.dataset.f);setTimeout(closeModal,160)}});
+}
+$('fbtn').onclick=function(){if(filter!=='all')setFilter('all');else openFilter()};  /* 青いとき（しぼっているとき）は、押すと「すべて」に戻る（メールと同じ） */
+$('flab').onclick=openFilter;
+$('qbtn').onclick=function(){$('qbar').classList.add('qopen');$('q').focus()};
+$('qx').onclick=function(){query=$('q').value='';$('q').blur();renderList();drawBar()};
+var qT=0;
+$('q').addEventListener('input',function(){query=$('q').value;if(query&&filter==='all'&&!saved)loadSaved();$('scr').scrollTop=0;drawBar();clearTimeout(qT);qT=setTimeout(renderList,120)});
+$('q').addEventListener('focus',drawBar);
+$('q').addEventListener('blur',function(){setTimeout(drawBar,80)});
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('q').blur()}});
+/* キーボードが出ているあいだは、バーをキーボードのすぐ上に移し、一覧も見えている範囲に収める（日々記録帳と同じ） */
+(function(){
+  var vv=window.visualViewport,root=document.documentElement;if(!vv)return;
+  var fit=function(){
+    var on=document.activeElement===$('q')&&vv.scale<1.05,kb=on?Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)):0;
+    root.classList.toggle('qtyping',on);root.style.setProperty('--kb',kb+'px');root.style.setProperty('--vt',(on?Math.round(vv.offsetTop):0)+'px');
+  };
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);document.addEventListener('focusin',fit);document.addEventListener('focusout',function(){setTimeout(fit,60)});
+})();
+function baseItems(){
   var a=allArts(),byAdded=function(x,y){return (y.added||0)-(x.added||0)};
   /* 評価済み（👍・👎）は「すべて」「おすすめ」には出さず、絞り込みで見る */
   if(filter==='all')return a.filter(function(x){return !x.rating&&D.articles.indexOf(x)>=0}).sort(byAdded);
@@ -414,7 +542,7 @@ function renderList(){
   var it=listItems();
   var days=it.length>1&&it.every(function(x,i){return !i||(it[i-1].added||0)>=(x.added||0)});
   $('list').classList.toggle('days',!!(days||it.length===1));
-  $('list').innerHTML=it.length?((days||it.length===1)?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(filter==='all'?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
+  $('list').innerHTML=it.length?((days||it.length===1)?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(savedBusy?'探しています…':query.trim()?'「'+esc(query.trim())+'」の記事は見つかりませんでした':filter==='all'?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
   var n=[];
   if(!D.hasKey)n.push('<div class="note">Geminiのキーがまだ設定されていないため、記事を要約できません。</div>');
   $('notes').innerHTML=n.join('');
@@ -471,11 +599,11 @@ function openDetail(id,ids){
   if(ids)navIds=ids;if(navIds.indexOf(id)<0)navIds=[id];
   if(!a.read){a.read=true;run('setRead',[id]);cacheSave()}
   dwellStart(id);
-  $('listView').style.display='none';$('detView').classList.add('on');renderDetail();$('scr').scrollTop=0;
+  document.documentElement.classList.add('indet');$('listView').style.display='none';$('detView').classList.add('on');renderDetail();$('scr').scrollTop=0;
   if(first)history.pushState({d:1},'');
 }
 function goBackToOrigin(){var b=backStack.pop();navIds=b.nav;openDetail(b.id)}
-function closeDetail(){dwellEnd();curId=null;backStack=[];$('detView').classList.remove('on');$('listView').style.display='';$('mkBtn').classList.remove('on');renderList();$('scr').scrollTop=listScroll}
+function closeDetail(){dwellEnd();curId=null;backStack=[];document.documentElement.classList.remove('indet');$('detView').classList.remove('on');$('listView').style.display='';$('mkBtn').classList.remove('on');renderList();$('scr').scrollTop=listScroll}
 window.addEventListener('popstate',function(){if(curId)closeDetail()});
 function marksFor(id){return D.markers.filter(function(m){return m.id===id}).map(function(m){return m.text})}
 function highlight(text,marks){
@@ -570,13 +698,14 @@ var active=false,resting=false,restEnd=0,restTimer=null,metro=null,tick=0,audio=
 function updateGoals(){
   var L=lv();if(!W)loadW();
   $('sqLabel').textContent='スクワット Lv'+L.n;
-  if(W.done){$('sqVal').innerHTML='完了<small> '+L.sets+'セット</small>';$('sqBar').style.width='100%';$('gSq').classList.add('ok')}
-  else{$('sqVal').innerHTML=W.reps+'<small>/'+L.reps+'回・セット'+W.set+'/'+L.sets+'</small>';$('sqBar').style.width=(((W.set-1)*L.reps+W.reps)/(L.reps*L.sets)*100)+'%';$('gSq').classList.remove('ok')}
+  if(W.done){$('sqVal').innerHTML='完了';$('sqBar').style.width='100%';$('gSq').classList.add('ok')}
+  else{$('sqVal').innerHTML=W.reps+'<small>/'+L.reps+'回</small>';$('sqBar').style.width=(((W.set-1)*L.reps+W.reps)/(L.reps*L.sets)*100)+'%';$('gSq').classList.remove('ok')}
   var lk=likesToday(),g=Number(D.settings.likeGoal)||5;
   $('likeVal').innerHTML=lk+'<small>/'+g+'</small>';$('likeBar').style.width=Math.min(100,lk/g*100)+'%';$('gLike').classList.toggle('ok',lk>=g);
   var all=W.done&&lk>=g,was=$('bar').classList.contains('achieved');$('bar').classList.toggle('achieved',all);
   if(all&&!was&&lsGet('sn_ach',null)!==todayStr()){lsSet('sn_ach',todayStr());chime([523,659,784,1047]);toast('🎉 今日の目標を達成しました！');run('saveWorkout',[{sets:L.sets,reps:L.reps*L.sets,done:true,likes:lk}],function(r){afterSave(r)})}
   $('sqBtn').textContent=W.done?'完了':active?'一時停止':'開始';$('sqBtn').classList.toggle('on',active);
+  if(!metro)$('phase').textContent=setTxt();
   setTopH();
   $('miniSq').textContent=$('sqBtn').textContent;$('miniSq').classList.toggle('on',active);
   $('miniTxt').textContent='スクワット '+(W.done?'完了':((W.set-1)*L.reps+W.reps)+'/'+(L.reps*L.sets))+'・いいね '+lk+'/'+g;
@@ -597,7 +726,8 @@ function startMetro(){
   };
   step();metro=setInterval(step,1000);
 }
-function stopMetro(){if(metro)clearInterval(metro);metro=null;$('phase').textContent=''}
+function stopMetro(){if(metro)clearInterval(metro);metro=null;$('phase').textContent=setTxt()}
+function setTxt(){var L=lv();return 'セット'+(W?W.set:1)+'/'+L.sets}
 function addRep(n){
   if(!W||W.done||resting)return;var L=lv();W.reps=Math.max(0,W.reps+n);
   if(n>0)tone(1175,0.1,1.3);
@@ -656,8 +786,8 @@ $('plus').onclick=function(){addRep(1)};
 $('minus').onclick=function(){addRep(-1)};
 
 /* ---------- 設定 ---------- */
-$('btnSettings').onclick=function(){
-  var s=D.settings,L=lv();
+$('gearBtn').onclick=function(){
+  var s=D.settings,L=lv();$('sheet').className='sheet';
   $('sheet').innerHTML='<h3>設定</h3>'+
     '<div class="fld"><label>スクワットのレベル<span>2日続けて達成で自動アップ</span></label><select id="sLevel">'+LEVELS.map(function(l,i){return '<option value="'+(i+1)+'"'+(L.n===i+1?' selected':'')+'>レベル'+(i+1)+'：'+l[0]+'回×'+l[1]+'セット・休憩'+l[2]+'秒・テンポ'+l[3].join('-')+'</option>'}).join('')+'</select></div>'+
     '<div class="fld"><label>今日のいいね目標</label><input type="number" id="sLike" min="1" max="30" value="'+(s.likeGoal||5)+'"></div>'+
@@ -669,8 +799,9 @@ $('btnSettings').onclick=function(){
     '<div class="fld"><label>音量<b id="vVol">'+Math.round(s.volume*100)+'%</b></label><input type="range" id="sVol" min="0.1" max="1" step="0.1" value="'+s.volume+'"></div>'+
     '<div class="fld"><label>ニュース</label><div class="srow"><button class="sec2" id="sRefresh">⟳ 今すぐ集める</button><button class="sec2" id="sCopyShare">共有用URLをコピー</button><button type="button" class="qm" data-h="hShare" aria-label="共有用URLの説明">？</button></div>'+
     '<div class="hlp" id="hShare" hidden>ショートカットの「URLの内容を取得」に、このURLと「URLエンコード済みのテキスト」をつなげて入れます。記事は1時間ごとにも自動で集めます。</div></div>'+
+    '<div class="fld" id="sLay"><label>画面の形</label><span id="layBox"></span></div>'+
     '<div class="btns"><button class="sec2" id="sReset">今日の回数をリセット</button><button class="sec2" id="sClose">閉じる</button><button class="pri" id="sSave">保存</button></div>';
-  $('modal').classList.add('on');sheet0=sheetSnap();
+  $('modal').classList.add('on');sheet0=sheetSnap();drawLay();
   $('sTh').oninput=function(){$('vTh').textContent=this.value};$('sGap').oninput=function(){$('vGap').textContent=this.value};$('sVol').oninput=function(){$('vVol').textContent=Math.round(this.value*100)+'%'};
   $('sClose').onclick=leaveModal;
   Array.prototype.forEach.call($('sheet').querySelectorAll('.qm'),function(b){b.onclick=function(e){e.preventDefault();var h=$(b.dataset.h);h.hidden=!h.hidden}});
