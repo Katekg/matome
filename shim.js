@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v302';
+  var CACHE = 'matome-v303';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '302', updOff = false, updLast = 0, updNew = false;
+  var SVER = '303', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -593,7 +593,7 @@
     // 2026-12-10: 押したら、すぐ入口に戻る（本人の希望。前は「アプリを切り替える」の紙をはさんでいたが、入口に戻りたいだけのときに2回押すことになり、押したら何が起きるかも分かりにくかった）。
     //   「このアプリの使い方」は、入口の画面でそのアプリの札を長押しすると出る（index.html）。パソコン版は左の帯に今までどおりある
     a.id = 'mtHome'; a.href = '#'; a.title = 'アプリを切り替える'; a.setAttribute('aria-label', 'アプリを切り替える');
-    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openSheet(); });   // 2026-12-11: 入口の画面をやめたので、アプリの一覧を出す（パソコン版の細い窓だけで使う。スマホ版は右下のボタン）
+    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openSheet(); });   // 2026-12-11: 入口の画面をやめたので、アプリの一覧を出す（パソコン版の細い窓だけで使う。スマホ版は上のタブ）
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
@@ -609,95 +609,9 @@
     btn.style.padding = '0'; btn.style.background = 'transparent'; btn.style.height = '26px';
     if (!btn.style.position) btn.style.marginRight = narrow() ? '3px' : '6px';
   }
-  // ---- 右下の「アプリの切り替え」ボタン（スマホ版・全アプリ共通・2026-12-11 本人の案）----
-  //   長押し → まわりに8つのアイコンが扇形に出る → 押したまま指をすべらせ、アイコンの上で離すと開く。何もない所で離すと取り消し。
-  //   軽く押したとき（動かさずに離したとき）は、扇を開いたままにして、押して選べる。使い方・合言葉の入れ直しへもここから行く。
-  //   ボタンは下のタブの帯の右端（どのアプリでも同じ場所）。アイコンの場所もいつも同じにする（指が覚えるように）。並びを変えないこと
-  //   内側の3つ＝毎日使う物。[アプリ, 角度（90＝真上、180＝左）, 中心からの長さ, 短い名前]
-  //   2026-12-11: 指と重なって見えないとのことで、外側に広げた（内 118→158、外 215→250。いちばん下の角度も 172→166 に上げた）
-  //   2026-12-11（2回目）: 右はし（ボタンの真上）は親指で隠れるので置かない（本人の希望）。角度は 110 より小さくしないこと
-  //   2026-12-11（3回目）: 並びと角度はそのままで、ボタンに近づけた（内 165→138、外 268→230。絵も 50→46）
-  //   2026-12-11（4回目）: 外に広げる前の近さ（内 118・外 215）に戻した。右はしに置かないのはそのまま
-  //   2026-12-11（5回目）: 外側の5つを内側の3つに近づけた（外 215→187）
-  var FANPOS = [['hibi', 112, 118, '日記'], ['kakeibo', 142, 118, '家計'], ['kondate', 172, 118, '献立'],
-    ['shiori', 106, 187, '旅'], ['sanpo', 123, 187, 'さんぽ'], ['squat', 140, 187, 'ニュース'], ['sakuhin', 157, 187, '作品'], ['shomo', 174, 187, '消耗品']];
-  var fanB = null, fanW = null, fanOpen = false, fanHov = -1, fanC = null;
-  var FANCSS = '#mtFanB{display:none}html:not(.pc) #mtFanB{position:fixed;right:10px;bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px);width:52px;height:52px;border-radius:50%;z-index:22;display:grid;place-items:center;background:#fff;color:#007aff;box-shadow:0 1px 8px rgba(0,0,0,.16);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}' +
-    'html:not(.pc) #mtFanB::after{content:"";position:absolute;inset:-6px}#mtFanB svg{width:25px;height:25px;pointer-events:none}html:not(.pc) #mtFanB.on{z-index:99999;transform:scale(.92)}' +
-    '#mtFanB.mt-ld::before{content:"";position:absolute;right:1px;top:1px;width:8px;height:8px;border-radius:50%;border:2px solid #007aff;border-right-color:transparent;background:#fff;animation:mtspin .8s linear infinite}' +
-    '#mtFanW{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#mtFanW.on{opacity:1;visibility:visible;pointer-events:auto}html.pc #mtFanW{display:none}' +
-    '#mtFanW .fi{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;transform:scale(.3);opacity:0;transition:transform .2s cubic-bezier(.2,1.3,.4,1),opacity .12s;cursor:pointer}#mtFanW.on .fi{opacity:1;transform:translate(var(--x),var(--y))}#mtFanW.on .fi.hv{transform:translate(var(--x),var(--y)) scale(1.28);z-index:20!important}' +
-    '#mtFanW .fi img{display:block;width:42px;height:42px;border-radius:10px;pointer-events:none;-webkit-user-drag:none}#mtFanW .fi.cur img{box-shadow:0 0 0 3px #fff}#mtFanW .fi span{position:absolute;left:50%;top:43px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;line-height:1.2;color:#fff;pointer-events:none}#mtFanW .fi.hv span{opacity:0}' +
-    '#mtFanW .fn{position:absolute;right:16px;display:flex;gap:8px;justify-content:flex-end}#mtFanW .fn b,#mtFanW .fn a{background:#fff;color:#000;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer}#mtFanW .fn a{color:#007aff}#mtFanW .fn b{display:flex;align-items:center;gap:8px;padding:7px 16px 7px 8px}#mtFanW .fn b img{width:30px;height:30px;border-radius:8px}' +
-    '@media (prefers-reduced-motion:reduce){#mtFanW,#mtFanW .fi,#mtFanB{transition:none!important}}';
-  // 各アプリの下の帯を、ボタンの分だけ左に寄せる
-  var FQ = 'html:not(.pc) ', FN = ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)';
-  var FANROOM = {
-    squat: FQ + '#top' + FN + '{padding-right:72px!important}', sanpo: FQ + '#scr' + FN + '{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)!important}',
-    shomo: FQ + '#app' + FN + '{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)!important}',
-    shiori: FQ + '.bar' + FN + '{padding-right:56px!important;padding-bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) + 3.5px)!important;grid-template-columns:auto 1fr 41px 41px!important}' + FQ + '.bar' + FN + '{gap:5px!important}' + FQ + '.bar button' + FN + '{gap:4px!important;padding-left:8px!important;padding-right:8px!important}' + FQ + '.bar .add' + FN + ',' + FQ + '.bar .fun' + FN + '{width:41px!important;min-width:0!important;padding:0!important}'
-  };
-  function fanGo(id) { if (id === FACE) return fanClose(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { } location.href = ROOT + id + '/'; }
-  function fanMake() {
-    var st = document.createElement('style'); st.id = 'mtFanCss';
-    st.textContent = FANCSS + (FANROOM[FACE] || '') + (/^(kondate|kakeibo|sakuhin)$/.test(FACE) ? (function () { var v = { kondate: '#tabs', kakeibo: 'nav.tabs.bottom', sakuhin: 'nav.tabs' }[FACE]; return FQ + v + FN + '{padding-right:78px!important}' + FQ + v + FN + '::before{right:70px!important}'; })() : '');
-    document.head.appendChild(st);
-    fanB = document.createElement('div'); fanB.id = 'mtFanB'; fanB.setAttribute('role', 'button'); fanB.tabIndex = 0; fanB.setAttribute('aria-label', 'アプリを切り替える'); fanB.innerHTML = HOME_SVG;
-    fanW = document.createElement('div'); fanW.id = 'mtFanW';
-    fanW.innerHTML = FANPOS.map(function (p, i) { return '<div class="fi' + (p[0] === FACE ? ' cur' : '') + '" data-i="' + i + '" style="z-index:' + (9 - i) + ';--x:' + (Math.cos(p[1] * Math.PI / 180) * p[2]).toFixed(1) + 'px;--y:' + (-Math.sin(p[1] * Math.PI / 180) * p[2]).toFixed(1) + 'px"><img draggable="false" alt="' + p[3] + '" src="' + ROOT + p[0] + '/icon-192.png?i=2"><span>' + p[3] + '</span></div>'; }).join('') + '<div class="fn"></div>';
-    document.body.appendChild(fanW); document.body.appendChild(fanB);
-    var tm = null, down = false, moved = false, sx = 0, sy = 0, held = false;
-    fanB.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });   // 長押しの虫めがね・吹き出し・あとから来るクリックを止める
-    fanB.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    fanB.addEventListener('pointerdown', function (e) {
-      if (e.button) return;
-      if (fanOpen) { fanClose(); return; }
-      down = true; moved = held = false; sx = e.clientX; sy = e.clientY;
-      try { fanB.setPointerCapture(e.pointerId); } catch (x) { }
-      clearTimeout(tm); tm = setTimeout(function () { if (down) { held = true; fanShow(false); } }, 180);
-    });
-    fanB.addEventListener('pointermove', function (e) {
-      if (!down) return;
-      if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 12) { moved = true; if (!held) { held = true; clearTimeout(tm); fanShow(false); } }
-      if (held) fanHover(e.clientX, e.clientY);
-    });
-    fanB.addEventListener('pointerup', function (e) {
-      if (!down) return; down = false; clearTimeout(tm);
-      if (!moved) return fanShow(true);          // 動かさずに離した：開いたままにして、押して選べるようにする
-      fanHover(e.clientX, e.clientY);
-      if (fanHov >= 0) fanGo(FANPOS[fanHov][0]); else fanClose();
-    });
-    fanB.addEventListener('pointercancel', function () { down = false; clearTimeout(tm); fanClose(); });
-    fanB.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (fanOpen) fanClose(); else fanShow(true); } });
-    fanW.addEventListener('click', function (e) {
-      if (e.target.closest('.fhelp')) { e.preventDefault(); fanClose(); return openHelp(); }
-      if (e.target.closest('.ftop')) { e.preventDefault(); return topSet(true); }
-      if (e.target.closest('.fn a')) return;
-      var f = e.target.closest('.fi'); if (f) { fanHover(-999, -999); f.classList.add('hv'); fanGo(FANPOS[+f.dataset.i][0]); } else fanClose();
-    });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fanClose(); });
-    window.addEventListener('pageshow', function (e) { if (e.persisted) fanClose(); });
-    window.addEventListener('resize', fanClose);
-  }
-  function fanShow(pin) {
-    var r = fanB.getBoundingClientRect(); fanC = [r.left + r.width / 2, r.top + r.height / 2];
-    fanW.querySelectorAll('.fi').forEach(function (x) { x.style.left = fanC[0] + 'px'; x.style.top = fanC[1] + 'px'; });
-    var n = fanW.querySelector('.fn'); n.style.top = Math.max(60, fanC[1] - 187 - 85) + 'px';
-    n.innerHTML = pin ? (HELP[FACE] ? '<a class="fhelp" href="#">使い方</a>' : '') + '<a class="ftop" href="#">上のタブにする</a><a href="' + ROOT + '?key">合言葉</a>' : '';
-    fanOpen = true; fanW.classList.add('on'); fanB.classList.add('on');
-  }
-  function fanClose() { if (!fanW) return; fanOpen = false; fanHov = -1; fanW.classList.remove('on'); fanB.classList.remove('on'); fanW.querySelectorAll('.hv').forEach(function (x) { x.classList.remove('hv'); }); }
-  function fanHover(x, y) {   // 指の下（いちばん近い）アイコンを選ぶ
-    var best = -1, bd = 38;
-    FANPOS.forEach(function (p, i) { var a = p[1] * Math.PI / 180, d = Math.hypot(fanC[0] + Math.cos(a) * p[2] - x, fanC[1] - Math.sin(a) * p[2] - y); if (d < bd) { bd = d; best = i; } });
-    if (best === fanHov) return; fanHov = best;
-    fanW.querySelectorAll('.fi').forEach(function (f, i) { f.classList.toggle('hv', i === best); });
-    var nm = best < 0 ? '' : (APPS.filter(function (a) { return a[0] === FANPOS[best][0]; })[0] || ['', ''])[1];
-    fanW.querySelector('.fn').innerHTML = nm ? '<b><img alt="" src="' + ROOT + FANPOS[best][0] + '/icon-192.png?i=2">' + nm + '</b>' : '';   // 指で隠れても分かるよう、選んでいるアプリの絵と名前を上に出す
-  }
-  // ---- 上のタブ（お試し 2026-12-12。本人の希望：右下のボタンをやめて、Safariのように上の8つの絵で切り替える） ----
+  // ---- アプリの切り替え：上の8つのタブ（スマホ版・全アプリ共通。2026-12-12 本人が、お試しのあと「上のタブにする」と決めた） ----
   //   アプリの名前が出ていた段に重ねて出すので、画面はせまくならない。絵は icons/make.py と同じ。親指の届きやすい右側に、よく使うアプリを置く。
-  //   長押しで「使い方」「合言葉」「右下のボタンに戻す」。戻したときは、右下のボタンの一覧に「上のタブにする」が出る（端末ごとに覚える：mt1:toptab）
+  //   並びは指が覚えるので変えないこと。長押しで「使い方」「合言葉」。前の、右下のボタン（長押しで扇形に広がる形）は版302まで。
   var TOPORDER = ["shomo", "sakuhin", "squat", "sanpo", "shiori", "kondate", "kakeibo", "hibi"];
   var TOPPIC = { shomo: "<path d='M12 6.6V3.6M8.2 3.6H13.6' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><rect x='9.3' y='5.8' width='5.4' height='2.6' rx='.8' fill='currentColor'/><path d='M9.6 9.1h4.8a3.2 3.2 0 0 1 3.2 3.2v6.5a2.7 2.7 0 0 1-2.7 2.7H9.1a2.7 2.7 0 0 1-2.7-2.7v-6.5a3.2 3.2 0 0 1 3.2-3.2z' fill='currentColor'/><rect x='8.9' y='13.2' width='6.2' height='4.6' rx='1.2' fill='var(--b)'/>",
     sakuhin: "<rect x='2.4' y='4.6' width='19.2' height='14.8' rx='3.8' fill='currentColor'/><path d='M10 9.1v5.8a.6.6 0 0 0 .9.5l4.9-2.9a.6.6 0 0 0 0-1l-4.9-2.9a.6.6 0 0 0-.9.5z' fill='var(--b)'/>",
@@ -707,14 +621,12 @@
     kondate: "<path d='M5 3v4.6a3 3 0 0 0 6 0V3M8 3v18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M17.6 2.4c-2.6 1.2-4 4.4-4 8.4 0 1.5.8 2.4 2.2 2.4h.8V20a1.1 1.1 0 0 0 2.2 0V3.2c0-.7-.6-1.1-1.2-.8z' fill='currentColor'/>",
     kakeibo: "<path d='M5.8 4.6H16a1.6 1.6 0 0 1 1.6 1.6V7H6a1 1 0 0 0 0 1.6h12.4A2.6 2.6 0 0 1 21 11.2v6.4a2.6 2.6 0 0 1-2.6 2.6H5.8A2.8 2.8 0 0 1 3 17.4V7.4A2.8 2.8 0 0 1 5.8 4.6z' fill='currentColor'/><path d='M21 12.2h-4.2a2.1 2.1 0 0 0 0 4.2H21' fill='var(--b)'/><circle cx='17.1' cy='14.3' r='.95' fill='currentColor'/>",
     hibi: "<rect x='3' y='4.5' width='18' height='16.5' rx='3.6' fill='currentColor'/><rect x='7' y='2.4' width='2.2' height='4.6' rx='1.1' fill='currentColor'/><rect x='14.8' y='2.4' width='2.2' height='4.6' rx='1.1' fill='currentColor'/><path d='M5.2 10h13.6' stroke='var(--b)' stroke-width='1.3'/><path d='M7 13.6h10M7 17.2h6' stroke='var(--b)' stroke-width='1.6' stroke-linecap='round'/>" };
-  var topW = null, topOn = true;
-  try { topOn = RS.getItem(NS + 'toptab') !== '0'; } catch (e) { }
-  function topSet(on) { try { RS.setItem(NS + 'toptab', on ? '1' : '0'); } catch (e) { } location.reload(); }
+  var topW = null;
   var TQ = 'html:not(.pc) ', TN = ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)', TT = 'calc(env(safe-area-inset-top,0px) + 50px)';
   var TSTK = function (l) { return l.split(',').map(function (s) { return 'html:not(.pc):not(.lifewide) ' + s + TN; }).join(',') + '{top:' + TT + '!important}'; };
   var THIDE = function (s) { return TQ + s + TN + '::before{display:none!important}'; }, TGHOST = function (s) { return TQ + s + TN + '::before{visibility:hidden!important}'; };
   var TOPCSS = '#mtTop{display:none}html:not(.pc) #mtTop{display:block;position:fixed;left:0;right:0;top:0;z-index:21;height:' + TT + ';background:#f2f2f7;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 3px) 8px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
-    'html.qtyping #mtTop,html.lifewide #mtTop,html.sheetOpen #mtTop,html.land #mtTop,html:not(.pc) #mtFanB' + TN + '{display:none!important}' +
+    'html.qtyping #mtTop,html.lifewide #mtTop,html.sheetOpen #mtTop,html.land #mtTop{display:none!important}' +
     '#mtTop nav{display:grid;grid-template-columns:repeat(8,1fr);height:43px;box-sizing:border-box;padding:3px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
     '#mtTop button' + TN + '{--b:#fff;position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:auto;height:37px;margin:0;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;color:#1c1c1e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
     '#mtTop button' + TN + '::after{content:"";position:absolute;inset:-6px 0}#mtTop button.cur' + TN + '{background:#e3e3e8;--b:#e3e3e8;color:#007aff}#mtTop button.tap' + TN + '{background:#e3e3e8;--b:#e3e3e8}' +
@@ -732,9 +644,9 @@
     shomo: TGHOST('#app.wrap') + TSTK('#subnav,.monthnav.stk,.txseg,.wigbar,.linkbar,.advsel,#view > .isearch') + TQ + '#cdock' + TN + '{right:14px!important}'
   };
   function topMenu() {
-    var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><a data-k="back">右下のボタンに戻す</a></div>';
+    var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a></div>';
     var born = Date.now();
-    m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') location.href = ROOT + '?key'; else if (k === 'back') topSet(false); });
+    m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') location.href = ROOT + '?key'; });
     document.body.appendChild(m);
   }
   function topMake() {
@@ -754,9 +666,7 @@
     });
     window.addEventListener('pageshow', function (e) { if (e.persisted) topW.querySelectorAll('.tap').forEach(function (x) { x.classList.remove('tap'); }); });
   }
-  function fanPaint() {
-    if (topOn) { if (!topW) topMake(); if (btn) topW.classList.toggle('mt-ld', btn.classList.contains('mt-ld')); return; }
-    if (!fanB) fanMake(); if (btn) fanB.classList.toggle('mt-ld', btn.classList.contains('mt-ld')); }
+  function topPaint() { if (!topW) topMake(); if (btn) topW.classList.toggle('mt-ld', btn.classList.contains('mt-ld')); }
   // 最後に開いたアプリを覚える（次に開いたとき、入口の画面を出さずにそのアプリから始める。index.html の先頭で使う）
   function rememberLast() { if (APP !== 'home' && window === window.top) try { RS.setItem(NS + 'last', FACE); } catch (e) { } }
   rememberLast(); window.addEventListener('pageshow', rememberLast);
@@ -805,7 +715,7 @@
     var h = '<div role="dialog" aria-label="使い方" style="background:' + lk('#a8a8ae') + ';color:#1c1c1e;width:100%;max-width:' + (pc ? '420px' : '480px') + ';box-sizing:border-box;border-radius:' + (pc ? '24px' : '24px 24px 0 0') + ';corner-shape:squircle;padding:18px 18px calc(env(safe-area-inset-bottom, 0px) + 16px);box-shadow:0 8px 40px rgba(0,0,0,.25)">';
     h += '<b style="display:block;font-size:16px;margin-bottom:10px">' + name + 'の使い方</b>';
     list.forEach(function (t, i) { h += '<div style="display:flex;gap:10px;margin:0 0 9px"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:' + lk('#94949b') + ';color:#1c1c1e;font:700 12px/22px -apple-system,sans-serif;text-align:center;margin-top:1px">' + (i + 1) + '</span><span>' + t + '</span></div>'; });
-    h += '<div style="font-size:12px;color:#38383c;margin:10px 0 12px">' + (narrow() ? 'もう一度見るときは、右下のボタンを軽く押して「使い方」' : 'もう一度見るときは、左の「このアプリの使い方」') + '</div>';
+    h += '<div style="font-size:12px;color:#38383c;margin:10px 0 12px">' + (narrow() ? 'もう一度見るときは、上のタブを長押しして「使い方」' : 'もう一度見るときは、左の「このアプリの使い方」') + '</div>';
     h += '<button type="button" style="display:block;width:100%;border:0;margin:0;padding:13px;border-radius:999px;background:' + lk('#2f7a5f') + ';color:#fff;font:700 15px/1.2 -apple-system,sans-serif;cursor:pointer">わかった</button></div>';
     w.innerHTML = h;
     var t0h = Date.now();   // 長押しで開いた直後に指を離したときの「押した」で、すぐ閉じないようにする
@@ -877,7 +787,7 @@
     pcBar(); paintRail();
     if (APP === 'home' || !document.body) return;
     if (!btn) { btn = make(); paint(); }
-    fanPaint();
+    topPaint();
     var lay = document.querySelector('.layb');
     var box = lay && (lay.closest('.lay') || lay.parentNode);
     if (box && box.parentNode) {
@@ -1079,7 +989,7 @@
   //   スマホ版では、どのアプリでも「右上のすみ」（上から14・右から12、26×26）。本人の希望：「全てのアプリでそのホームボタンの位置を同じ場所にしたい」
   //   上の段が画面に付いて動かないアプリは fixed、上の段が中身と一緒に流れるアプリ（献立・作品・消耗品）は absolute（一緒に流れる。流れた先の中身に重ならないように）
   //   もともと右上にあった各アプリのボタン（探す・⚙・?・表）は、その分だけ左へ寄せる
-  // 2026-12-11：スマホ版のアプリの切り替えは右下のボタン（mtFanB）にしたので、右上の #mtHome は出さない
+  // 2026-12-11：スマホ版のアプリの切り替えは専用の物（今は上のタブ #mtTop）にしたので、右上の #mtHome は出さない
   var HP = 'html:not(.pc) #mtHome{display:none!important}';
   var HPABS = '';
   var HOMEPOS = {

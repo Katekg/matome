@@ -319,7 +319,7 @@ function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 function api(fn, args) {
   return M.post(APP, fn, args || []).then(function (j) {
     if (j && j.ok) return j.r;
-    throw new Error(j && j.error === 'key' ? '合言葉を確かめられませんでした。右下のボタンを軽く押して「合言葉」から入れ直してください' : (j && j.error) || '通信に失敗しました');
+    throw new Error(j && j.error === 'key' ? '合言葉を確かめられませんでした。上のタブを長押しして「合言葉」から入れ直してください' : (j && j.error) || '通信に失敗しました');
   });
 }
 var toastT = 0;
