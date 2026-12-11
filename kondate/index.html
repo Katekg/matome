@@ -530,6 +530,13 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .cpeek h4 { margin: 8px 0 2px; font-size: .78rem; color: var(--muted); }
 .cpeek ul { list-style: none; margin: 0; padding: 0; }
 .cpeek li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 8px; font-size: .9rem; }
+.cpeek .pked { border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; margin: 8px 0 10px; display: grid; gap: 8px; }
+.cpeek .pkr { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); align-items: center; gap: 8px; }
+.cpeek .pkr > b { font-size: .95rem; }
+.cpeek .pkr > span { font-weight: 700; }
+.cpeek .pkr .qf { flex-wrap: wrap; align-items: center; }
+.cpeek .pkr .qf .qfl > small { display: none; }
+.cpeek .pkr .qf .vplus, .cpeek .pkr .qf .vden { padding-bottom: 0; }
 .cpeek li.hit { background: var(--butter); color: var(--butter-ink); font-weight: 700; }
 .cing { display: grid; gap: 2px; }
 .cing span { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); }
@@ -5164,7 +5171,8 @@ async function startCook(cooks, d, m) {
   const ov = $("cook"); keepAwake("cook", true);
 
   const review = !!d && cookPlansOf(d, m).length > 0 && cookPlansOf(d, m).every(p => p.status === "作った");
-  CK = { review, cooks, d, m, steps: [], idx: 0, di: 0, si: -1, done: {}, sw: { acc: 0, start: 0, goal: 0, from: null, rung: false }, tick: null, colors: dishColors(cooks, null), peek: false, phase: "prep" };
+  CK = { review, cooks, d, m, steps: [], idx: 0, di: 0, si: -1, done: {}, sw: { acc: 0, start: 0, goal: 0, from: null, rung: false }, tick: null, colors: dishColors(cooks, null), peek: false, phase: "prep", inv: {}, sid: {}, pl: {} };
+  invLoad();
   ov.className = "cook prep" + (cooks.length > 1 ? " multi" : "");
   ov.innerHTML = `<div class="chead"><b>${esc(cooks.map((c, j) => (cooks.length > 1 ? "①②③④⑤⑥"[j] || "" : "") + c.r.title).join("・"))}</b><span class="chbtns">${cooks.some(c => srcViewOf(c.r.id)) ? `<button class="btn alt" id="cBookB">元の画像</button>` : ""}<button class="btn ghost" id="cEnd">終了</button></span>${review ? `<div class="crev">✅ 調理済み・振り返り（${fmtDay(d)}${MEAL_LABEL[m] || m}）</div>` : ""}</div>
     <div class="cprog"><i id="cProg"></i></div>
@@ -5184,10 +5192,10 @@ async function startCook(cooks, d, m) {
   $("cAsk").onclick = e => e.stopPropagation();
   ov.onclick = e => {
     if (!CK) return;
-    if (e.target.closest(".cask, .calm, .calms")) return;
+    if (e.target.closest(".cask, .calm, .calms, .pked")) return;
     if (!$("cAlm").hidden) { $("cAlm").hidden = true; return; }
     if (!$("cAsk").hidden) { $("cAsk").hidden = true; return; }
-    const ing = e.target.closest("[data-ing]"); if (ing) { openPeek(ing.dataset.ing); return; }
+    const ing = e.target.closest("[data-ing]"); if (ing) { openPeek(ing.dataset.ing, ing.dataset.rid); return; }
     if (!$("cPeek").hidden) { $("cPeek").hidden = true; return; }
     if (CK.phase !== "cook") return;
     // 2026-12-09: 左右のタップで進む・戻るはやめた。料理の札・手順の行・「済」のボタンで動かす
@@ -5266,10 +5274,12 @@ function drawPrep() {
   // 2026-11-30: 野菜は、在庫から引く量と同じ（野菜の単位の分母で丸めた）量を出す
   const ings = new Map(); cooks.forEach(c => ingsOf(c.r).map(eachFix).forEach(i => { if (/^(水|湯|お湯|熱湯)$/.test(normName(i.name))) return;
     const b = ingBase(c.r, i.name), k = normName(b) || b, o = ings.get(k) || { name: i.name, show: String(b).replace(/^〔[^〕]*〕\s*/, ""), st: ingState(i.name, i.amount, c.k), amts: [], per: [] }, a = withGram(i.name, (vegOf(i.name) && (o.st.st === "sub" || matchStock(i.name, null, true)) ? scaleExact : scaleAmount)(String(i.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(i.name), i.name)) + lessTag(i.name) + (done ? "" : (f => { (CK.frac = CK.frac || {})[c.r.id + "|" + k] = f; return f; })(stockFrac(i.name, scaleAmount(String(i.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(i.name), i.name)))); o.amts.push(a); o.per.push({ c, amt: a }); ings.set(k, o); }));
-  const list = [...ings.values()].map(i => { const s = i.st.st === "sub" ? i.st.s : matchStock(i.name, null, true), ri = s && (i.st.st !== "sub" || (i.st.sub && (i.st.sub.user || sameSub(i.st.sub)))) ? rows.findIndex(x => x.s.id === s.id) : -1; return { ...i, s, ri }; });
+  const list = [...ings].map(([key, i]) => { i = { ...i, key }; const s = i.st.st === "sub" ? i.st.s : matchStock(i.name, null, true), ri = s && (i.st.st !== "sub" || (i.st.sub && (i.st.sub.user || sameSub(i.st.sub)))) ? rows.findIndex(x => x.s.id === s.id) : -1; return { ...i, s, ri }; });
   // 調味料など、少しだけ使う物も在庫の量を直せるように（大さじ・小さじは ml の在庫なら引いておく）
   list.forEach(i => { if (done || !i.s || i.ri >= 0 || i.s.qty === OUT || (i.st.st === "sub" && !(i.st.sub && (i.st.sub.user || sameSub(i.st.sub))))) return; const j = rows.findIndex(x => x.s.id === i.s.id); if (j >= 0) { i.ri = j; return; } let after = i.s.qty; i.amts.forEach(a => { const ml = spoonQ(i.name, a), r = ml ? subQty(after, ml) : null; if (r) after = r === "gone" ? "" : r; }); rows.push({ s: i.s, used: [], show: i.amts, after }); i.ri = rows.length - 1; });
   CK.prepList = list;
+  list.forEach(i => { if (i.s) CK.sid[i.key] = i.s.id; });
+  if (!done) { rows.forEach(x => { const v = CK.inv[x.s.id]; if (v && v.man && v.q1 === x.s.qty) x.after = x.s.qty; }); CK.pl = Object.fromEntries(rows.map(x => [x.s.id, x.after || ""])); }   // 手順の途中で先に在庫を直した物は、二重に引かない
   $("cProg").style.width = "0";
   // 使う量の合計: 野菜などは単位の数で足す（1/8株＋1/8株 → 1/4株）。ほかは同じ単位どうしを足す
   // 2026-11-30: 大さじ・小さじ・g が混ざる時は、在庫の単位（g・ml）にそろえて足す（「大さじ1/2 ＋ 小さじ4 ＋ 大さじ1」と並んでいた）。量の無い物（少々など）は後ろに
@@ -5315,14 +5325,14 @@ function drawPrep() {
   const go = async upd => {
     if (upd) {
       const ups = [], rems = [];
-      $("cStep").querySelectorAll(".pq").forEach(box => { const x = rows[+box.dataset.i], v = qtyVal(box); if (!v) rems.push(x.s.id); else if (v !== x.s.qty) ups.push({ ...x.s, qty: v }); });
+      $("cStep").querySelectorAll(".pq").forEach(box => { const x = rows[+box.dataset.i], v = qtyVal(box); if (!v) rems.push(x.s.id); else if (v !== x.s.qty) ups.push({ ...x.s, qty: v }); if (!(CK.inv[x.s.id] && CK.inv[x.s.id].q1 === x.s.qty)) CK.inv[x.s.id] = { s: clean(x.s), q0: x.s.qty, q1: v, use: useLeft(x.s.name, x.s.qty, v) }; });
       busy(true, "在庫から引いています…", "数秒で終わります");
       // 在庫を引いたら、この枠の献立は「作った」にする（今週使う在庫から外れる）
       CK.cooks.filter(c => CK.m === SIKOMI || (c.p && isSik(c.p))).forEach(c => { const o = stockOutOf(c.r); if (!o) return; const amt = scaleAmount(o.amount, c.k, o.name), old = S.stock.find(x => normName(x.name) === normName(o.name)), exp = shiftDay(today(), o.days);
         if (old) { const i = ups.findIndex(u => u.id === old.id), base = i >= 0 ? ups[i] : old, nx = { ...base, qty: sumAmounts([base.qty, amt]) || amt, exp }; if (i >= 0) ups[i] = nx; else ups.push(nx); }
         else ups.push({ id: "", name: o.name, qty: amt, cat: "冷蔵室", exp }); });
       try { const ids = CK.d ? S.plans.filter(p => p.date === CK.d && (p.meal === CK.m || (CK.m === "夜" && isSik(p) && CK.cooks.some(c => c.p && c.p.recipeId === p.recipeId))) && p.status !== "作った").map(p => p.id) : []; if (ids.length) await run("markCooked", ids, ups, rems); else { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); } await load(); } catch (e) { busy(false); alert(e.message); return; }
-      busy(false);
+      busy(false); if (CK) invSave();
     }
     if (!CK) return;
     // 2026-12-10: 記録していない食事から来たときは、手順（米を研ぐ など）は出さず、在庫を引いて記録したら終わる
@@ -5470,10 +5480,11 @@ function drawCook() {
   // 上: いま選んでいる料理の材料（いつも出す）
   $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(g.name, g.amount, c.k), am = cookAmt(cmAmt(g.name, withGram(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)))), fr = (CK.frac || {})[c.r.id + "|" + (normName(b) || b)] || "";   // 元のページの注の印（※）は出さない
       if (fr) { am.sub = am.main; am.main = fr.replace(/[（）]/g, ""); }   // 2026-12-10: 肉・魚は「今ある分の1/3」を前に出し、g は下に小さく（本人の希望）
+      const eu = editedUse(c, g); if (eu != null) { const a3 = cookAmt(eu); am.main = a3.main; am.sub = a3.sub; }
       const sp = subPlain(x), sub = sp ? "" : x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";
-      if (sp && x.sub.user) { const a2 = cookAmt(userSubAmt(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))); am.main = a2.main; am.sub = a2.sub; }   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
+      if (eu == null && sp && x.sub.user) { const a2 = cookAmt(userSubAmt(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))); am.main = a2.main; am.sub = a2.sub; }   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
       if (x.st === "skip") return "";   // 使わない材料は出さない
-      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}"><span class="ci1"><span class="cin">${esc(sp || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
+      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${esc(sp || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
   // まん中: 手順の一覧（本の順・文は全部出す）。行を押すと赤い「済」のハンコ、もう一度押すと取り消し
   const box = $("cStep"), items = bkItems(c), talk = items.filter(x => x.kind === "talk"), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
   const show = x => stepNo(scaleSteps(x.text, c.k));
@@ -5643,13 +5654,65 @@ function kitchenSvg(idx) {
   </svg>`;
 }
 // 材料をタップ → 下に在庫の一覧を出し、その材料に合わせる
-function openPeek(name) {
-  const hit = matchStock(name), cats = String(S.settings["カテゴリ"] || "").split(",").map(x => x.trim()).filter(Boolean);
+// ===== 調理中に、使う量と残りを直す（2026-12-11 本人の希望） =====
+// CK.inv[在庫のid] = { s: 引く前の在庫, q0: 引く前の量, q1: 残り, use: 使う量, u0: 直す前の使う量, ed: 使う量を変えた, man: 手順の途中で在庫を直した }。CK.sid[材料名] = 在庫のid。CK.pl[在庫のid] = まだ引いていないときの、残る予定の量
+//   調理モードを閉じて開き直しても使えるように、この端末に残す
+const invKey = () => CK.d ? `${CK.d}|${CK.m}` : bkId();
+function invLoad() { const v = lsGet("kd_cookinv"); if (v && v.id === invKey()) { CK.inv = v.inv || {}; CK.sid = v.sid || {}; } }
+const invSave = () => lsSet("kd_cookinv", { id: invKey(), inv: CK.inv, sid: CK.sid });
+// もとの量 − 使う量 ＝ 残り（もとの量 − 残り ＝ 使う量 も同じ）。"" は0。計算できないときは null
+function useLeft(name, q0, x) {
+  if (!q0) return null; if (!x) return q0;
+  const v = vegOf(name), a = v ? vegN(name, q0, v) : null, b = v ? vegN(name, x, v) : null;
+  if (a != null && b != null) { const n = Math.round((a - b) * v.d) / v.d; return n > 0 ? vegFmt(n, v) : ""; }
+  const sp = spoonQ(name, x), r = subQty(q0, x) || (sp ? subQty(q0, sp) : null); return r === "gone" ? "" : r;
+}
+// 残り＋使った量 ＝ もとの量
+function usePlus(name, q, used) {
+  const v = vegOf(name), a = v ? (q ? vegN(name, q, v) : 0) : null, ns = v ? used.map(u => vegN(name, u, v)) : [];
+  if (a != null && ns.every(n => n != null)) return vegFmt(Math.max(1, Math.round((a + ns.reduce((x, y) => x + y, 0)) * v.d)) / v.d, v);
+  const p = pqAll(q)[0]; if (!p) return !q && used.length ? sumAmounts(used) : null;
+  let t = p.n; for (const u of used) { const n = convIn(pqAll(spoonQ(name, u) || u), p.u); if (n == null) return null; t += n; }
+  return fmtUnitNum(t, p.u) + p.u;
+}
+const ingKey = (c, name) => { const b = ingBase(c.r, name); return normName(b) || b; };
+// 調理中の材料一覧に出す量（使う量を直した材料だけ）。1か所だけで使う物は直した量、何か所かで使う物は同じ割合で増減する
+function editedUse(c, g) {
+  const id = CK.sid[ingKey(c, g.name)], iv = id && CK.inv[id]; if (!iv || !iv.ed) return null;
+  const n = CK.cooks.reduce((t, x) => t + ingsOf(x.r).filter(y => CK.sid[ingKey(x, y.name)] === id).length, 0);
+  if (!iv.use) return "なし"; if (n === 1) return cmAmt(g.name, withGram(g.name, iv.use));
+  const v = vegOf(iv.s.name), N = q => v ? vegN(iv.s.name, q, v) : null, p = pqAll(iv.use)[0], a = N(iv.use) != null ? N(iv.use) : p && p.n, b = N(iv.u0) != null ? N(iv.u0) : p && convIn(pqAll(iv.u0), p.u);
+  return a > 0 && b > 0 ? cmAmt(g.name, withGram(g.name, scaleAmount(g.amount, c.k * kOf(g.name) * a / b, g.name))) : null;
+}
+function openPeek(name, rid) {
+  const c = CK.cooks.find(x => x.r.id === rid), key = c ? ingKey(c, name) : "", id0 = key && CK.sid[key], iv0 = id0 && CK.inv[id0];
+  const hit = (id0 && S.stock.find(x => x.id === id0)) || matchStock(name), st = hit || (iv0 && iv0.s) || null, sid = st && st.id;
+  // もとの量・使う量・残り
+  let q0 = null, q1 = "", use = null;
+  if (st) { const iv = CK.inv[sid], cur = hit && hit.qty !== OUT ? hit.qty : ""; q1 = cur;
+    if (iv && cur === (iv.q1 || "")) q0 = iv.q0;
+    else if (iv) q0 = iv.use == null ? null : iv.use ? usePlus(st.name, cur, [iv.use]) : cur;
+    else if (CK.pl && sid in CK.pl) { q0 = cur; q1 = CK.pl[sid]; }
+    else { const r = stockRows(CK.cooks).find(x => x.s.id === sid); if (r) q0 = usePlus(st.name, cur, r.used); }
+    if (q0) use = useLeft(st.name, q0, q1); }
+  const cats = String(S.settings["カテゴリ"] || "").split(",").map(x => x.trim()).filter(Boolean);
   const groups = [...cats, "その他"].map(c => [c, S.stock.filter(s => (cats.includes(s.cat) ? s.cat : "その他") === c).sort((a, b) => a.name.localeCompare(b.name, "ja"))]).filter(([, l]) => l.length);
-  $("cPeek").innerHTML = `<div class="secthead"><b>${hit ? `「${esc(name)}」の在庫` : `「${esc(name)}」は在庫にありません`}</b><button class="chip" id="pkX">閉じる</button></div><div class="pkbody">${groups.map(([c, l]) => `<h4>${esc(c)}</h4><ul>${l.map(s => `<li class="${hit && hit.id === s.id ? "hit" : ""}"><span>${esc(s.name)}</span><b>${esc(s.qty)}</b></li>`).join("")}</ul>`).join("")}</div>`;
-  $("cPeek").hidden = false;
-  $("pkX").onclick = e => { e.stopPropagation(); $("cPeek").hidden = true; };
-  const el = $("cPeek").querySelector("li.hit"); requestAnimationFrame(() => { if (el) el.scrollIntoView({ block: "center" }); });
+  const bx = (q, cls) => qtyBox(q, cls, null, st.name);
+  $("cPeek").innerHTML = `<div class="secthead"><b>${st ? `「${esc(st.name)}」の在庫` : `「${esc(name)}」は在庫にありません`}</b><button class="chip" id="pkX">閉じる</button></div>${st ? `<div class="pked">${use != null ? `<div class="pkr"><b>もとの量</b><span>${esc(q0)}</span></div><div class="pkr"><b>使う量</b><div id="pkUse">${bx(use, "q")}</div></div>` : ""}<div class="pkr"><b>残り</b><div id="pkRest">${bx(q1, "q")}</div></div><button class="btn wide" id="pkSave">保存</button></div>` : ""}<div class="pkbody">${groups.map(([c, l]) => `<h4>${esc(c)}</h4><ul>${l.map(s => `<li class="${hit && hit.id === s.id ? "hit" : ""}"><span>${esc(s.name)}</span><b>${esc(s.qty)}</b></li>`).join("")}</ul>`).join("")}</div>`;
+  const pk = $("cPeek"), val = x => qtyVal($(x).querySelector(".qf")); pk.hidden = false; pk.scrollTop = 0;
+  $("pkX").onclick = e => { e.stopPropagation(); pk.hidden = true; };
+  if (!st) return;
+  // 片方を直したら、もう片方も合わせる
+  let touched = "";
+  if (use != null) [["pkUse", "pkRest"], ["pkRest", "pkUse"]].forEach(([a, b]) => ["input", "change"].forEach(ev => $(a).addEventListener(ev, () => setTimeout(() => { if (!$(a)) return; touched = a; const r = useLeft(st.name, q0, val(a)); if (r != null) $(b).innerHTML = bx(r, "q"); }, 0))));
+  $("pkSave").onclick = e => { e.stopPropagation();
+    const v = val("pkRest"), u = use != null ? (touched === "pkUse" ? val("pkUse") : useLeft(st.name, q0, v)) : null, cur = hit && hit.qty !== OUT ? hit.qty : "";
+    if (key) CK.sid[key] = sid;
+    const old = CK.inv[sid] || {}; CK.inv[sid] = { s: clean(st), q0, q1: v, use: u, u0: old.u0 != null ? old.u0 : use, man: true };
+    { const o = CK.inv[sid]; o.ed = u != null && !!o.u0 && u !== o.u0; }
+    invSave(); if (CK.pl) delete CK.pl[sid];
+    if (v !== cur || !hit) { if (v) run("saveStock", [{ ...clean(st), qty: v }]); else if (hit) run("deleteStock", [sid]); }
+    pk.hidden = true; drawCook(); };
 }
 // 調理中の質問（Gemini）: 今のレシピ・手順・在庫・器具をふまえて答える。1回の質問でAIを1回使う
 function openAsk() {
