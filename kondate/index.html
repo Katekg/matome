@@ -7685,7 +7685,7 @@ const pjEnd = (ok, out) => { PJ = null; lsDel("planJob"); keepAwake("plan", fals
 async function planJobRun(J) {
   pjBegin(J); let out = "", ok = false;
   try {
-    for (let i = 0; i < 4 && !ok; i++) {
+    for (let i = 0; i < (J.opt.gate && J.tg.length > 1 ? 2 : 4) && !ok; i++) {
       pjTrim(J); if (!J.tg.filter(x => x.st !== "out").length && !J.removeIds.length) break;
       const rm = new Set(J.removeIds), P0 = S.plans.slice(), keep = P0.filter(p => !rm.has(p.id)), sig = pjSig();
       const res = await planCalc(J.tg, keep, i ? { ...J.opt, seed: String(J.opt.seed || "") + "g" + i } : J.opt);
@@ -7695,7 +7695,17 @@ async function planJobRun(J) {
       ok = await applyAi(res, { ...J.meta, removeIds: J.removeIds, slotKeys: [...new Set(J.tg.map(pjKey))], retried: true, rule: true, bg: true, ctx: {} }, "", J.id + "_" + i) !== false;
       if (!ok) { out = "献立を保存できませんでした"; break; }
     }
-  } catch (e) { console.warn("planJob", e); out = "献立を組めませんでした"; }
+    // まとめて組むと今より悪くなるときは、1食ずつ（その作り置きと一緒に）試して、よくなる所だけ替える
+    if (!ok && J.opt.gate && J.removeIds.length > 1) for (const x of J.tg.filter(x => x.st !== "lo" && x.st !== "out")) {
+      const l = S.plans.filter(p => J.removeIds.includes(p.id) && p.date === x.d && p.meal === x.m && !isLo(p)), rec = new Set(l.map(p => p.recipeId)); if (!l.length) continue;
+      const lo = S.plans.filter(p => J.removeIds.includes(p.id) && isLo(p) && rec.has(p.recipeId)), ids = [...l, ...lo].map(p => p.id), ks = new Set(lo.map(p => p.date + "|" + p.meal));
+      const tg = [x, ...J.tg.filter(y => y !== x && ks.has(pjKey(y))).map(y => ({ ...y, st: "lo" }))], rm = new Set(ids), P0 = S.plans.slice(), keep = P0.filter(p => !rm.has(p.id)), sig = pjSig();
+      if (l.some(p => !notYet(p))) continue;
+      const res = await planCalc(tg, keep, J.opt); if (pjSig() !== sig || !res.meals.length) continue;
+      const P1 = keep.concat(resRows(res)); if (planGate(P0, P1, tg) || shopItems(P1).length >= shopItems(P0).length) continue;
+      if (await applyAi(res, { ...J.meta, removeIds: ids, slotKeys: tg.map(pjKey), retried: true, rule: true, bg: true, ctx: {} }, "", "r" + Date.now()) !== false) ok = true;
+    }
+  } catch (e) { console.warn("planJob", e); if (!ok) out = "献立を組めませんでした"; }
   return pjEnd(ok, out);
 }
 // 2026-12-11: 余る食材を使い切る見直し。1食ずつ入れ替えを試して、余りが減って決まりも守れる所だけを替える（納豆を使い切るために、期間の献立を全部組み直して、買う物が17品増えていた）
