@@ -8645,14 +8645,14 @@ function chainFit(J) {
       const up = uniqPlans(S.plans.filter(p => inP(p) && notYet(p) && !isLo(p) && p.recipeId && +p.people === 2 && uses(recipeOf(p.recipeId)) && loClass(recipeOf(p.recipeId)) !== "one")).map(p => ({ rows: [{ ...p, id: "up" + p.id, people: "2.4" }], rm: [p.id], tg: [{ d: p.date, m: p.meal, st: "new" }] }));
       const all = dishCands(J, S.plans, inP, r => { const h = hits(r); return h ? h * 2 + 1 - newN(r) * 2 : newN(r) ? 0 : .2; });   // 余る物を使う料理へ替える
       const A = all.filter(c => c.v > 1), B = all.filter(c => c.v <= 1 && uses(recipeOf((S.plans.find(p => p.id === c.rm[0]) || {}).recipeId)));   // B: 少しだけ使うために買う料理を、ある物で作れる料理へ替える
-      let hit = false, cur = w0, N0 = ngOf(S.plans), y0 = shopYen(S.plans), miss = 0; const rnd = l => l[Math.floor(Math.random() * l.length)];
+      let hit = false, cur = w0, N0 = ngOf(S.plans), y0 = shopYen(S.plans), miss = 0, tries = 0; const rnd = l => l[Math.floor(Math.random() * l.length)];
       // 1〜2品をでたらめに選んで替えてみて、余りが減り、決まりに合わない所が増えなければ採る
-      while (Date.now() - t0 < TL && miss < 260) {
+      while (Date.now() - t0 < TL && miss < 420 && tries++ < 20000) {
         const cs = []; for (let k = Math.random() < .55 ? 1 : 2; k > 0; k--) { const l = Math.random() < .12 && up.length ? up : Math.random() < .7 && A.length ? A : B.length ? B : A; const c = rnd(l); if (c) cs.push(c); }
-        const ids = cs.flatMap(c => c.rm), rm = new Set(ids); miss++; if (!cs.length || rm.size !== ids.length || ids.some(id => !S.plans.some(p => p.id === id))) continue;
+        const ids = cs.flatMap(c => c.rm), rm = new Set(ids); if (!cs.length || rm.size !== ids.length || ids.some(id => !S.plans.some(p => p.id === id))) continue;
         const rows = cs.flatMap(c => c.rows); if (!rows.every(p => freshAt(recipeOf(p.recipeId), p.date, null))) continue;
         const keep = S.plans.filter(p => !rm.has(p.id)), P1 = keep.concat(rows); if (rows.some(q => keep.some(p => p.recipeId === q.recipeId && Math.abs(dayDiff(p.date, q.date)) <= REPEAT_D && !rows.some(z => z.recipeId === p.recipeId && z !== q)))) continue;
-        const w = chainYen(P1); if (w >= cur - 5) continue; const y = shopYen(P1); if (y > y0 + (cur - w) / 2) continue; const n = ngOf(P1); if (n[0] > N0[0] || n[1] > N0[1]) continue;
+        miss++; const w = chainYen(P1); if (w >= cur - 5) continue; const y = shopYen(P1); if (y > y0 + (cur - w) / 2) continue; const n = ngOf(P1); if (n[0] > N0[0] || n[1] > N0[1]) continue;
         S.plans = P1; hit = true; cur = w; N0 = n; y0 = y; miss = 0; if (Date.now() - t0 < TL * .85) break; }
       if (!hit) break;
     }
