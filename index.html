@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <script>
-// 2026-12-11：生活改善帳を開いたら、最後に使ったアプリから始める（本人の希望）。入口を見たいときは ./?home（右下のボタン→「入口の画面へ」）。合言葉が入っていないときは入口を出す
+// 2026-12-11：入口の画面（アプリの一覧・おすすめ）はやめた（本人の希望）。ここは、最後に使ったアプリへ移るだけ。合言葉が入っていないときと、./?key で開いたときだけ、合言葉を入れる画面を出す
+var MTAPPS = /^(hibi|kondate|kakeibo|sakuhin|squat|shiori|sanpo|shomo)$/;
 try { (function () { var L = localStorage, a = L.getItem('mt1:last');
-  if (!location.search && !location.hash && L.getItem('mt1:key') && L.getItem('mt1:who') && /^(hibi|kondate|kakeibo|sakuhin|squat|shiori|sanpo|shomo)$/.test(a || '')) location.replace(a + '/'); })(); } catch (e) { }
+  if (!/[?&]key\b/.test(location.search) && L.getItem('mt1:key') && L.getItem('mt1:who')) location.replace((MTAPPS.test(a || '') ? a : 'hibi') + '/'); })(); } catch (e) { }
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>生活改善帳</title>
@@ -20,189 +21,47 @@ try { (function () { var L = localStorage, a = L.getItem('mt1:last');
 <link rel="icon" href="icon-192.png?v=2">
 <script src="shim.js" data-app="home"></script>
 <style>
-:root{--bg:#f5f4f0;--card:#fff;--ink:#2a2926;--sub:#827d73;--line:#e6e2d8;--acc:#3c6e9e;--soft:#e4edf6}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overscroll-behavior:none}
-html{background:var(--bg);color-scheme:light;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans",sans-serif;font-size:15px;line-height:1.5;overflow:hidden}
+html,body{height:100%;background:#f2f2f7;color:#000;overscroll-behavior:none;color-scheme:light;-webkit-text-size-adjust:100%}
+body{font-size:15px;line-height:1.5}
 button,input{font:inherit;color:inherit;border:0;background:none;outline:0}
-button{cursor:pointer}
-.sq{border-radius:18px}
-@supports (corner-shape:squircle){.sq{border-radius:26px;corner-shape:squircle}}
-/* 上部のモヤ対策：アプリ全体を1つの固定のスクロール領域にし、上は安全領域から始める。見出しは中で貼り付ける */
-#scr{position:fixed;left:0;right:0;bottom:0;top:env(safe-area-inset-top,0px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none;display:flex;flex-direction:column}
-/* 入口は1画面に収めてスクロールさせない：残りの高さを4段（パソコン版は3段）で分け合う。画面がとても低いときだけスクロールに戻る */
-header,#who,#updBar{flex:none}
-header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 16px 8px}
-h1{font-size:19px;font-weight:700;flex:1;letter-spacing:.02em}
-h1 small{font-size:11px;font-weight:600;color:var(--acc);background:var(--soft);padding:2px 7px;margin-left:6px;border-radius:8px;vertical-align:2px}
-.lay{flex:none;display:inline-flex;gap:1px;padding:2px;background:rgba(127,127,127,.12);border-radius:9px}
-.layb{width:26px;height:22px;display:grid;place-items:center;border-radius:7px;color:var(--sub)}
-.layb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.layb[aria-pressed="true"]{background:var(--card);color:var(--acc)}
-/* 2026-12-09: 「○○として開いています／変える」の1行をやめ、上の段の顔の印1つにした（押すと変えられる）。だれか分からない間だけ言葉を出す */
-#who{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 9px;background:var(--card);border:1px solid var(--line);border-radius:12px;position:relative}
-#who::after{content:"";position:absolute;inset:-6px -4px}
-#who b{font-size:19px;line-height:1}
-#who span{font-size:12px;color:var(--sub)}
-#who.known span{display:none}
-main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 10px);max-width:560px;margin:0 auto}
-.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(96px,1fr));gap:10px}
-.app{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:0;overflow:hidden;padding:8px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}
-.app:active{transform:scale(.97)}
-.app img{flex:0 1 64px;min-height:34px;max-height:64px;width:auto;aspect-ratio:1;border-radius:15px}
-@supports (corner-shape:squircle){.app img{border-radius:21px;corner-shape:squircle}}
-.app svg{flex:0 1 46px;min-height:30px;max-height:46px;width:auto;aspect-ratio:1;color:var(--ink)}
-.todo a svg{flex:none;color:var(--ink)}
-.app strong{font-size:14px;font-weight:600}
-.app em{font-style:normal;font-size:11px;color:var(--sub);text-align:center;line-height:1.35}
-.note{flex:none;margin:8px 4px 0;font-size:11px;color:var(--sub);line-height:1.4;text-align:center}
-/* 今のおすすめ（マスの下に、小さく1行で） */
-.todo{flex:none;display:flex;align-items:center;gap:6px;margin-top:8px;min-height:30px;overflow-x:auto;scrollbar-width:none}
-.todo::-webkit-scrollbar{display:none}
-.todo:empty{display:none}
-.todo h2{flex:none;font-size:11px;font-weight:700;color:var(--acc);letter-spacing:.02em;margin-right:2px}
-.todo a{flex:none;display:flex;align-items:center;gap:5px;padding:4px 10px 4px 5px;background:var(--soft);border-radius:999px;text-decoration:none;color:inherit;font-size:12px;font-weight:600;white-space:nowrap}
-.todo a:active{opacity:.55}
-.todo a img{width:20px;height:20px;border-radius:6px}
-#updBar{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2a2926;color:#fff;font-size:13px}
-#updBar span{flex:1}
-#updBar button{padding:5px 12px;background:#fff;color:#2a2926;border-radius:9px;font-weight:600}
-#updBar .updX{background:none;color:#fff;padding:5px 6px;font-size:16px}
-dialog{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100%;height:100%;margin:0}
-dialog::backdrop{background:rgba(30,28,24,.45)}
-.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 20px);border-radius:22px 22px 0 0}
-.sheet h2{font-size:16px;margin-bottom:6px}
-.sheet p{font-size:13px;color:var(--sub);margin-bottom:12px}
-.sheet input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);background:var(--bg);border-radius:12px}
-.sheet .row{display:flex;gap:10px;margin-top:14px}
-.btn{flex:1;padding:12px;font-weight:600;background:var(--acc);color:#fff;border-radius:12px}
-.btn.sub{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
-#err{color:#b3261e;font-size:13px;min-height:1.4em;margin-top:8px}
-/* パソコン版 */
-html.pc main{max-width:960px;padding-top:6px;padding-bottom:20px}
-html.pc header{max-width:960px;margin-left:auto;margin-right:auto}
-html.pc .grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(110px,1fr));gap:16px;max-height:720px}
-html.pc .app{gap:8px}
-html.pc .todo{margin-top:12px}
-html.pc .todo a{font-size:13px}
-html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:420px;border-radius:22px}
+#box{max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 64px) 20px 40px}
+h1{font-size:25px;font-weight:800;margin-bottom:16px}
+form{background:#fff;border-radius:26px;padding:20px 18px}
+h2{font-size:17px;margin-bottom:6px}
+p{font-size:13px;color:#6c6c70;margin-bottom:12px}
+input{width:100%;font-size:16px;padding:12px 14px;background:#f2f2f7;border-radius:14px}
+#err{color:#d70015;font-size:13px;min-height:1.5em;margin-top:8px}
+.row{display:flex;gap:10px;margin-top:8px}
+.btn{flex:1;padding:12px;font-weight:700;background:#007aff;color:#fff;border-radius:999px;cursor:pointer}
+.btn.sub{background:#e5e5ea;color:#000}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="scr">
-  <header>
-    <h1>生活改善帳</h1>
-    <button id="who" class="sq" title="だれとして開いているか（押すと変えられます）" aria-label="だれとして開いているか（押すと変えられます）"><b id="whoMark">…</b><span id="whoText">確かめています</span></button>
-    <span class="lay" id="lay">
-      <button class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button>
-      <button class="layb" data-lay="pc" title="パソコン版" aria-label="パソコン版"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
-    </span>
-  </header>
-  <main>
-    <div class="grid" id="grid"></div>
-    <div class="todo" id="todo"></div>
-  </main>
+<div id="box" hidden>
+  <h1>生活改善帳</h1>
+  <form id="keyform">
+    <h2>合言葉を入れてください</h2>
+    <p id="now">2人それぞれの合言葉があります。入れた合言葉で、だれとして開くかが決まります。</p>
+    <input id="keyin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx">
+    <div id="err"></div>
+    <div class="row"><button type="button" class="btn sub" id="keycancel" hidden>やめる</button><button class="btn" data-busy="確かめています…">開く</button></div>
+  </form>
 </div>
-<dialog id="keydlg"><form class="sheet" id="keyform" method="dialog">
-  <h2>合言葉を入れてください</h2>
-  <p>2人それぞれの合言葉があります。入れた合言葉で、誰として開いているかが決まります。</p>
-  <input id="keyin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx">
-  <div id="err"></div>
-  <div class="row"><button type="button" class="btn sub" id="keycancel">やめる</button><button class="btn" data-busy="確かめています…">開く</button></div>
-</form></dialog>
 <script>
 'use strict';
-var VER = '226';
+var VER = '227';
 var M = window.MATOME;
-var APPS = [
-  { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
-  { id: 'kondate', name: '献立買物帳', sub: '献立・在庫・買い物' },
-  { id: 'kakeibo', name: '家計予算帳', sub: '予算・明細' },
-  { id: 'sakuhin', name: '作品鑑賞帳', sub: '追いかけ・観たい' },
-  { id: 'squat', name: 'スクワットニュース', sub: '運動とニュース' },
-  { id: 'shiori', name: '旅のしおり', sub: '旅の日程' },
-  { id: 'sanpo', name: 'さんぽっどキャスト', sub: '歩きながら聞く' },
-  { id: 'shomo', name: '消耗品帳', sub: '買う物・なくなる日' }
-];
 function $(id) { return document.getElementById(id); }
-// 2026-12-11：タイルの絵は、色つきの画像をやめて、下のタブと同じ線だけの絵にした（shim.js の MATOME.icon）。絵が引けないときだけ元の画像
-function icon(id, size) { return (M && M.icon && M.icon(id, size)) || '<img src="' + id + '/icon-192.png" alt="">'; }
-$('grid').innerHTML = APPS.map(function (a) {
-  return '<a class="app sq" href="' + a.id + '/">' + '<img src="' + a.id + '/icon-192.png?i=2" alt="">' + '<strong>' + a.name + '</strong></a>'   // 2026-12-09: 名前の下の小さい説明（a.sub）は、名前と絵で分かるので出さない;
-}).join('');
-// 2026-12-10: アプリの札を長押しすると、そのアプリの使い方が出る（各アプリのホームボタンは、押したらすぐ入口に戻るようにしたので、使い方の置き場所をここに移した）
-(function () {
-  var t = null, fired = false, g = $('grid');
-  function id(el) { var a = el && el.closest && el.closest('a.app'); return a ? a.getAttribute('href').replace('/', '') : ''; }
-  function show(k) { if (k && window.MATOME && MATOME.hasHelp && MATOME.hasHelp(k) && !document.getElementById('mtHelp')) { MATOME.openHelp(k); return true; } return false; }
-  g.addEventListener('touchstart', function (e) { fired = false; var k = id(e.target); clearTimeout(t); t = setTimeout(function () { if (show(k)) fired = true; }, 550); }, { passive: true });
-  ['touchend', 'touchmove', 'touchcancel'].forEach(function (n) { g.addEventListener(n, function () { clearTimeout(t); }, { passive: true }); });
-  g.addEventListener('contextmenu', function (e) { var k = id(e.target); if (k) { e.preventDefault(); clearTimeout(t); show(k); } });
-  g.addEventListener('click', function (e) { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
-})();
-
-// 今のおすすめ（マスの下の1行）：時間帯と日付で決める（サーバーには聞かない）。そのアプリをその時間帯に開いたら、済んだものとして消す
-var TODO = [   // from〜to は時（to が from より小さいものは日付をまたぐ）。day は「月の何日まで」
-  { app: 'sanpo', t: '朝の散歩', from: 5, to: 10 },
-  { app: 'squat', t: 'ニュースを足す', from: 6, to: 12 },
-  { app: 'kondate', t: '買い物を確かめる', from: 10, to: 18 },
-  // 2026-12-10: 夜は「22時に寝て6時に起きる」流れに合わせた（本人の希望）。18:00 作り始める → 19:15 食べ終わる → 20:15 スクワット → 20:30 お風呂 → 21:00 日記 → 22:00 寝る
-  //   時刻は小数で書ける（19.25 = 19時15分）。上から3つまで出るので、夜は「今することの順」に並べてある
-  { app: 'kondate', t: '夜ごはんを決める', from: 15, to: 18 },
-  { app: 'kondate', t: '夜ごはんを作る', from: 18, to: 19.25 },
-  { app: 'squat', t: 'お風呂の前にスクワット', from: 20.25, to: 21 },
-  { app: 'hibi', t: '日記をつけて寝る支度', from: 21, to: 3 },
-  { app: 'sakuhin', t: '追いかけ作品を見る', from: 19.25, to: 21 },
-  { app: 'kakeibo', t: '先月の家計簿入力', from: 0, to: 24, day: 7 }
-];
-function ymd0(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function todoNow(now) {
-  var h = now.getHours() + now.getMinutes() / 60;
-  return TODO.filter(function (x) {
-    var on = x.from < x.to ? (h >= x.from && h < x.to) : (h >= x.from || h < x.to);
-    if (!on || (x.day && now.getDate() > x.day)) return false;
-    var st = new Date(now); st.setHours(Math.floor(x.from), Math.round((x.from % 1) * 60), 0, 0); if (st > now) st.setDate(st.getDate() - 1);   // この時間帯の始まり
-    if (x.app === 'hibi') {   // 2026-12-09: 日記は「開いたか」ではなく「今日の分を書いたか」で決める（開いただけで消えると、書き忘れる）。夜中の0〜3時は、前の日の分でもよい
-      try { var hs = JSON.parse(localStorage.getItem('hibi1') || '{}').list || [], ok = {}; ok[ymd0(now)] = 1; if (h < 3) { var y = new Date(now); y.setDate(y.getDate() - 1); ok[ymd0(y)] = 1; }
-        return !hs.some(function (r) { return r.kind === '日記' && ok[r.date]; }); } catch (e) { }
-    }
-    return !(M.seen && M.seen(x.app) >= st.getTime());
-  }).slice(0, 3);
+function last() { try { var a = M.last(); return MTAPPS.test(a) ? a : 'hibi'; } catch (e) { return 'hibi'; } }
+function go() { location.replace(last() + '/'); }
+function showKey(msg) {
+  $('box').hidden = false; $('err').textContent = msg || '';
+  $('keycancel').hidden = !(M.key() && M.who());
+  if (M.who()) $('now').textContent = '今は ' + M.who() + ' として開いています。入れた合言葉で、だれとして開くかが変わります。';
 }
-function paintTodo() {
-  var list = todoNow(new Date());
-  $('todo').innerHTML = list.length ? '<h2>おすすめ</h2>' + list.map(function (x) {
-    return '<a href="' + x.app + '/">' + icon(x.app, 20) + '<span>' + x.t + '</span></a>';
-  }).join('') : '';
-}
-paintTodo();
-
-// 誰として開いているか
-function paintWho() {
-  var w = M.who(), k = M.key();
-  $('whoMark').textContent = w || (k ? '…' : '？');
-  $('whoText').textContent = w ? '' : (k ? '確かめています' : '合言葉を入れる');
-  $('who').classList.toggle('known', !!w);
-}
-function checkWho() {
-  paintWho();
-  if (!M.key()) return openKey();
-  if (M.who()) return;
-  M.post('core', 'who').then(function (j) {
-    if (j && j.ok) { M.setWho(j.r.who); paintWho(); }
-    else { M.setKey(''); paintWho(); openKey('合言葉が違います'); }
-  }, function () { $('whoText').textContent = '電波がないため確かめられません'; });
-}
-function openKey(msg) { $('err').textContent = msg || ''; $('keyin').value = ''; if (!$('keydlg').open) $('keydlg').showModal(); }
-function closeKey() {   // 入力画面：何か入れていたら、捨ててよいか確かめる
-  if ($('keyin').value.trim() && !confirm('入れた合言葉を捨てて閉じますか？')) return;
-  $('keydlg').close();
-}
-$('who').onclick = function () { openKey(); };
-$('keycancel').onclick = closeKey;
-$('keydlg').addEventListener('click', function (e) { if (e.target === $('keydlg')) closeKey(); });   // 背景を押しても閉じる
-$('keydlg').addEventListener('cancel', function (e) { e.preventDefault(); closeKey(); });
+$('keycancel').onclick = function () { if ($('keyin').value.trim() && !confirm('入れた合言葉を捨てて閉じますか？')) return; go(); };
 $('keyform').onsubmit = function (e) {
   e.preventDefault();
   var k = $('keyin').value.trim(); if (!k) return;
@@ -210,40 +69,20 @@ $('keyform').onsubmit = function (e) {
   var old = M.key();
   M.setKey(k);
   M.post('core', 'who').then(function (j) {
-    if (j && j.ok) { M.setWho(j.r.who); $('keyin').value = ''; $('keydlg').close(); paintWho(); }
+    if (j && j.ok) { M.setWho(j.r.who); go(); }
     else { M.setKey(old); M.askWho(); $('err').textContent = '合言葉が違います'; }
   }, function () { M.setKey(old); M.askWho(); $('err').textContent = '電波がないため確かめられません'; });
 };
-
-// パソコン版の見え方：上の小さいアイコンで切り替える。選んだ方を端末に覚え、選んでいなければ幅900px以上でパソコン版
-function layoutMode() { var v = null; try { v = localStorage.getItem('layout'); } catch (e) { } return v === 'pc' || v === 'sp' ? v : (window.innerWidth >= 900 ? 'pc' : 'sp'); }
-function applyLayout() { var m = layoutMode(); document.documentElement.classList.toggle('pc', m === 'pc'); document.querySelectorAll('.layb').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lay === m)); }); }
-$('lay').onclick = function (e) { var b = e.target.closest('.layb'); if (!b) return; try { localStorage.setItem('layout', b.dataset.lay); } catch (x) { } applyLayout(); };
-window.addEventListener('resize', applyLayout); applyLayout();
-
-// 新しい版の確認：開いたとき・裏から戻ったとき・窓に戻ったとき・画面に出ている間は5分ごと（1分に1回まで）
-var verLast = 0;
-function checkVer() {
-  if (Date.now() - verLast < 60000 || $('updBar')) return; verLast = Date.now();
-  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
-    v = v.trim(); if (!v || v === VER || $('updBar')) return;
-    var bar = document.createElement('div'); bar.id = 'updBar';
-    bar.innerHTML = '<span>新しい版があります</span><button type="button">更新する</button><button type="button" class="updX" aria-label="閉じる">×</button>';
-    bar.querySelector('button').onclick = goUpdate;
-    bar.querySelector('.updX').onclick = function () { bar.remove(); };
-    $('scr').insertBefore(bar, $('scr').firstChild);
-  }, function () { });
+function begin() {
+  if (/[?&]key\b/.test(location.search) || !M.key()) return showKey();
+  if (M.who()) return go();
+  M.post('core', 'who').then(function (j) {
+    if (j && j.ok) { M.setWho(j.r.who); go(); }
+    else { M.setKey(''); showKey('合言葉が違います'); }
+  }, function () { go(); });   // 電波がないだけなら、覚えてある合言葉のまま開く
 }
-function goUpdate() {
-  if ($('keydlg').open && $('keyin').value.trim() && !confirm('入力中の内容を捨てて更新しますか？')) return;
-  var go = function () { location.replace(location.pathname + '?v=' + Date.now()); };
-  if (window.caches) caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(go, go); else go();
-}
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { checkVer(); paintWho(); paintTodo(); } });
-window.addEventListener('focus', checkVer);
-window.addEventListener('pageshow', function () { paintWho(); paintTodo(); });
-setInterval(function () { if (document.visibilityState === 'visible') { checkVer(); paintTodo(); } }, 5 * 60 * 1000);
-checkVer(); checkWho();
+window.addEventListener('pageshow', function (e) { if (e.persisted) begin(); });   // 「戻る」でここに来たとき
+begin();
 </script>
 </body>
 </html>

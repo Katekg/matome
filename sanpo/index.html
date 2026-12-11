@@ -234,7 +234,7 @@ function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 function api(fn, args) {
   return M.post(APP, fn, args || []).then(function (j) {
     if (j && j.ok) return j.r;
-    throw new Error(j && j.error === 'key' ? '合言葉を確かめられませんでした。入口の画面で入れ直してください' : (j && j.error) || '通信に失敗しました');
+    throw new Error(j && j.error === 'key' ? '合言葉を確かめられませんでした。右下のボタンを軽く押して「合言葉」から入れ直してください' : (j && j.error) || '通信に失敗しました');
   });
 }
 var toastT = 0;
@@ -247,7 +247,7 @@ var D = lsGet('data', null), done = lsGet('done', {}), view = 'home', busyRefres
 function fieldName(id) { var n = ''; ((D && D.fields) || []).forEach(function (f) { if (f[0] === id) n = f[1]; }); return n; }
 function setData(d) { D = d; lsSet('data', d); var keep = {}; d.eps.forEach(function (e) { if (done[e.id]) keep[e.id] = 1; }); done = keep; lsSet('done', done); paint(); }
 function load() {
-  if (!M.key()) { $('homeMsg').innerHTML = 'まだ合言葉が入っていません。<a href="../?home">入口の画面</a>で入れてください。'; return; }
+  if (!M.key()) { $('homeMsg').innerHTML = 'まだ合言葉が入っていません。<a href="../?key">ここ</a>から入れてください。'; return; }
   api('getData').then(function (d) {
     setData(d);
     if (d.stale) refresh(true);

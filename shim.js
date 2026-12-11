@@ -86,7 +86,7 @@
   var KEYNAMES = { hibiKey: 'json', shioriKey: 'raw', snKey: 'raw', sakuhinKey: 'raw', kkKey: 'raw', kdKey: 'raw' };
 
   function stop(msg) {
-    document.documentElement.innerHTML = '<body style="font:16px -apple-system,sans-serif;padding:60px 24px;line-height:1.7">' + msg + '<p><a href="' + ROOT + '?home">入口に戻る</a></p></body>';
+    document.documentElement.innerHTML = '<body style="font:16px -apple-system,sans-serif;padding:60px 24px;line-height:1.7">' + msg + '<p><a href="' + ROOT + '">開き直す</a></p></body>';
     throw new Error('matome shim: ' + msg);
   }
   if (!RS) stop('この端末では保存場所を使えないため、このアプリを開けません。');
@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v226';
+  var CACHE = 'matome-v227';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '226', updOff = false, updLast = 0, updNew = false;
+  var SVER = '227', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -592,8 +592,8 @@
     var a = document.createElement('a');
     // 2026-12-10: 押したら、すぐ入口に戻る（本人の希望。前は「アプリを切り替える」の紙をはさんでいたが、入口に戻りたいだけのときに2回押すことになり、押したら何が起きるかも分かりにくかった）。
     //   「このアプリの使い方」は、入口の画面でそのアプリの札を長押しすると出る（index.html）。パソコン版は左の帯に今までどおりある
-    a.id = 'mtHome'; a.href = ROOT + '?home'; a.title = '生活改善帳の入口へ'; a.setAttribute('aria-label', '生活改善帳の入口へ戻る');
-    a.addEventListener('click', function (e) { e.stopPropagation(); a.style.opacity = '.5'; });
+    a.id = 'mtHome'; a.href = '#'; a.title = 'アプリを切り替える'; a.setAttribute('aria-label', 'アプリを切り替える');
+    a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openSheet(); });   // 2026-12-11: 入口の画面をやめたので、アプリの一覧を出す（パソコン版の細い窓だけで使う。スマホ版は右下のボタン）
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
@@ -611,7 +611,7 @@
   }
   // ---- 右下の「アプリの切り替え」ボタン（スマホ版・全アプリ共通・2026-12-11 本人の案）----
   //   長押し → まわりに8つのアイコンが扇形に出る → 押したまま指をすべらせ、アイコンの上で離すと開く。何もない所で離すと取り消し。
-  //   軽く押したとき（動かさずに離したとき）は、扇を開いたままにして、押して選べる。入口の画面・使い方へもここから行く。
+  //   軽く押したとき（動かさずに離したとき）は、扇を開いたままにして、押して選べる。使い方・合言葉の入れ直しへもここから行く。
   //   ボタンは下のタブの帯の右端（どのアプリでも同じ場所）。アイコンの場所もいつも同じにする（指が覚えるように）。並びを変えないこと
   //   内側の3つ＝毎日使う物。[アプリ, 角度（90＝真上、180＝左）, 中心からの長さ, 短い名前]
   var FANPOS = [['hibi', 88, 118, '日記'], ['kakeibo', 130, 118, '家計'], ['kondate', 172, 118, '献立'],
@@ -677,7 +677,7 @@
     var r = fanB.getBoundingClientRect(); fanC = [r.left + r.width / 2, r.top + r.height / 2];
     fanW.querySelectorAll('.fi').forEach(function (x) { x.style.left = fanC[0] + 'px'; x.style.top = fanC[1] + 'px'; });
     var n = fanW.querySelector('.fn'); n.style.top = Math.max(60, fanC[1] - 215 - 95) + 'px';
-    n.innerHTML = pin ? (HELP[FACE] ? '<a class="fhelp" href="#">使い方</a>' : '') + '<a href="' + ROOT + '?home">入口の画面へ</a>' : '';
+    n.innerHTML = pin ? (HELP[FACE] ? '<a class="fhelp" href="#">使い方</a>' : '') + '<a href="' + ROOT + '?key">合言葉</a>' : '';
     fanOpen = true; fanW.classList.add('on'); fanB.classList.add('on');
   }
   function fanClose() { if (!fanW) return; fanOpen = false; fanHov = -1; fanW.classList.remove('on'); fanB.classList.remove('on'); fanW.querySelectorAll('.hv').forEach(function (x) { x.classList.remove('hv'); }); }
@@ -708,13 +708,13 @@
     });
     h += '</div>';
     if (HELP[FACE]) h += '<button type="button" id="mtHelpBtn" style="display:block;width:100%;box-sizing:border-box;border:0;margin:12px 0 0;padding:11px;border-radius:14px;corner-shape:squircle;background:' + lk('#94949b') + ';color:#1c1c1e;text-align:center;font:600 14px/1.4 -apple-system,sans-serif;cursor:pointer">？ このアプリの使い方</button>';
-    h += '<a href="' + ROOT + '?home" style="display:block;margin-top:' + (HELP[FACE] ? '8px' : '12px') + ';padding:11px;border-radius:14px;corner-shape:squircle;background:' + lk('#94949b') + ';color:#1c1c1e;text-align:center;text-decoration:none;font-weight:600">入口の画面へ</a></div>';
+    h += '<a href="' + ROOT + '?key" style="display:block;margin-top:' + (HELP[FACE] ? '8px' : '12px') + ';padding:11px;border-radius:14px;corner-shape:squircle;background:' + lk('#94949b') + ';color:#1c1c1e;text-align:center;text-decoration:none;font-weight:600">合言葉を入れ直す</a></div>';
     w.innerHTML = h;
     w.addEventListener('click', function (e) { if (e.target === w) closeSheet(); else if (e.target.closest('#mtHelpBtn')) openHelp(); });
     document.body.appendChild(w);
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeSheet(); closeHelp(); } });
-  core.openSheet = openSheet;
+  core.openSheet = openSheet; core.last = function () { try { return RS.getItem(NS + 'last') || ''; } catch (e) { return ''; } };
   // ---- 使い方（初めての人向けの短い案内・2026-12-07）----
   // 顔の印 →「このアプリの使い方」でいつでも開ける。👩🏼には、各アプリを初めて開いたときに1回だけ自動で出す。
   // 文は短く（1アプリ4行まで）。画面の言葉を変えたら、ここも合わせる。旅のしおりは自分の「？」があるので入れない
@@ -738,7 +738,7 @@
     var h = '<div role="dialog" aria-label="使い方" style="background:' + lk('#a8a8ae') + ';color:#1c1c1e;width:100%;max-width:' + (pc ? '420px' : '480px') + ';box-sizing:border-box;border-radius:' + (pc ? '24px' : '24px 24px 0 0') + ';corner-shape:squircle;padding:18px 18px calc(env(safe-area-inset-bottom, 0px) + 16px);box-shadow:0 8px 40px rgba(0,0,0,.25)">';
     h += '<b style="display:block;font-size:16px;margin-bottom:10px">' + name + 'の使い方</b>';
     list.forEach(function (t, i) { h += '<div style="display:flex;gap:10px;margin:0 0 9px"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:' + lk('#94949b') + ';color:#1c1c1e;font:700 12px/22px -apple-system,sans-serif;text-align:center;margin-top:1px">' + (i + 1) + '</span><span>' + t + '</span></div>'; });
-    h += '<div style="font-size:12px;color:#38383c;margin:10px 0 12px">' + (narrow() ? 'もう一度見るときは、入口の画面でこのアプリの札を長押し' : 'もう一度見るときは、左の「このアプリの使い方」') + '</div>';
+    h += '<div style="font-size:12px;color:#38383c;margin:10px 0 12px">' + (narrow() ? 'もう一度見るときは、右下のボタンを軽く押して「使い方」' : 'もう一度見るときは、左の「このアプリの使い方」') + '</div>';
     h += '<button type="button" style="display:block;width:100%;border:0;margin:0;padding:13px;border-radius:999px;background:' + lk('#2f7a5f') + ';color:#fff;font:700 15px/1.2 -apple-system,sans-serif;cursor:pointer">わかった</button></div>';
     w.innerHTML = h;
     var t0h = Date.now();   // 長押しで開いた直後に指を離したときの「押した」で、すぐ閉じないようにする
@@ -797,7 +797,7 @@
         else if (b.dataset.mt === 'sp') { var x = document.querySelector('.layb[data-lay="sp"]'); if (x) x.click(); setTimeout(paintRail, 0); }
       });
     }
-    var h = '<a class="mtTop" href="' + ROOT + '?home">生活改善帳</a>';
+    var h = '<div class="mtTop">生活改善帳</div>';
     APPS.forEach(function (a) { h += '<a href="' + ROOT + a[0] + '/"' + (a[0] === FACE ? ' class="on" aria-current="page"' : '') + '><img src="' + ROOT + a[0] + '/icon-192.png?i=2" alt=""><span>' + a[1] + '</span></a>'; });
     h += '<div class="mtSp"></div>';
     if (w) h += '<div class="mtWho">' + w + ' として開いています</div>';

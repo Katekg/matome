@@ -803,7 +803,7 @@ function bringNow() {
 var bringBag = 'hand';
 function bringSheet() {
   var p = who();
-  if (!p) return open_('<h2>🎒 持ち物の一覧</h2><div class="memo">持ち物は人ごとに分かれています。入口の画面（右上の印）で、だれとして開くかを選んでください。入口へは、上の段の生活改善帳のアイコン →「入口の画面へ」で行けます</div><div class="acts"><button class="sq" data-act="memo">戻る</button></div>');
+  if (!p) return open_('<h2>🎒 持ち物の一覧</h2><div class="memo">持ち物は人ごとに分かれています。右下のボタンを軽く押して「合言葉」から、合言葉を入れ直してください</div><div class="acts"><button class="sq" data-act="memo">戻る</button></div>');
   var g = bringG || (bringG = bringNow()), l = bringList(p, g), d = bringDone(p), go = g === 'go';
   var tabs = '<div class="chips wrap bkg">' + BGROUPS.map(function (x) {
     var c = bringNum(p, x[0]);
