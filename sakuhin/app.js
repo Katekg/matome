@@ -449,7 +449,7 @@ function renderList(st) {
   const isW = st === "watched";
   // 2026-12-09: 観たいの上の「224作品」はチップ「観たい 224」と重なるのでやめ、その場所に日々記録帳への案内を出す。種類はチップをやめてプルダウンに
   app.innerHTML = header(isW ? "" : `<a class="reclink" href="${esc(NOTION_REC)}" target="_blank" rel="noopener">見た・読んだの記録はこちら（日々記録帳）↗</a>`, isW ? "rec" : "") +
-    `<form class="qbar" id="qForm"><a class="qside gearb" href="#chat" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.chat}</svg></a><div class="qpill"><svg class="qmag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="作品を探す" aria-label="作品を探す" value="${esc(F.q)}" autocomplete="off"><button class="qplus" type="submit" id="netBtn" aria-label="ネットで探して追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></form>
+    `<form class="qbar" id="qForm"><a class="qside gearb" href="#chat" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.chat}</svg></a><div class="qpill"><svg class="qmag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="検索" aria-label="作品を探す" value="${esc(F.q)}" autocomplete="off"><button class="qx" type="button" id="qx" aria-label="検索をやめる"${F.q ? "" : " hidden"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button class="qside qplus" type="submit" id="netBtn" aria-label="ネットで探して追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></form>
      <p class="msg" id="addMsg"></p><div id="netBox"></div>` +
     (isW ? "" : `<div id="dailyBox"></div><h3 class="qhead">観たい</h3><div class="chips" id="stChips"></div>`) + `
      <div class="row"><select class="input" id="kind" aria-label="種類"></select>
@@ -457,8 +457,9 @@ function renderList(st) {
      <div id="listBox"></div>`;
   bindTabs();
   $("#sort").value = isW ? F.sort : F.qsort;
-  $("#q").oninput = e => { F.q = e.target.value; shown = 60; scTo(0); store.set("filt", { ...F, q: "" }); drawList(); };
+  $("#q").oninput = e => { F.q = e.target.value; $("#qx").hidden = !F.q; shown = 60; scTo(0); store.set("filt", { ...F, q: "" }); drawList(); };
   $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
+  $("#qx").onclick = () => { F.q = $("#q").value = ""; $("#qx").hidden = true; $("#q").blur(); shown = 60; drawList(); };
   const pill = $("#qForm .qpill"); if (pill) pill.onclick = e => { if (!e.target.closest("button, input")) $("#q").focus(); };   // 虫めがねや余白を押しても、打てるように
   $("#qForm").onsubmit = e => { e.preventDefault(); netSearch(); };
   if (!isW) { firstDraw = true; drawDaily(); }
@@ -500,7 +501,7 @@ function drawList() {
   const rated = all.filter(w => w.rating != null);
   if (st === "watched") $("#sub").textContent = `${all.length}作品${rated.length ? `・平均★${(rated.reduce((s, w) => s + w.rating, 0) / rated.length).toFixed(1)}` : ""}`;   // 2026-12-04: 要約は短く（長いと「中」だけが2行目に落ちていた）
   if (!all.length) { box.innerHTML = `<p class="empty">${st === "watched" ? "まだ記録がありません。下の検索窓の「＋」から入れるか、「相談」タブで見終わった作品を伝えてください。" : "観たい作品はまだありません。下の検索窓に作品名を入れて「＋」を押すと足せます。"}</p>`; return; }
-  if (!arr.length) { box.innerHTML = `<p class="empty">条件に合う作品がありません。${F.q.trim() ? "まだ入っていない作品なら、検索窓の「＋」でネットから探せます。" : ""}</p>`; return; }
+  if (!arr.length) { box.innerHTML = `<p class="empty">条件に合う作品がありません。${F.q.trim() ? "まだ入っていない作品なら、検索窓の右の「＋」でネットから探せます。" : ""}</p>`; return; }
   const avgNote = arr.slice(0, shown).some(w => w.status !== "watched" && w.avg != null) ? `<p class="avgnote">右の数字は、Filmarksなどの平均★</p>` : "";
   // 2026-12-11: 観たいは、契約中のサービスで見放題の作品を先に、そのほかを後に分けて並べる（それぞれの中は選んだ並び順のまま）
   let listHtml;
