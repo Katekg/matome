@@ -42,7 +42,7 @@ h1{font:700 16px "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.06em}
 .layb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .layb[aria-pressed=true]{background:var(--soft);color:var(--acc)}
 .dlist,.rlist{display:contents}
-main{flex:1 0 auto;padding-bottom:10px}
+main{flex:1 0 auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
 /* 今日の欄 */
 .today{background:var(--card);border:1px solid var(--line);padding:10px 12px;margin-bottom:6px}
 .today .d{font-size:12px;color:var(--acc);font-weight:700;display:flex;justify-content:space-between}.today .d .run{font-weight:400;color:var(--sub);font-size:11px}
@@ -86,12 +86,13 @@ main{flex:1 0 auto;padding-bottom:10px}
 .rec .s{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .st{color:#b58a00;font-size:12px;letter-spacing:-1px;flex:0 0 auto}
 .empty{color:var(--sub);text-align:center;padding:40px 0;font-size:13px}
-#map{height:calc(100dvh - env(safe-area-inset-top,0px) - 150px);min-height:300px;border:1px solid var(--line);overflow:hidden;z-index:0}
-/* 下のバー */
-nav{position:sticky;bottom:0;z-index:6;background:var(--bg);display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;padding:6px 0 calc(env(safe-area-inset-bottom) + 8px);flex:0 0 auto;border-top:1px solid var(--line)}
-nav button{padding:8px 0;font-size:13px;color:var(--sub);border-radius:12px}
-nav button[aria-current=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 0 0 1px var(--line)}
-nav #add{background:var(--acc);color:#fff;font-size:20px;line-height:1;width:52px;font-weight:400}
+#map{height:calc(100dvh - env(safe-area-inset-top,0px) - var(--top,130px) - 90px);min-height:300px;border:1px solid var(--line);overflow:hidden;z-index:0}
+/* 2026-12-11 下のタブをやめた：上に検索窓、その下に分類（すべて・地図・日記・映像…）、＋は右上 */
+#find{position:sticky;top:calc(var(--hh,40px) - 1px);z-index:6;background:var(--bg);flex:0 0 auto;padding-top:1px}
+#find .search{display:block;margin:0}
+#find .chips{margin:0 -14px;padding:8px 14px 8px!important}
+#find #q{margin-bottom:0!important}
+#add{flex:none;align-self:center;background:var(--acc);color:#fff;width:40px;height:36px;border-radius:99px;font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
 /* シート */
 dialog{position:fixed;inset:auto 0 0 0;width:100%;max-width:480px;margin:0 auto;border:0;background:var(--card);color:var(--ink);padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);border-radius:24px 24px 0 0;max-height:92dvh;overflow-y:auto}
 dialog::backdrop{background:rgba(40,36,30,.35)}
@@ -120,18 +121,16 @@ dialog h2{font-size:14px;margin-bottom:8px;display:flex;justify-content:space-be
 .note{font-size:11.5px;color:var(--sub)}
 a{color:var(--sat)}
 /* パソコン版の見え方（html.pc のときだけ。スマホ版は変えない） */
-html.pc #app{box-sizing:border-box;max-width:1180px;padding:0 28px 0 152px}
+html.pc #app{box-sizing:border-box;max-width:1180px;padding:0 28px}
 html.pc #topband{display:none}html.pc #app{top:0}
 html.pc header{padding:18px 0 10px}
-html.pc nav{position:fixed;top:64px;bottom:auto;left:max(24px,calc(50% - 566px));width:104px;grid-template-columns:1fr;gap:4px;padding:8px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 2px 10px rgba(40,36,30,.06)}
-html.pc nav button{padding:10px 0}
-html.pc nav #add{width:auto;margin-top:6px;padding:8px 0}
 html.pc main{padding-bottom:40px}
 html.pc main[data-tab=days]{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 28px;align-items:start}
-html.pc main[data-tab=days] .today{position:sticky;top:56px}
+html.pc main[data-tab=days] .today{position:sticky;top:calc(var(--top,130px) + 4px)}
 html.pc main[data-tab=days] .dlist{display:block}
 html.pc .rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 24px}
-html.pc #map{height:calc(100dvh - 110px)}
+html.pc #map{height:calc(100dvh - var(--top,130px) - 40px)}
+html.pc #find .chips{margin:0;padding-left:0!important;padding-right:0!important;flex-wrap:wrap}
 html.pc dialog:not(#big){inset:0;margin:auto;max-width:800px;max-height:88dvh;border-radius:24px;padding:18px 24px}
 html.pc .acts{bottom:-18px;padding-bottom:12px;margin-bottom:-10px}
 html.pc #updBar{max-width:640px}
@@ -140,12 +139,9 @@ html.pc #updBar{max-width:640px}
 <body>
 <div id="topband"></div>
 <div id="app">
-  <header><h1>日々記録帳</h1><span id="gap"></span><span class="lay" role="group" aria-label="表示の切り替え"><button type="button" class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button type="button" class="layb" data-lay="pc" title="パソコン版" aria-label="パソコン版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg></button></span></header>
+  <header><h1>日々記録帳</h1><span id="gap"></span><span class="lay" role="group" aria-label="表示の切り替え"><button type="button" class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button type="button" class="layb" data-lay="pc" title="パソコン版" aria-label="パソコン版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg></button></span><button type="button" id="add" aria-label="記録を追加">＋</button></header>
+  <div id="find"><input class="search sq" id="q" type="search" enterkeyhint="search" placeholder="名前・タグ・メモ・日記から探す" autocomplete="off"><div class="chips" id="cats"></div></div>
   <main id="main"></main>
-  <nav>
-    <button data-tab="days">日々</button><button data-tab="recs">記録</button><button data-tab="map">地図</button>
-    <button id="add" aria-label="記録を追加">＋</button>
-  </nav>
 </div>
 <dialog id="ed"></dialog>
 <dialog id="keydlg"><h2>合言葉を入れてください</h2><p class="note" style="margin-bottom:8px">最初の1回だけです。スプレッドシート「日々記録帳 - データベース」の「設定」タブにあります。</p><form class="row" id="keyform"><div class="f" style="flex:1;margin:0"><input type="text" id="keyin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx"></div><button class="btn">開く</button></form></dialog>
@@ -174,6 +170,7 @@ var TPL = {
   '服': 'ブランド：\nサイズ：\n買った日・店：\n値段：\n'
 };
 var TAGS = { '映像': ['アニメ', '映画', 'ドラマ'], '本': ['漫画'] };
+var MAP = '地図';   // 分類の並びに入れた「地図」
 var WD = ['日', '月', '火', '水', '木', '金', '土'];
 var S = { list: [] }, Q = [], tab = 'days', nDays = 45, F = { kind: '', q: '', n: 80 };
 var $ = function (id) { return document.getElementById(id); };
@@ -248,13 +245,24 @@ function shrink(file, max, q) {
 
 // ---- 画面 ----
 function render() {
-  document.querySelectorAll('nav [data-tab]').forEach(function (b) { b.setAttribute('aria-current', b.dataset.tab === tab); });
+  // 2026-12-11: タブをやめた。何も選ばず探してもいなければ日々の一覧、分類か検索があれば記録の一覧、「地図」なら地図
+  tab = F.kind === MAP ? 'map' : F.kind || F.q.trim() ? 'recs' : 'days';
+  drawCats();
   var last = S.list.filter(function (r) { return r.kind === '日記' && r.date; }).map(function (r) { return r.date; }).sort().pop();
   var g = last ? diff(today(), last) : -1;
   $('main').dataset.tab = tab;
   $('gap').innerHTML = g >= 2 ? '最後の日記から <b>' + g + '日</b>' : '';
   if (tab === 'days') drawDays(); else if (tab === 'recs') drawRecs(); else drawMap();
 }
+function drawCats() {
+  var cnt = {}; S.list.forEach(function (r) { cnt[r.kind] = (cnt[r.kind] || 0) + 1; });
+  var h = [['', '', 'すべて'], [MAP, '', '地図']].concat(KINDS.map(function (k) { return [k[0], k[1], k[0] + (cnt[k[0]] ? ' ' + cnt[k[0]] : '')]; }))
+    .map(function (k) { return '<button type="button" class="chip" data-k="' + k[0] + '" aria-pressed="' + (F.kind === k[0]) + '">' + (k[1] ? k[1] + ' ' : '') + k[2] + '</button>'; }).join('');
+  if (h !== drawCats.h) { var x = $('cats').scrollLeft; drawCats.h = h; $('cats').innerHTML = h; $('cats').scrollLeft = x; }
+  fitTop();
+}
+function fitTop() { var hh = document.querySelector('#app>header').offsetHeight, st = document.documentElement.style; st.setProperty('--hh', hh + 'px'); st.setProperty('--top', hh + $('find').offsetHeight + 'px'); }
+window.addEventListener('resize', fitTop);
 function byDate() { var m = {}; S.list.forEach(function (r) { if (!r.date || r.imported) return; (m[r.date] = m[r.date] || []).push(r); }); return m; }
 function dayLabel(s) { var d = dOf(s); return md(s) + '（' + WD[d.getDay()] + '）'; }
 var OPENGAP = {};   // 開いた「記録なし」のまとまり（描き直しても開いたままにする）
@@ -302,20 +310,16 @@ function drawDays() {
 function recLines(rs) { return rs.map(function (r) { return '<button class="r" data-id="' + r.id + '" style="text-align:left;max-width:100%">' + (EMO[r.kind] || '・') + ' ' + esc(r.title) + (r.rating ? ' <b>' + stars(r.rating) + '</b>' : '') + '</button>'; }).join(''); }
 function drawRecs() {
   var q = F.q.trim().toLowerCase();
-  var list = S.list.filter(function (r) { return (F.kind ? r.kind === F.kind : r.kind !== '日記') && (!q || [r.title, r.tags, r.memo, r.body, r.place].join(' ').toLowerCase().indexOf(q) >= 0); });
+  var list = S.list.filter(function (r) { return (!F.kind || r.kind === F.kind) && (!q || [r.title, r.tags, r.memo, r.body, r.place].join(' ').toLowerCase().indexOf(q) >= 0); });
   list.sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.created || '').localeCompare(a.created || ''); });
-  var cnt = {}; S.list.forEach(function (r) { cnt[r.kind] = (cnt[r.kind] || 0) + 1; });
-  var h = '<input class="search sq" id="q" type="search" placeholder="名前・タグ・メモで探す" value="' + esc(F.q) + '" autocomplete="off">';
-  h += '<div class="chips"><button class="chip" data-k="" aria-pressed="' + !F.kind + '">すべて</button>' + KINDS.filter(function (k) { return cnt[k[0]] || k[0] !== '日記'; }).map(function (k) { return '<button class="chip" data-k="' + k[0] + '" aria-pressed="' + (F.kind === k[0]) + '">' + k[1] + ' ' + k[0] + (cnt[k[0]] ? ' ' + cnt[k[0]] : '') + '</button>'; }).join('') + '</div>';
-  if (!list.length) h += '<p class="empty">まだ記録がありません。右下の＋から追加できます。</p>';
+  var h = '';
+  if (!list.length) h += '<p class="empty">' + (q ? '見つかりませんでした。' : 'まだ記録がありません。右上の＋から追加できます。') + '</p>';
   h += '<div class="rlist">' + list.slice(0, F.n).map(function (r) {
     var p = photosOf(r)[0];
     return '<button class="rec" data-id="' + r.id + '"><span class="k">' + (p ? '<img data-ph="' + p.t + '" alt="">' : (EMO[r.kind] || '・')) + '</span><span class="b"><span class="n" style="display:block">' + esc(r.title || '（名前なし）') + '</span><span class="s" style="display:block">' + esc([p ? r.kind : '', r.tags, r.date ? (r.date.slice(0, 4) === String(new Date().getFullYear()) ? '' : r.date.slice(0, 4) + '/') + md(r.date) : '', r.memo].filter(Boolean).join('・'))   /* 2026-12-09: 種類は左の絵で分かるので言葉では書かない（写真のときだけ書く）。日付は 2026/12/2 の形 */ + '</span></span><span class="st">' + stars(r.rating) + '</span></button>';
   }).join('') + '</div>';
   if (list.length > F.n) h += '<button class="morebtn" id="moreRecs">ほか' + (list.length - F.n) + '件も表示</button>';
-  var foc = document.activeElement && document.activeElement.id === 'q', pos = foc ? document.activeElement.selectionStart : 0;
   $('main').innerHTML = h; fillPhotos($('main'));
-  if (foc) { $('q').focus(); try { $('q').setSelectionRange(pos, pos); } catch (e) {} }
 }
 
 // ---- 地図（OpenStreetMap。開いたときだけ読み込む）----
@@ -331,8 +335,8 @@ function loadLeaflet() {
 function tiles(m) { L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m); }
 function pinIcon(e) { return L.divIcon({ className: '', html: '<div style="font-size:22px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))">' + e + '</div>', iconSize: [24, 24], iconAnchor: [12, 20] }); }
 function drawMap() {
-  var pts = S.list.filter(function (r) { return r.lat && r.lng; });
-  $('main').innerHTML = '<div id="map" class="sq"></div>' + (pts.length ? '' : '<p class="note" style="margin-top:8px">場所を入れた記録が、ここにピンで並びます。記録の「場所」で「現在地」か「探す」を押すと入ります。</p>');
+  var q = F.q.trim().toLowerCase(), pts = S.list.filter(function (r) { return r.lat && r.lng && (!q || [r.title, r.tags, r.memo, r.body, r.place].join(' ').toLowerCase().indexOf(q) >= 0); });
+  $('main').innerHTML = '<div id="map" class="sq"></div>' + (pts.length ? '' : '<p class="note" style="margin-top:8px">' + (q ? '見つかりませんでした。' : '') + '場所を入れた記録が、ここにピンで並びます。記録の「場所」で「現在地」か「探す」を押すと入ります。</p>');
   loadLeaflet().then(function () {
     if (tab !== 'map' || !$('map')) return;
     var m = L.map('map', { zoomControl: false }); tiles(m);
@@ -438,7 +442,6 @@ $('main').addEventListener('click', function (ev) {
   else if (d.new) openEd(null, { kind: '日記', date: d.new });
   else if (b.id === 'moreDays') { nDays += 60; drawDays(); }
   else if (b.id === 'moreRecs') { F.n += 100; drawRecs(); }
-  else if ('k' in d) { F.kind = d.k; F.n = 80; drawRecs(); }
 });
 $('main').addEventListener('submit', function (ev) {
   if (ev.target.id !== 'tf') return; ev.preventDefault();
@@ -446,13 +449,19 @@ $('main').addEventListener('submit', function (ev) {
   $('tin').value = ''; ls.set('hibiDraft', null);
   saveRec({ id: newId(), kind: '日記', date: today(), title: v }); toast('書きました');
 });
-$('main').addEventListener('input', function (ev) { if (ev.target.id === 'tin') ls.set('hibiDraft', ev.target.value ? { d: today(), v: ev.target.value } : null);
-  if (ev.target.id === 'q') { F.q = ev.target.value; F.n = 80; drawRecs(); } });
-document.querySelector('nav').addEventListener('click', function (ev) {
+$('main').addEventListener('input', function (ev) { if (ev.target.id === 'tin') ls.set('hibiDraft', ev.target.value ? { d: today(), v: ev.target.value } : null); });
+// 上の検索窓・分類・＋
+$('cats').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
-  if (b.id === 'add') return openEd(null);
-  tab = b.dataset.tab; $('app').scrollTop = 0; render();
+  F.kind = F.kind === b.dataset.k ? '' : b.dataset.k; F.n = 80; $('app').scrollTop = 0; render();   // 選んでいる分類をもう一度押すと「すべて」に戻る
 });
+var qT = 0;
+$('q').addEventListener('input', function () {
+  F.q = $('q').value; F.n = 80; $('app').scrollTop = 0;
+  clearTimeout(qT); qT = setTimeout(render, F.kind === MAP ? 500 : 120);
+});
+$('q').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); $('q').blur(); } });
+$('add').onclick = function () { var k = F.kind && F.kind !== MAP ? F.kind : ''; openEd(null, k ? { kind: k, body: TPL[k] || '' } : null); };   // 分類を選んでいるときは、その種類で書き始める
 
 // ---- 始める ----
 S = ls.get('hibi1', { list: [] }); Q = ls.get('hibiQ', []);

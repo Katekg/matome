@@ -640,7 +640,7 @@
   function fanGo(id) { if (id === FACE) return fanClose(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { } location.href = ROOT + id + '/'; }
   function fanMake() {
     var st = document.createElement('style'); st.id = 'mtFanCss';
-    st.textContent = FANCSS + (FANROOM[FACE] || '') + (/^(kondate|kakeibo|sakuhin|hibi)$/.test(FACE) ? (function () { var v = { kondate: '#tabs', kakeibo: 'nav.tabs.bottom', sakuhin: 'nav.tabs', hibi: '#app>nav' }[FACE]; return FQ + v + FN + '{padding-right:78px!important}' + FQ + v + FN + '::before{right:70px!important}'; })() : '');
+    st.textContent = FANCSS + (FANROOM[FACE] || '') + (/^(kondate|kakeibo|sakuhin)$/.test(FACE) ? (function () { var v = { kondate: '#tabs', kakeibo: 'nav.tabs.bottom', sakuhin: 'nav.tabs' }[FACE]; return FQ + v + FN + '{padding-right:78px!important}' + FQ + v + FN + '::before{right:70px!important}'; })() : '');
     document.head.appendChild(st);
     fanB = document.createElement('div'); fanB.id = 'mtFanB'; fanB.setAttribute('role', 'button'); fanB.tabIndex = 0; fanB.setAttribute('aria-label', 'アプリを切り替える'); fanB.innerHTML = HOME_SVG;
     fanW = document.createElement('div'); fanW.id = 'mtFanW';
@@ -724,7 +724,7 @@
   // 顔の印 →「このアプリの使い方」でいつでも開ける。👩🏼には、各アプリを初めて開いたときに1回だけ自動で出す。
   // 文は短く（1アプリ4行まで）。画面の言葉を変えたら、ここも合わせる。旅のしおりは自分の「？」があるので入れない
   var HELP = {
-    hibi: ['上の「今日の一言」に書いて「書く」を押すと、今日の日記になります', '下に並ぶ日にちを押すと、その日の一言を書けます', '右下の ＋ で、映画・本・店などの記録を足せます（★や写真も付けられます）', '「記録」で探し、「地図」で場所を見られます'],
+    hibi: ['上の「今日の一言」に書いて「書く」を押すと、今日の日記になります', '下に並ぶ日にちを押すと、その日の一言を書けます', '右上の ＋ で、映画・本・店などの記録を足せます（★や写真も付けられます）', '上の検索窓か、その下の分類で探せます。「地図」を押すと場所を見られます'],
     squat: ['ニュースは1時間ごとに自動で増えます。すぐ集めたいときは ⚙︎ の「今すぐ集める」（1分ほど）', '記事に 👍 や ☆ を付けると、好みに合う記事が上に出るようになります', '運動は「開始」を押してスクワット。スマホが動きで数えます（＋ − でも直せます）', '⚙︎ で回数や音を変えられます'],
     sakuhin: ['「観たい」の「＋ 作品を追加」で、気になる作品を足します', '「追いかけ」で曜日を開き、候補から「この曜日に見る」を選ぶと、毎週見る作品になります', '見たら「見た」を押します。新しい話は毎朝、自動で確かめます', '「設定」で、契約している配信サイトと好みを入れられます'],
     kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「ライフ」は、これから先のお金の見通しです', '消耗品は、別のアプリ「消耗品帳」に分かれました（トップの一番下から行けます）'],
@@ -776,7 +776,7 @@
   // 柱のぶん、各アプリの「画面に固定している物」を右へずらす（各アプリは画面の真ん中を基準に置いているので、柱の幅の半分＝98px ずれる）
   var NAVL = 'left:max(' + (RAILW + 20) + 'px,calc(50% + ' + (RAILW / 2) + 'px - 566px))!important';
   var RAILFIX = {
-    hibi: 'html.mt-rail #app{left:' + RAILW + 'px!important}html.mt-rail.pc nav{' + NAVL + '}',
+    hibi: 'html.mt-rail #app{left:' + RAILW + 'px!important}',
     kondate: 'html.mt-rail.pc .tabs{' + NAVL + '}',
     kakeibo: 'html.mt-rail.pc .tabs{' + NAVL + '}html.mt-rail.pc.lifewide .tabs{left:' + (RAILW + 16) + 'px!important}',
     squat: 'html.mt-rail #scr{left:' + RAILW + 'px!important}html.mt-rail.pc .chips{left:max(' + (RAILW + 16) + 'px,calc(50% + ' + (RAILW / 2) + 'px - 574px))!important}' +
@@ -864,7 +864,6 @@
     home: '.app.sq{' + FLAT + '}.sheet .btn:not(.sub){' + SOLID + '}.sq{border-radius:16px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.sheet{border-radius:28px 28px 0 0!important}html.pc .sheet{border-radius:28px!important}',
     hibi: '.today.sq{' + FLAT + '}dialog .acts .btn[data-a=save]{' + SOLID + '}.today.sq{border-radius:16px!important}.btn:not(.ghost):not(.warn){' + PRI + '}' +
       '.chip[aria-pressed=true]{background:var(--fill)!important;color:var(--fill-ink)!important;border-color:var(--fill)!important;font-weight:700}' +
-      'nav button:not(#add){border-radius:999px!important;font-weight:700!important}nav button[aria-current=true]{background:var(--lav)!important;color:var(--acc)!important;box-shadow:none!important}nav #add{border-radius:16px!important}' +
       'dialog:not(#big){border-radius:28px 28px 0 0!important}html.pc dialog:not(#big){border-radius:28px!important}.f input[type=text],.f input[type=date],.f input[type=search],.f textarea{border-radius:14px!important}',
     sanpo: '.card.sq,.pick.sq,.ep.sq:not(.on){' + FLAT + '}.foot .btn:not(.sub){' + SOLID + '}.sq{border-radius:16px!important}.btn{border-radius:14px!important;font-weight:700!important}.btn:not(.sub){' + PRI + '}.btn.sub{background:' + NEU + '!important}' +
       '.eprow button,.show button,.opt,.seg{background:' + NEU + '!important}.eprow button{color:var(--ink)!important}.eprow button,.eprow .apl,.show button{border-radius:999px!important}.eprow button,.eprow .apl{padding-left:9px!important;padding-right:9px!important}.eprow{gap:5px!important}.opt{border-radius:16px!important}.chip{border-radius:999px!important}.sheet{border-radius:28px 28px 0 0!important}html.pc .sheet{border-radius:28px!important}#pl .ctl button{border-radius:16px!important}',
@@ -1012,8 +1011,7 @@
   var TABCSS = {
     kondate: TBAR('#tabs') + TICON('#tabs', 'data-t', { menu: 'meal', stock: 'box', recipes: 'book', tools: 'pan' }),
     kakeibo: TBAR('nav.tabs.bottom', 'html:not(.pc):not(.lifewide) '),
-    sakuhin: TBAR('nav.tabs'),
-    hibi: TBAR('#app>nav') + TICON('#app>nav', 'data-tab', { days: 'cal', recs: 'list', map: 'pin' }) + 'html:not(.pc) #app>nav{position:sticky!important;margin:0 -14px!important;width:auto!important;grid-template-columns:1fr 1fr 1fr 52px!important}html:not(.pc) #app>nav #add{min-height:44px!important;align-self:center;font-size:22px!important;font-weight:400!important}'
+    sakuhin: TBAR('nav.tabs')
   };
   // ---- ホームボタン（生活改善帳の印）を、全アプリで同じ場所に置く（2026-12-10）----
   //   スマホ版では、どのアプリでも「右上のすみ」（上から14・右から12、26×26）。本人の希望：「全てのアプリでそのホームボタンの位置を同じ場所にしたい」
@@ -1033,7 +1031,7 @@
   };
   var FIXCSS = {
     home: '.todo a{min-height:36px}',
-    hibi: 'nav button{min-height:44px}.btn{min-height:38px}.today .btn{min-height:40px;padding:0 16px}.chip{min-height:36px}.cands button{min-height:40px}' +
+    hibi: '.btn{min-height:38px}.today .btn{min-height:40px;padding:0 16px}.chip{min-height:36px}.cands button{min-height:40px}' +
       '.day.none{padding:6px 0}.day.none .rel,.day.none .rel small{color:var(--sub)}.stars button{font-size:30px;padding:2px 5px}',
     kondate: HIT('.srchbtn', '-9px -3px') + HIT('.tchip', '-11px -4px') + HIT('.monthbtn', '-8px -6px') + HIT('.daystrip button.nav', '-8px -8px') + '#tabs.tabs button::after{content:"";position:absolute;inset:-7px 0 -10px}',
     // 2026-12-09: 消耗品帳は「シートと同期済み」の札をやめたとき、札の段（.syncrow）ごと隠れて、中にある切り替えボタンも見えなくなっていた。
@@ -1346,7 +1344,7 @@
     var css = 'html' + N + ',body' + N + ',#mtBand' + N + ',#topband' + N + '{background:#f2f2f7!important}*' + N + ',*' + N + '::before,*' + N + '::after{corner-shape:round!important}';
     // 全アプリ共通：アプリ一覧のボタンと1文字のボタンは白い正円＋うすい影。下のタブは、白いカプセルが浮いた形
     css += '#mtHome .mt-hi' + N + '{background:#fff!important;color:#000!important;' + SH + 'border-radius:999px!important}#gear' + N + ',#back' + N + ',#btnSettings' + N + ',.navbtn' + N + ',.ssbtn' + N + '{background:#fff!important;color:#000!important;' + SH + '}';
-    var NAV = { kondate: '#tabs', kakeibo: 'nav.tabs.bottom', shomo: 'nav.tabs.bottom', sakuhin: 'nav.tabs', hibi: '#app>nav' }[FACE];
+    var NAV = { kondate: '#tabs', kakeibo: 'nav.tabs.bottom', shomo: 'nav.tabs.bottom', sakuhin: 'nav.tabs' }[FACE];
     if (NAV) css += 'html:not(.pc) ' + NAV + N + '{border-top:0!important;padding-left:16px!important;padding-right:16px!important}html:not(.pc) ' + NAV + N + ' button:not(#add)' + N + '{border-radius:999px!important}' +
       'html:not(.pc) ' + NAV + N + '::before{content:"";position:absolute;z-index:-1;left:10px;right:10px;top:1px;height:52px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.10)}';
     if (FACE === 'hibi') css += '.mon' + N + '{box-shadow:none!important;border:0!important;color:#000!important;font-size:17px!important;padding:0 2px!important}';
