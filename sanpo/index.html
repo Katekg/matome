@@ -67,6 +67,7 @@ body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}
 .eprow button,.eprow .apl{white-space:nowrap}.eprow .apl{margin-left:auto;display:inline-flex;align-items:center;font-size:12.5px;padding:5px 8px;border-radius:10px;color:var(--acc);text-decoration:none;border:1px solid var(--line,#dde3d8)}@media (max-width:420px){.eprow{padding-left:12px}}
 .eprow button{font-size:12.5px;padding:5px 10px;border-radius:10px;background:#eef1ea;color:#3d443a}
 .eprow button[aria-pressed="true"]{background:var(--soft);color:var(--acc);font-weight:700}
+html #eps .eprow button[data-act="sub"][aria-pressed="true"]{background:#dff0e4!important;color:#1f6b40!important}
 .show{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .show:first-of-type{border-top:0}
 .show img{flex:none;width:40px;height:40px;border-radius:9px;object-fit:cover;background:#e9ede5}
@@ -179,12 +180,12 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
       </div>
       <div>
         <div class="card sq">
-          <h2>番組をさがして登録</h2>
-          <p>登録した番組の新しい回は、いつも一覧に入ります。</p>
+          <h2>番組をさがす</h2>
+          <p>「次も聞く」にした番組は、新しい回が一覧に入り続けます。</p>
           <form class="find" id="findForm"><input id="findIn" type="search" placeholder="番組の名前・ことば" enterkeyhint="search"><button class="btn" data-busy="さがしています…">さがす</button></form>
           <div id="found"></div>
         </div>
-        <div class="card sq"><h2>登録した番組</h2><div id="subs"></div></div>
+        <div class="card sq"><h2>次も聞く番組</h2><div id="subs"></div></div>
       </div>
     </section>
 
@@ -296,14 +297,14 @@ function paint() {
     return '<div class="ep sq' + (cur && cur.id === e.id ? ' on' : '') + (done[e.id] ? ' done' : '') + '" data-id="' + esc(e.id) + '">' +
       '<button class="epmain" data-act="play"><img src="' + esc(e.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div><b>' + esc(e.title) + '</b><span>' + esc(meta) + '</span>' +
       (e.other ? '<i class="chip">いつもと違う分野：' + esc(fieldName(e.field)) + '</i>' : '') + '</div></button>' +
-      '<div class="eprow"><button data-act="up" aria-pressed="' + (e.rate > 0) + '">👍 いいね</button><button data-act="down">興味なし</button>' +
-      (subIds[e.showId] ? '' : '<button data-act="sub" data-busy="登録中…" data-done="登録しました" title="この番組を登録する">＋ 登録</button>') +
+      /* 2026-12-11: 「いいね」「興味なし」「＋ 登録」の3つは意味が重なって分かりにくいので、「次も聞く」（番組の登録）と「いまいち」（たまにだけ出す）の2つにした */
+      '<div class="eprow"><button data-act="sub" data-busy="…" aria-pressed="' + !!subIds[e.showId] + '">' + (subIds[e.showId] ? '✓ ' : '') + '次も聞く</button><button data-act="down">いまいち</button>' +
       /* 2026-12-09: iPhone を置いて Apple Watch だけで出る日のために、Apple 純正のポッドキャストでこの回を開く（見つからない回は番組のページ。このアプリの再生は iPhone が鳴らすので、置いて出ると止まる） */
       (/^\d{6,}$/.test(String(e.showId || '')) ? '<a class="apl" href="' + esc(aplUrl(e)) + '" target="_blank" rel="noopener" title="Apple のポッドキャストでこの回を開く。「保存」すると Apple Watch でも聞ける">Appleで開く</a>' : '') + '</div></div>';
   }).join('') : '<p class="msg">' + (busyRefresh ? '' : 'まだ一覧がありません。「⟳ 集め直す」を押すと、新しい回を集めます。好み診断をすると、好みに合う番組が出ます。') + '</p>';
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
-  }).join('') : '<p class="msg">まだありません。上でさがすか、一覧の「＋ 登録」で足せます。</p>';
+  }).join('') : '<p class="msg">まだありません。上でさがすか、一覧の「次も聞く」で足せます。</p>';
   paintYt(); aplFind();
 }
 // 2026-12-11: 「Appleで開く」で、おすすめの回のページを直接開く（番組のページだと、そこで回を探し直すことになるため）。
@@ -527,27 +528,31 @@ $('eps').addEventListener('click', function (e) {
   var ep = epById(b.closest('.ep').dataset.id); if (!ep) return;
   var act = b.dataset.act;
   if (act === 'play') { if (cur && cur.id === ep.id) toggle(); else play(ep, true); }
-  else if (act === 'up') { ep.rate = ep.rate > 0 ? 0 : 1; lsSet('data', D); paint(); api('rate', [ep.id, ep.rate]).catch(function () { toast('保存できませんでした'); }); }
   else if (act === 'down') {
     var wasCur = cur && cur.id === ep.id;
     if (wasCur) { done[ep.id] = 1; next(true); if (cur && cur.id === ep.id) { cur = null; A.removeAttribute('src'); A.load(); $('pl').hidden = true; document.body.classList.remove('playing'); } }
     var at = D.eps.indexOf(ep);
     D.eps = D.eps.filter(function (x) { return x.id !== ep.id; }); lsSet('data', D); paint();
-    // サーバーへは「元に戻す」の知らせが消えてから送る。2026-12-11: 番組をずっと出さないのはやめた（サーバーが14日だけ休ませる。そのあとはまた候補に入る）
-    toastUndo('この回を外しました。この番組は2週間ほど休みます', '元に戻す', function () {
-      D.eps.splice(Math.min(at, D.eps.length), 0, ep); if (wasCur) { delete done[ep.id]; lsSet('done', done); } lsSet('data', D); paint(); toast('元に戻しました');
+    var sid = String(ep.showId), wasShows = D.shows;
+    D.shows = D.shows.filter(function (x) { return String(x.id) !== sid; }); lsSet('data', D); paint();   // 「次も聞く」にしていたら、それも外す
+    // サーバーへは「元に戻す」の知らせが消えてから送る。番組はずっと出さないのではなく、集め直し4回に1回だけ候補に入れる（サーバーの skipNow_）
+    toastUndo('この番組は、たまにだけ出します', '元に戻す', function () {
+      D.eps.splice(Math.min(at, D.eps.length), 0, ep); D.shows = wasShows; if (wasCur) { delete done[ep.id]; lsSet('done', done); } lsSet('data', D); paint(); toast('元に戻しました');
     }, function () { api('rate', [ep.id, -1]).catch(function () { toast('保存できませんでした'); }); });
   }
-  else if (act === 'sub') api('subscribe', [{ id: ep.showId }]).then(function (s) {
-    D.shows = s; lsSet('data', D); paint();
-    toastUndo('登録しました。下の「登録した番組」に入りました', '取り消す', function () {
-      api('unsubscribe', [ep.showId]).then(function () { D.shows = D.shows.filter(function (x) { return x.id !== String(ep.showId); }); lsSet('data', D); paint(); toast('登録を取り消しました'); }, function (x) { toast(x.message); });
-    });
-  }, function (x) { toast(x.message); });
+  else if (act === 'sub') {
+    toastFlush(); var id = String(ep.showId), ng = function (x) { toast(x.message); paint(); };
+    if (D.shows.some(function (x) { return String(x.id) === id; })) {   // もう一度押すと外れる
+      api('unsubscribe', [id]).then(function () { D.shows = D.shows.filter(function (x) { return String(x.id) !== id; }); ep.rate = 0; lsSet('data', D); paint(); toast('「次も聞く」を外しました'); api('rate', [ep.id, 0]).catch(function () { }); }, ng);
+    } else {
+      // 番組を登録し、その分野も選ばれやすくする（前の「いいね」の役目）
+      api('subscribe', [{ id: id }]).then(function (s) { D.shows = s; ep.rate = 1; lsSet('data', D); paint(); toast('この番組の新しい回を、次からも出します'); api('rate', [ep.id, 1]).catch(function () { }); }, ng);
+    }
+  }
 });
 $('subs').addEventListener('click', function (e) {
   var b = e.target.closest('[data-unsub]'); if (!b) return;
-  if (!confirm('この番組の登録を外しますか？')) return;
+  if (!confirm('「次も聞く」から外しますか？')) return;
   var id = b.dataset.unsub;
   api('unsubscribe', [id]).then(function () { D.shows = D.shows.filter(function (s) { return s.id !== id; }); lsSet('data', D); paint(); }, function (x) { toast(x.message); });
 });
@@ -558,13 +563,13 @@ $('findForm').onsubmit = function (e) {
   api('getSearch', [t]).then(function (list) {
     foundList = list;
     $('found').innerHTML = list.length ? list.map(function (s) {
-      return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc([fieldName(s.field), s.by].filter(Boolean).join('・')) + '</span></div><button data-add="' + esc(s.id) + '" data-busy="登録中…" data-done="登録しました">登録</button></div>';
+      return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc([fieldName(s.field), s.by].filter(Boolean).join('・')) + '</span></div><button data-add="' + esc(s.id) + '" data-busy="…">次も聞く</button></div>';
     }).join('') : '<p class="msg">見つかりませんでした。別のことばで試してください。</p>';
   }, function (x) { $('found').innerHTML = '<p class="msg err">' + esc(x.message) + '</p>'; });
 };
 $('found').addEventListener('click', function (e) {
   var b = e.target.closest('[data-add]'); if (!b) return;
-  api('subscribe', [{ id: b.dataset.add }]).then(function (s) { D.shows = s; D.settings.refreshedAt = ''; lsSet('data', D); paint(); b.closest('.show').remove(); toast('登録しました。「⟳ 集め直す」で一覧に入ります'); }, function (x) { toast(x.message); });
+  api('subscribe', [{ id: b.dataset.add }]).then(function (s) { D.shows = s; D.settings.refreshedAt = ''; lsSet('data', D); paint(); b.closest('.show').remove(); toast('「⟳ 集め直す」で一覧に入ります'); }, function (x) { toast(x.message); });
 });
 
 // ===== 再生（画面を消しても続くよう、音声の部品1つを使い回す）=====
