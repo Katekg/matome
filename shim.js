@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v215';
+  var CACHE = 'matome-v216';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '215', updOff = false, updLast = 0, updNew = false;
+  var SVER = '216', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1151,11 +1151,52 @@
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:40;pointer-events:none'; document.body.appendChild(bd); }
     place(); markLoading(); emojiWatch(); sheetSwipe();
+    lookA(); setTimeout(lookA, 1500);
     try { new MutationObserver(function () { place(); clearTimeout(loadT); loadT = setTimeout(markLoading, 120); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
     window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
     askWho(); checkUpd();
     setTimeout(firstHelp, 900);
+  }
+  // ---- お試し：Apple純正アプリ風の見た目（2026-12-12 本人の希望で試作中）----
+  // ふだんは今の見た目のまま。アドレスの最後に ?look=a を付けて開くと、この端末だけ新しい見た目になる（?look=0 で元に戻る）。
+  // やっていること：色の決まり（上の TOK_*）の値を明るい配色に読み替え、形（正円・カプセル）と題の大きさを足す。書体は変えない
+  var LOOK = '';
+  try { var lq = /[?&]look=([a0])/.exec(location.search); if (lq) { if (lq[1] === 'a') localStorage.setItem('mtLook', 'a'); else localStorage.removeItem('mtLook'); } LOOK = localStorage.getItem('mtLook') || ''; } catch (e) {}
+  function lookA() {
+    if (LOOK !== 'a') return;
+    var MAP = [['--card:#a8a8ae', '--card:#fff'], ['--surface:#a8a8ae', '--surface:#fff'], ['--frame-bg:#b0b0b5', '--frame-bg:#fff'], ['--soft:#93b3a3', '--soft:#dcebff'], ['--fill:#88b8a0', '--fill:#007aff'], ['--lav:#94949b', '--lav:#e5e5ea'], ['--blue2:#88b8a0', '--blue2:#007aff'],
+      ['--bg:#000', '--bg:#f2f2f7'], ['--ink:#d6d6db', '--ink:#000'], ['--sub:#98989f', '--sub:#8a8a8e'], ['--muted:#98989f', '--muted:#8a8a8e'], ['--line:#3a3a3c', '--line:#d1d1d6'], ['#4cc38a', '#007aff'], ['--faint:#6e6e73', '--faint:#aeaeb2'], ['--mut2:#98989f', '--mut2:#8a8a8e'], ['--ink2:#d6d6db', '--ink2:#000'], ['--sep:#3a3a3c', '--sep:#d1d1d6'], ['--frame-line:#48484a', '--frame-line:#d1d1d6'], ['--fill-ink:#8fe3bd', '--fill-ink:#007aff'], ['--leg:#5fc2c7', '--leg:#8a8a8e'],
+      ['--bg:#98989e', '--bg:#f2f2f7'], ['--ink:#1c1c1e', '--ink:#000'], ['--sub:#38383c', '--sub:#8a8a8e'], ['--muted:#38383c', '--muted:#8a8a8e'], ['--line:#85858c', '--line:#c6c6c8'], ['#123d2e', '#007aff'], ['--fill-ink:#123f31', '--fill-ink:#fff'], ['--sep:#85858c', '--sep:#c6c6c8'], ['--frame-line:#7a7a81', '--frame-line:#c6c6c8'], ['--faint:#4a4a50', '--faint:#aeaeb2'], ['--mut2:#45454a', '--mut2:#8a8a8e'], ['--leg:#1e4a4d', '--leg:#8a8a8e']];
+    [].forEach.call(document.querySelectorAll('style'), function (st) {
+      if (st.id === 'mtLookA') return;
+      var t = st.textContent, t0 = t;
+      MAP.forEach(function (m) { t = t.split(m[0] + ';').join(m[1] + ';').split(m[0] + '!important').join(m[1] + '!important'); if (m[0].charAt(0) === '#') t = t.split(m[0]).join(m[1]); });
+      if (t !== t0) st.textContent = t;
+    });
+    var N = ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)', SH = 'box-shadow:0 1px 6px rgba(0,0,0,.10)!important;border:0!important;';
+    var BIG = 'background:transparent!important;box-shadow:none!important;font-weight:800!important;height:auto!important;line-height:1.25!important;padding:0 2px!important;color:#000!important;';
+    var css = 'html' + N + ',body' + N + ',#mtBand' + N + ',#topband' + N + '{background:#f2f2f7!important}*' + N + ',*' + N + '::before,*' + N + '::after{corner-shape:round!important}';
+    if (FACE === 'home') css += '#scr > header h1' + N + '{' + BIG + 'font-size:30px!important}' +
+      '#who' + N + '{border-radius:999px!important;width:40px!important;height:40px!important;padding:0!important;justify-content:center!important;' + SH + 'background:#fff!important}' +
+      '#grid .app' + N + '{border:0!important;box-shadow:none!important;border-radius:26px!important}#grid .app svg' + N + ',#grid .app .mt-e' + N + '{color:#007aff!important}' +
+      '#todo a' + N + '{background:#fff!important;border:0!important;color:#007aff!important;border-radius:999px!important}#todo h2' + N + '{color:#8a8a8e!important}';
+    if (FACE === 'shiori') css += 'html:not(.pc) #top header' + N + '::before{' + BIG + 'font-size:25px!important}' +
+      'html:not(.pc) #top header' + N + '{border-bottom:0!important;padding-bottom:0!important}' +
+      '.icon' + N + ',#homeBtn' + N + ',#mtHome' + N + ',.dvh .bk' + N + '{' + SH + 'background:#fff!important;color:#000!important;border-radius:999px!important;width:36px!important;height:36px!important;min-width:36px!important;padding:0!important}' +
+      'html:not(.pc) #top header h1' + N + '{background:transparent!important;padding:0 2px!important;color:#000!important}#top header h1 #sub' + N + '{color:#8a8a8e!important}' +
+      '#stamp' + N + '{background:transparent!important;border:0!important;color:#007aff!important;font-weight:700!important;box-shadow:none!important}' +
+      'html:not(.pc) .tabs' + N + '{background:#e3e3e8!important;border-radius:999px!important;padding:3px!important;gap:0!important}.tabs button' + N + '{background:transparent!important;color:#000!important;border-radius:999px!important;box-shadow:none!important}.tabs button.on' + N + '{background:#fff!important;color:#000!important;box-shadow:0 1px 4px rgba(0,0,0,.12)!important}' +
+      '.blk' + N + '{border-radius:26px!important;padding:16px 20px!important}.blk .bh small' + N + ',.blk .bd' + N + '{color:#8a8a8e!important}.blk.now' + N + '{background:#007aff!important;color:#fff!important}.blk.now .bh small' + N + ',.blk.now .bd' + N + '{color:rgba(255,255,255,.85)!important}' +
+      '.dvh b' + N + '{background:transparent!important;font-size:20px!important;padding:0!important}' +
+      '.seg.leg' + N + ',.seg.leg .txt' + N + '{color:#8a8a8e!important}.seg.leg.next' + N + ',.seg.leg.next .txt' + N + '{color:#007aff!important}' +
+      '.row .at' + N + '{color:#000!important}.row>.at.f' + N + '{color:#8a8a8e!important}.dvl .row' + N + '::before{color:#8a8a8e!important}.top small' + N + ',.row .m' + N + '{color:#8a8a8e!important}' +
+      '.card' + N + ',.dvl .row' + N + '{border:0!important;border-radius:18px!important}' +
+      '.bar button' + N + '{' + SH + 'border-radius:999px!important;background:#fff!important;min-height:43px!important}.bar .add' + N + '{background:#007aff!important;color:#fff!important;width:43px!important;padding:0!important}.bar .fun' + N + '{background:#fff!important;color:#007aff!important;width:43px!important;padding:0!important;justify-content:center!important}' +
+      '.row.now .card' + N + ',.row.now' + N + '{background:#007aff!important}.row.now .card' + N + ',.row.now .card b' + N + ',.row.now .card small' + N + ',.row.now .card .m' + N + ',.row.now>.at' + N + '{color:#fff!important}.row.now .em .mt-e' + N + ',.dvl .row.now' + N + '::before{color:#fff!important}';
+    var x = document.getElementById('mtLookA'); if (!x) { x = document.createElement('style'); x.id = 'mtLookA'; document.head.appendChild(x); }
+    x.textContent = css;
+    try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = '#f2f2f7'; } catch (e) {}
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 
