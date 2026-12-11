@@ -264,6 +264,7 @@ function go(v) {
   view = v; ['home', 'pod', 'yt', 'route'].forEach(function (x) { $(x).hidden = x !== v; });
   document.body.classList.toggle('rt', v === 'route');   // 散歩のルートは1画面に固定する
   if (v === 'route') openRoute(); else stopPos();
+  if (v === 'pod') aplFind();
   $('back').hidden = v === 'home';
   $('ttl').textContent = v === 'pod' ? 'ポッドキャスト' : v === 'yt' ? 'YouTube' : v === 'route' ? '散歩のルート' : 'さんぽっどキャスト';
   $('scr').scrollTop = 0;
@@ -286,13 +287,45 @@ function paint() {
       (e.other ? '<i class="chip">いつもと違う分野：' + esc(fieldName(e.field)) + '</i>' : '') + '</div></button>' +
       '<div class="eprow"><button data-act="up" aria-pressed="' + (e.rate > 0) + '">👍 いいね</button><button data-act="down">興味なし</button>' +
       (subIds[e.showId] ? '' : '<button data-act="sub" data-busy="登録中…" data-done="登録しました" title="この番組を登録する">＋ 登録</button>') +
-      /* 2026-12-09: iPhone を置いて Apple Watch だけで出る日のために、Apple 純正のポッドキャストでこの番組を開く（このアプリの再生は iPhone が鳴らすので、置いて出ると止まる） */
-      (/^\d{6,}$/.test(String(e.showId || '')) ? '<a class="apl" href="https://podcasts.apple.com/jp/podcast/id' + esc(e.showId) + '" target="_blank" rel="noopener" title="Apple のポッドキャストでこの番組を開く（Apple Watch だけで聞く日に）">Appleで開く</a>' : '') + '</div></div>';
+      /* 2026-12-09: iPhone を置いて Apple Watch だけで出る日のために、Apple 純正のポッドキャストでこの回を開く（見つからない回は番組のページ。このアプリの再生は iPhone が鳴らすので、置いて出ると止まる） */
+      (/^\d{6,}$/.test(String(e.showId || '')) ? '<a class="apl" href="' + esc(aplUrl(e)) + '" target="_blank" rel="noopener" title="Apple のポッドキャストでこの回を開く。「保存」すると Apple Watch でも聞ける">Appleで開く</a>' : '') + '</div></div>';
   }).join('') : '<p class="msg">' + (busyRefresh ? '' : 'まだ一覧がありません。「⟳ 集め直す」を押すと、新しい回を集めます。好み診断をすると、好みに合う番組が出ます。') + '</p>';
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
   }).join('') : '<p class="msg">まだありません。上でさがすか、一覧の「＋ 登録」で足せます。</p>';
-  paintYt();
+  paintYt(); aplFind();
+}
+// 2026-12-11: 「Appleで開く」で、おすすめの回のページを直接開く（番組のページだと、そこで回を探し直すことになるため）。
+// Apple の番組の情報から、音のファイルの場所か回の名前が同じ物を探して番号を覚える。押してから調べると iPhone が開くのを止めるので、一覧を開いたときに先に調べておく。
+var APL = lsGet('apl', {}), aplBusy = false;   // {回のid: {n: Apple の回の番号（見つからないときは 0）, at: 調べた時刻}}
+function aplUrl(e) { var a = APL[e.id]; return 'https://podcasts.apple.com/jp/podcast/id' + e.showId + (a && a.n ? '?i=' + a.n : ''); }
+function aplNorm(t) { return String(t || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase(); }
+function aplFind() {
+  if (aplBusy || view !== 'pod' || !D) return;
+  var need = {};
+  D.eps.forEach(function (e) {
+    var a = APL[e.id];
+    if (!/^\d{6,}$/.test(String(e.showId || '')) || (a && (a.n || Date.now() - a.at < 12 * 3600000))) return;   // 見つからなかった回は、半日たったら調べ直す
+    (need[e.showId] = need[e.showId] || []).push(e);
+  });
+  var ids = Object.keys(need); if (!ids.length) return;
+  aplBusy = true;
+  var next = function () {
+    var id = ids.shift();
+    if (!id) { aplBusy = false; var keep = {}; D.eps.forEach(function (e) { if (APL[e.id]) keep[e.id] = APL[e.id]; }); APL = keep; lsSet('apl', APL); aplFind(); return; }   // 調べている間に一覧が新しくなっていたら、その分も調べる
+    fetch('https://itunes.apple.com/lookup?id=' + id + '&country=jp&entity=podcastEpisode&limit=50').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var list = (j.results || []).filter(function (x) { return x.wrapperType === 'podcastEpisode'; });
+      need[id].forEach(function (e) {
+        var hit = list.filter(function (x) { return x.episodeUrl === e.url; })[0] || list.filter(function (x) { return aplNorm(x.trackName).slice(0, 180) === aplNorm(e.title).slice(0, 180); })[0];
+        APL[e.id] = { n: hit ? hit.trackId : 0, at: Date.now() };
+        var box = [].filter.call(document.querySelectorAll('#eps .ep'), function (x) { return x.dataset.id === e.id; })[0], a = box && box.querySelector('.apl');
+        if (a) a.href = aplUrl(e);
+      });
+      lsSet('apl', APL);
+      setTimeout(next, 250);
+    }).catch(function () { aplBusy = false; });   // 電波がない・混んでいるときはやめて、次に開いたときに調べ直す。それまでは番組のページを開く
+  };
+  next();
 }
 function paintYt() {
   var y = (D && D.yt) || {}, h = '';
