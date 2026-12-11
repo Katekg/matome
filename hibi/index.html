@@ -124,7 +124,7 @@ html.pc #bar{position:sticky;top:calc(var(--hh,50px) - 1px);background:var(--bg)
 #q::-webkit-search-cancel-button{display:none}
 #qx{width:36px;height:44px;display:grid;place-items:center;color:#8a8a8e}#qx[hidden]{display:none}
 #bar .fw{display:contents}#flab,#qbtn{display:none!important}
-#bar.on:not(.qopen) .fw{flex:1 1 0;min-width:0;display:flex;align-items:center;height:48px;border-radius:99px;padding:0 14px 0 4px;gap:9px}
+#bar.on:not(.qopen) .fw{flex:1 1 0;min-width:0;display:flex;align-items:center;height:48px;border-radius:99px;padding:0 10px 0 4px;gap:7px}
 #bar.on:not(.qopen) #fbtn{width:40px;height:40px;box-shadow:none}
 #bar.on #fbtn{background:#007aff!important;color:#fff!important}
 #bar.on:not(.qopen) #flab{display:block!important;flex:1;min-width:0;text-align:left;line-height:1.25;height:48px;padding:0}
@@ -151,7 +151,6 @@ html.pc #fl:not(#_){height:auto;max-width:480px}
 #fl .sw{flex:none;width:50px;height:30px;border-radius:99px;background:#c7c7cc;position:relative;transition:background .15s;margin-left:auto}
 #fl .sw::after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 #fl button[aria-pressed=true] .sw{background:#007aff}#fl button[aria-pressed=true] .sw::after{left:22px}
-#add{flex:none;align-self:center;background:var(--acc);color:#fff;width:40px;height:36px;border-radius:99px;font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
 /* シート */
 dialog{position:fixed;inset:auto 0 0 0;width:100%;max-width:480px;margin:0 auto;border:0;background:var(--card);color:var(--ink);padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);border-radius:24px 24px 0 0;max-height:92dvh;overflow-y:auto}
 dialog::backdrop{background:rgba(40,36,30,.35)}
@@ -193,11 +192,12 @@ html.pc #updBar{max-width:640px}
 <body>
 <div id="topband"></div>
 <div id="app">
-  <header><h1>日々記録帳</h1><span id="gap"></span><span class="lay" role="group" aria-label="表示の切り替え"><button type="button" class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button type="button" class="layb" data-lay="pc" title="パソコン版" aria-label="パソコン版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg></button></span><button type="button" id="add" aria-label="記録を追加">＋</button></header>
+  <header><h1>日々記録帳</h1><span id="gap"></span><span class="lay" role="group" aria-label="表示の切り替え"><button type="button" class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button type="button" class="layb" data-lay="pc" title="パソコン版" aria-label="パソコン版"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg></button></span></header>
   <div id="bar">
     <div class="fw"><button type="button" class="cir" id="fbtn" aria-label="しぼる"><svg viewBox="0 0 24 24"><path d="M4 7h16M6.5 12h11M9.5 17h5"/></svg></button><button type="button" id="flab"><b>フィルタ</b><span></span></button></div>
     <div class="qp"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="検索" aria-label="記録を探す" autocomplete="off"><button type="button" id="qx" aria-label="検索をやめる" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button type="button" class="cir" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+    <button type="button" class="cir" id="add" aria-label="記録を追加"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <main id="main"></main>
 </div>
@@ -377,7 +377,7 @@ function drawDays() {
 function drawRecs() {
   var list = S.list.filter(hit), t = today(), mon = null, last = null, h = '';
   list.sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.kind === '日記') - (a.kind === '日記') || (b.created || '').localeCompare(a.created || ''); });
-  if (!list.length) h += '<p class="empty">' + (F.q.trim() ? '見つかりませんでした。' : 'まだ記録がありません。右上の＋から追加できます。') + '</p>';
+  if (!list.length) h += '<p class="empty">' + (F.q.trim() ? '見つかりませんでした。' : 'まだ記録がありません。右下の＋から追加できます。') + '</p>';
   list.slice(0, F.n).forEach(function (r) {
     var k = r.date ? r.date.slice(0, 7) : 'x';
     if (k !== mon) { h += (mon === null ? '' : '</div>') + (mon === null && k === t.slice(0, 7) ? '' : '<div class="mh">' + (r.date ? +k.slice(0, 4) + '年' + +k.slice(5) + '月' : '日付のない記録') + '</div>') + '<div class="grp">'; mon = k; last = null; }
@@ -516,7 +516,7 @@ $('main').addEventListener('submit', function (ev) {
   saveRec({ id: newId(), kind: '日記', date: today(), title: v }); toast('書きました');
 });
 $('main').addEventListener('input', function (ev) { if (ev.target.id === 'tin') ls.set('hibiDraft', ev.target.value ? { d: today(), v: ev.target.value } : null); });
-// 下のバー（3本線・検索窓）と右上の＋
+// 下のバー（3本線・検索窓・＋）
 $('fbtn').onclick = function () { if (F.kinds.length || F.map) { F.kinds = []; F.map = false; F.n = 80; $('app').scrollTop = 0; render(); } else openFl(); };   // 青いとき（しぼっているとき）は、押すと元に戻る（メールと同じ）
 $('flab').onclick = openFl;
 $('fl').addEventListener('click', function (ev) {
