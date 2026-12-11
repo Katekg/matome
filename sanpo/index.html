@@ -723,7 +723,7 @@ $('diagBtn').onclick = startDiag;
 function openWatch() {
   api('getFeed', []).then(function (r) {
     var url = M.api + '?feed=' + r.token;
-    var s = openOv('<h2>Apple Watch にまとめて送る</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.7">今日の一覧を、自分専用の番組としてフォローします。最初に1回だけです。</p>' +
+    var s = openOv('<h2>Apple Watch にまとめて送る</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.7">今日の一覧を、自分専用の番組としてフォローします。最初に1回だけです。毎朝4時ごろに、新しい回が自動で足されます。</p>' +
       '<button class="btn" data-x="copy" style="width:100%;padding:14px">1. 番組のURLをコピー</button>' +
       '<p style="margin:12px 0 0;font-size:14px;line-height:1.8"><b>2.</b> iPhone の「ポッドキャスト」を開き、「ライブラリ」の右上の「…」を押す<br><b>3.</b>「URLで番組をフォロー」を選び、貼り付けて「フォロー」を押す</p>' +
       '<p style="margin:10px 0 0;font-size:12.5px;line-height:1.7;opacity:.75">URL を知っている人は一覧を見られるので、ほかの人には渡さないでください。</p>' +
