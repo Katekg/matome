@@ -533,8 +533,8 @@ $('eps').addEventListener('click', function (e) {
     if (wasCur) { done[ep.id] = 1; next(true); if (cur && cur.id === ep.id) { cur = null; A.removeAttribute('src'); A.load(); $('pl').hidden = true; document.body.classList.remove('playing'); } }
     var at = D.eps.indexOf(ep);
     D.eps = D.eps.filter(function (x) { return x.id !== ep.id; }); lsSet('data', D); paint();
-    // サーバーへは「元に戻す」の知らせが消えてから送る（送ったあとは、番組ごと出なくなって戻せないため）
-    toastUndo('この番組は、もう出しません', '元に戻す', function () {
+    // サーバーへは「元に戻す」の知らせが消えてから送る。2026-12-11: 番組をずっと出さないのはやめた（サーバーが14日だけ休ませる。そのあとはまた候補に入る）
+    toastUndo('この回を外しました。この番組は2週間ほど休みます', '元に戻す', function () {
       D.eps.splice(Math.min(at, D.eps.length), 0, ep); if (wasCur) { delete done[ep.id]; lsSet('done', done); } lsSet('data', D); paint(); toast('元に戻しました');
     }, function () { api('rate', [ep.id, -1]).catch(function () { toast('保存できませんでした'); }); });
   }
