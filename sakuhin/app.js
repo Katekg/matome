@@ -299,7 +299,7 @@ function cardHtml(w, st, badge) {
   const vod = w.status === "queue" && w.kind !== "book" && w.kind !== "manga" ? paidSvcs(w) : [];
   if (vod.length) extra = `<p class="snip vodl">${esc(vod.join("・"))}で見放題</p>` + extra;
   // 2026-12-09: Filmarksのポスター。2026-12-11: 絵が無い作品も同じ場所を空けておく（開いてから押すと、拡大・自分の画像を入れる）
-  const pic = w.img && w.img !== "-" ? `<img class="cpic" data-pic="${esc(w.id)}" src="${esc(w.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="cpic nopic" data-pic="${esc(w.id)}" aria-label="画像を入れる">＋</span>`;
+  const pic = picOf(w) ? `<img class="cpic" data-pic="${esc(w.id)}" src="${esc(w.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="cpic nopic" data-pic="${esc(w.id)}" aria-label="画像を入れる">＋</span>`;
   return `<div class="cardw"><button class="card ${openCard === w.id ? "open" : ""} hasimg" type="button" data-id="${esc(w.id)}">
     ${pic}<div class="cmain"><div class="cline"><span class="kb k-${esc(w.kind)}">${KL[w.kind] || "その他"}</span>${badge || ""}${due}${(w.tags || []).slice(0, 3).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
     <h3>${esc(w.title)}</h3>${bits.length ? `<div class="meta">${bits.join(" ・ ")}</div>` : ""}${extra}</div>${score}</button>${openCard === w.id ? `<div class="cdetail"><div class="cline"><a class="ext" href="${esc(searchUrl(w.title, w.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a>${watchLink(w)}</div>${detailFormHtml(w)}</div>` : ""}</div>`;
@@ -339,7 +339,7 @@ function shrinkImage(file) {
 }
 function picSheet(id) {
   const w = works.find(x => x.id === id); if (!w) return;
-  const has = w.img && w.img !== "-", old = document.getElementById("picOv"); if (old) old.remove();
+  const has = !!picOf(w), old = document.getElementById("picOv"); if (old) old.remove();
   const ov = document.createElement("div"); ov.id = "picOv"; ov.className = "picov";
   ov.innerHTML = `<div class="picbox" role="dialog" aria-label="${esc(w.title)}の画像">${has ? `<img class="picbig" src="${esc(w.img)}" alt="" referrerpolicy="no-referrer">` : `<p class="note">この作品には、まだ画像がありません。</p>`}
     <p class="pictitle">${esc(w.title)}</p>
@@ -385,7 +385,7 @@ function drawNet() {
   if (!netQ) { box.innerHTML = ""; return; }
   const fresh = addCands.filter(c => !haveWork(c)), had = addCands.length - fresh.length;
   box.innerHTML = `<section class="netbox"><div class="nethead"><b>ネットの候補（まだ入っていない作品）</b><button class="linkbtn" type="button" id="netClose" aria-label="閉じる">閉じる</button></div>
-    ${fresh.length ? `<div class="scands">${fresh.map(c => `<div class="scand">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg"></span>`}<div class="cbody"><b>${esc(c.title)}</b><span class="meta">${KL[c.kind] || ""}${c.release ? "・" + esc(c.release.slice(0, 4)) : ""}${c.score != null ? "・★" + c.score.toFixed(1) : ""}</span>${c.vod && c.vod.length ? `<span class="meta">${esc(c.vod.slice(0, 4).join("・"))}${c.vod.length > 4 ? " ほか" : ""}</span>` : c.creator ? `<span class="meta">${esc(c.creator)}</span>` : ""}</div><button class="btn" type="button" data-ac="${addCands.indexOf(c)}">追加</button></div>`).join("")}</div>` : `<p class="note">${addCands.length ? "" : "ネットでは見つかりませんでした。"}</p>`}
+    ${fresh.length ? `<div class="scands">${fresh.map(c => `<div class="scand">${picOf(c) ? `<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg"></span>`}<div class="cbody"><b>${esc(c.title)}</b><span class="meta">${KL[c.kind] || ""}${c.release ? "・" + esc(c.release.slice(0, 4)) : ""}${c.score != null ? "・★" + c.score.toFixed(1) : ""}</span>${c.vod && c.vod.length ? `<span class="meta">${esc(c.vod.slice(0, 4).join("・"))}${c.vod.length > 4 ? " ほか" : ""}</span>` : c.creator ? `<span class="meta">${esc(c.creator)}</span>` : ""}</div><button class="btn" type="button" data-ac="${addCands.indexOf(c)}">追加</button></div>`).join("")}</div>` : `<p class="note">${addCands.length ? "" : "ネットでは見つかりませんでした。"}</p>`}
     ${had ? `<p class="note">登録ずみの${had}件は、下の一覧に出ています。</p>` : ""}
     <div class="arow"><span class="meta">見つからないとき:</span><select class="input" id="rawKind" aria-label="種類">${KINDS.map(([k, l]) => `<option value="${k}" ${k === "other" ? "selected" : ""}>${l}</option>`).join("")}</select><button class="btn ghost" type="button" id="addRaw">「${esc(netQ)}」をそのまま追加</button></div></section>`;
   $("#netClose").onclick = () => { netQ = ""; addCands = []; drawNet(); };
@@ -422,6 +422,8 @@ async function netSearch() {
   finally { b.disabled = false; b.classList.remove("busy"); }
 }
 // 登録ずみの作品の絵（Filmarksのポスター）がまだ無いものを、サーバーで少しずつ集める（観たいを開いたとき、1回につき最大20件×数回）
+// 2026-12-11: Filmarksに絵が無い作品は、配信サイトのロゴや顔の写真（/fit_lossless/・/fill/）を拾ってしまうので、絵なしとして扱う
+function picOf(w) { const u = (w && w.img) || ""; return u === "-" || /filmarks|cloudfront\.net\/variants\//.test(u) && /\/(fit_lossless|fill)\//.test(u) ? "" : u; }
 let posterBusy = false, posterDone = false;
 async function fillPosters() {
   if (posterBusy || posterDone || !loaded) return;
@@ -839,7 +841,7 @@ function drawDaily() {
       const rateForm = rateOn ? `<div class="ratef" data-rf="${esc(wk.id)}"><div class="rrow"><label>★ <input class="rin" type="number" inputmode="decimal" step="0.1" min="0" max="5" value="${wk.rating ?? ""}" placeholder="0〜5"></label><input class="rnote" value="${esc(wk.note)}" placeholder="ひとこと" autocomplete="off"></div><textarea class="rmemo" placeholder="感想・メモ">${esc(wk.memo)}</textarea><div class="rrow">${wk.notion ? `<button class="btn" type="button" data-rs="${esc(wk.id)}">評価を保存</button>` : `<button class="btn" type="button" data-rs="${esc(wk.id)}" data-ns="1">保存して日々記録帳に送る</button><button class="linkbtn" type="button" data-rs="${esc(wk.id)}">保存だけ</button>`}<span class="ok rok">${justSaved(wk.id) ? "保存しました" : ""}</span></div>${wk.notion ? `<span class="meta">${notionDone(wk)}</span>` : ""}</div>` : "";
       const more = open ? `<div class="dmore"><span class="meta">${itemMeta(s)}</span>${whenText(s) ? `<span class="meta">配信時刻:${whenText(s)}</span>` : ""}<span class="meta svcpick">見るサイト: ${SVC_ORDER.map(sk => `<button class="svcb ${pickSvc(s) === sk ? "on" : ""}" type="button" data-sp="${k}:${i}:${sk}">${SVC[sk].label}</button>`).join("")}${s.links && s.links.pick ? `<button class="linkbtn" type="button" data-sp="${k}:${i}:">おまかせに戻す</button>` : `<small>（自動）</small>`}</span><span class="meta">${latestText(s)}${s.finalDate ? ` ・ 最終回 ${esc(s.finalDate)}` : ""} ・ <button class="linkbtn" type="button" data-dl="${k}:${i}">配信済みの話数を${Number(s.latest) ? "直す" : "入れる"}</button></span>${unsure ? `<span class="meta" style="color:var(--alert)">最新話をアプリで確認できていません。配信サイトを見て、配信済みの話数（／◯話）を実際の数に直してください。</span>` : ""}${miss ? `<span class="meta" style="color:var(--butter-ink)">TVerの見逃し配信のみ。契約中のサービスでは見られません。配信からおよそ1週間で見られなくなります（目安）</span>` : ""}<span class="meta"><a class="ext" href="${esc(searchUrl(s.title, s.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a>${s.workId ? ` ・ <a class="ext" href="#w-${esc(s.workId)}">作品のページ</a>` : ""} ・ ${rmHtml(k, i)}</span>${rateForm}</div>` : "";
       // 2026-12-11: 毎週の作品の札にも、左にポスターの絵を出す（作品の img。workId が無い物は名前で探す）
-      const pw = wk || works.find(x => normT(x.title) === key), pimg = pw && pw.img && pw.img !== "-" ? pw.img : "";
+      const pw = wk || works.find(x => normT(x.title) === key), pimg = picOf(pw);
       return { seen, miss, open, html: `<div class="dline hasimg ${seen ? "seen" : miss && missUrgent(k) ? "miss" : ""} ${unsure ? "unsure" : ""} ${open ? "open" : ""}" data-ak="l:${k}:${esc(key)}">${pimg ? `<img class="dpic" data-pic="${esc(pw.id)}" src="${esc(pimg)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="dpic nopic" ${pw ? `data-pic="${esc(pw.id)}" aria-label="画像を入れる"` : ""}>${pw ? "＋" : ""}</span>`}<div class="dtop"><button class="dtitle" type="button" data-tg="${esc(key)}">${dchip}${esc(s.title)}<span class="chev">${open ? "▲" : "▼"}</span></button>${actHtml(k, i, s, seen, copy)}</div><div class="dsub">${watchChip(s)}${latestShort ? `<span>${latestShort}</span>` : ""}${s.filmarks != null ? `<span class="fmv">★${Number(s.filmarks).toFixed(1)}</span>` : ""}${tags}</div>${barHtml(s)}${more}${ask ? `<div class="lask"><span>配信済みの話数を ${Number(s.latest) ? esc(s.latest) + "話" : "未設定"} → ${ask.n}話 に直します。よいですか？</span><div class="rrow"><button class="btn" type="button" data-ly="${k}:${i}">はい、直す</button><button class="btn ghost" type="button" data-ln="${k}:${i}">やめる</button></div></div>` : ""}</div>` }; });
     const back = (ti - order.indexOf(k) + 7) % 7, fwd = (order.indexOf(k) - ti + 7) % 7 || 7;
     rows.forEach(r => (r.seen ? S : U).push({ html: r.html, open: r.open, end: r.miss ? missEnd(k) : Infinity, back, fwd }));
