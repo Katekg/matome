@@ -2168,7 +2168,7 @@ const isOut = p => p.recipeId === "OUT";
 // 2026-12-08: 「適当に食べた」（家で在庫などから適当に食べた・レシピどおりには作らない）。外食と同じく標準的な1食分の栄養として数え、材料費・買い物には入れない
 const FREE_T = "適当に食べた", isFree = p => isOut(p) && String(p.title || "").startsWith(FREE_T);
 function draw() {
-  const n = shopItems().length;
+  const n = shopItems(nowPlans()).length;
   $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k ? "aria-current" : ""}>${l}${k === "stock" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.stockSort = false; draw(); window.scrollTo(0, 0); });
   $("app").classList.remove("fill", "cmp1", "cmp2", "cmp3"); document.documentElement.classList.remove("lock");
@@ -3150,7 +3150,7 @@ function todayTasks(d) {
   // 期限が近いのに、献立で使わない物
   const res = reservations(gs), soon = S.stock.filter(x => hasQty(x) && x.exp && x.exp <= shiftDay(d, 2) && !res[x.id] && !isSeas(x.name));
   if (false && soon.length) out.push({ k: "soon", ic: "⏰", t: `期限が近い: ${soon.map(x => x.name).join("、")}`, s: "早めに使うか、在庫の画面で量を直してください", tab: "stock" });
-  const sh = shopItems(); if (sh.length) out.push({ k: "shop", ic: "🛒", t: `買い物が${sh.length}品あります`, s: sh.slice(0, 4).map(i => i.name).join("、") + (sh.length > 4 ? " など" : ""), tab: "stock" });
+  const sh = shopItems(nowPlans()); if (sh.length) out.push({ k: "shop", ic: "🛒", t: `買い物が${sh.length}品あります`, s: sh.slice(0, 4).map(i => i.name).join("、") + (sh.length > 4 ? " など" : ""), tab: "stock" });
   return out;
 }
 // 献立の画面では1行（次にやること）だけ出し、タップで一覧を開く
@@ -3371,7 +3371,7 @@ const ordOf = p => p.date + MEALS_ALL.indexOf(p.meal);
 const chainOf = p => !p.recipeId || isOut(p) ? [] : S.plans.filter(q => q.recipeId === p.recipeId && isLo(q) && q.status !== "作った" && ordOf(q) > ordOf(p) && !S.plans.some(z => z.recipeId === p.recipeId && !isLo(z) && ordOf(z) > ordOf(p) && ordOf(z) < ordOf(q)));
 const cookPlans = (d, m) => S.plans.filter(p => p.date === d && p.meal === m && p.status !== "作った" && !isLo(p) && !isOut(p));
 // 足りない材料がある料理の一覧（変える前と後で比べる）
-const lackKeys = () => new Set(planGroups().filter(x => lacksOf(x, null, true).length).map(x => x.key));
+const lackKeys = () => new Set(planGroups(nowPlans()).filter(x => lacksOf(x, null, true).length).map(x => x.key));
 // 枠の料理を差し替える。作り置きを兼ねていた料理は、その作り置きの日に作るように変える
 // 使う量 = 今の量 − 残りの量（量がわからない物は「適量」）
 function diffQty(before, after) {
@@ -3405,7 +3405,7 @@ async function replaceSlot(d, m, plan, ups, rems, recipe) {
     await load();
   } catch (e) { busy(false); alert(e.message); return; }
   busy(false);
-  const after = planGroups().filter(x => lacksOf(x, null, true).length && !before.has(x.key));
+  const after = planGroups(nowPlans()).filter(x => lacksOf(x, null, true).length && !before.has(x.key));
   const nw = wasteSoon().filter(x => !lo0.has(x.s.id + x.left));
   const lb = mine.filter(p => isLo(p) && !plan && p.recipeId && !/^白?ごはん|ご飯/.test(p.title || "") && S.plans.some(q => q.recipeId === p.recipeId && !isLo(q) && q.status === "作った" && q.date <= p.date && q.date >= shiftDay(p.date, -3)));
   if (after.length || nw.length || lb.length) {
@@ -3780,6 +3780,8 @@ function openRules() {
     ]],
     ["📦 在庫・期限", [
       "食材（調味料以外）は、期限までに使い切る献立にする",
+      "買った食材が余るときは、余りが無くなるまで、先の週の献立も全食・栄養の決まりを守って組む。先の週で買う物の余りも、同じように使い切る（2026-12-11 本人の決定）",
+      "買い物リストには、今の区切り（次の買い物の日の昼ごはんまで）の分だけを出す。先の週の分は、その週になったら出す（2026-12-11 本人の決定）",
       "買った物が献立より多い・料理を入れ替えて余るときは、「使い切れない」と知らせて終わりにしない。その期間で最後に作る枠（最後に「レシピ」で作る食事）に寄せて使い切る（2026-12-10 本人の決定）。肉・魚は、最後に作る料理の量を買った量に合わせる",
       "献立を作る・考え直す前に、「期限の確認」を0件にする（期限切れと7日以内の物を、合っている・延ばす・捨てるで決める）",
       "肉は買ったら瞬冷凍に入れる。期限は1週間",
@@ -3973,7 +3975,8 @@ document.addEventListener("click", async e => { const b = e.target.closest("[dat
   busy(true, "入れ替えています…"); try { await run("savePlans", f.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: f.r.id, title: f.r.title }; })); await load(); draw(); } catch (x) { alert(x.message); } busy(false); });
 function drawStock() {
   const cats = String(S.settings["カテゴリ"] || "冷蔵室,瞬冷凍,野菜室,冷凍庫,コンロ下").split(",").map(s => s.trim()).filter(Boolean);
-  const gs = planGroups(), res = reservations(gs), lackSet = new Set(), items = sortAisle(shopItems());
+  // 2026-12-11: 買い物リスト・今週使う在庫は、今の区切り（次の買い物の日の昼まで）の献立だけで出す。「残る」は、先の週まで組んだ献立を全部食べたあとに残る物（本人の決定）
+  const gs = planGroups(nowPlans()), res = reservations(gs), lackSet = new Set(), items = sortAisle(shopItems(nowPlans())), gsA = planGroups(), resA = reservations(gsA), useA = weekUse(gsA);
   gs.forEach(x => lacksOf(x).forEach(o => lackSet.add(normName(o.it.name))));
   const period = gs.length ? `${fmtDay(gs[0].date)} ${MEAL_LABEL[gs[0].meal]} 〜 ${fmtDay(gs[gs.length - 1].date)} ${MEAL_LABEL[gs[gs.length - 1].meal]}` : "";
   const isLack = s => lackSet.has(normName(s.name)) || [...lackSet].some(n => n.length >= 2 && (normName(s.name).includes(n) || n.includes(normName(s.name))));
@@ -3988,18 +3991,18 @@ function drawStock() {
   // 2026-11-28: 残る食材の欄では、今週使う物は使ったあとに残る量を出す（使い切る物は出さない）
   // 戻り値: null = 使い切る（残らない）。{ q: 残る量, t: タイルの小さい字 }
   const leftOf = x => {
-    if (!usedIds.has(x.id)) return { q: nowQ(x), t: "" };
-    if (!res[x.id]) return { q: nowQ(x), t: "今週少し使う" };   // 少々・適量だけ使う物は、ほぼそのまま残る
-    const a = availableQty(x, res); if (a == null) return { q: nowQ(x), t: "今週も使う" };   // 量で計算できない物
-    const r = restQty(x); return r ? { q: vegQ(x.name, r), t: "今週使った残り" } : null;
+    if (!useA[x.id]) return { q: nowQ(x), t: "" };
+    if (!resA[x.id]) return { q: nowQ(x), t: "少し使う" };   // 少々・適量だけ使う物は、ほぼそのまま残る
+    const a = availableQty(x, resA); if (a == null) return { q: nowQ(x), t: "献立で使う" };   // 量で計算できない物
+    const r = restQty(x); return r ? { q: vegQ(x.name, r), t: "献立で使った残り" } : null;
   };
   let restMode = false;
   const qtOf = (x) => restMode ? (leftOf(x) || { q: "なし" }).q : nowQ(x);
   const useTag = (x, use) => { if (restMode) { const l = leftOf(x); return l && l.t ? `<span class="tuse">${esc(l.t)}</span>` : ""; } const u = use ? useQ(x) : ""; return u ? `<span class="tuse">今週 ${esc(u)} 使う</span>` : ""; };
   const noUse = new Set(stockFit().none.map(x => x.id));
-  const tile = (s, use, rest) => normName(s.name) === "長ねぎ青" && nW ? "" : normName(s.name) === "長ねぎ白" ? `<li class="tile${use && (isLack(s) || (nG && isLack(nG))) ? " lack" : ""}" data-sid="${esc(s.id)}" style="${tileStyle("長ねぎ")}"><button class="tilebtn" data-id="${esc(s.id)}"><span class="tname">長ねぎ</span><span class="tqty">白 ${esc(qtOf(s))}</span><span class="tqty">青 ${esc(nG ? qtOf(nG) : "なし")}</span>${restMode ? (t => t ? `<span class="tuse">${esc(t)}</span>` : "")([s, nG].filter(Boolean).map(leftOf).find(l => l && l.t) ? "今週使った残り" : "") : use ? (t => t ? `<span class="tuse">今週 ${esc(t)} 使う</span>` : "")([useQ(s) && "白" + useQ(s), nG && useQ(nG) && "青" + useQ(nG)].filter(Boolean).join("・")) : ""}</button></li>` : `<li class="tile${use && isLack(s) ? " lack" : ""}${expSoon(s) ? " soon" : ""}${rest && noUse.has(s.id) ? " norec" : ""}" data-sid="${esc(s.id)}" style="${tileStyle(s.name)}"><button class="tilebtn" data-id="${esc(s.id)}"><span class="tname">${esc(s.name)}</span><span class="tqty">${(q => { const m = /^(.+?)\s*[（(](.*合.*)[)）]$/.exec(q); return m ? `${esc(m[1])}<br><small>${esc(m[2])}</small>` : esc(q); })(qtOf(s))}</span>${useTag(s, use)}</button></li>`;
+  const tile = (s, use, rest) => normName(s.name) === "長ねぎ青" && nW ? "" : normName(s.name) === "長ねぎ白" ? `<li class="tile${use && (isLack(s) || (nG && isLack(nG))) ? " lack" : ""}" data-sid="${esc(s.id)}" style="${tileStyle("長ねぎ")}"><button class="tilebtn" data-id="${esc(s.id)}"><span class="tname">長ねぎ</span><span class="tqty">白 ${esc(qtOf(s))}</span><span class="tqty">青 ${esc(nG ? qtOf(nG) : "なし")}</span>${restMode ? (t => t ? `<span class="tuse">${esc(t)}</span>` : "")([s, nG].filter(Boolean).map(leftOf).find(l => l && l.t) ? "献立で使った残り" : "") : use ? (t => t ? `<span class="tuse">今週 ${esc(t)} 使う</span>` : "")([useQ(s) && "白" + useQ(s), nG && useQ(nG) && "青" + useQ(nG)].filter(Boolean).join("・")) : ""}</button></li>` : `<li class="tile${use && isLack(s) ? " lack" : ""}${expSoon(s) ? " soon" : ""}${rest && noUse.has(s.id) ? " norec" : ""}" data-sid="${esc(s.id)}" style="${tileStyle(s.name)}"><button class="tilebtn" data-id="${esc(s.id)}"><span class="tname">${esc(s.name)}</span><span class="tqty">${(q => { const m = /^(.+?)\s*[（(](.*合.*)[)）]$/.exec(q); return m ? `${esc(m[1])}<br><small>${esc(m[2])}</small>` : esc(q); })(qtOf(s))}</span>${useTag(s, use)}</button></li>`;
   // 今週の分を引いた残り（量で計算できない物・残らない物は null）
-  const restQty = s => { if (!res[s.id]) return null; const a = availableQty(s, res), p = a != null && pqAll(a)[0]; return p && p.n > 1e-6 && !(/^(g|ml)$/i.test(p.u) && p.n < 10) ? fmtQ(a) : null; };
+  const restQty = s => { if (!resA[s.id]) return null; const a = availableQty(s, resA), p = a != null && pqAll(a)[0]; return p && p.n > 1e-6 && !(/^(g|ml)$/i.test(p.u) && p.n < 10) ? fmtQ(a) : null; };
   // 2026-11-28: 残る食材 = 今週使わない物 ＋ 今週一部だけ使って残る物（使い切る物は入れない）
   const restList = S.stock.filter(s => { if (normName(s.name) === "長ねぎ青" && nW) return false; if (normName(s.name) === "長ねぎ白" && nG) return [s, nG].some(x => leftOf(x)); return !!leftOf(s); });
   // 並び順: 長押しで並び替えた順（設定「在庫の並び」）。並べていない物は名前順で後ろに
@@ -4079,7 +4082,7 @@ function drawStock() {
       busy(false);
       // 2026-12-10: 買った量を使う料理に配分し、買わなかった物なしで献立が回るか確かめる（自動。決まりを守れるときだけ入れ替える）
       try { if (fitNames.length) { await spreadExtra(fitNames, true); await load(); } await autoSwapAfterBuy(); } catch (e) { busy(false); console.warn("afterBuy", e); }
-      draw();
+      chainLater(); draw();
     };
   }
   const c = $("copy"); if (c) c.onclick = () => { navigator.clipboard.writeText("買い物リスト\n" + items.map(i => `・${i.name} ${buyText(i)}`).join("\n")).then(() => c.textContent = "コピーしました"); };
@@ -4178,7 +4181,7 @@ function openAdd(cats) {
     rows.forEach(r => { const hit = S.stock.find(s => normName(s.name) === normName(r.name)), k = hit ? hit.id : "new:" + normName(r.name), cur = ups.get(k);
       if (cur) cur.qty = addQty(cur.qty, r.qty);
       else ups.set(k, hit ? { ...hit, qty: hit.qty === OUT || !hit.qty ? r.qty : addQty(hit.qty, r.qty), exp: r.exp || hit.exp } : { name: r.name, qty: r.qty, cat: r.cat, exp: r.exp }); });
-    busy(true, `${rows.length}品を追加しています…`); try { await run("saveStock", [...ups.values()]); logRiceSeas(rows.map(r => ({ name: r.name, qty: r.qty }))); await load(); openAdd(cats); } catch (e) { alert(e.message); } busy(false);
+    busy(true, `${rows.length}品を追加しています…`); try { await run("saveStock", [...ups.values()]); logRiceSeas(rows.map(r => ({ name: r.name, qty: r.qty }))); await load(); openAdd(cats); chainLater(); } catch (e) { alert(e.message); } busy(false);
   };
 }
 // 在庫確認モード: カテゴリごとに1画面ずつ、量と期限を見直す。「なくなった」で消す・「＋ 追加」で足す。次へ進むときに、変えた分だけ保存する
@@ -6287,7 +6290,7 @@ function openRebuild(ws) {
       const ups = [], rems = [];
       document.querySelectorAll("#sheetBody .q").forEach(inp => { const s = items[+inp.dataset.i], v = qtyVal(inp); if (!v) rems.push(s.id); else if (v !== s.qty) ups.push({ ...s, qty: v }); });
       if (ups.length || rems.length) { busy(true, "在庫を直しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { alert(e.message); busy(false); return; } busy(false); }
-      const changed = S.slotSel.list.some(x => !slSame(x) && !(x.auto && x.st === "skip")), lacks = planGroups().some(x => lacksOf(x, null, true).length);
+      const changed = S.slotSel.list.some(x => !slSame(x) && !(x.auto && x.st === "skip")), lacks = planGroups(nowPlans()).some(x => lacksOf(x, null, true).length);
       if (changed) { closeSheet(); startWeek(S.rbWish); return; }
       // 枠を変えていないとき: 足りない料理だけ、栄養を考えて作り直す（買い足しの提案あり）
       if (lacks) { closeSheet(); S.slotSel = null; S.fixNoBuy = !S.rbBuy && ws <= today() ? nextWeekOf(ws) : ""; S.fixBuyOk = !!S.rbBuy; startFix("", null, true); return; }
@@ -6812,6 +6815,7 @@ function rulePlan(tg, keepPlans, opt) {
 }
 async function startWeek(wish, fixText, opts) {
   opts = opts || {};
+  const quiet = !!opts.quiet;   // 裏で続きの週を組むとき
   // 枠の選び方は、なければ見ている案（またはしまってある案）から戻す
   const sl = S.slotSel || (S.slotSel = ((S.draft || S.holdDraft || lsGet("draftHold") || {}).ctx0 || {}).slotSel);
   if (!sl) { alert("この週の枠の情報が見つかりませんでした。献立タブの「この週の献立を作る」から、もう一度お願いします。"); return; }
@@ -6827,10 +6831,10 @@ async function startWeek(wish, fixText, opts) {
         : P.some(q => isLo(q) && q.recipeId === p.recipeId && q.date >= p.date && set.has(q.date + "|" + q.meal));
       if (hit) { set.add(k); ch = true; } }); }
     return set; })();
-  const useK = new Set(rb ? [] : useKeysOf(sl));   // 余り物で作る枠（料理を入れずに空けておく）
+  const useK = new Set(rb || quiet ? [] : useKeysOf(sl));   // 余り物で作る枠（料理を入れずに空けておく）
   const tg = sl.list.filter(x => x.st !== "skip" && !useK.has(x.d + "|" + x.m) && !(x.keep && slSame(x)) && (!rbSet || rbSet.has(x.d + "|" + x.m))).flatMap(x => { const sp = slotPlan(x); return sp.split ? sp.split.map(y => ({ ...x, st: y.st, who: y.who, bento: y.bento, split: true })) : [{ ...x, st: sp.st, bento: sp.bento, free: !!sp.free }]; }).filter(x => x.st !== "skip"), keys = new Set(tg.map(x => x.d + "|" + x.m));
   if (!tg.filter(x => x.st !== "out").length && !rb) { alert("献立を作る枠がありません"); return; }
-  if (!rb) saveSlotPat(sl);
+  if (!rb && !quiet) saveSlotPat(sl);
   // 余り物で作る枠（空けたままの枠）を覚える。組む前に入れる（組むときの栄養の見方に使う）
   if (!rb) { const old = shiftDay(today(), -30), U = Object.fromEntries(Object.entries(useSlots()).filter(([k]) => k.slice(0, 10) >= old));
     sl.list.forEach(x => { const k = x.d + "|" + x.m; if (useK.has(k)) U[k] = 1; else if (!x.busy) delete U[k]; });
@@ -6848,7 +6852,7 @@ async function startWeek(wish, fixText, opts) {
   const keepPlans = S.plans.filter(p => !removeIds.includes(p.id));
   const slotTypesNew = Object.fromEntries(sl.list.filter(x => !(rb && slSame(x)) && (x.st !== "skip" || !S.plans.some(p => p.date === x.d && p.meal === x.m && p.status !== "作った"))).map(x => [x.d + "|" + x.m, x.st]));
   // 2026-11-30: 献立はAIを使わず、決まりとタグでその場で組む（AIで考える仕組みはやめた）。fixText は「変えてほしいこと」（食材・料理の言葉を優先する）
-  const meta = { mode: "week", wish: wish || "", slotTypes: slotTypesNew, removeIds, slotKeys: [...keys], outKeys: tg.filter(x => x.st === "out").map(x => x.d + "|" + x.m), freeKeys: tg.filter(x => x.st === "out" && x.free).map(x => x.d + "|" + x.m), clearKeys, mustUse: opts.mustUse || [], retried: true, rule: true, ctx: { slotSel: S.slotSel, rbWish: S.rbWish || "", dealText: "" } };
+  const meta = { mode: "week", wish: wish || "", slotTypes: slotTypesNew, removeIds, slotKeys: [...keys], outKeys: tg.filter(x => x.st === "out").map(x => x.d + "|" + x.m), freeKeys: tg.filter(x => x.st === "out" && x.free).map(x => x.d + "|" + x.m), clearKeys, mustUse: opts.mustUse || [], retried: true, rule: true, quiet, ctx: { slotSel: S.slotSel, rbWish: S.rbWish || "", dealText: "" } };
   S.draft = null; S.slotSel = null;
   return planJob(tg, removeIds, { wish: [wish, fixText].filter(Boolean).join("、"), mustUse: opts.mustUse || [], seed: opts.seed || "", avoid: opts.avoid || [], ...(opts.cw ? { cw: opts.cw, cheap: !!opts.cheap } : {}),
     // 2026-12-09: 作る日変更（今の期間）は、「これから買い物に行ける」にチェックが無ければ、在庫だけで組む
@@ -6857,7 +6861,7 @@ async function startWeek(wish, fixText, opts) {
 // 在庫に合わせて見直す: 足りない料理（と、その作り置き）だけを作り直す
 async function startFix(extra, picked, all, ngShop) {
   const nb = S.fixNoBuy || "", buyOk = !!S.fixBuyOk; S.fixNoBuy = ""; S.fixBuyOk = false;   // 2026-12-09: 作る日変更から来たとき（買い物に行けない）は、在庫だけで作り直す
-  const gs = planGroups(), bad0 = gs.filter(x => lacksOf(x, null, true).length);
+  const gs = planGroups(), bad0 = planGroups(nowPlans()).filter(x => lacksOf(x, null, true).length);
   if (!bad0.length) { alert("足りない材料はありません。今の在庫で、予定の献立は全部作れます。"); draw(); return; }
   if (all && !picked) picked = bad0.map(x => x.key);   // 在庫タブからは、足りない料理を全部見直す
   // まだ買っていないだけの物もあるので、作り直す料理を選んでもらう
@@ -7798,8 +7802,8 @@ async function planCalc(tg, keep, opt) {
   try { return await planWorker(tg, keep, opt); }
   catch (e) { if (!/noworker/.test(String(e.message))) throw e; planBar("献立を見直し中（少し止まります）"); await new Promise(r => setTimeout(r, 120)); return rulePlanBest(tg, keep, opt); }   // 裏で計算できない端末では、今までどおりその場で
 }
-const pjBegin = J => { PJ = J; if (!TEST) lsSet("planJob", J); closeSheet(); planBar("献立を見直し中"); keepAwake("plan", true); };
-const pjEnd = (ok, out) => { PJ = null; lsDel("planJob"); keepAwake("plan", false); planBar(ok ? "献立を見直しました" : out || "献立はそのままです", true); return ok; };
+const pjBegin = J => { PJ = J; if (!TEST) lsSet("planJob", J); if (!(J.meta && J.meta.quiet)) closeSheet(); planBar(J.meta && J.meta.quiet ? "余る食材を使い切る献立を組んでいます" : "献立を見直し中"); keepAwake("plan", true); };
+const pjEnd = (ok, out) => { PJ = null; lsDel("planJob"); keepAwake("plan", false); planBar(ok ? (CHAIN ? "続きの献立を組みました" : "献立を見直しました") : out || "献立はそのままです", true); return ok; };
 async function planJobRun(J) {
   pjBegin(J); let out = "", ok = false;
   try {
@@ -7941,7 +7945,7 @@ function pjRules(tg, opt, meta) {
   return o;
 }
 // 途中で閉じた見直しを、開いたときに続ける（12時間以内の物）
-function planResume() { if (PJ || TEST) return; const J = lsGet("planJob"); if (!J || !J.tg) return; if (Date.now() - J.at > 12 * 3600e3) { lsDel("planJob"); return; } J.lo ? loJobRun(J) : planJobRun(J); }
+function planResume() { if (PJ || TEST) return; const J = lsGet("planJob"), C = lsGet("chainGo"); if (!J || !J.tg) { if (C && Date.now() - C < 12 * 3600e3) chainPlan(); return; } if (Date.now() - J.at > 12 * 3600e3) { lsDel("planJob"); return; } (J.lo ? loJobRun(J) : planJobRun(J)).then(() => { const c = lsGet("chainGo"); if (c && Date.now() - c < 12 * 3600e3) chainPlan(); }); }
 async function ruleRedo(slotKeys, removeIds, meta, opt) {
   const st0 = slotTypes();
   const tg = slotKeys.map(k => { const [d, m] = k.split("|"), l = S.plans.filter(p => p.date === d && p.meal === m && removeIds.includes(p.id));
@@ -8600,6 +8604,51 @@ async function fillUseSlots() {
   await ruleRedo(list.map(x => x.k), [], { mode: "fix", kind: "lo", loItems: items.map(x => ({ id: x.s.id })), picked: [], slotTypes: types },
     { wish: "", mustUse: items.map(x => x.s.id), seed: "", avoid: [], noBuyDays: [...new Set(list.map(x => x.d))], noBuyBefore: nextWeekOf(ws) });
 }
+// ===== 2026-12-11: 余りが無くなるまで、先の週の献立も組む（本人の決定）=====
+//   在庫に入れたとき、期限までに使い切れない食材があれば、次の区切りの献立を、いつもの枠で全食・栄養の決まりを守って組む。
+//   その献立で買う物のパックの余りも数えて、余りが無くなるか、期限に間に合う食材が無くなるまで続ける（先は CHAIN_MAX 区切りまで）。
+//   買い物リストには、今の区切りの分（nowPlans）だけを出す。米・調味料・粉物・乾物・缶詰・冷凍の物は数えない
+const nowPlans = () => { const nb = nextWeekOf(weekStartOf(today())); return S.plans.filter(p => p.date < nb || (p.date === nb && /^(朝|昼|おやつ)$/.test(p.meal))); };
+const CHAIN_MAX = 4, CHAIN_F = .1; let CHAIN = false;
+const chainItem = s => hasQty(s) && !/^(あり|わずか)$/.test(s.qty) && s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 45) && /野菜室|冷蔵|瞬冷凍/.test(s.cat || "野菜室") && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)) && !/バター|プロテイン|鏡月|イースト/.test(s.name);
+// 献立を全部食べたあとに余る食材。区切りごとに「足りない物を買う → 使う → 期限が過ぎた物は捨てる」を順にたどる（S は書き換えない）
+function chainLeft(plans) {
+  const P = (plans || S.plans).filter(notYet), t = today(), out = []; let st = S.stock.map(x => ({ ...x, _q0: x.qty })), n = 0;
+  const last = P.reduce((m, p) => p.date > m ? p.date : m, t), miss = x => { const a = pqAll(x.qty)[0], b = pqAll(x._q0)[0], v = a && b ? convIn([a], b.u) : null; return v != null && b.n > 0 ? v / b.n : 1; };
+  const note = x => { const f = miss(x), q = pqAll(x.qty)[0]; if (!q || f < CHAIN_F || (/^(g|ml|mL)$/.test(q.u) && q.n < 20)) return; out.push({ id: x.id, name: x.name, qty: fmtQ(x.qty), exp: x.exp, f }); };
+  for (let ws = weekStartOf(t), i = 0; i < 8; ws = nextWeekOf(ws), i++) {
+    const nb = nextWeekOf(ws), pl = P.filter(p => i === 0 ? (p.date < nb || (p.date === nb && /^(朝|昼|おやつ)$/.test(p.meal))) : inWeek(ws, p)); if (!pl.length) { if (ws > last) break; continue; }
+    shopItems(pl, st).forEach(it => { if (isRice(it.name) || isSeasN(normName(it.name)) || LONG_KEEP.test(normName(it.name))) return;
+      const buy = (it.buy || [])[0]; if (!buy) return; const hit = matchStock(it.name, st), g = guessExp(it.name, ""), base = ws > t ? dayDiff(t, ws) : 0;
+      if (hit) { const none = hit.qty === OUT || !hasQty(hit); hit.qty = none ? buy : addQty(hit.qty, buy); hit._q0 = none ? buy : addQty(hit._q0, buy); if (none) hit.exp = shiftDay(g.exp, base); }
+      else st.push({ id: "cv" + n++, name: it.name, qty: buy, _q0: buy, cat: g.cat || "野菜室", exp: shiftDay(g.exp, base) }); });
+    st = st.slice(); const res = reservations(planGroups(pl), st);
+    st.forEach(x => { if (!res[x.id]) return; const a = availableQty(x, res); if (a == null) return; const q = pqAll(a)[0]; x.qty = q && q.n > 1e-6 ? a : OUT; });
+    st.filter(x => chainItem(x) && x.exp < nb).forEach(x => { note(x); x.qty = OUT; });   // この区切りの間に期限が来て、使い切れない物
+    st = st.slice();
+  }
+  st.filter(chainItem).forEach(note);
+  return out;
+}
+const chainNext = () => { let ws = weekStartOf(today()); if (!hasWeekPlans(ws)) return ""; for (let i = 0; i < 8 && hasWeekPlans(ws); i++) ws = nextWeekOf(ws); return ws; };
+async function chainPlan() {
+  if (CHAIN || PJ || TEST) return; CHAIN = true; lsSet("chainGo", Date.now());
+  try {
+    // 空けてある余り物の枠が今の区切りにあれば、先に埋める
+    const u = useOpen(); if (u.length && usePeriod(u[0]) === weekStartOf(today())) await fillUseSlots();
+    for (let i = 0; i < CHAIN_MAX; i++) {
+      const ws = chainNext(); if (!ws || ws > shiftDay(today(), 35)) break;
+      const L = chainLeft().filter(x => x.exp >= ws); if (!L.length) break;
+      const keep = S.slotSel; S.slotSel = null; weekSel(ws);
+      const ok = await startWeek("", "", { quiet: true, mustUse: L.map(x => x.id).filter(id => S.stock.some(s => s.id === id)) }); S.slotSel = keep;
+      if (!ok || !hasWeekPlans(ws)) break;
+    }
+  } catch (e) { console.warn("chainPlan", e); }
+  CHAIN = false; lsDel("chainGo"); draw();
+}
+// 在庫に入れたあと、画面を閉じてから裏で始める
+let chainT = 0;
+function chainLater() { clearTimeout(chainT); lsSet("chainGo", Date.now()); chainT = setTimeout(() => { if (!$("sheet").hidden || PJ || CK || WQ.length) { chainLater(); return; } chainPlan(); }, 4000); }
 // 買った量が多かった食材: これからの料理の分量を同じ割合で増やし、在庫の量をちょうど使い切る（その週の料理だけ、レシピの写しを作って直す）
 // 2026-12-10: 買い物リストの一部だけを在庫に入れたとき、買わなかった物を使う料理を、在庫で作れる料理に自動で入れ替える（本人の決定）。
 //   決まりのチェック（weekCheck）が今より悪くならず、買い物リストが減るときだけ入れ替える。だめなら何も変えない（買い物リストはそのまま出す）。
@@ -8654,7 +8703,7 @@ async function spreadExtra(names, both) {
     const have = pqAll(s.qty)[0]; if (!have) continue;
     let need = 0; for (const x of list) { const a = convIn(pqAll(x.amount), have.u); if (a == null) { need = 0; break; } need += a; }
     if (!(need > 0)) continue;
-    const f = have.n / need; if (!(f > 1.03) && !(both && f >= .7 && f < .97 && RAW_RE.test(normName(s.name)))) continue;
+    const f = have.n / need; if (!(f > 1.03 && f <= 1.3) && !(both && f >= .7 && f < .97 && RAW_RE.test(normName(s.name)))) continue;
     gs.filter(x => x.recipe && !x.lo && ingsOf(x.recipe).some(i => (matchStock(i.name) || {}).id === s.id)).forEach(x => {
       const r = ups.find(u => u.from === x.recipe.id) || (ups.push({ from: x.recipe.id, r: { ...x.recipe, id: "", ingredients: x.recipe.ingredients, memo: `${x.recipe.memo || ""}（買った量に合わせて${f > 1 ? "増量" : "調整"}）` } }), ups[ups.length - 1]);
       r.r.ingredients = ingsOf(r.r).map(i => (matchStock(i.name) || {}).id === s.id ? `${i.name}：${scaleAmount(i.amount, f, i.name)}` : `${i.name}：${i.amount}`).join("\n");
