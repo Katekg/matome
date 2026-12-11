@@ -298,8 +298,9 @@ function cardHtml(w, st, badge) {
   // 2026-12-04: 観たいの作品は、契約中の有料サービスで見放題なら「Netflixで見放題」を出す（Filmarksの配信情報。次に見るものを選びやすく）
   const vod = w.status === "queue" && w.kind !== "book" && w.kind !== "manga" ? paidSvcs(w) : [];
   if (vod.length) extra = `<p class="snip vodl">${esc(vod.join("・"))}で見放題</p>` + extra;
-  const pic = w.img && w.img !== "-" ? `<img class="cpic" src="${esc(w.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";   // 2026-12-09: Filmarksのポスター
-  return `<div class="cardw"><button class="card ${openCard === w.id ? "open" : ""} ${pic ? "hasimg" : ""}" type="button" data-id="${esc(w.id)}">
+  // 2026-12-09: Filmarksのポスター。2026-12-11: 絵が無い作品も同じ場所を空けておく（開いてから押すと、拡大・自分の画像を入れる）
+  const pic = w.img && w.img !== "-" ? `<img class="cpic" data-pic="${esc(w.id)}" src="${esc(w.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="cpic nopic" data-pic="${esc(w.id)}" aria-label="画像を入れる">＋</span>`;
+  return `<div class="cardw"><button class="card ${openCard === w.id ? "open" : ""} hasimg" type="button" data-id="${esc(w.id)}">
     ${pic}<div class="cmain"><div class="cline"><span class="kb k-${esc(w.kind)}">${KL[w.kind] || "その他"}</span>${badge || ""}${due}${(w.tags || []).slice(0, 3).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
     <h3>${esc(w.title)}</h3>${bits.length ? `<div class="meta">${bits.join(" ・ ")}</div>` : ""}${extra}</div>${score}</button>${openCard === w.id ? `<div class="cdetail"><div class="cline"><a class="ext" href="${esc(searchUrl(w.title, w.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a>${watchLink(w)}</div>${detailFormHtml(w)}</div>` : ""}</div>`;
 }
@@ -311,6 +312,58 @@ function dueBadge(w) {
 }
 // 作品をタップすると、その場で広がって入力できる（別の画面には移動しない）。もう一度タップすると、その作品を起点に閉じる。同時に開くのは1つだけ
 let openCard = null;
+// 2026-12-11: 札の絵。閉じている札では、絵を押しても札が開くだけ。開いている札で絵を押すと、拡大して出す（絵が無ければ、自分の画像を入れる画面）
+document.addEventListener("click", e => {
+  const el = e.target.closest && e.target.closest("[data-pic]"); if (!el) return;
+  const row = el.closest(".dline"), card = el.closest(".card");
+  if (row) { if (!row.classList.contains("open")) { const t = row.querySelector("[data-tg]"); if (t) t.click(); return; } }
+  else if (card) { if (!card.classList.contains("open")) return; }   // 閉じている札: そのまま札のクリック（開く）に任せる
+  e.preventDefault(); e.stopPropagation(); picSheet(el.dataset.pic);
+}, true);
+// 画像を小さくして（横300pxまで）、表に入る大きさの文字列（data URL）にする
+function shrinkImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      for (const [W, q] of [[300, .72], [260, .6], [220, .5], [180, .45]]) {
+        const k = Math.min(1, W / im.naturalWidth), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        const d = c.toDataURL("image/jpeg", q); if (d.length < 45000) return res(d);   // スプレッドシートの1マスは5万字まで
+      }
+      rej(new Error("画像が大きすぎます"));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("画像を読めませんでした")); };
+    im.src = url;
+  });
+}
+function picSheet(id) {
+  const w = works.find(x => x.id === id); if (!w) return;
+  const has = w.img && w.img !== "-", old = document.getElementById("picOv"); if (old) old.remove();
+  const ov = document.createElement("div"); ov.id = "picOv"; ov.className = "picov";
+  ov.innerHTML = `<div class="picbox" role="dialog" aria-label="${esc(w.title)}の画像">${has ? `<img class="picbig" src="${esc(w.img)}" alt="" referrerpolicy="no-referrer">` : `<p class="note">この作品には、まだ画像がありません。</p>`}
+    <p class="pictitle">${esc(w.title)}</p>
+    <label class="btn picfile">${has ? "写真から選んで入れ替える" : "写真から選ぶ"}<input type="file" accept="image/*" hidden></label>
+    <form class="row picurl"><input class="input" type="url" inputmode="url" placeholder="画像のURLを貼る" autocomplete="off"><button class="btn ghost" type="submit">このURLにする</button></form>
+    <p class="msg picmsg"></p>
+    <div class="row picend">${has ? `<button class="linkbtn" type="button" data-pd>画像を外す</button>` : "<span></span>"}<button class="btn ghost" type="button" data-pc>閉じる</button></div></div>`;
+  document.body.appendChild(ov);
+  const msg = ov.querySelector(".picmsg"), close = () => ov.remove();
+  const save = async (v, label) => {
+    if (!db) return; msg.textContent = label; ov.querySelectorAll("button, input").forEach(x => x.disabled = true);
+    const prev = w.img || "";
+    try { await db.doc("works/" + id).update({ img: v, updatedAt: now() }); close(); }
+    catch (e) { w.img = prev; refresh(); msg.textContent = "保存できませんでした。もう一度お試しください。"; ov.querySelectorAll("button, input").forEach(x => x.disabled = false); }
+  };
+  ov.addEventListener("click", e => { if (e.target === ov) close(); });   // 外側を押すと閉じる
+  ov.querySelector("[data-pc]").onclick = close;
+  const del = ov.querySelector("[data-pd]"); if (del) del.onclick = () => save("-", "外しています…");
+  ov.querySelector("input[type=file]").onchange = async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return; msg.textContent = "画像を小さくしています…";
+    try { await save(await shrinkImage(f), "保存しています…"); } catch (er) { msg.textContent = String((er && er.message) || er); }
+  };
+  ov.querySelector(".picurl").onsubmit = e => { e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if (!/^https:\/\/\S+$/.test(v)) { msg.textContent = "https で始まる画像のURLを入れてください。"; return; } save(v, "保存しています…"); };
+}
 function bindCards(box) {
   box.querySelectorAll(".card").forEach(b => b.onclick = () => {
     const id = b.dataset.id, find = () => box.querySelector('.card[data-id="' + id + '"]'), top0 = b.getBoundingClientRect().top;
@@ -397,6 +450,7 @@ function renderList(st) {
   $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
   $("#qForm").onsubmit = e => { e.preventDefault(); netSearch(); };
   if (!isW) { firstDraw = true; drawDaily(); }
+  document.documentElement.style.setProperty("--qh", $("#qForm").offsetHeight + "px");   // 2026-12-11: 検索窓と「次に見る」は上に固定する（次に見るは検索窓のすぐ下）
   drawNet(); drawList(); fillPosters();
 }
 function drawList() {
@@ -776,7 +830,7 @@ function drawDaily() {
       const more = open ? `<div class="dmore"><span class="meta">${itemMeta(s)}</span>${whenText(s) ? `<span class="meta">配信時刻:${whenText(s)}</span>` : ""}<span class="meta svcpick">見るサイト: ${SVC_ORDER.map(sk => `<button class="svcb ${pickSvc(s) === sk ? "on" : ""}" type="button" data-sp="${k}:${i}:${sk}">${SVC[sk].label}</button>`).join("")}${s.links && s.links.pick ? `<button class="linkbtn" type="button" data-sp="${k}:${i}:">おまかせに戻す</button>` : `<small>（自動）</small>`}</span><span class="meta">${latestText(s)}${s.finalDate ? ` ・ 最終回 ${esc(s.finalDate)}` : ""} ・ <button class="linkbtn" type="button" data-dl="${k}:${i}">配信済みの話数を${Number(s.latest) ? "直す" : "入れる"}</button></span>${unsure ? `<span class="meta" style="color:var(--alert)">最新話をアプリで確認できていません。配信サイトを見て、配信済みの話数（／◯話）を実際の数に直してください。</span>` : ""}${miss ? `<span class="meta" style="color:var(--butter-ink)">TVerの見逃し配信のみ。契約中のサービスでは見られません。配信からおよそ1週間で見られなくなります（目安）</span>` : ""}<span class="meta"><a class="ext" href="${esc(searchUrl(s.title, s.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a>${s.workId ? ` ・ <a class="ext" href="#w-${esc(s.workId)}">作品のページ</a>` : ""} ・ ${rmHtml(k, i)}</span>${rateForm}</div>` : "";
       // 2026-12-11: 毎週の作品の札にも、左にポスターの絵を出す（作品の img。workId が無い物は名前で探す）
       const pw = wk || works.find(x => normT(x.title) === key), pimg = pw && pw.img && pw.img !== "-" ? pw.img : "";
-      return { seen, miss, html: `<div class="dline ${pimg ? "hasimg" : ""} ${seen ? "seen" : miss && missUrgent(k) ? "miss" : ""} ${unsure ? "unsure" : ""} ${open ? "open" : ""}" data-ak="l:${k}:${esc(key)}">${pimg ? `<img class="dpic" src="${esc(pimg)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<div class="dtop"><button class="dtitle" type="button" data-tg="${esc(key)}">${dchip}${esc(s.title)}<span class="chev">${open ? "▲" : "▼"}</span></button>${actHtml(k, i, s, seen, copy)}</div><div class="dsub">${watchChip(s)}${latestShort ? `<span>${latestShort}</span>` : ""}${s.filmarks != null ? `<span class="fmv">★${Number(s.filmarks).toFixed(1)}</span>` : ""}${tags}</div>${barHtml(s)}${more}${ask ? `<div class="lask"><span>配信済みの話数を ${Number(s.latest) ? esc(s.latest) + "話" : "未設定"} → ${ask.n}話 に直します。よいですか？</span><div class="rrow"><button class="btn" type="button" data-ly="${k}:${i}">はい、直す</button><button class="btn ghost" type="button" data-ln="${k}:${i}">やめる</button></div></div>` : ""}</div>` }; });
+      return { seen, miss, html: `<div class="dline hasimg ${seen ? "seen" : miss && missUrgent(k) ? "miss" : ""} ${unsure ? "unsure" : ""} ${open ? "open" : ""}" data-ak="l:${k}:${esc(key)}">${pimg ? `<img class="dpic" data-pic="${esc(pw.id)}" src="${esc(pimg)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="dpic nopic" ${pw ? `data-pic="${esc(pw.id)}" aria-label="画像を入れる"` : ""}>${pw ? "＋" : ""}</span>`}<div class="dtop"><button class="dtitle" type="button" data-tg="${esc(key)}">${dchip}${esc(s.title)}<span class="chev">${open ? "▲" : "▼"}</span></button>${actHtml(k, i, s, seen, copy)}</div><div class="dsub">${watchChip(s)}${latestShort ? `<span>${latestShort}</span>` : ""}${s.filmarks != null ? `<span class="fmv">★${Number(s.filmarks).toFixed(1)}</span>` : ""}${tags}</div>${barHtml(s)}${more}${ask ? `<div class="lask"><span>配信済みの話数を ${Number(s.latest) ? esc(s.latest) + "話" : "未設定"} → ${ask.n}話 に直します。よいですか？</span><div class="rrow"><button class="btn" type="button" data-ly="${k}:${i}">はい、直す</button><button class="btn ghost" type="button" data-ln="${k}:${i}">やめる</button></div></div>` : ""}</div>` }; });
     const back = (ti - order.indexOf(k) + 7) % 7, fwd = (order.indexOf(k) - ti + 7) % 7 || 7;
     rows.forEach(r => (r.seen ? S : U).push({ html: r.html, end: r.miss ? missEnd(k) : Infinity, back, fwd }));
     if (!its.length) empties.push(l);
@@ -793,7 +847,7 @@ function drawDaily() {
     ? `<details class="cands" data-d="all" data-ak="d:all" ${candOpen ? "open" : ""}><summary>新しく追いかける候補（${C.length + rnd.length}件）${newAll ? ` ・ 新着 ${newAll}件` : ""}${selAll ? ` ・ 選択中 ${selAll}件` : ""}</summary>${C.length && rnd.length ? `<div class="subh">毎週の作品のおすすめ</div>` : ""}${C.join("")}${C.length ? `<button class="btn" type="button" data-ok="all" ${selAll ? "" : "disabled"}>${selAll ? `この${selAll}件で確定する` : "選んでから確定する"}</button><span class="note">「これにする」は何件でも選べます。確定するまで候補は消えません。</span>` : ""}${rhtml}</details>`
     : "";
   const restN = DAYS.reduce((a, [k]) => a + itemsOf(daily[k]).reduce((n, x) => { const is = itemState(x); return n + (is === "done" || (isSeen(k, x) && !isUnsure(x, is)) ? 0 : Math.max(0, (Number(x.latest) || 0) - seenEpOf(x))); }, 0), 0);
-  const flat = `<div class="nextw"><h3>次に見る ${U.length ? `<span class="tbadge un">${U.length}作品</span>` : ""}${U.length && restN ? `<small class="meta">あと${restN}話</small>` : ""}</h3>${U.length ? U.map(x => x.html).join("") : `<p class="note">未視聴はありません。新しい話が出たら、ここに出ます。</p>`}</div>`
+  const flat = `<div class="nextw nx"><h3>次に見る ${U.length ? `<span class="tbadge un">${U.length}作品</span>` : ""}${U.length && restN ? `<small class="meta">あと${restN}話</small>` : ""}</h3>${U.length ? U.map(x => x.html).join("") : `<p class="note">未視聴はありません。新しい話が出たら、ここに出ます。</p>`}</div>`
     + (S.length ? `<div class="nextw"><h3>最新まで見た <span class="tbadge">${S.length}作品</span><small class="meta">次の話が近い順</small></h3>${S.map(x => x.html).join("")}</div>` : "")
     + (empties.length ? `<p class="note">作品が入っていない曜日: ${empties.join("・")}</p>` : "")
     + pick;
