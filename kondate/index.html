@@ -5710,7 +5710,7 @@ function openPeek(name, rid) {
     const v = val("pkRest"), u = use != null ? (touched === "pkUse" ? val("pkUse") : useLeft(st.name, q0, v)) : null, cur = hit && hit.qty !== OUT ? hit.qty : "";
     if (key) CK.sid[key] = sid;
     const old = CK.inv[sid] || {}; CK.inv[sid] = { s: clean(st), q0, q1: v, use: u, u0: old.u0 != null ? old.u0 : use, man: true };
-    { const o = CK.inv[sid]; o.ed = u != null && !!o.u0 && u !== o.u0; }
+    { const o = CK.inv[sid]; o.ed = u != null && o.u0 != null && u !== o.u0; }
     invSave(); if (CK.pl) delete CK.pl[sid];
     if (v !== cur || !hit) { if (v) run("saveStock", [{ ...clean(st), qty: v }]); else if (hit) run("deleteStock", [sid]); }
     pk.hidden = true; drawCook(); };
