@@ -10,9 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="生活改善帳">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" href="icon-192.png?v=2">
 <script src="shim.js" data-app="home"></script>
 <style>
 :root{--bg:#f5f4f0;--card:#fff;--ink:#2a2926;--sub:#827d73;--line:#e6e2d8;--acc:#3c6e9e;--soft:#e4edf6}
@@ -108,7 +108,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '221';
+var VER = '222';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
@@ -124,7 +124,7 @@ function $(id) { return document.getElementById(id); }
 // 2026-12-11：タイルの絵は、色つきの画像をやめて、下のタブと同じ線だけの絵にした（shim.js の MATOME.icon）。絵が引けないときだけ元の画像
 function icon(id, size) { return (M && M.icon && M.icon(id, size)) || '<img src="' + id + '/icon-192.png" alt="">'; }
 $('grid').innerHTML = APPS.map(function (a) {
-  return '<a class="app sq" href="' + a.id + '/">' + icon(a.id, 46) + '<strong>' + a.name + '</strong></a>'   // 2026-12-09: 名前の下の小さい説明（a.sub）は、名前と絵で分かるので出さない;
+  return '<a class="app sq" href="' + a.id + '/">' + '<img src="' + a.id + '/icon-192.png?v=2" alt="">' + '<strong>' + a.name + '</strong></a>'   // 2026-12-09: 名前の下の小さい説明（a.sub）は、名前と絵で分かるので出さない;
 }).join('');
 // 2026-12-10: アプリの札を長押しすると、そのアプリの使い方が出る（各アプリのホームボタンは、押したらすぐ入口に戻るようにしたので、使い方の置き場所をここに移した）
 (function () {
