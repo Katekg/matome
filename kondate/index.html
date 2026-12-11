@@ -8664,7 +8664,7 @@ function chainFit(J) {
   const inR = p => p.meal !== "おやつ" && W.some(w => inWeek(w, p));
   try {
     let P = S.plans.slice(); const byId = new Map(P.map(p => [p.id, p])), G = {};
-    dishCands(J, P, inR, r => DEAR_RE.test(r.title + ingsOf(r).map(i => i.name).join()) ? 0 : 1).forEach(c => { const r = recipeOf(c.rows[0].recipeId), old = byId.get(c.rm[0]); if (!r || !old || (loClass(r) === "one" && old.meal !== "朝") || (old.meal === "夜" && kindOf(r) === "主菜" && (+r.p || 0) < MAIN_P_MIN)) return; (G[c.rm[0]] = G[c.rm[0]] || []).push({ rid: r.id, t: r.title, ids: c.rm, y: recipeYen(r) }); });
+    dishCands(J, P, inR, r => DEAR_RE.test(r.title + ingsOf(r).map(i => i.name).join()) ? 0 : 1).forEach(c => { const r = recipeOf(c.rows[0].recipeId), old = byId.get(c.rm[0]); if (!r || !old || (loClass(r) === "one" && old.meal !== "朝") || (old.meal === "夜" && kindOf(r) === "主菜" && (+r.p || 0) < MAIN_P_MIN) || potOver(r, c.rm.reduce((t, id) => t + (+(byId.get(id) || {}).people || 2), 0))) return; (G[c.rm[0]] = G[c.rm[0]] || []).push({ rid: r.id, t: r.title, ids: c.rm, y: recipeYen(r) }); });
     const ks = Object.keys(G); ks.forEach(k => G[k].sort((x, y) => x.y - y.y));
     const E = Q => planScore(Q, W); let cy = shopYen(P), cur = E(P); const e0 = cur, cap = cy + monthForecast(null, P).diff - 100; let best = { P, cur };
     // 1〜3品をでたらめに選んで替え、点が下がれば採る（はじめのうちは、少し上がる替え方も採って、行き止まりを抜ける）
