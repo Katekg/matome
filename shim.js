@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v228';
+  var CACHE = 'matome-v229';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '228', updOff = false, updLast = 0, updNew = false;
+  var SVER = '229', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -820,7 +820,7 @@
       else { if (btn.nextSibling !== box) row.insertBefore(btn, box); if (row.classList.contains('layrow') && row.style.display) row.style.display = ''; }
       // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く
       var pos = getComputedStyle(box).position, st = btn.style;
-      btn.classList.toggle('mt-ld', !!document.querySelector('#staleBadge,#staleBn:not([hidden])'));
+      btn.classList.toggle('mt-ld', !!document.querySelector('#staleBadge,#staleBn:not([hidden])') && Date.now() - preAt0 > 20 * 60e3);
       if ((pos === 'absolute' || pos === 'fixed') && pcNarrow()) {   // 2026-12-09: 細い画面では切り替えの印を隠したので、その場所（上の段）に顔の印を置く
         var cs = getComputedStyle(box);
         st.position = pos; st.left = cs.left; st.right = cs.right; st.top = cs.top; st.bottom = cs.bottom; st.transform = /%$/.test(cs.top) ? 'translateY(-50%)' : ''; st.zIndex = '5'; st.marginRight = '0'; st.background = 'rgba(127,127,127,.14)'; st.boxShadow = ''; st.color = 'inherit';
@@ -1065,20 +1065,50 @@
     var got = bigOpen().then(function (db) { return new Promise(function (ok) { var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { ok(q.result === undefined ? null : q.result); }; q.onerror = function () { ok(null); }; }); }).catch(function () { return null; });
     return Promise.race([got, new Promise(function (ok) { setTimeout(function () { ok(null); }, 2500); })]);   // まれに返事が来ない端末があるので、待ちすぎない
   };
-  // ---- 献立のデータを、ほかのアプリを開いている間に裏で読んでおく（2026-12-11 本人の希望）----
-  //   開いて5秒たってから。1回約2.7MBあるので、前に読んでから1時間は読み直さない（献立を開いたときは、いつもどおり最新を読む）
-  function preKondate() {
-    if (FACE === 'kondate' || APP === 'home' || document.hidden || navigator.onLine === false || !core.key() || !core.who()) return;
+  // ---- ほかのアプリのデータを、裏で先に読んでおく（全アプリ・2026-12-11 本人の希望）----
+  //   どのアプリも「前回の内容をまず出し、裏で最新を取る」作りなので、その「前回の内容」を、ほかのアプリを開いている間に新しくしておく。
+  //   開いて6秒たってから1つずつ。前に読んでから30分（献立は1回約2.7MBあるので1時間）は読み直さない。まだ送っていない記録があるアプリは触らない。
+  //   アプリ側の「前回の内容」の保存の形を変えたら、ここの w も合わせる。w(返事, 置き場の名前) が覚える役
+  function jget(k) { try { return JSON.parse(RS.getItem(k) || 'null'); } catch (e) { return null; } }
+  function jset(k, v) { try { RS.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  var PRE = [
+    { app: 'kakeibo', fn: 'getAll', w: function (j, p) { var r = j.r; return !!(r && r.data) && jset(p + 'kkCache1', { data: r.data, stamp: r.stamp, me: r.me || '', url: r.url || '', at: Date.now() }); } },   // 消耗品帳も同じデータ
+    { app: 'hibi', fn: 'load', skip: function (p) { return (jget(p + 'hibiQ') || []).length > 0; }, w: function (j, p) { return Array.isArray(j.data) && jset(p + 'hibi1', { list: j.data }); } },
+    { app: 'kondate', fn: 'getData', z: 1, gap: 60, w: function (j, p, t, at) { return core.bigGet('kondate').then(function (x) { return x && x.at > at ? true : core.bigPut('kondate', { at: at, raw: t }); }); } },
+    { app: 'sakuhin', fn: 'loadAll', w: function (j, p) { var d = j.r; return !!(d && d.works) && jset(p + 'sakuhinCache1', { v: 1, works: d.works, daily: d.daily || {}, cands: d.cands || [], taste: d.taste || {}, services: d.services || [], picks: d.picks || [], sheetUrl: d.sheetUrl || '', refreshInfo: d.refreshInfo && d.refreshInfo.lastRunAt ? d.refreshInfo : null, at: Date.now() }); } },
+    { app: 'squat', fn: 'getData', w: function (j, p) { return !!(j.r && j.r.articles) && jset(p + 'sn_cache', j.r); } },
+    { app: 'shiori', fn: 'load', args: function (p) { var c = jget(p + 'shiori1'); return [c && c.trip ? c.trip.id : null]; }, skip: function (p) { return Object.keys(jget(p + 'shioriQ') || {}).length > 0; },
+      w: function (j, p) { var r = j.r; return !!(r && r.trip && r.events) && jset(p + 'shiori1', r) && jset(p + 'shioriAt:' + r.trip.id, Date.now()); } },
+    { app: 'sanpo', fn: 'getData', w: function (j, p) { return !!(j.r && j.r.eps) && jset(p + 'data', j.r); } }
+  ];
+  function preSlot(app) { return (SPLIT[app] && core.who() === WHO_B ? 'B:' : ''); }
+  function preKey(app) { return NS + 'pre:' + preSlot(app) + app; }
+  var preRun = false, preAt0 = Number(RS.getItem(preKey(APP))) || 0;   // preAt0 ＝ いま開いているアプリの「前回の内容」を読んだ時刻（新しければ、ぐるぐるの印を出さない）
+  function preNext() {
+    if (preRun || APP === 'home' || document.hidden || navigator.onLine === false || !core.key() || !core.who()) return;
     var cn = navigator.connection || {}; if (cn.saveData || /2g/.test(cn.effectiveType || '')) return;
-    var at = Date.now(), old = Number(RS.getItem(NS + 'preK')) || 0; if (at - old < 60 * 60e3) return;
-    try { RS.setItem(NS + 'preK', String(at)); } catch (e) { return; }
-    rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'kondate', fn: 'getData', key: core.key(), args: [], z: typeof DecompressionStream === 'function' ? 1 : 0 }) })
-      .then(function (r) { return r.text(); }).then(function (t) { var j = JSON.parse(t); if (!j.z && !j.ok) throw 0; return core.bigGet('kondate').then(function (x) { return x && x.at > at ? true : core.bigPut('kondate', { at: at, raw: t }); }); })
-      .then(function (ok) { if (!ok) throw 0; }).catch(function () { try { RS.setItem(NS + 'preK', String(Date.now() - 50 * 60e3)); } catch (e) { } });   // 失敗したら10分後にもう一度
+    var x = null, p = '';
+    for (var i = 0; i < PRE.length; i++) {
+      var c = PRE[i]; p = NS + c.app + ':' + preSlot(c.app);
+      if (c.app === APP || c.off || Date.now() - (Number(RS.getItem(preKey(c.app))) || 0) < (c.gap || 30) * 60e3 || (c.skip && c.skip(p))) continue;
+      x = c; break;
+    }
+    if (!x) return;
+    preRun = true; var at = Date.now();
+    function end() { preRun = false; setTimeout(preNext, 1500); }
+    rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: x.app, fn: x.fn, key: core.key(), args: x.args ? x.args(p) : [], z: x.z && typeof DecompressionStream === 'function' ? 1 : 0 }) })
+      .then(function (r) { return r.text(); }).then(function (t) {
+        if (Date.now() - at > 90e3 || (x.skip && x.skip(p))) return false;   // 画面が裏に回っていて、返事がとても遅れたときは使わない
+        var j = JSON.parse(t); if (!j || j.ok === false || (!j.z && !j.ok)) return false;
+        return x.w(j, p, t, at);
+      }).then(function (ok) { if (ok) RS.setItem(preKey(x.app), String(at)); else x.off = true; }).catch(function () { x.off = true; }).then(end);   // 失敗したアプリは、この画面ではもう試さない
   }
-  core.preDone = function () { try { RS.setItem(NS + 'preK', String(Date.now())); } catch (e) { } };
-  window.addEventListener('load', function () { setTimeout(preKondate, 5000); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(preKondate, 5000); });
+  // いま開いているアプリが自分で最新を読んだときも、時刻を覚える（core.times は通信の記録）
+  function preMark() { try { var x = PRE.filter(function (c) { return c.app === APP; })[0]; var y = x && core.times.filter(function (c) { return c.fn === x.fn; }).pop(), t = y ? Math.round(performance.timeOrigin + y.at) : 0; if (t > (Number(RS.getItem(preKey(APP))) || 0)) RS.setItem(preKey(APP), String(t)); } catch (e) { } }
+  core.preDone = function () { };   // 献立が呼ぶ（時刻は preMark で覚えるので、今は何もしない）
+  window.addEventListener('load', function () { setTimeout(preNext, 6000); setTimeout(preMark, 15000); });
+  window.addEventListener('pagehide', preMark);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(preNext, 6000); });
 
   // ---- 先読み：まだ開いたことのないアプリの画面のファイルを、裏で端末に覚えておく（初めて開くとき・電波が弱いときに早く出る）----
   // 開いて4秒たってから、1つずつ。すでに覚えている物は取りに行かない。通信量を節約する設定・とても遅い回線のときはしない。覚えるのは sw.js（データは扱わない）
