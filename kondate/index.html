@@ -1364,6 +1364,8 @@ function scaleAmount(text, k, name) {
   if (k === 1) return toFrac(text);
   const egg = /卵|たまご|玉子/.test(String(name || "")) && !/黄|白|うずら/.test(String(name || ""));
   return String(text).replace(/(\d+)と(\d+)\/(\d+)|(\d+(?:\.\d+)?)(?:\/(\d+))?/g, (m, w, fn, fd, n, d, off, str) => { const v = (w !== undefined ? +w + fn / fd : (d ? n / d : +n)) * k, rest = str.slice(off + m.length);
+    // 2026-12-11: 「チューブ3cm」「にんじん3cm」の cm は使う量なので、人数に合わせる（切り方・大きさの「長さ3cm」「直径3cm」「10cm角」は変えない）
+    if (/^\s*(cm|ｃｍ|センチ)/.test(rest) && !/(直径|長さ|幅|厚さ|厚み|[×xX])\s*約?\s*$/.test(str.slice(0, off)) && !/^\s*(cm|ｃｍ|センチ)\s*(角|四方|長さ|幅|厚|大|[×xX]|程?度?(くらい|ぐらい)?(の|に))/.test(rest)) return niceNum(v);
     if (/^\s*(%|％|倍|W|℃|度|cm|mm|ｃｍ|センチ|ミリ)/.test(rest)) return m;   // 2026-12-10: 割合・濃さ・長さは人数で変えない（「小松菜の重量の2%」が半量で「1%」になっていた）
     return WHOLE_U.test(rest) || (egg && /^\s*個/.test(rest)) ? String(Math.max(1, Math.ceil(v - 1e-6))) : niceNum(v); });
 }
