@@ -7635,8 +7635,8 @@ const D=(k,v)=>{try{Object.defineProperty(self,k,{value:v,configurable:true,writ
 D("document",P);D("localStorage",ls);D("sessionStorage",ls);["MutationObserver","ResizeObserver","IntersectionObserver","Image","Audio","AudioContext","visualViewport","matchMedia","screen","history"].forEach(k=>D(k,P));
 ["alert","confirm","prompt","scrollTo","requestAnimationFrame","cancelAnimationFrame","setInterval","setTimeout","addEventListener"].forEach(k=>{if(k!=="addEventListener")D(k,()=>0)});D("addEventListener",()=>{});D("fetch",()=>new Promise(()=>{}));D("innerWidth",375);D("innerHeight",800);D("location",{search:"",hash:"",href:"",pathname:"/",reload(){}});})();
 `;
-const PJ_POST = `\n;self.onmessage=e=>{const m=e.data;try{Object.assign(S,m.S);const r=rulePlanBest(m.tg,m.keep,m.opt||{});self.postMessage({ok:true,res:JSON.parse(JSON.stringify(r))})}catch(x){self.postMessage({ok:false,err:String(x&&x.message||x)})}};`;
-function planWorker(tg, keep, opt) {
+const PJ_POST = `\n;self.onmessage=e=>{const m=e.data;try{Object.assign(S,m.S);const r=m.J?tidyCalc(m.J):rulePlanBest(m.tg,m.keep,m.opt||{});self.postMessage({ok:true,res:JSON.parse(JSON.stringify(r))})}catch(x){self.postMessage({ok:false,err:String(x&&x.message||x)})}};`;
+function planWorker(tg, keep, opt, J) {
   return new Promise((ok, ng) => {
     if (!MAIN_SRC || typeof Worker === "undefined") { ng(new Error("noworker")); return; }
     let w, u; try { u = URL.createObjectURL(new Blob([PJ_PRE, MAIN_SRC, PJ_POST], { type: "text/javascript" })); w = new Worker(u); } catch (e) { ng(e); return; }
@@ -7644,7 +7644,7 @@ function planWorker(tg, keep, opt) {
     w.onmessage = e => { end(); e.data.ok ? ok(e.data.res) : ng(new Error(e.data.err)); };
     w.onerror = e => { end(); ng(new Error("noworker: " + (e.message || ""))); };
     const pick = {}; Object.keys(S).forEach(k => { const v = S[k]; if (typeof v !== "function" && /^(stock|recipes|plans|settings|equipment|cookPlans|dealText|rbWish|rbBuy)$/.test(k)) pick[k] = v; });
-    w.postMessage(JSON.parse(JSON.stringify({ S: pick, tg, keep, opt })));
+    w.postMessage(JSON.parse(JSON.stringify({ S: pick, tg, keep, opt, J })));
   });
 }
 function planBar(text, done) {
@@ -7762,52 +7762,34 @@ function dishCands(J, P, only, pick) {
     pool.filter(o => o.c === c && o.r.id !== e.recipeId && !used.has(o.r.id) && (c !== "main" || kindOf(o.r) === kindOf(r0)) && easy(o.r)).map(o => o.r).forEach(r => out.push({ rows: rows.map(p => ({ ...p, title: r.title, recipeId: r.id })), rm: rows.map(p => p.id), tg: [...new Set(rows.map(p => p.date + "|" + p.meal))].map(x => ({ d: x.slice(0, 10), m: x.slice(11), st: "new" })), v: vOf.get(r.id) - ingsOf(r).length * .05 })); });
   return out.sort((a, b) => b.v - a.v);
 }
-async function tryCands(C, good) {
-  const P0 = S.plans.slice(); let t = Date.now();
-  for (const c of C) {
-    if (Date.now() - t > 30) { await new Promise(r => setTimeout(r, 0)); t = Date.now(); if (S.plans.length !== P0.length || S.plans.some((p, i) => p !== P0[i])) return false; }
-    const rm = new Set(c.rm), P1 = P0.filter(p => !rm.has(p.id)).concat(c.rows);
-    if (!good(P0, P1) || !noWorse(P0, P1) || planGate(P0, P1, c.tg)) continue;
-    const meals = c.rows.map(p => ({ date: p.date, meal: p.meal, dish: p.title, recipe_id: p.recipeId, people: +p.people || 2, leftover: isLo(p), ...(p.who ? { who: +p.who } : {}) }));
-    if (await applyAi({ meals }, { mode: "fix", kind: "lo", loItems: [], picked: [], removeIds: c.rm, slotKeys: c.tg.map(pjKey), retried: true, rule: true, bg: true, ctx: {} }, "", "m" + Date.now()) === false) throw new Error("save");
-    return true;
-  }
+// 案の中から、よくなって（good）、ほかが悪くならない最初の案を採る（S.plans に入れる。保存はしない）
+function takeCand(C, good) {
+  const P0 = S.plans;
+  for (const c of C) { const rm = new Set(c.rm), P1 = P0.filter(p => !rm.has(p.id)).concat(c.rows); if (!good(P0, P1) || !noWorse(P0, P1) || planGate(P0, P1, c.tg)) continue; S.plans = P1; return true; }
   return false;
 }
-async function tryMove(J) {
-  const T = new Set(J.ids), P0 = S.plans.slice(), w0 = loLeft(J, P0); if (w0 <= 1e-6) return false;
+function tryMove(J) {
+  const T = new Set(J.ids), P0 = S.plans, w0 = loLeft(J, P0); if (w0 <= 1e-6) return false;
   const C = moveCands(J, P0).map(c => { const rm = new Set(c.rm); return { ...c, w: loLeft(J, P0.filter(p => !rm.has(p.id)).concat(c.rows)) }; }).filter(c => c.w < w0 - 1e-6).sort((a, b) => a.w - b.w);
   const good = (A, B) => loLeft(J, B) < gmemo(A, "j" + J.at, () => loLeft(J, A)) - 1e-6, fresh = c => c.rows.every(p => freshAt(recipeOf(p.recipeId), p.date, T));
-  if (await tryCands(C.filter(fresh), good)) return true;
+  if (takeCand(C.filter(fresh), good)) return true;
   // 食べなかった料理を移せないときは、余る食材を使う在庫だけの料理に、1品だけ替える
   const use = r => ingsOf(r).reduce((v, i) => { const m = matchStock(i.name); return v + (m && T.has(m.id) ? 2 : 0); }, 0);
-  return tryCands(dishCands(J, P0, null, r => { const u = use(r); return u && stockOnlyR(r) ? u : 0; }).filter(fresh).slice(0, 120), good);
+  return takeCand(dishCands(J, P0, null, r => { const u = use(r); return u && stockOnlyR(r) ? u : 0; }).filter(fresh).slice(0, 120), good);
 }
-const lackGs = P => planGroups(P).filter(x => lacksOf(x, P, true).length);
-// 1食（とその作り置き）を組んでみて、決まりを守れて、よくなる（good）ときだけ替える。戻り値: 替えた=true
-async function trySwap(J, tg, rmIds, good, seeds) {
-  const rm = new Set(rmIds); if (!rmIds.length || rmIds.some(id => { const p = S.plans.find(q => q.id === id); return !p || p.status === "作った"; })) return false;   // 待っている間に変わった食事は飛ばす
-  for (const seed of seeds || [""]) {
-    const P0 = S.plans.slice(), keep = P0.filter(p => !rm.has(p.id)), sig = pjSig();
-    const res = await planCalc(tg, keep, pjRules(tg, { ...J.opt, seed: String(J.opt.seed || "") + seed, mustUse: J.ids, stockOnly: true }, {}));
-    if (pjSig() !== sig) return false; if (!res.meals.length) continue;
-    const P1 = keep.concat(resRows(res)); if (!good(P0, P1) || !noWorse(P0, P1) || planGate(P0, P1, tg)) continue;
-    if (await applyAi(res, { mode: "fix", kind: "lo", loItems: J.ids.map(id => ({ id })), picked: [], removeIds: rmIds, slotKeys: tg.map(pjKey), retried: true, rule: true, bg: true, ctx: {} }, "", "r" + Date.now() + seed) === false) throw new Error("save");
-    return true;
-  }
-  return false;
-}
-async function loJobRun(J) {
-  pjBegin(J); let n = 0, err = "";
+// 見直しの計算（裏の計算でも動く）。戻り値: 外す予定のid と、入れる予定
+function tidyCalc(J) {
+  const orig = S.plans, st0 = slotTypes(), stOf = x => x.m === "朝" || st0[x.d + "|" + x.m] === "easy" ? "easy" : "new", fewer = (A, B) => lackGs(B).length < gmemo(A, "l", () => lackGs(A).length);
   try {
-    const st0 = slotTypes(), stOf = x => x.m === "朝" || st0[x.d + "|" + x.m] === "easy" ? "easy" : "new";
-    // 1) 材料が足りなくなった料理を、ほかの料理に替える
+    // 1) 材料が足りなくなった料理を、1品だけ替える。だめなら、その食事を組み直す
     for (const key of J.keys || []) {
       const gs = planGroups(), x = gs.find(y => y.key === key); if (!x || !lacksOf(x, null, true).length) continue;
+      const ws = new Set(wasteSoon().map(o => o.s.id));
+      if (takeCand(dishCands(J, S.plans, p => x.ids.includes(p.id), r => stockOnlyR(r) ? 1 + ingsOf(r).reduce((v, i) => { const m = matchStock(i.name); return v + (m && ws.has(m.id) ? 2 : 0); }, 0) : 0).slice(0, 80), fewer)) continue;
       const ids = new Set(x.ids), tg = [{ d: x.date, m: x.meal, st: stOf({ d: x.date, m: x.meal }) }];
       if (x.recipe) gs.filter(y => y.lo && y.recipe && y.recipe.id === x.recipe.id && y.date >= x.date).forEach(y => { y.ids.forEach(i => ids.add(i)); if (!tg.some(z => z.d === y.date && z.m === y.meal)) tg.push({ d: y.date, m: y.meal, st: "lo" }); });
-      { const ws = new Set(wasteSoon().map(o => o.s.id)); if (await tryCands(dishCands(J, S.plans.slice(), p => x.ids.includes(p.id), r => stockOnlyR(r) ? 1 + ingsOf(r).reduce((v, i) => { const m = matchStock(i.name); return v + (m && ws.has(m.id) ? 2 : 0); }, 0) : 0).slice(0, 80), (P0, P1) => lackGs(P1).length < gmemo(P0, "l", () => lackGs(P0).length))) { n++; continue; } }
-      if (await trySwap(J, tg, [...ids], (P0, P1) => lackGs(P1).length < lackGs(P0).length, ["", "g1"])) n++;
+      const res = rulePlanBest(tg, S.plans.filter(p => !ids.has(p.id)), pjRules(tg, { ...J.opt, mustUse: J.ids, stockOnly: true }, {}));
+      if (res.meals.length) takeCand([{ rows: resRows(res).map((r, i) => ({ ...r, id: "rp" + key + i })), rm: [...ids], tg }], fewer);
     }
     // 2) 食べなかった作り置き（もう作ってある物）は、日持ちする間の、後の食事の同じ種類の料理と入れ替える
     for (const b of uniqPlans((J.back || []).filter(p => isLo(p) && p.recipeId && !/^白?ごはん|ご飯/.test(p.title || "")))) {
@@ -7815,13 +7797,30 @@ async function loJobRun(J) {
       const r = recipeOf(b.recipeId), till = shiftDay(src, Math.max(1, Math.min(3, +(r && r.keepDays) || 2))), t = today(), same = (J.back || []).filter(p => p.recipeId === b.recipeId), C = [];
       if (S.plans.some(p => p.recipeId === b.recipeId && notYet(p) && isLo(p) && p.date <= till)) continue;   // ほかの日に食べる予定がある
       const live = S.plans.filter(p => notYet(p) && !isOut(p) && !isSik(p) && !isLo(p) && /^(昼|夜)$/.test(p.meal) && p.date <= till && !(p.date === t && nowHM() > MEAL_END[p.meal]) && p.recipeId && !/^白?ごはん|ご飯/.test(p.title || "") && loClass(recipeOf(p.recipeId)) === loClass(r));
-      uniqPlans(live).sort((a, c) => ordOf(a).localeCompare(ordOf(c))).forEach(e => { if (chainOf(e).length) return; C.push({ rows: same.map((p, i) => ({ ...p, id: "lb" + i, date: e.date, meal: e.meal, status: "予定", leftover: "TRUE" })), rm: live.filter(p => p.date === e.date && p.meal === e.meal && p.recipeId === e.recipeId).map(p => p.id), tg: [{ d: e.date, m: e.meal, st: "lo" }] }); });
-      if (await tryCands(C, () => true)) n++;
+      uniqPlans(live).sort((a, c) => ordOf(a).localeCompare(ordOf(c))).forEach(e => { if (chainOf(e).length) return; C.push({ rows: same.map((p, i) => ({ ...p, id: "lb" + b.id + i, date: e.date, meal: e.meal, status: "予定", leftover: "TRUE" })), rm: live.filter(p => p.date === e.date && p.meal === e.meal && p.recipeId === e.recipeId).map(p => p.id), tg: [{ d: e.date, m: e.meal, st: "lo" }] }); });
+      takeCand(C, () => true);
     }
     // 3) 余る食材を使い切る
-    for (let i = 0; i < 3 && J.ids.length; i++) { if (await tryMove(J)) n++; else break; }
-  } catch (e) { console.warn("loJob", e); err = e.message === "save" ? "献立を保存できませんでした" : "献立を組めませんでした"; }
-  return pjEnd(n > 0, err);
+    for (let i = 0; i < 3 && J.ids.length; i++) if (!tryMove(J)) break;
+    const keep = new Set(orig), fin = new Set(S.plans);
+    return { rm: orig.filter(p => !fin.has(p)).map(p => p.id), rows: S.plans.filter(p => !keep.has(p)) };
+  } finally { S.plans = orig; }
+}
+const lackGs = P => planGroups(P).filter(x => lacksOf(x, P, true).length);
+async function loJobRun(J) {
+  pjBegin(J); let ok = false, err = "";
+  try {
+    for (let i = 0; i < 3 && !ok; i++) {
+      const sig = pjSig(); let r;
+      try { r = await planWorker(null, null, null, J); } catch (e) { if (!/noworker/.test(String(e.message))) throw e; r = tidyCalc(J); }
+      if (pjSig() !== sig) continue;   // 計算している間に献立や在庫が変わったら、やり直す
+      if (!r.rows.length && !r.rm.length) break;
+      const meals = r.rows.map(p => ({ date: p.date, meal: p.meal, dish: p.title, recipe_id: p.recipeId, people: +p.people || 2, leftover: isLo(p), ...(+p.who ? { who: +p.who } : {}) }));
+      ok = await applyAi({ meals }, { mode: "fix", kind: "lo", loItems: [], picked: [], removeIds: r.rm, slotKeys: [...new Set(r.rows.map(p => p.date + "|" + p.meal))], retried: true, rule: true, bg: true, ctx: {} }, "", "m" + Date.now()) !== false;
+      if (!ok) { err = "献立を保存できませんでした"; break; }
+    }
+  } catch (e) { console.warn("loJob", e); err = "献立を組めませんでした"; }
+  return pjEnd(ok, err);
 }
 // 見直しは、なるべく在庫で組み、買い足すのは今月の食費の予算に収まるときだけ（どの入口からでも）。予算に余りが無いときは、次の買い物の日の昼までを在庫だけで組む
 function pjRules(tg, opt, meta) {
