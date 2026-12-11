@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v267';
+  var CACHE = 'matome-v268';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '267', updOff = false, updLast = 0, updNew = false;
+  var SVER = '268', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -620,14 +620,14 @@
   //   2026-12-11（4回目）: 外に広げる前の近さ（内 118・外 215）に戻した。右はしに置かないのはそのまま
   //   2026-12-11（5回目）: 外側の5つを内側の3つに近づけた（外 215→187）
   var FANPOS = [['hibi', 112, 118, '日記'], ['kakeibo', 142, 118, '家計'], ['kondate', 172, 118, '献立'],
-    ['shiori', 108, 187, '旅'], ['sanpo', 124, 187, 'さんぽ'], ['squat', 140, 187, 'ニュース'], ['sakuhin', 156, 187, '作品'], ['shomo', 172, 187, '消耗品']];
+    ['shiori', 106, 187, '旅'], ['sanpo', 123, 187, 'さんぽ'], ['squat', 140, 187, 'ニュース'], ['sakuhin', 157, 187, '作品'], ['shomo', 174, 187, '消耗品']];
   var fanB = null, fanW = null, fanOpen = false, fanHov = -1, fanC = null;
   var FANCSS = '#mtFanB{display:none}html:not(.pc) #mtFanB{position:fixed;right:10px;bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px);width:52px;height:52px;border-radius:50%;z-index:22;display:grid;place-items:center;background:#fff;color:#007aff;box-shadow:0 1px 8px rgba(0,0,0,.16);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}' +
     'html:not(.pc) #mtFanB::after{content:"";position:absolute;inset:-6px}#mtFanB svg{width:25px;height:25px;pointer-events:none}html:not(.pc) #mtFanB.on{z-index:99999;transform:scale(.92)}' +
     '#mtFanB.mt-ld::before{content:"";position:absolute;right:1px;top:1px;width:8px;height:8px;border-radius:50%;border:2px solid #007aff;border-right-color:transparent;background:#fff;animation:mtspin .8s linear infinite}' +
     '#mtFanW{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#mtFanW.on{opacity:1;visibility:visible;pointer-events:auto}html.pc #mtFanW{display:none}' +
-    '#mtFanW .fi{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;transform:scale(.3);opacity:0;transition:transform .2s cubic-bezier(.2,1.3,.4,1),opacity .12s;cursor:pointer}#mtFanW.on .fi{opacity:1;transform:translate(var(--x),var(--y))}#mtFanW.on .fi.hv{transform:translate(var(--x),var(--y)) scale(1.28);z-index:20!important}' +
-    '#mtFanW .fi img{display:block;width:46px;height:46px;border-radius:11px;pointer-events:none;-webkit-user-drag:none}#mtFanW .fi.cur img{box-shadow:0 0 0 3px #fff}#mtFanW .fi span{position:absolute;left:50%;top:48px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;line-height:1.2;color:#fff;pointer-events:none}#mtFanW .fi.hv span{opacity:0}' +
+    '#mtFanW .fi{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;transform:scale(.3);opacity:0;transition:transform .2s cubic-bezier(.2,1.3,.4,1),opacity .12s;cursor:pointer}#mtFanW.on .fi{opacity:1;transform:translate(var(--x),var(--y))}#mtFanW.on .fi.hv{transform:translate(var(--x),var(--y)) scale(1.28);z-index:20!important}' +
+    '#mtFanW .fi img{display:block;width:42px;height:42px;border-radius:10px;pointer-events:none;-webkit-user-drag:none}#mtFanW .fi.cur img{box-shadow:0 0 0 3px #fff}#mtFanW .fi span{position:absolute;left:50%;top:43px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;line-height:1.2;color:#fff;pointer-events:none}#mtFanW .fi.hv span{opacity:0}' +
     '#mtFanW .fn{position:absolute;right:16px;display:flex;gap:8px;justify-content:flex-end}#mtFanW .fn b,#mtFanW .fn a{background:#fff;color:#000;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer}#mtFanW .fn a{color:#007aff}#mtFanW .fn b{display:flex;align-items:center;gap:8px;padding:7px 16px 7px 8px}#mtFanW .fn b img{width:30px;height:30px;border-radius:8px}' +
     '@media (prefers-reduced-motion:reduce){#mtFanW,#mtFanW .fi,#mtFanB{transition:none!important}}';
   // 各アプリの下の帯を、ボタンの分だけ左に寄せる
