@@ -1747,11 +1747,15 @@ const recipeOf = id => (RIX_ ? RIX_.get(id) : S.recipes.find(r => r.id === id)) 
 const isLo = p => String(p.leftover).toUpperCase() === "TRUE";
 // 2026-11-29: 作り置きを食べる枠なのに、元の料理を作る枠が無い（仕込みの日を過ぎても作っていない など）→ この枠で作る
 const goKey = p => p.date + MEALS_ALL.indexOf(p.meal);
+// 2026-12-11: 同じ料理か。買った量に合わせて写したレシピは id が違うので、料理名と本のページが同じなら同じ料理とみる（昨日作った小松菜漬けがあるのに、今日また仕込もうとしていた）
+const sameDish = (a, b) => { if (a.recipeId === b.recipeId) return true; if (!a.title || a.title !== b.title) return false; const x = recipeOf(a.recipeId), y = recipeOf(b.recipeId), pg = r => (String(r && r.memo || "").match(/【本】[^｜]*/) || [])[0]; return !!pg(x) && pg(x) === pg(y); };
+// 前後6日のうちに、もう仕込みがあるか（仕込みは週1回まで）
+const sikNear = (d, P) => (P || S.plans).some(p => isSik(p) && Math.abs(new Date(p.date) - new Date(d)) <= 6 * 864e5);
 function orphanLo(p, depth) {
   if (!isLo(p) || !p.recipeId || isOut(p) || (depth || 0) > 6) return false;
   if (madeOut(recipeOf(p.recipeId))) return false;   // 2026-11-30: もう作って在庫にある物（仕込みの漬物など）は、作らずに在庫から食べる
   const r = recipeOf(p.recipeId), from = shiftDay(p.date, -Math.max(2, +(r && r.keepDays) || 7));
-  return !S.plans.some(q => q.id !== p.id && q.recipeId === p.recipeId && q.date >= from && goKey(q) < goKey(p) && (q.status === "作った" || notYet(q)) && (!isLo(q) || orphanLo(q, (depth || 0) + 1)));
+  return !S.plans.some(q => q.id !== p.id && sameDish(q, p) && q.date >= from && goKey(q) < goKey(p) && (q.status === "作った" || notYet(q)) && (!isLo(q) || orphanLo(q, (depth || 0) + 1)));
 }
 // 2026-11-29: 手順に「一晩おく」「半日〜1晩おく」「一晩漬けてからが食べごろ」のように長くおく料理（煮卵・浅漬けなど）。作ったその食事では食べられない
 // 「20分〜一晩おく」のように短い時間からでよい物は数えない
@@ -3042,7 +3046,7 @@ async function autoSikomi() {
   // 2026-12-02: 仕込みは週の初め（今日以降で一番早く夜ごはんを作る日）に入れ、その週のうちに食べきる量だけ作る。
   //   食べるのは、仕込みの翌日から日持ちの日数の中で、週末までの夜ごはん（2人分ずつ）。余る野菜の量で足りる回数まで
   const keep = Math.max(1, +r.keepDays || 3), cookDay = d => { const l = S.plans.filter(p => p.date === d && p.meal === "夜"); return l.length && !l.some(isOut) && l.some(p => !isLo(p)); };
-  const day = weekDays(ws).filter(d => (d > today() || (d === today() && new Date().getHours() < 15)) && d <= we && !S.plans.some(p => isSik(p) && p.date === d)).find(cookDay);   // 2026-12-09: 区切りの最後の日にも仕込める（次の買い物の日の朝・昼に食べる）
+  const day = weekDays(ws).filter(d => (d > today() || (d === today() && new Date().getHours() < 15)) && d <= we && !sikNear(d)).find(cookDay);   // 2026-12-09: 区切りの最後の日にも仕込める（次の買い物の日の朝・昼に食べる）
   if (!day) return;
   // 2026-12-02: 食べるのは、週末までの朝・昼・夜のうち、その献立に合う食事だけ（1日1回まで。夜→昼→朝の順に見る）。
   //   合う食事: ご飯がある・パンの食事ではない・ほかの漬物が無い・主菜の系統（和・洋・中…）が合う
@@ -6703,7 +6707,7 @@ function rulePlan(tg, keepPlans, opt) {
     const rest = leftovers(tmpPlans, lastD).filter(o => VEG_P.test(normName(o.s.name)));
     const PK = x => x.book && !madeOut(x.r) && x.rest && /漬|ピクルス|なます|甘酢/.test(x.r.title) && x.kind !== "主菜" && x.kind !== "主食";
     const dins = slots.filter(y => y.m === "夜" && meals.some(z => z.date === y.d && z.meal === "夜"));
-    for (const o of (madeUsed.size ? [] : rest)) {   // 在庫の作った漬物を食べている週は、新しく仕込まない
+    for (const o of (madeUsed.size || (slots.length && sikNear(slots[0].d, keepPlans)) ? [] : rest)) {   // 在庫の作った漬物を食べている週は、新しく仕込まない
       const pk = best(all.filter(x => PK(x) && x.sids.has(o.s.id)), x => base(x, t0, "sik") - x.buy.length * 2); if (!pk) continue;
       const day = dins.find(y => y.st !== "lo" && dins.filter(z => z.d > y.d).length >= 2 && !(noBuy.has(y.d) && (pk.buy.length || pk.seasBuy.length))); if (!day) break;
       meals.push({ date: day.d, meal: "仕込み", dish: pk.r.title, people: 1, who: 0, leftover: false, recipe_id: pk.id }); commit(pk, day.d);
@@ -7960,7 +7964,7 @@ async function applyAi(res, meta, prompt, id) {
   const c = meta.ctx || {}; if (!S.slotSel && c.slotSel) S.slotSel = c.slotSel; if (!S.rbWish) S.rbWish = c.rbWish || ""; if (!S.dealText) S.dealText = c.dealText || "";
   // 週の献立: 選んだ枠（外食・なしを除く）以外に入れてきた料理は捨てる
   const okKeys = meta.mode === "week" && meta.slotKeys && meta.slotKeys.length ? new Set(meta.slotKeys) : null, okDays = okKeys ? new Set([...okKeys].map(k => k.slice(0, 10))) : null;
-  let meals = (res.meals || []).filter(m => m && m.date && m.meal && m.dish).filter(m => !okKeys || (m.meal === "仕込み" ? okDays.has(m.date) : okKeys.has(m.date + "|" + (m.meal === "間食" ? "おやつ" : m.meal)))).map(m => { const meal = m.meal === "間食" ? "おやつ" : m.meal; const who = soloOf(m.date, meal) ? 0 : [1, 2].includes(+m.who) && !m.recipe ? +m.who : 0; return { ...m, meal, who, people: soloOf(m.date, meal) ? soloPeople(soloOf(m.date, meal)) : who ? soloPeople(who) : (+m.people || 2) }; });
+  let meals = (res.meals || []).filter(m => m && m.date && m.meal && m.dish).filter(m => m.meal !== "仕込み" || !S.plans.some(p => isSik(p) && p.status === "作った" && Math.abs(new Date(p.date) - new Date(m.date)) <= 6 * 864e5)).filter(m => !okKeys || (m.meal === "仕込み" ? okDays.has(m.date) : okKeys.has(m.date + "|" + (m.meal === "間食" ? "おやつ" : m.meal)))).map(m => { const meal = m.meal === "間食" ? "おやつ" : m.meal; const who = soloOf(m.date, meal) ? 0 : [1, 2].includes(+m.who) && !m.recipe ? +m.who : 0; return { ...m, meal, who, people: soloOf(m.date, meal) ? soloPeople(soloOf(m.date, meal)) : who ? soloPeople(who) : (+m.people || 2) }; });
   const shop = (Array.isArray(res.shopping) ? res.shopping : []).filter(x => x && x.name).map(x => ({ name: String(x.name), amount: String(x.amount || ""), reason: String(x.reason || ""), mark: "" }));
   const { ctx, prompt: _p, ...m0 } = meta;
   // AIは選ぶだけ: レシピ帳に無い料理を作ってきたら、1回だけ選び直してもらう（それでも残る料理は外す）
