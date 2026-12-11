@@ -37,7 +37,7 @@ h1{font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text
 main{padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 28px);max-width:560px;margin:0 auto}
 body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 html.pc main{padding-bottom:96px}html.pc body.playing main{padding-bottom:164px}
-/* ライブラリ（Apple 純正のポッドキャストの「ライブラリ」に似せた、最初の画面） */
+/* 今日の一覧の下の、ほかの画面への行 */
 .lrows{background:var(--surface,#fff);border-radius:16px;padding:0 16px;margin:4px 0 20px}
 .lrows button{display:flex;align-items:center;gap:14px;width:100%;height:54px;text-align:left;font-size:17px;position:relative}
 .lrows button+button::before{content:"";position:absolute;left:40px;right:0;top:0;border-top:.5px solid var(--line)}
@@ -45,12 +45,7 @@ html.pc main{padding-bottom:96px}html.pc body.playing main{padding-bottom:164px}
 .lrows span{flex:1;white-space:nowrap}
 .lrows em{font-style:normal;font-size:13.5px;color:var(--sub);white-space:nowrap}
 .lrows em::after{content:"";display:inline-block;width:8px;height:8px;margin-left:10px;border-top:2px solid #c7c7cc;border-right:2px solid #c7c7cc;transform:rotate(45deg)}
-.lh{font-size:20px;font-weight:700;margin:0 4px 10px}
-.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;margin-bottom:12px}
-.lgrid button{min-width:0;text-align:left}
-.lgrid img{display:block;width:100%;aspect-ratio:1;border-radius:12px;object-fit:cover;background:#e9e9ee;margin-bottom:7px}
-.lgrid b,.lgrid span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lgrid b{font-size:14px;font-weight:600;line-height:1.35}.lgrid span{font-size:12.5px;color:var(--sub)}
+#homeMsg:empty{display:none}
 .msg{font-size:13px;color:var(--sub);margin:8px 4px}
 .msg.err{color:var(--bad)}
 .card{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:12px}
@@ -188,7 +183,6 @@ html.pc:not(.mt-rail) #dock,html.pc:not(.mt-rail) #pl{left:0!important}
 #toast .tu{margin-left:10px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13px}
 /* パソコン版 */
 html.pc main,html.pc header{max-width:980px;margin-left:auto;margin-right:auto}
-html.pc .lgrid{grid-template-columns:repeat(4,1fr)}
 html.pc #shows,html.pc #find,html.pc #pod,html.pc #yt{max-width:760px;margin:0 auto}
 html.pc .ov{align-items:center}
 html.pc .sheet{border-radius:24px;max-height:86%}
@@ -238,25 +232,19 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
     </span>
   </header>
   <main>
-    <section id="lib">
-      <div class="lrows">
-        <button data-go="pod"><i data-ic="list"></i><span>今日の一覧</span><em id="podSub"></em></button>
-        <button data-go="shows"><i data-ic="bookmark"></i><span>次も聞く番組</span><em id="subSub"></em></button>
-        <button data-go="find"><i data-ic="search"></i><span>番組をさがす</span><em></em></button>
-        <button id="diagBtn"><i data-ic="compass"></i><span>好み診断</span><em id="diagSub"></em></button>
-      </div>
-      <p class="msg" id="homeMsg"></p>
-      <h3 class="lh">最近アップデートされた項目</h3>
-      <div class="lgrid" id="lgrid"></div>
-    </section>
-
     <section id="pod" hidden>
       <div>
+        <p class="msg" id="homeMsg"></p>
         <div class="plist">
           <div class="hero"><img src="cover.jpg" alt=""><h2>今日の一覧</h2><p id="podMsg"></p>
             <div class="hb"><button id="allBtn" hidden></button><button id="reBtn" data-busy="集めています…">集め直す</button></div></div>
           <h3>エピソード</h3>
           <div id="eps"></div>
+        </div>
+        <div class="lrows">
+          <button data-go="shows"><i data-ic="bookmark"></i><span>次も聞く番組</span><em id="subSub"></em></button>
+          <button data-go="find"><i data-ic="search"></i><span>番組をさがす</span><em></em></button>
+          <button id="diagBtn"><i data-ic="compass"></i><span>好み診断</span><em id="diagSub"></em></button>
         </div>
       </div>
     </section>
@@ -350,7 +338,7 @@ function mins(sec) { return sec ? Math.max(1, Math.round(sec / 60)) + '分' : ''
 function clock(s) { s = Math.max(0, Math.floor(s || 0)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
 
 // ===== データ =====
-var D = lsGet('data', null), done = lsGet('done', {}), view = 'lib', busyRefresh = false;
+var D = lsGet('data', null), done = lsGet('done', {}), view = 'pod', busyRefresh = false;
 function fieldName(id) { var n = ''; ((D && D.fields) || []).forEach(function (f) { if (f[0] === id) n = f[1]; }); return n; }
 function setData(d) { D = d; lsSet('data', d); var keep = {}; d.eps.forEach(function (e) { if (done[e.id]) keep[e.id] = 1; }); done = keep; lsSet('done', done); paint(); }
 function load() {
@@ -367,15 +355,14 @@ function refresh(auto) {
 }
 
 // ===== 画面 =====
-var VIEWS = ['lib', 'pod', 'shows', 'find', 'yt', 'route'], TITLES = { pod: 'ポッドキャスト', shows: '次も聞く番組', find: '番組をさがす', yt: 'YouTube', route: '散歩のルート' };
+var VIEWS = ['pod', 'shows', 'find', 'yt', 'route'], TITLES = { pod: 'ポッドキャスト', shows: '次も聞く番組', find: '番組をさがす', yt: 'YouTube', route: '散歩のルート' };
 function tabOf(v) { return v === 'yt' || v === 'route' ? v : 'pod'; }
 function go(v) {
-  if (v === 'home') v = 'lib';
   view = v; VIEWS.forEach(function (x) { $(x).hidden = x !== v; });
   document.body.classList.toggle('rt', v === 'route');   // 散歩のルートは1画面に固定する
   if (v === 'route') openRoute(); else stopPos();
   if (v === 'pod') aplFind();
-  $('back').hidden = v === 'lib' || v === 'yt' || v === 'route';
+  $('back').hidden = v !== 'shows' && v !== 'find';
   $('ttl').textContent = TITLES[v] || 'さんぽっどキャスト';
   [].forEach.call(document.querySelectorAll('#dock button'), function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tabOf(v))); });
   $('scr').scrollTop = 0; scrY = 0; snapP(0);
@@ -414,32 +401,14 @@ $('scr').addEventListener('touchstart', function () { touching = true; clearTime
 });
 $('dock').addEventListener('click', function (e) {
   var b = e.target.closest('[data-tab]'); if (!b) return;
-  var t = b.dataset.tab, root = t === 'pod' ? 'lib' : t;
+  var t = b.dataset.tab, root = t;
   if (tabOf(view) === t && view === root) { if (P > .5) snapP(0); else $('scr').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   go(root);
 });
 [].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
-// ライブラリの下の絵：今日の一覧・「次も聞く」の番組・今日の一覧に入っている番組
-function paintLib() {
-  var by = {}, tiles = []; D.eps.forEach(function (e) { if (!by[e.showId]) by[e.showId] = e; });
-  var add = function (id, name, art) { var e = by[id]; tiles.push('<button data-show="' + esc(id) + '"><img src="' + esc(art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><b>' + esc(name) + '</b><span>' + (e ? esc(whenText(e.date) || '今日の一覧') : '次も聞く') + '</span></button>'); };
-  var seen = {}; D.shows.forEach(function (s) { seen[s.id] = 1; });
-  D.shows.filter(function (s) { return by[s.id]; }).concat(D.shows.filter(function (s) { return !by[s.id]; })).forEach(function (s) { add(String(s.id), s.name, s.art); });
-  D.eps.forEach(function (e) { if (!seen[e.showId]) { seen[e.showId] = 1; add(String(e.showId), e.show, e.art); } });
-  $('lgrid').innerHTML = '<button data-show=""><img src="cover.jpg" alt=""><b>今日の一覧</b><span>' + D.eps.length + '本</span></button>' + tiles.join('');
-  $('subSub').textContent = D.shows.length ? D.shows.length + '番組' : '';
-}
-$('lgrid').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-show]'); if (!b) return; var id = b.dataset.show;
-  if (!id) return go('pod');
-  var ep = D.eps.filter(function (x) { return String(x.showId) === id; })[0];
-  if (ep) { go('pod'); var el = [].filter.call(document.querySelectorAll('#eps .epi'), function (x) { return x.dataset.id === String(ep.id); })[0]; if (el) { $('scr').scrollTop = Math.max(0, el.offsetTop - 70); } return; }   // 今日の一覧の、その番組の所へ
-  go('shows');
-});
 function paintMsg() {
   var n = D ? D.eps.filter(function (e) { return !done[e.id]; }).length : 0;
   $('podMsg').textContent = busyRefresh ? '新しい回を集めています…（30秒ほど）' : D ? (n ? n + '本。押した所から続けて流れます' : '') : '読み込み中…';
-  $('podSub').textContent = busyRefresh ? '集めています…' : n ? n + '本' : '';
 }
 function paint() {
   if (!D) return;
@@ -458,7 +427,8 @@ function paint() {
   }).join('') : '<p class="msg">まだありません。「番組をさがす」か、一覧の「…」→「次も聞く」で足せます。</p>';
   var q0 = queue()[0], part = D.eps.length !== queue().length || (q0 && pos[q0.id] > 5);
   $('allBtn').hidden = !q0; $('allBtn').innerHTML = cur && !A.paused ? I_PAUSE + '止める' : I_PLAY + (cur || part ? '続きから再生' : '最初から再生');
-  paintLib(); paintYt(); aplFind(); paintPl();
+  $('subSub').textContent = D.shows.length ? D.shows.length + '番組' : '';
+  paintYt(); aplFind(); paintPl();
 }
 var I_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.6v16.8c0 .8.9 1.3 1.6.85l13-8.4c.6-.4.6-1.3 0-1.7l-13-8.4C6.9 2.3 6 2.8 6 3.6z"/></svg>';
 var I_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="5.5" height="19" rx="1.6"/><rect x="14.5" y="2.5" width="5.5" height="19" rx="1.6"/></svg>';
@@ -698,8 +668,8 @@ $('rtPos').onclick = function () {
   }, function (e) { stopPos(); posErr(e); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
 };
 
-$('lib').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-$('back').onclick = function () { go('lib'); };
+$('pod').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+$('back').onclick = function () { go('pod'); };
 $('reBtn').onclick = function () { refresh(false); };
 $('eps').addEventListener('click', function (e) {
   var b = e.target.closest('[data-act]'); if (!b) return;
@@ -950,7 +920,7 @@ $('lay').onclick = function (e) { var b = e.target.closest('.layb'); if (!b) ret
 window.addEventListener('resize', applyLayout); applyLayout();
 window.addEventListener('pagehide', function () { if (cur) { pos[cur.id] = Math.floor(A.currentTime); lsSet('pos', pos); } });
 
-go('lib');
+go('pod');
 if (D) paint();
 load();
 </script>
