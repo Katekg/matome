@@ -109,7 +109,8 @@ function syncHtml() {
 }
 // タイトルは出さない（2026-10-19）。タブは画面の下に固定。作品数などの要約と「自動更新」「今すぐ更新」を1行に
 // 2026-12-09: 「自動更新」「今すぐ更新」は設定のタブだけに出す。追いかけ・観たいでは、未実施・2日以上前（.stale）のときだけ出す（CSS）
-const header = (sub, tab) => `${tabsHtml(tab)}<div class="subrow"><p class="sub" id="sub">${sub}</p>${syncHtml()}${layHtml()}<button class="rbtn" id="refreshBtn" type="button">今すぐ更新</button></div>`;
+// 2026-12-11: 下のタブをやめた。作品の画面は右上に「設定」、設定の画面は左上に「← 作品へ」
+const header = (sub, tab) => `<div class="subrow">${tab === "chat" ? `<a class="back hback" href="#">← 作品へ</a>` : ""}<p class="sub" id="sub">${sub}</p>${syncHtml()}${layHtml()}<button class="rbtn" id="refreshBtn" type="button">今すぐ更新</button>${tab === "chat" ? "" : `<a class="gearb" href="#chat" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.chat}</svg>設定</a>`}</div>`;
 
 // ===== データ購読 =====
 let dbState = "loading", services = [], picks = [], chats = [], works = [], taste = null, loaded = false, daily = {}, cands = [], refreshInfo = null, loadError = "", lastLoad = 0, sheetUrl = "";
@@ -368,6 +369,7 @@ async function fillPosters() {
       const r = await rpc("fillPosters", 20); if (!r) break;
       Object.entries(r.imgs || {}).forEach(([id, img]) => { const w = works.find(x => x.id === id); if (w) w.img = img; });
       if (view === "queue" && !(openCard && formDirty)) drawList();
+      if (view === "queue" && !formDirty) drawDaily();   // 毎週の作品の札の絵も出す
       if (!r.rest || !Object.keys(r.imgs || {}).length) break;
     }
     posterDone = true; saveCacheSoon();
@@ -382,9 +384,9 @@ function renderList(st) {
   const isW = st === "watched";
   // 2026-12-09: 観たいの上の「224作品」はチップ「観たい 224」と重なるのでやめ、その場所に日々記録帳への案内を出す。種類はチップをやめてプルダウンに
   app.innerHTML = header(isW ? "" : `<a class="reclink" href="${esc(NOTION_REC)}" target="_blank" rel="noopener">見た・読んだの記録はこちら（日々記録帳）↗</a>`, isW ? "rec" : "") +
+    `<form class="row qrow" id="qForm"><input class="input" id="q" type="search" enterkeyhint="search" placeholder="作品名・タグで探す" value="${esc(F.q)}" autocomplete="off"><button class="btn" type="submit" id="netBtn">＋ ネットで探す</button></form>
+     <div id="netBox"></div>` +
     (isW ? "" : `<div id="dailyBox"></div><h3 class="qhead">観たい</h3><div class="chips" id="stChips"></div>`) + `
-     <form class="row qrow" id="qForm"><input class="input" id="q" type="search" enterkeyhint="search" placeholder="作品名・タグで探す" value="${esc(F.q)}" autocomplete="off"><button class="btn" type="submit" id="netBtn">＋ ネットで探す</button></form>
-     <div id="netBox"></div>
      <div class="row"><select class="input" id="kind" aria-label="種類"></select>
        <select class="input" id="sort" aria-label="並び順">${isW ? "" : `<option value="aff">好みに近い順</option>`}<option value="score">${isW ? "★が高い順" : "平均スコア順"}</option><option value="new">新しい順</option><option value="title">五十音順</option></select></div>
      <p class="msg" id="addMsg"></p>
@@ -401,6 +403,7 @@ function drawList() {
   const box = $("#listBox"); if (!box) return;
   if (!loaded) { box.innerHTML = loadingHtml(); return; }
   const st = view, lst = st === "queue" ? (F.qstatus || "queue") : "watched";
+  const dbx = $("#dailyBox"); if (dbx) dbx.hidden = !!F.q.trim();   // 探している間は、毎週の作品をしまって、すぐ下に結果を出す
   const all = works.filter(w => w.status === lst);
   if (st === "queue") {
     $("#stChips").innerHTML = [["queue", "観たい"], ["waiting", "リリース待ち"], ["dropped", "中断"]].map(([k, l]) => `<button class="fchip" type="button" data-st="${k}" aria-pressed="${lst === k}">${l}<small>${works.filter(w => w.status === k).length}</small></button>`).join("");
@@ -694,7 +697,7 @@ xStyle.textContent = `
 .dlday { flex: none; font-size: .7rem; font-weight: 700; border-radius: 999px; padding: 0 7px; margin-right: 6px; background: var(--lav); color: var(--muted); }
 .dlday.td { background: var(--accent); color: #fff; }
 .prog .btn { padding: 6px 8px; }
-.undo { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 60; display: flex; gap: 14px; align-items: center; background: #2c2b3a; color: #fff; border-radius: 999px; padding: 8px 16px; font-size: .85rem; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: calc(100% - 32px); }
+.undo { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60; display: flex; gap: 14px; align-items: center; background: #2c2b3a; color: #fff; border-radius: 999px; padding: 8px 16px; font-size: .85rem; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: calc(100% - 32px); }
 .undo[hidden] { display: none; }
 .undo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dpeek { font-size: .74rem; color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
@@ -771,7 +774,9 @@ function drawDaily() {
       const tags = `${stale >= 7 ? `<span class="dstate stale">話数の確認が古い（${esc(String(s.latestAt).slice(5, 10).replace("-", "/"))}）</span>` : ""}${rateOn && wk.rating == null ? `<span class="dstate near">★をつける</span>` : ""}${miss ? missTag(k) : ""}${wk ? dueBadge(wk) : ""}${is === "ok" ? "" : `<span class="dstate ${is}">${STATE_LABEL[is]}</span>`}`;
       const rateForm = rateOn ? `<div class="ratef" data-rf="${esc(wk.id)}"><div class="rrow"><label>★ <input class="rin" type="number" inputmode="decimal" step="0.1" min="0" max="5" value="${wk.rating ?? ""}" placeholder="0〜5"></label><input class="rnote" value="${esc(wk.note)}" placeholder="ひとこと" autocomplete="off"></div><textarea class="rmemo" placeholder="感想・メモ">${esc(wk.memo)}</textarea><div class="rrow">${wk.notion ? `<button class="btn" type="button" data-rs="${esc(wk.id)}">評価を保存</button>` : `<button class="btn" type="button" data-rs="${esc(wk.id)}" data-ns="1">保存して日々記録帳に送る</button><button class="linkbtn" type="button" data-rs="${esc(wk.id)}">保存だけ</button>`}<span class="ok rok">${justSaved(wk.id) ? "保存しました" : ""}</span></div>${wk.notion ? `<span class="meta">${notionDone(wk)}</span>` : ""}</div>` : "";
       const more = open ? `<div class="dmore"><span class="meta">${itemMeta(s)}</span>${whenText(s) ? `<span class="meta">配信時刻:${whenText(s)}</span>` : ""}<span class="meta svcpick">見るサイト: ${SVC_ORDER.map(sk => `<button class="svcb ${pickSvc(s) === sk ? "on" : ""}" type="button" data-sp="${k}:${i}:${sk}">${SVC[sk].label}</button>`).join("")}${s.links && s.links.pick ? `<button class="linkbtn" type="button" data-sp="${k}:${i}:">おまかせに戻す</button>` : `<small>（自動）</small>`}</span><span class="meta">${latestText(s)}${s.finalDate ? ` ・ 最終回 ${esc(s.finalDate)}` : ""} ・ <button class="linkbtn" type="button" data-dl="${k}:${i}">配信済みの話数を${Number(s.latest) ? "直す" : "入れる"}</button></span>${unsure ? `<span class="meta" style="color:var(--alert)">最新話をアプリで確認できていません。配信サイトを見て、配信済みの話数（／◯話）を実際の数に直してください。</span>` : ""}${miss ? `<span class="meta" style="color:var(--butter-ink)">TVerの見逃し配信のみ。契約中のサービスでは見られません。配信からおよそ1週間で見られなくなります（目安）</span>` : ""}<span class="meta"><a class="ext" href="${esc(searchUrl(s.title, s.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a>${s.workId ? ` ・ <a class="ext" href="#w-${esc(s.workId)}">作品のページ</a>` : ""} ・ ${rmHtml(k, i)}</span>${rateForm}</div>` : "";
-      return { seen, miss, html: `<div class="dline ${seen ? "seen" : miss && missUrgent(k) ? "miss" : ""} ${unsure ? "unsure" : ""} ${open ? "open" : ""}" data-ak="l:${k}:${esc(key)}"><div class="dtop"><button class="dtitle" type="button" data-tg="${esc(key)}">${dchip}${esc(s.title)}<span class="chev">${open ? "▲" : "▼"}</span></button>${actHtml(k, i, s, seen, copy)}</div><div class="dsub">${watchChip(s)}${latestShort ? `<span>${latestShort}</span>` : ""}${s.filmarks != null ? `<span class="fmv">★${Number(s.filmarks).toFixed(1)}</span>` : ""}${tags}</div>${barHtml(s)}${more}${ask ? `<div class="lask"><span>配信済みの話数を ${Number(s.latest) ? esc(s.latest) + "話" : "未設定"} → ${ask.n}話 に直します。よいですか？</span><div class="rrow"><button class="btn" type="button" data-ly="${k}:${i}">はい、直す</button><button class="btn ghost" type="button" data-ln="${k}:${i}">やめる</button></div></div>` : ""}</div>` }; });
+      // 2026-12-11: 毎週の作品の札にも、左にポスターの絵を出す（作品の img。workId が無い物は名前で探す）
+      const pw = wk || works.find(x => normT(x.title) === key), pimg = pw && pw.img && pw.img !== "-" ? pw.img : "";
+      return { seen, miss, html: `<div class="dline ${pimg ? "hasimg" : ""} ${seen ? "seen" : miss && missUrgent(k) ? "miss" : ""} ${unsure ? "unsure" : ""} ${open ? "open" : ""}" data-ak="l:${k}:${esc(key)}">${pimg ? `<img class="dpic" src="${esc(pimg)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<div class="dtop"><button class="dtitle" type="button" data-tg="${esc(key)}">${dchip}${esc(s.title)}<span class="chev">${open ? "▲" : "▼"}</span></button>${actHtml(k, i, s, seen, copy)}</div><div class="dsub">${watchChip(s)}${latestShort ? `<span>${latestShort}</span>` : ""}${s.filmarks != null ? `<span class="fmv">★${Number(s.filmarks).toFixed(1)}</span>` : ""}${tags}</div>${barHtml(s)}${more}${ask ? `<div class="lask"><span>配信済みの話数を ${Number(s.latest) ? esc(s.latest) + "話" : "未設定"} → ${ask.n}話 に直します。よいですか？</span><div class="rrow"><button class="btn" type="button" data-ly="${k}:${i}">はい、直す</button><button class="btn ghost" type="button" data-ln="${k}:${i}">やめる</button></div></div>` : ""}</div>` }; });
     const back = (ti - order.indexOf(k) + 7) % 7, fwd = (order.indexOf(k) - ti + 7) % 7 || 7;
     rows.forEach(r => (r.seen ? S : U).push({ html: r.html, end: r.miss ? missEnd(k) : Infinity, back, fwd }));
     if (!its.length) empties.push(l);

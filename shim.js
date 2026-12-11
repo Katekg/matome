@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v277';
+  var CACHE = 'matome-v278';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '277', updOff = false, updLast = 0, updNew = false;
+  var SVER = '278', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -897,7 +897,7 @@
     home: "<path d='M4 11 12 4.5 20 11v8.5H4zM10 19.5v-5h4v5'/>",
     cart: "<path d='M3.5 5h2.2l2 9.5h9.8l1.8-6.5H7'/><circle cx='9' cy='18.5' r='1.3'/><circle cx='16.5' cy='18.5' r='1.3'/>",
     search: "<circle cx='10.5' cy='10.5' r='6'/><path d='M15 15l5 5'/>",
-    gear: "<path d='M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1'/><circle cx='12' cy='12' r='6.2'/><circle cx='12' cy='12' r='2.5'/>",
+    gear: "<path d='M10.51 4.85L10.86 2.47A9.6 9.6 0 0 1 13.14 2.47L13.49 4.85A7.3 7.3 0 0 1 16 5.89L17.94 4.46A9.6 9.6 0 0 1 19.54 6.06L18.11 8A7.3 7.3 0 0 1 19.15 10.51L21.53 10.86A9.6 9.6 0 0 1 21.53 13.14L19.15 13.49A7.3 7.3 0 0 1 18.11 16L19.54 17.94A9.6 9.6 0 0 1 17.94 19.54L16 18.11A7.3 7.3 0 0 1 13.49 19.15L13.14 21.53A9.6 9.6 0 0 1 10.86 21.53L10.51 19.15A7.3 7.3 0 0 1 8 18.11L6.06 19.54A9.6 9.6 0 0 1 4.46 17.94L5.89 16A7.3 7.3 0 0 1 4.85 13.49L2.47 13.14A9.6 9.6 0 0 1 2.47 10.86L4.85 10.51A7.3 7.3 0 0 1 5.89 8L4.46 6.06A9.6 9.6 0 0 1 6.06 4.46L8 5.89A7.3 7.3 0 0 1 10.51 4.85Z'/><circle cx='12' cy='12' r='3.1'/>",   // 2026-12-11：太陽に見えていたので、ちゃんとした歯車の形に描き直した
     warn: "<path d='M12 4.5 21 19.5H3z'/><path d='M12 10v4.5M12 17h.01'/>",
     ok: "<circle cx='12' cy='12' r='8.5'/><path d='M8 12.3l2.8 2.8L16 9.5'/>",
     no: "<circle cx='12' cy='12' r='8.5'/><path d='M9 9l6 6M15 9l-6 6'/>",
@@ -1193,6 +1193,10 @@
   FRAME.kondate += '#moreBtn{' + IB + '}';
   FRAME.squat += '#btnSettings{' + IB + '}';
   FRAME.sanpo += '#gear,#back{' + IB + '}';
+  // 設定の印：どのアプリも同じ歯車・同じ大きさにする（作品鑑賞帳は自分の絵を持っているので、共通の絵に置きかえる）
+  FRAME.sanpo += '#gear .mt-e-gear:not(#_):not(#_){width:22px!important;height:22px!important;display:block!important}#gear{display:inline-flex!important;align-items:center!important;justify-content:center!important}';
+  FRAME.squat += '#btnSettings .mt-e-gear:not(#_):not(#_){width:22px!important;height:22px!important;display:block!important}#btnSettings{display:inline-flex!important;align-items:center!important;justify-content:center!important}';
+  FRAME.sakuhin = (FRAME.sakuhin || '') + '.gearb svg{display:none!important}.gearb::before{content:"";flex:none;width:17px;height:17px;background:currentColor;-webkit-mask:' + IC(ICONS.gear) + ' center/contain no-repeat;mask:' + IC(ICONS.gear) + ' center/contain no-repeat}';
   // 消耗品帳：見出しを別の帯にするのをやめ、「見出し＋中身」を1つの枠にまとめる。角の丸みは 16、枠どうしのすき間は 12 にそろえる（2026-12-11・本人の指摘：丸みとすき間がばらばら、よく分からない枠がある、「1品」が縦になる）
   FRAME.shomo = '#view{gap:12px!important}#view > *{margin-top:0!important;margin-bottom:0!important}' +
     '.group{background-color:var(--surface)!important;border-radius:16px!important;padding:10px!important;gap:8px!important}' +

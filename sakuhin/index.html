@@ -90,6 +90,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .netbox .arow select { flex: 0 1 7em; }
 .netbox .arow .btn { flex: 1 1 10em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card.hasimg { grid-template-columns: auto minmax(0, 1fr) auto; }
+.gearb { flex: none; display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 4px 11px 4px 8px; font-size: .74rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.gearb svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.hback { flex: none; text-decoration: none; padding: 4px 0; }
+.wrap { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
+.dline.hasimg { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 9px; align-items: start; }
+.dline.hasimg > * { grid-column: 2; min-width: 0; }
+.dline.hasimg > .dpic { grid-column: 1; grid-row: 1 / span 3; width: 40px; height: 56px; object-fit: cover; border-radius: 6px; background: var(--lav); align-self: center; }
+.dline.hasimg > .dmore, .dline.hasimg > .lask { grid-column: 1 / -1; }
+.dline.seen .dpic { opacity: .55; }
+.dline > .dtop > .dtitle { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.3; }
 .qhead { margin: 18px 0 6px; font-size: 1.05rem; }
 .qsub { margin: 12px 0 6px; font-size: .88rem; color: var(--muted); display: flex; align-items: baseline; gap: 6px; }
 .qsub small { font-weight: 400; }
