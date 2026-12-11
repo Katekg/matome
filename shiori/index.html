@@ -1177,7 +1177,7 @@ function recapSheet() {
       return x ? '<small>' + p + ' ' + (x.star ? stars(x.star) : '行った') + (x.say ? '「' + esc(x.say) + '」' : '') + '</small>' : '';
     }).join('') + '</span>›</button>';
   }).join('');
-  open_('<h2>📔 旅の振り返り</h2><div class="recap sq"><div class="cost"><span>はんこ</span><b>💮 ' + went.length + ' / ' + all + '</b></div>' +
+  open_('<h2>📔 旅の振り返り</h2><button type="button" class="link sq" data-act="replay" style="margin:0 0 10px">📷 写真でふりかえる<span>›</span></button><div class="recap sq"><div class="cost"><span>はんこ</span><b>💮 ' + went.length + ' / ' + all + '</b></div>' +
     '<div class="cost"><span>使ったお金<small>はんこの画面で書いた分の合計</small></span><b>' + (used ? yen(used) : '-') + '</b></div>' +
     '<div class="cost"><span>予定していた料金</span><b>' + yen(plan) + '</b></div>' +
     '<div class="cost"><span>2人とも気になった物</span><b>' + w.filter(function (x) { return x.who.length > 6; }).length + '件</b></div>' +
@@ -1185,8 +1185,17 @@ function recapSheet() {
 }
 function funSheet() {
   var b = function (act, t) { return '<button type="button" class="link sq" data-act="' + act + '">' + t + '<span>›</span></button>'; };
-  open_('<h2>✨ たのしみ</h2>' + b('wish', '🛍 気になるリスト（' + wishes().length + '）') + b('photo', '📸 写真スポット') + b('roul', '🎲 迷ったらルーレット') + b('wx', '🌤 天気と服装') + b('recap', '📔 旅の振り返り') +
+  open_('<h2>✨ たのしみ</h2>' + b('replay', '📷 写真でふりかえる') + b('wish', '🛍 気になるリスト（' + wishes().length + '）') + b('photo', '📸 写真スポット') + b('roul', '🎲 迷ったらルーレット') + b('wx', '🌤 天気と服装') + b('recap', '📔 旅の振り返り') +
     '<div class="acts"><button class="main sq" data-act="close">閉じる</button></div>');
+}
+// 📷 写真でふりかえる（地図の上を進みながら写真が出る）。大きいので、使うときだけ replay.js を読み込む
+function replayOpen() {
+  if (window.REPLAY) return REPLAY.open();
+  var s = document.createElement('script');
+  s.src = 'replay.js';
+  s.onload = function () { REPLAY.open(); };
+  s.onerror = function () { s.remove(); toast('読み込めませんでした。電波のあるところで、もう一度押してください'); };
+  document.head.appendChild(s);
 }
 function funAct(a, el) {
   if (a === 'fun') funSheet();
@@ -1197,6 +1206,7 @@ function funAct(a, el) {
   else if (a === 'spin') spin();
   else if (a === 'wx') wxSheet();
   else if (a === 'recap') recapSheet();
+  else if (a === 'replay') replayOpen();
   else if (a === 'back') viewSheet(byId(editing.id) || editing);
   else if (/^(went|unwent|star|say|saveSay)$/.test(a)) {
     var e = byId(editing.id), me = who();
