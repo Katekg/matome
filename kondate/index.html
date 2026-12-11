@@ -3128,7 +3128,7 @@ function todayTasks(d) {
   MEALS_ALL.forEach(m => {
     const l = cookOf(d, m); if (!l.length || (m !== SIKOMI && hm > MEAL_END[m])) return;   // 時間を過ぎた食事は出さない
     if (m === SIKOMI) { l.forEach(p => out.push({ k: "sik" + p.id, ic: "🥒", t: `${p.title}を仕込む（5分）`, s: "夜ごはんの調理に入っています", m: "夜" })); return; }
-    if (m === "夜") { const now = slotRice(d, "夜"), am = slotRice(nx, "朝"), pm = slotRice(nx, "昼"); if (now + am + pm > 0 && cookNight(d)) out.push({ k: "rice", ic: "🍚", t: `ご飯を${fmtGo(now + am + pm)}炊く`, s: [now ? `今夜${fmtGo(now)}` : "", am ? `明日の朝${fmtGo(am)}` : "", pm ? `明日の昼${fmtGo(pm)}` : ""].filter(Boolean).join("＋") + (am || pm ? "。明日の分は1食ずつラップして冷蔵庫へ" : ""), m }); }
+    if (m === "夜") { const now = slotRice(d, "夜"), am = slotRice(nx, "朝"), pm = slotRice(nx, "昼"); if (now + am + pm > 0 && cookNight(d)) out.push({ k: "rice", ic: "🍚", t: `ご飯を${fmtGo(Math.min(RICE_MAX(), now + am + pm))}炊く`, s: [now ? `今夜${fmtGo(now)}` : "", am ? `明日の朝${fmtGo(am)}` : "", pm ? `明日の昼${fmtGo(pm)}` : ""].filter(Boolean).join("＋") + (am || pm ? "。明日の分は1食ずつラップして冷蔵庫へ" : ""), m }); }
   });
   thaw(nx, "今夜");
   // 期限が近いのに、献立で使わない物
@@ -3229,6 +3229,23 @@ const riceGo = cooks => (cooks || []).reduce((s, c) => s + ingsOf(c.r).filter(i 
 const slotRice = (d, m) => { const x = slotInfo(d, m); return x.list.length && !x.list.every(isOut) ? riceGo(x.cooks) : 0; };
 const riceCap = () => { const e = (S.equipment || []).find(x => /炊飯器/.test(x.name)), m = e && String(e.model || e.no || e.品番 || "").match(/([\d.]+)合/); return m ? +m[1] : 0; };
 const cookNight = d => { const x = slotInfo(d, "夜"); return x.list.length > 0 && !x.list.every(isOut); };
+// 2026-12-11: 1回に炊けるのは炊飯器の最大まで（本人の炊飯器は3.5合）。夜ごはん＋翌日の朝・昼のご飯の合計を、これに収める
+const RICE_MAX = () => riceCap() || 3.5;
+const rowGo = p => { const r = recipeOf(p.recipeId); return !r || isOut(p) ? 0 : ingsOf(r).filter(i => isRice(i.name)).reduce((t, i) => t + (convIn(pqAll(riceIng(i).amount), "合") || 0), 0) * (+p.people || 2) / (+r.servings || 2); };
+const riceRows = (d, P) => { const n = shiftDay(d, 1); return P.filter(p => (p.date === d && p.meal === "夜") || (p.date === n && (p.meal === "朝" || p.meal === "昼"))); };
+const riceNightGo = (d, P) => riceRows(d, P).reduce((t, p) => t + rowGo(p), 0);
+// 組んだ献立（meals）の白ごはんを、炊ける量に収める。多めにした分から減らし、まだ多ければ全体を少しずつ減らす
+function riceFit(meals, keepPlans) {
+  const mx = RICE_MAX(), rows = meals.map(x => ({ date: x.date, meal: x.meal, recipeId: x.recipe_id, title: x.dish, people: x.people, x }));
+  const days = new Set(); meals.forEach(x => { if (x.meal === "夜") days.add(x.date); else if (x.meal === "朝" || x.meal === "昼") days.add(shiftDay(x.date, -1)); });
+  days.forEach(d => { const all = () => riceNightGo(d, keepPlans.concat(rows)); if (all() <= mx + 1e-6) return;
+    const mine = riceRows(d, rows).filter(p => /^白ごはん/.test(p.title || "") && rowGo(p) > 0), put = (p, n) => { p.people = p.x.people = Math.max(.5, Math.floor(n * 10 + 1e-6) / 10); };
+    const base = p => Math.min(+p.people || 2, baseP(p.x)), ov = all() - mx, ex = mine.reduce((t, p) => t + rowGo(p) * (1 - base(p) / (+p.people || 2)), 0);
+    if (ex > 0) { const f = Math.min(1, ov / ex); mine.forEach(p => put(p, (+p.people || 2) - ((+p.people || 2) - base(p)) * f)); }
+    const left = all() - mx; if (left > 1e-6) { const tot = mine.reduce((t, p) => t + rowGo(p), 0); if (tot > 0) mine.forEach(p => put(p, (+p.people || 2) * Math.max(0, tot - left) / tot)); }
+  });
+  return meals;
+}
 const fmtGo = n => (Math.round(n * 4) / 4) + "合";
 // 2026-12-09: plain === "short" は一言だけ（食事のシート用。くわしい説明は、調理モードの材料の確認の1か所だけに出す。本人の決定）
 function riceNote(d, m, plain) {
@@ -3236,8 +3253,8 @@ function riceNote(d, m, plain) {
     if (!cookNight(d)) return "";
     const now = slotRice(d, "夜"), nx = shiftDay(d, 1), am = slotRice(nx, "朝"), pm = slotRice(nx, "昼"); if (!am && !pm) return "";
     const parts = [now ? `今夜 ${fmtGo(now)}` : "", am ? `明日の朝 ${fmtGo(am)}` : "", pm ? `明日の昼 ${fmtGo(pm)}` : ""].filter(Boolean).join("＋");
-    const t = `🍚 ${now ? "ご飯は明日の分もまとめて炊く" : "今夜の献立にご飯は無いが、明日の分を今夜炊いておく"}: ${parts} ＝ <b>${fmtGo(now + am + pm)}</b>。明日の分は粗熱を取って1食分ずつラップし、冷蔵庫へ（食べるときにレンジで温める）${(cap => cap && now + am + pm > cap + 1e-6 ? `。炊飯器は最大${cap}合なので、入りきらない分（${fmtGo(now + am + pm - cap)}）は明日炊く` : "")(riceCap())}`;
-    if (plain === "short") return `<p class="note">🍚 ご飯は明日の分もまとめて <b>${fmtGo(now + am + pm)}</b> 炊く</p>`;
+    const t = `🍚 ${now ? "ご飯は明日の分もまとめて炊く" : "今夜の献立にご飯は無いが、明日の分を今夜炊いておく"}: ${parts} ＝ <b>${fmtGo(Math.min(RICE_MAX(), now + am + pm))}</b>。明日の分は粗熱を取って1食分ずつラップし、冷蔵庫へ（食べるときにレンジで温める）${(cap => cap && now + am + pm > cap + 1e-6 ? `。炊飯器は最大${cap}合なので、入りきらない分（${fmtGo(now + am + pm - cap)}）は明日炊く` : "")(riceCap())}`;
+    if (plain === "short") return `<p class="note">🍚 ご飯は明日の分もまとめて <b>${fmtGo(Math.min(RICE_MAX(), now + am + pm))}</b> 炊く</p>`;
     return plain ? t : `<p class="note">${t}</p>`;
   }
   if (m === "朝" || m === "昼") {
@@ -3772,6 +3789,7 @@ function openRules() {
     ["🤖 献立を手で直すとき（AI・人）", [
       "献立は、アプリで組む（献立タブの「🗓 変更」・「この週の献立を作る」）。アプリは組んだあと「決まりのチェック」で確かめ、合わない所があれば選び方を変えて組み直す",
       "AI（Claude など）に献立を直してもらうときも、このルール画面の決まりを全部守る。直したら、アプリの中の確かめ（コードの weekCheck。画面には出さない）が0件になるまで直してから報告する。警告を出して済ませない",
+      "ご飯は、夜ごはんと翌日の朝・昼の分を合わせて、炊飯器で1回に炊ける3.5合まで",
       "食べなかった・別の物を食べたときは、次の買い物の日までに期限が来る食材だけを使い切る。食べなかった料理を後の食事に移すか、その食材を使う料理に1品だけ替え、ほかの献立は動かさない",
       "そのときに、買う物・足りない料理・このルールに合わない所を増やさない。よくならないなら、献立は変えない",
       "献立を見直して買い足すのは、今月の食費の予算に収まるときだけ",
@@ -4920,7 +4938,7 @@ function askServings(cooks, d, m) {
   const rGo = c => ingsOf(c.r).filter(i => isRice(i.name)).reduce((t, i) => t + (convIn(pqAll(riceIng(i).amount), "合") || 0), 0);
   const nx = shiftDay(d, 1), am = m === "夜" ? slotRice(nx, "朝") : 0, pm = m === "夜" ? slotRice(nx, "昼") : 0;
   const rice = cooks.map(c => isRiceC(c) && rGo(c) > 0);
-  const ns = cooks.map((c, i) => rice[i] ? Math.round((rGo(c) * c.k + am + pm) * 4) / 4 : c.total);
+  const ns = cooks.map((c, i) => rice[i] ? Math.min(RICE_MAX(), Math.round((rGo(c) * c.k + am + pm) * 4) / 4) : c.total);
   const noteOf = (c, i) => {
     if (rice[i]) { const now = rGo(c) * c.k, parts = [`今回 ${fmtGo(now)}`, am ? `明日の朝 ${fmtGo(am)}` : "", pm ? `明日の昼 ${fmtGo(pm)}` : ""].filter(Boolean);
       return m !== "夜" ? "今回の分のみ" : am || pm ? `${parts.join("＋")}（明日の${[am ? "朝" : "", pm ? "昼" : ""].filter(Boolean).join("・")}のご飯を含む）` : "今回の分のみ（明日の朝・昼はご飯なし）"; }
@@ -4934,7 +4952,7 @@ function askServings(cooks, d, m) {
       <ul class="list">${cooks.map((c, i) => `<li><span class="nm"><b>${esc(c.r.title)}</b><small>${esc(noteOf(c, i))}</small>${c.p && orphanLo(c.p) ? `<small style="color:var(--alert);font-weight:700">作り置きの元を作っていないので、今作る</small>` : ""}${c.p && !isSik(c.p) && !rice[i] && restDish(c.r) ? `<small style="color:var(--alert);font-weight:700">🌙 一晩おくので今回は食べない（${(c.chain || []).filter(x => x.lo).map(x => `${dayName(x.date)}の${MEAL_LABEL[x.meal]}`).join("・") || "次の食事"}から）</small>` : ""}<small>元のレシピは${esc(c.r.servings || 2)}人分</small></span><span class="row" style="flex:none;gap:6px"><button class="chip" data-dec="${i}" ${ns[i] <= (rice[i] ? .5 : 1) ? "disabled" : ""}>−</button><b>${rice[i] ? fmtGo(ns[i]) : `${nf(ns[i])}人分`}</b><button class="chip" data-inc="${i}" ${ns[i] >= (rice[i] ? 3.5 : 20) ? "disabled" : ""}>＋</button></span></li>`).join("")}</ul>
       <div class="grid2"><button class="btn" id="svGo">この人数ではじめる</button><button class="btn ghost" id="svNo">やめる</button></div>`);
     document.querySelectorAll("#sheetBody [data-dec]").forEach(b => b.onclick = () => { const i = +b.dataset.dec; ns[i] = Math.max(rice[i] ? .5 : 1, ns[i] - (rice[i] ? .25 : 1)); draw(); });
-    document.querySelectorAll("#sheetBody [data-inc]").forEach(b => b.onclick = () => { const i = +b.dataset.inc; ns[i] = Math.min(rice[i] ? 3.5 : 20, ns[i] + (rice[i] ? .25 : 1)); draw(); });
+    document.querySelectorAll("#sheetBody [data-inc]").forEach(b => b.onclick = () => { const i = +b.dataset.inc; ns[i] = Math.min(rice[i] ? RICE_MAX() : 20, ns[i] + (rice[i] ? .25 : 1)); draw(); });
     $("svNo").onclick = () => openSlot(d, m);
     $("svGo").onclick = () => startCook(cooks.map((c, i) => { const k = rice[i] ? ns[i] / rGo(c) : ns[i] / (+c.r.servings || 2); return { ...c, total: rice[i] ? Math.round(k * (+c.r.servings || 2) * 10) / 10 : ns[i], k, firsts: null }; }), d, m);
   };
@@ -6809,6 +6827,7 @@ function rulePlanBest0(tg, keepPlans, opt) {
   const ws = weekStartOf(tg.reduce((m, x) => x.d < m ? x.d : m, tg[0].d)), ngOf = r => { try { return weekCheck(ws, toPlans(r)).ng; } catch (e) { return 0; } };
   let best = rulePlanU(tg, keepPlans, opt), n = ngOf(best);
   if (n) { const r2 = rulePlanU(tg, keepPlans, { ...opt, seed: String(opt.seed || "") + "wc" }), n2 = ngOf(r2); if (r2.meals.length && n2 < n) { best = r2; n = n2; } }
+  best.meals = riceFit(best.meals.map(x => ({ ...x })), keepPlans);
   best.checkNg = n; return best;
 }
 // 2026-12-03: 組んだあとの入れ替え（安く・栄養・決まり直し・在庫を使い切る）でも、枠に合う料理だけにする（朝は火も包丁もほぼ使わない・「簡単」の枠は火を使わない）
@@ -6966,7 +6985,7 @@ function nutFill(res, toPlans) {
         if (balN(P2, [d]) <= b0 && likeOnDay(d, P2).length <= like0 && v < Math.max(0, g0.k) / 100 + Math.max(0, g0.p) / 5 - .05 && (!best || v < best.v)) best = { m, r, v }; meals.pop(); }); if (best) break; }
     if (!best) return false; meals.push({ date: d, meal: best.m, dish: best.r.title, people: 2, who: 0, leftover: false, recipe_id: best.r.id }); return true; };
   const scale = (d, test, key) => { let done = false; meals.filter(x => x.date === d && /^(朝|昼|夜)$/.test(x.meal) && (r => r && test(r))(R(x.recipe_id))).forEach(x => { const r = R(x.recipe_id), g = gap(d), v = +r[key] || 0; if (!v || g[key === "kcal" ? "k" : "p"] <= 0) return;
-    const p0 = x.p0 != null ? x.p0 : (+x.people || 2), cap = Math.floor(baseP(x) * PORT_MAX * 10) / 10, ppl = +x.people || 2, nx = Math.min(cap, ppl + g[key === "kcal" ? "k" : "p"] * 2 / v + .05); if (nx <= ppl + .05) return;
+    const p0 = x.p0 != null ? x.p0 : (+x.people || 2), cap0 = Math.floor(baseP(x) * PORT_MAX * 10) / 10, ppl = +x.people || 2, riceRoom = () => { const g1 = rowGo({ recipeId: x.recipe_id, people: 1 }); return g1 > 0 ? ppl + Math.max(0, RICE_MAX() - riceNightGo(x.meal === "夜" ? x.date : shiftDay(x.date, -1), P())) / g1 : cap0; }, cap = /^白ごはん/.test(x.dish) ? Math.min(cap0, Math.floor(riceRoom() * 10) / 10) : cap0, nx = Math.min(cap, ppl + g[key === "kcal" ? "k" : "p"] * 2 / v + .05); if (nx <= ppl + .05) return;
     x.p0 = p0; x.people = Math.round(nx * 10) / 10; x.more = true; done = true; }); return done; };
   const isMain = r => kindOf(r) === "主菜" && bookOf(r), isRiceR = r => /^白ごはん/.test(r.title);
   days.filter(d => d > today()).forEach(d => {
@@ -8241,6 +8260,8 @@ function weekCheck(ws, plans) {
   // 2026-12-04: 残り物は、その日までの7日以内に同じ料理を作る日がある物だけ（献立を組み直した時に、元の料理だけが替わって残り物が取り残されていた）
   fut.filter(p => isLo(p) && live.includes(p.date) && !isOut(p) && !isSik(p) && p.recipeId !== RICE_AM && p.recipeId !== RICE_LD && !/ごはん|ご飯/.test(p.title || "")).forEach(p => {
     if (!P.some(x => x.recipeId === p.recipeId && !isLo(x) && x.date <= p.date && x.date >= shiftDay(p.date, -7))) add("ng", "残り物", `${dm(p.date, p.meal)}「${p.title}」は残り物なのに、元の料理を作る日が無い`); });
+  // 炊飯器で1回に炊ける量（夜＋翌日の朝・昼）
+  live.forEach(d => { const g = riceNightGo(d, P); if (g > RICE_MAX() + .01) add("ng", "炊飯器", `${fmtDay(d)}の夜に炊くご飯が${Math.round(g * 100) / 100}合（炊飯器は${RICE_MAX()}合まで）`); });
   // 期限までに使い切れない食材
   try { wasteRaw(P.filter(p => p.date >= t), we).forEach(x => add("ng", "使い切り", `${x.s.name} ${x.left}が期限（${fmtDay(x.s.exp)}）までに使い切れない`)); } catch (e) {}
   // 納豆は週2回・牛乳は週3回まで（朝）
