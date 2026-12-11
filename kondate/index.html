@@ -4589,7 +4589,7 @@ function openFoodLog() {
     <div id="flFc">${forecastHtml()}</div>
     <div class="spNote">${budgetNote()}</div>
     <div class="grid2"><button class="btn" id="flSave">保存</button><button class="btn ghost" id="flNo">閉じる</button></div>`);
-  const sum = () => { const t = +document.querySelector(`#sheetBody [data-b="予算_食費"]`).value || 0; $("flSum").textContent = `月${t.toLocaleString()}円（1日約${Math.round(t / 30).toLocaleString()}円の目安）`; };
+  const sum = () => { const t = +document.querySelector(`#sheetBody [data-b="予算_食費"]`).value || monthBudget(); $("flSum").textContent = `月${t.toLocaleString()}円（1日約${Math.round(t / 30).toLocaleString()}円の目安）`; };
   sum(); document.querySelectorAll("#sheetBody input[data-b]").forEach(i => i.oninput = sum);
   const curIn = document.querySelector(`#sheetBody .flIn[data-ym="${cur}"]`); if (curIn) curIn.oninput = () => { $("flFc").innerHTML = forecastHtml(curIn.value); };
   $("flNo").onclick = closeSheet;
@@ -5874,7 +5874,7 @@ function monthForecast(spIn, P) {
   const sp0 = spIn != null && String(spIn).trim() !== "" ? +String(spIn).normalize("NFKC").replace(/[^\d]/g, "") || 0 : spentNow(), sp = sp0 || 0;
   const ps = (P || S.plans).filter(p => p.date >= t && p.date <= end && p.status !== "作った" && !isOut(p));
   const shop = shopYenAll(ps);   // 米・調味料も、買う物に出るときだけ数える
-  const last = ps.reduce((m, p) => p.date > m ? p.date : m, shiftDay(t, -1)), noPlan = Math.max(0, Math.round((new Date(end) - new Date(last)) / 864e5)), dn = new Set(ps.map(p => p.date)).size, rest = noPlan * (dn >= 5 ? Math.round(shop / dn) : perDayOf(t));   // 2026-12-08: 献立を組むときと同じ「今月の1日の目安」で数える（ふだんの目安で数えていて、目安どおりに組んでも「予算より多い」と出ていた）
+  const last = ps.reduce((m, p) => p.date > m ? p.date : m, shiftDay(t, -1)), noPlan = Math.max(0, Math.round((new Date(end) - new Date(last)) / 864e5)), dn = new Set(ps.map(p => p.date)).size, rest = noPlan * (dn >= 5 ? Math.round(shopYen(ps) / dn) : perDayOf(t));   // 2026-12-08: 献立を組むときと同じ「今月の1日の目安」で数える（ふだんの目安で数えていて、目安どおりに組んでも「予算より多い」と出ていた）
   const total = sp + shop + rest, bud = monthBudget() + carryYen();
   return { sp, noSp: sp0 == null, shop, noPlan, perNo: noPlan ? Math.round(rest / noPlan) : 0, last, rest, total, bud, diff: bud - total, mo: +t.slice(5, 7) };
 }
@@ -7304,7 +7304,7 @@ function balPass(res, toPlans, strict) {
 //   栄養（カロリー・たんぱく質・11項目・塩分）、バランスの決まり、似た料理、期限切れ、使い切り（${USE_MIN}%以上）を崩す手は採らない
 const shopYen = ps => { try { return Math.round(shopItems(ps).filter(i => !isRiceSeas(i.name)).reduce((s, i) => s + (isSeasN(normName(i.name)) ? 200 : ingYen(i.name, (i.buy || [])[0] || "")), 0)); } catch (e) { return 0; } };
 // 米・調味料も入れた、買う物の合計（月の見込み用）
-const shopYenAll = ps => { try { return Math.round(shopItems(ps).reduce((s, i) => s + (!isRice(i.name) && isSeasN(normName(i.name)) ? 200 : ingYen(i.name, (i.buy || [])[0] || "")), 0)); } catch (e) { return 0; } };
+const shopYenAll = ps => { try { return Math.round(shopItems(ps).reduce((s, i) => s + (isRice(i.name) ? (+SET("予算_米") || 3500) * ((pqAll((i.buy || [])[0] || "5kg").find(q => /^kg$/.test(q.u)) || { n: 5 }).n / 5) : isSeasN(normName(i.name)) ? 200 : ingYen(i.name, (i.buy || [])[0] || "")), 0)); } catch (e) { return 0; } };
 function cheapPass(res, toPlans, TL) {
   const t0 = Date.now(), meals = res.meals.map(x => ({ ...x })), Rt = rates(), P = () => toPlans({ meals }); TL = TL || 25000;
   const days = [...new Set(meals.map(x => x.date))].sort().filter(d => d > today()); if (!days.length) return res;
