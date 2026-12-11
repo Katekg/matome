@@ -36,8 +36,8 @@ h1{font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text
 .layb[aria-pressed="true"]{background:var(--card);color:var(--acc)}
 main{padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 28px);max-width:560px;margin:0 auto}
 body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
-html.pc main{padding-bottom:96px}html.pc body.playing main{padding-bottom:164px}
-/* 今日の一覧の下の、ほかの画面への行 */
+html.pc body.playing main{padding-bottom:96px}
+/* 最初の画面の行 */
 .lrows{background:var(--surface,#fff);border-radius:16px;padding:0 16px;margin:4px 0 20px}
 .lrows button{display:flex;align-items:center;gap:14px;width:100%;height:54px;text-align:left;font-size:17px;position:relative}
 .lrows button+button::before{content:"";position:absolute;left:40px;right:0;top:0;border-top:.5px solid var(--line)}
@@ -58,43 +58,39 @@ html.pc main{padding-bottom:96px}html.pc body.playing main{padding-bottom:164px}
 .btn.wide{display:block;width:100%;padding:12px}
 /* 一覧 */
 .chip{display:inline-block;font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:8px;background:var(--warn2);color:var(--warn)}
-/* 2026-12-12: Apple 純正のポッドキャストの番組のページに似せる（本人の希望）。上に絵・題・黒い再生ボタン、下に「日付・題・番組名・右に絵・再生の札・…」の行を細い線で区切って並べる */
-.plist{background:var(--surface,#fff);border-radius:16px;overflow:hidden;margin-bottom:12px}
-.hero{padding:20px 16px 18px;text-align:center}
-.hero img{display:block;width:128px;height:128px;border-radius:14px;margin:0 auto 12px;box-shadow:0 6px 20px rgba(0,0,0,.16)}
-.hero h2{font-size:21px;font-weight:700;line-height:1.3}
-.hero p{font-size:13px;color:var(--sub);margin:3px 0 14px;line-height:1.5}
-.hero .hb{display:flex;justify-content:center;gap:10px}
-.hero button{height:48px;border-radius:999px;font-size:16px;font-weight:700;white-space:nowrap}
-.hero #allBtn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:168px;padding:0 24px;background:#000;color:#fff}
-.hero #allBtn svg{width:15px;height:15px;fill:currentColor}
-.hero #reBtn{padding:0 18px;background:#ebebed;color:var(--ink);font-size:14px}
-.hero #allBtn[hidden]{display:none}
-.plist h3{font-size:21px;font-weight:700;padding:4px 16px 2px}
-#eps .msg{margin:0;padding:8px 16px 20px}
-.epi{margin:0 16px;padding:14px 0 12px;border-top:.5px solid var(--line)}
-.epi:first-child{border-top:0}
-#eps .epmain{display:flex;gap:14px;width:100%;text-align:left;align-items:flex-start}
-#eps .epmain div{flex:1;min-width:0}
-#eps .epmain img{flex:none;width:92px;height:92px;border-radius:8px;object-fit:cover;background:#e9e9ee;box-shadow:0 1px 5px rgba(0,0,0,.12)}
-#eps .epmain small{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin-bottom:2px}
-#eps .epmain b{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;font-weight:700;line-height:1.36;overflow-wrap:anywhere}
-#eps .epmain span{display:block;font-size:14px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.epi.done .epmain{opacity:.45}
-.epbar{display:flex;align-items:center;gap:10px;margin-top:8px}
-.epgo{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:999px;background:#ebebed;color:var(--acc);font-size:14.5px;font-weight:700;white-space:nowrap}
-.epgo svg{width:13px;height:13px;fill:currentColor;flex:none}
-.epi.on .epgo{background:var(--acc);color:#fff}
-.epbar em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--sub);white-space:nowrap}
-.epdots{margin-left:auto;margin-right:-10px;width:44px;height:40px;display:grid;place-items:center;color:var(--sub)}
-.epdots svg{width:22px;height:22px;fill:currentColor}
-/* YouTube の一覧（前からの形） */
-#yt .ep{background:var(--card);border:1px solid var(--line);margin-bottom:10px;overflow:hidden}
-#yt .epmain{display:flex;gap:12px;width:100%;text-align:left;padding:12px 12px 8px}
-#yt .epmain img{flex:none;width:56px;height:56px;border-radius:12px;object-fit:cover;background:#e9ede5}
-#yt .epmain div{flex:1;min-width:0}
-#yt .epmain b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.4}
-#yt .epmain span{display:block;font-size:12px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 2026-12-12: iPhone の「メール」に似せる（本人の希望）。最初の画面＝メールボックス、一覧＝受信箱。青い点＝まだ聞いていない */
+.upd{font-size:13.5px;color:var(--sub);margin:-4px 6px 12px}.upd:empty{display:none}
+.ihead .upd{margin:-2px 6px 10px}
+.ihead .ibtn{display:flex;gap:8px;margin-bottom:12px}
+.ihead .ibtn .btn{flex:1;padding:12px;font-size:15px}.ihead .ibtn .more{flex:none;width:46px;display:grid;place-items:center;border-radius:14px;background:#fff;color:var(--acc)}
+.ihead .more svg{width:22px;height:22px;fill:currentColor}
+.allok{background:var(--surface,#fff);border-radius:16px;padding:16px;margin-bottom:12px;text-align:center;font-size:14.5px;color:var(--sub)}.allok .btn{display:block;width:100%;margin-top:10px;padding:12px}
+.mls{background:var(--surface,#fff);border-radius:16px;overflow:hidden;margin-bottom:12px}.mls:empty{display:none}
+.mls .msg{margin:0;padding:22px 16px;text-align:center}
+.ml{position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ml .un{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;font-weight:700}
+.ml .un button{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:88px;color:#fff;font-size:12.5px;font-weight:700}
+.ml .un .r{left:0}.ml .un .l{right:0}.ml .un svg{width:25px;height:25px}
+.ml.gr .un{background:var(--acc)}.ml.gl .un{background:#5856d6}.ml.gr .un .l,.ml.gl .un .r{visibility:hidden}.ml:not(.gr):not(.gl) .un{display:none}
+.ml .fr{position:relative;display:flex;gap:11px;background:var(--surface,#fff);padding:11px 12px 11px 0;width:100%;text-align:left;cursor:pointer}
+.ml.bk .fr{transition:transform .26s cubic-bezier(.25,.9,.3,1)}
+.ml.out{transition:height .22s ease,opacity .22s ease}
+.ml .dot{flex:none;width:26px;margin-right:-11px;position:relative}.ml .dot::after{content:"";position:absolute;left:9px;top:19px;width:10px;height:10px;border-radius:50%;background:var(--acc);transform:scale(0);transition:transform .2s}
+.ml.new .dot::after{transform:scale(1)}
+.ml img{flex:none;width:50px;height:50px;border-radius:11px;object-fit:cover;background:#e9e9ee;pointer-events:none}
+.ml .tx{flex:1;min-width:0}
+.ml .t1{display:flex;align-items:center;gap:6px}
+.ml .t1 b{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml .t1 time{flex:none;font-size:14px;color:var(--sub)}
+.ml .t1::after{content:"";flex:none;width:8px;height:8px;margin:0 2px 0 -1px;border-top:2px solid #c7c7cc;border-right:2px solid #c7c7cc;transform:rotate(45deg)}
+.ml .t2{font-size:14.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml .t3{font-size:14px;line-height:1.42;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ml+.ml .fr::before{content:"";position:absolute;left:87px;right:0;top:0;border-top:.5px solid var(--line)}
+.ml:not(.new) .t1 b{font-weight:600}
+.dhd{display:flex;gap:12px;align-items:center;margin-bottom:10px}.dhd img{flex:none;width:64px;height:64px;border-radius:12px;object-fit:cover;background:#e9e9ee}.dhd div{min-width:0}.dhd b{display:block;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.dhd span{font-size:13px;color:var(--sub)}
+.dab{font-size:13.5px;line-height:1.6;color:var(--sub);margin-bottom:12px;overflow-wrap:anywhere}
+.dgo{display:block;width:100%;padding:14px!important;margin-bottom:10px;font-size:16px!important}
+.two{display:flex;gap:8px}.two .opt{flex:1;text-align:center;padding:13px 6px;font-size:14.5px}.two .opt[aria-pressed="true"]{color:var(--acc);font-weight:700}
 .eprow{display:flex;gap:6px;padding:0 12px 10px 80px;flex-wrap:nowrap}
 .eprow button{white-space:nowrap;font-size:12.5px;padding:5px 10px;border-radius:10px;background:#eef1ea;color:#3d443a}
 .eprow button[aria-pressed="true"]{background:var(--soft);color:var(--acc);font-weight:700}
@@ -111,24 +107,8 @@ a.opt{text-decoration:none;color:inherit;box-sizing:border-box}
 .find{display:flex;gap:8px;margin-bottom:6px}
 .find input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1px solid var(--line);background:var(--bg);border-radius:12px}
 /* 再生の帯：Apple 純正のポッドキャストのような、浮いた白い小さな帯（2026-12-12・本人の希望）。右下のアプリの切り替えボタンと同じ高さに並べる。帯を押すと、早送りなどの画面（#np）が下から出る */
-/* 下のタブ（#dock）と再生の帯（#pl）は、--p（0＝開いている、1＝畳んでいる）で形が決まる。--p は、画面をなぞる指に合わせて 0〜1 の間を動く（setP）
-   開いている：タブが横いっぱい、その上に帯。畳むと：タブは左に吸い込まれて、今の画面の丸い印1つになり、帯が下りてきて、丸と右のボタンの間に入る */
-/* --q はタブの縮み方（先に速く縮む）。帯は、タブがどいてから下りてくる */
-:root{--p:0;--q:calc((1 - var(--p))*(1 - var(--p)));--bb:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px);--dw:calc(100vw - 86px)}
-#dock,#pl{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 1px 10px rgba(0,0,0,.18)}
-#dock{position:fixed;left:12px;bottom:var(--bb);z-index:21;height:52px;width:calc(52px + (var(--dw) - 52px)*var(--q));border-radius:26px;overflow:hidden;touch-action:none}
-#dock button{position:absolute;top:0;height:52px;width:calc(var(--dw)/3);left:calc((var(--dw)/3*var(--i))*var(--q) + (26px - var(--dw)/6)*(1 - var(--q)));color:var(--ink);opacity:calc(1 - var(--p)*1.8)}
-#dock button:nth-child(1){--i:0}#dock button:nth-child(2){--i:1}#dock button:nth-child(3){--i:2}
-#dock button::before{content:"";position:absolute;inset:4px;border-radius:22px;background:rgba(0,0,0,.08);opacity:0}
-#dock button[aria-selected="true"]{color:var(--acc);opacity:1;z-index:1}
-#dock button[aria-selected="true"]::before{opacity:calc(1 - var(--p)*1.4)}
-#dock i{position:absolute;left:50%;top:calc(7px + 6px*var(--p));width:24px;height:24px;margin-left:-12px;transform:scale(calc(1 + .12*var(--p)))}
-#dock i svg{display:block;width:24px;height:24px}
-#dock span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap;opacity:calc(1 - var(--p)*5)}
-body.mini #dock button:not([aria-selected="true"]){pointer-events:none}
-#pl{position:fixed;left:calc(12px + 60px*(1 - var(--q)));right:calc(10px + 64px*(1 - var(--q)));bottom:calc(var(--bb) + 60px*(1 - var(--p)*var(--p)));height:52px;z-index:20;display:flex;align-items:center;padding:0 4px 0 9px;border-radius:26px;color:var(--ink);touch-action:none}
-#mnx{width:calc(42px*(1 - var(--p)))!important;opacity:calc(1 - var(--p)*1.5);overflow:hidden}
-body.snap #dock,body.snap #dock button,body.snap #dock button::before,body.snap #dock i,body.snap #dock span,body.snap #pl,body.snap #mnx{transition:all .34s cubic-bezier(.25,.9,.3,1)}
+:root{--bb:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px)}
+#pl{position:fixed;left:12px;right:12px;bottom:var(--bb);height:52px;z-index:20;display:flex;align-items:center;padding:0 4px 0 9px;border-radius:26px;color:var(--ink);background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 1px 10px rgba(0,0,0,.18)}
 #pl[hidden],.ov[hidden]{display:none}
 #plOpen{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:9px;text-align:left}
 #pl img{flex:none;width:36px;height:36px;border-radius:8px;object-fit:cover;background:#e9e9ee}
@@ -138,10 +118,8 @@ body.snap #dock,body.snap #dock button,body.snap #dock button::before,body.snap 
 #pl .t span{font-size:11.5px;color:var(--sub);line-height:1.3}
 #pl .mb{flex:none;width:42px;height:44px;display:grid;place-items:center;border-radius:50%}
 #pl .mb svg{width:20px;height:20px;fill:currentColor}
-html.pc #pl{left:196px;right:0;bottom:80px;margin:0 auto;width:min(480px,calc(100% - 260px));height:56px}
-html.pc{--dw:480px;--p:0!important;--q:1!important}   /* パソコン版は畳まない */
-html.pc #dock{left:196px;right:0;bottom:16px;margin:0 auto;width:min(480px,calc(100% - 260px))}
-html.pc:not(.mt-rail) #dock,html.pc:not(.mt-rail) #pl{left:0!important}
+html.pc #pl{left:196px;right:0;bottom:16px;margin:0 auto;width:min(480px,calc(100% - 260px));height:56px}
+html.pc:not(.mt-rail) #pl{left:0!important}
 /* 帯を押すと出る画面 */
 #np .sheet{text-align:center;padding-top:10px}
 #np .grab{width:40px;height:5px;border-radius:3px;background:#d1d1d6;margin:0 auto 16px}
@@ -179,15 +157,15 @@ html.pc:not(.mt-rail) #dock,html.pc:not(.mt-rail) #pl{left:0!important}
 .setrow select{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .foot{display:flex;gap:8px;margin-top:14px}
 .foot .btn{flex:1;padding:12px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 74px + var(--tup,0px));z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 24px + var(--tup,0px));z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
 #toast .tu{margin-left:10px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13px}
 /* パソコン版 */
 html.pc main,html.pc header{max-width:980px;margin-left:auto;margin-right:auto}
-html.pc #shows,html.pc #find,html.pc #pod,html.pc #yt{max-width:760px;margin:0 auto}
+html.pc #box,html.pc #shows,html.pc #find,html.pc .inbox{max-width:760px;margin:0 auto}
 html.pc .ov{align-items:center}
 html.pc .sheet{border-radius:24px;max-height:86%}
-body.playing{--tup:60px}
-html.pc #toast{bottom:calc(86px + var(--tup,0px))}
+body.playing{--tup:50px}
+html.pc #toast{bottom:calc(30px + var(--tup,0px))}
 body.npo #toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto}   /* 再生の画面が開いている間は、ボタンに重ならないよう上に出す */
 html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 散歩のルート */
@@ -198,7 +176,7 @@ html.pc #route{width:100%;max-width:760px;margin:0 auto}
 body.rt #scr{display:flex;flex-direction:column;overflow:hidden}
 body.rt main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 body.rt.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}
-html.pc body.rt main{padding-bottom:86px}html.pc body.rt.playing main{padding-bottom:150px}
+html.pc body.rt.playing main{padding-bottom:88px}
 #route{flex:1;min-height:0;display:flex;flex-direction:column}
 #mapBox{position:relative;flex:1;min-height:170px;margin:0 0 8px;border:1px solid var(--line);overflow:hidden;background:#e9ede5}
 #map{position:absolute;inset:0;z-index:0}
@@ -232,35 +210,37 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
     </span>
   </header>
   <main>
-    <section id="pod" hidden>
-      <div>
-        <p class="msg" id="homeMsg"></p>
-        <div class="plist">
-          <div class="hero"><img src="cover.jpg" alt=""><h2>今日の一覧</h2><p id="podMsg"></p>
-            <div class="hb"><button id="allBtn" hidden></button><button id="reBtn" data-busy="集めています…">集め直す</button></div></div>
-          <h3>エピソード</h3>
-          <div id="eps"></div>
-        </div>
-        <div class="lrows">
-          <button data-go="shows"><i data-ic="bookmark"></i><span>次も聞く番組</span><em id="subSub"></em></button>
-          <button data-go="find"><i data-ic="search"></i><span>番組をさがす</span><em></em></button>
-          <button id="diagBtn"><i data-ic="compass"></i><span>好み診断</span><em id="diagSub"></em></button>
-        </div>
+    <section id="box">
+      <p class="msg" id="homeMsg"></p>
+      <p class="upd" id="boxUpd"></p>
+      <div class="lrows">
+        <button data-go="pod"><i data-ic="phones"></i><span>Apple Podcast</span><em id="nPod"></em></button>
+        <button data-go="yt"><i data-ic="film"></i><span>YouTube</span><em id="nYt"></em></button>
+        <button data-go="arch"><i data-ic="archive"></i><span>アーカイブ</span><em id="nArch"></em></button>
+        <button data-go="route"><i data-ic="walk"></i><span>散歩のルート</span><em></em></button>
+      </div>
+      <div class="lrows">
+        <button data-go="shows"><i data-ic="bookmark"></i><span>次も聞く番組</span><em id="subSub"></em></button>
+        <button data-go="find"><i data-ic="search"></i><span>番組をさがす</span><em></em></button>
+        <button id="diagBtn"><i data-ic="compass"></i><span>好み診断</span><em id="diagSub"></em></button>
       </div>
     </section>
+
+    <section id="pod" class="inbox" hidden><div class="ihead"></div><div class="mls"></div></section>
+    <section id="arch" class="inbox" hidden><div class="ihead"></div><div class="mls"></div></section>
 
     <section id="shows" hidden><div class="card sq"><h2>次も聞く番組</h2><div id="subs"></div></div></section>
 
     <section id="find" hidden>
       <div class="card sq">
         <h2>番組をさがす</h2>
-        <p>「次も聞く」にした番組は、新しい回が一覧に入り続けます。</p>
+        <p>「次も聞く」にした番組は、新しい回が Apple Podcast の一覧に入り続けます。</p>
         <form class="find" id="findForm"><input id="findIn" type="search" placeholder="番組の名前・ことば" enterkeyhint="search"><button class="btn" data-busy="さがしています…">さがす</button></form>
         <div id="found"></div>
       </div>
     </section>
 
-    <section id="yt" hidden></section>
+    <section id="yt" class="inbox" hidden><div class="ihead"></div><div class="mls"></div></section>
 
     <section id="route" hidden>
       <div class="card sq" id="rtSet" hidden>
@@ -284,11 +264,6 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
   </main>
 </div>
 
-<nav id="dock" aria-label="画面の切り替え">
-  <button data-tab="yt"><i data-ic="film"></i><span>YouTube</span></button>
-  <button data-tab="route"><i data-ic="walk"></i><span>散歩のルート</span></button>
-  <button data-tab="pod"><i data-ic="phones"></i><span>ポッドキャスト</span></button>
-</nav>
 <div id="pl" hidden>
   <button id="plOpen" aria-label="再生の画面を開く"><img id="plArt" alt=""><div class="t"><b id="plT"></b><span id="plS"></span></div></button>
   <button class="mb" id="mpp" aria-label="再生"></button>
@@ -338,98 +313,219 @@ function mins(sec) { return sec ? Math.max(1, Math.round(sec / 60)) + '分' : ''
 function clock(s) { s = Math.max(0, Math.floor(s || 0)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
 
 // ===== データ =====
-var D = lsGet('data', null), done = lsGet('done', {}), view = 'pod', busyRefresh = false;
+var D = lsGet('data', null), view = 'box', busyRefresh = false, busyYt = false;
 function fieldName(id) { var n = ''; ((D && D.fields) || []).forEach(function (f) { if (f[0] === id) n = f[1]; }); return n; }
-function setData(d) { D = d; lsSet('data', d); var keep = {}; d.eps.forEach(function (e) { if (done[e.id]) keep[e.id] = 1; }); done = keep; lsSet('done', done); paint(); }
+function setData(d) { D = d; overlay(); lsSet('data', D); paint(); }
+// ===== 印（メールの未読・既読・アーカイブ）=====
+// 印 st：''＝まだ聞いていない（青い点）／heard＝聞いた／arch＝聞かずにしまった／archh＝聞いてからしまった。画面は先に変え、サーバーへは少し待ってまとめて送る。送れなかった分は PQ に残り、次に開いたときに送る
+var PQ = lsGet('marks', {}), pqT = 0, pqBusy = false;   // {'ep:回のid': 印}
+function isHeard(x) { return x.st === 'heard' || x.st === 'archh'; }
+function isArch(x) { return x.st === 'arch' || x.st === 'archh'; }
+function boxes(k) {
+  if (!D) return null;
+  if (k === 'yt') { if (!D.yt || !D.yt.videos) return null; D.yt.arch = D.yt.arch || []; return { live: D.yt.videos, arch: D.yt.arch, set: function (l, a) { D.yt.videos = l; D.yt.arch = a; } }; }
+  D.arch = D.arch || []; return { live: D.eps, arch: D.arch, set: function (l, a) { D.eps = l; D.arch = a; } };
+}
+function place(k, x, st) {   // 印を変えて、一覧かアーカイブの正しい方へ置く
+  var b = boxes(k), was = isArch(x); x.st = st; if (!b || was === isArch(x)) return;
+  var out = function (l) { return l.filter(function (y) { return y.id !== x.id; }); };
+  if (isArch(x)) b.set(out(b.live), out(b.arch).concat([x])); else b.set(out(b.live).concat([x]), out(b.arch));
+}
+function overlay() { ['ep', 'yt'].forEach(function (k) { var b = boxes(k); if (b) b.arch.forEach(function (x) { if (x.st === 'heard') x.st = 'archh'; }); if (b) b.live.concat(b.arch).forEach(function (x) { x.st = x.st || ''; var m = PQ[k + ':' + x.id]; if (m !== undefined) place(k, x, m); }); }); }
+function setSt(k, x, st) {
+  if ((x.st || '') === st) return;
+  place(k, x, st); PQ[k + ':' + x.id] = st; lsSet('marks', PQ); lsSet('data', D); paint();
+  clearTimeout(pqT); pqT = setTimeout(sendMarks, 1500);
+}
+function sendMarks() {
+  clearTimeout(pqT); var ks = Object.keys(PQ).slice(0, 100); if (!ks.length || pqBusy || !M.key()) return Promise.resolve(); pqBusy = true;
+  var sent = {}, list = ks.map(function (q) { sent[q] = PQ[q]; return { k: q.slice(0, 2), id: q.slice(3), s: PQ[q] }; });
+  return api('mark', [list]).then(function () {
+    pqBusy = false; ks.forEach(function (q) { if (PQ[q] === sent[q]) delete PQ[q]; }); lsSet('marks', PQ);
+    if (Object.keys(PQ).length) pqT = setTimeout(sendMarks, 1500);
+  }, function () { pqBusy = false; pqT = setTimeout(sendMarks, 30000); });   // 電波がないときは、あとで送り直す
+}
+addEventListener('pagehide', function () { sendMarks(); }); document.addEventListener('visibilitychange', function () { if (document.hidden) sendMarks(); });
+function fresh(k) { var b = boxes(k); return b ? b.live.filter(function (x) { return !x.st; }) : []; }
 function load() {
   if (!M.key()) { $('homeMsg').innerHTML = 'まだ合言葉が入っていません。<a href="../?key">ここ</a>から入れてください。'; return; }
-  api('getData').then(function (d) {
-    setData(d);
+  sendMarks().then(function () { return api('getData'); }).then(function (d) {
+    $('homeMsg').textContent = ''; setData(d);
     if (d.stale) refresh(true);
   }, function (e) { $('homeMsg').textContent = e.message; $('homeMsg').className = 'msg err'; });
 }
-function refresh(auto) {
-  if (busyRefresh) return Promise.resolve(); busyRefresh = true; paintMsg();
-  return api('refresh').then(function (d) { busyRefresh = false; setData(d); if (!auto) toast('新しい一覧にしました'); },
-    function (e) { busyRefresh = false; paintMsg(); toast('集められませんでした：' + e.message); });
+function refresh(auto, all) {   // まだ聞いていない回は残し、足りない分だけ集める。all なら全部入れ替える
+  if (busyRefresh) return Promise.resolve(); busyRefresh = true; paintHeads(); var n0 = fresh('ep').length;
+  return sendMarks().then(function () { return api('refresh', [all === true]); }).then(function (d) { busyRefresh = false; setData(d); var n = fresh('ep').length - n0; if (!auto) toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい回はありませんでした'); },
+    function (e) { busyRefresh = false; paintHeads(); if (!auto) toast('集められませんでした：' + e.message); });
+}
+function ytBuild(all) {
+  if (busyYt) return Promise.resolve(); busyYt = true; paintHeads(); var n0 = fresh('yt').length;
+  return sendMarks().then(function () { return api('ytBuild', [all === true]); }).then(function (y) { busyYt = false; D.yt = y; overlay(); lsSet('data', D); paint(); var n = fresh('yt').length - n0; toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい動画はありませんでした'); },
+    function (x) { busyYt = false; paintHeads(); toast(x.message); });
 }
 
 // ===== 画面 =====
-var VIEWS = ['pod', 'shows', 'find', 'yt', 'route'], TITLES = { pod: 'ポッドキャスト', shows: '次も聞く番組', find: '番組をさがす', yt: 'YouTube', route: '散歩のルート' };
-function tabOf(v) { return v === 'yt' || v === 'route' ? v : 'pod'; }
+var VIEWS = ['box', 'pod', 'yt', 'arch', 'shows', 'find', 'route'], TITLES = { pod: 'Apple Podcast', yt: 'YouTube', arch: 'アーカイブ', shows: '次も聞く番組', find: '番組をさがす', route: '散歩のルート' };
 function go(v) {
   view = v; VIEWS.forEach(function (x) { $(x).hidden = x !== v; });
   document.body.classList.toggle('rt', v === 'route');   // 散歩のルートは1画面に固定する
   if (v === 'route') openRoute(); else stopPos();
   if (v === 'pod') aplFind();
-  $('back').hidden = v !== 'shows' && v !== 'find';
+  $('back').hidden = v === 'box';
   $('ttl').textContent = TITLES[v] || 'さんぽっどキャスト';
-  [].forEach.call(document.querySelectorAll('#dock button'), function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tabOf(v))); });
-  $('scr').scrollTop = 0; scrY = 0; snapP(0);
+  $('scr').scrollTop = 0;
 }
-// ===== 下のタブと再生の帯の動き =====
-// 画面を下から上へなぞる（＝下へ読み進める）と、指の動きに合わせてタブが左へ畳まれ、再生の帯が下りてくる。上から下へなぞると開く。指を離すと近い方へ落ち着く
-var P = 0, scrY = 0, touching = false, snapT = 0;
-function setP(v) { P = Math.max(0, Math.min(1, v)); document.documentElement.style.setProperty('--p', P.toFixed(3)); document.body.classList.toggle('mini', P > .5); }
-function snapP(v) {
-  clearTimeout(snapT); document.body.classList.add('snap'); setP(v === undefined ? (P >= .5 ? 1 : 0) : v);
-  snapT = setTimeout(function () { document.body.classList.remove('snap'); }, 360);
+var I_ARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="4.5" rx="1.4"/><path d="M5 8.500v9.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.500M9.500 12.500h5"/></svg>';
+var I_EAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>', I_DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>';
+var I_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/></svg>', I_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+[].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'archive' ? I_ARCH : i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
+function stampText(t) { return t ? whenText(t.slice(0, 10)) + ' ' + (+t.slice(11, 13)) + t.slice(13, 16) : ''; }
+function sorted(l) { return l.map(function (x, i) { return [x, i]; }).sort(function (a, b) { var p = a[0].at || '', q = b[0].at || ''; return p < q ? 1 : p > q ? -1 : a[1] - b[1]; }).map(function (x) { return x[0]; }); }   // 新しく入った順
+function rowHtml(k, x) {
+  var yt = k === 'yt', un = !isHeard(x), ar = isArch(x);
+  var info = [mins(x.sec), x.other ? 'いつもと違う分野（' + fieldName(x.field) + '）' : '', x.about || ''].filter(Boolean).join('・');
+  return '<div class="ml' + (un && !ar ? ' new' : '') + '" data-k="' + k + '" data-id="' + esc(x.id) + '">' +
+    '<div class="un">' + (ar ? '' : '<button class="r" data-sw="r">' + (un ? I_EAR + '聞いた' : I_DOT + 'まだ') + '</button>') + '<button class="l" data-sw="l">' + (ar ? I_BACK + '戻す' : I_ARCH + 'アーカイブ') + '</button></div>' +
+    '<div class="fr" role="button" tabindex="0"><i class="dot"' + (un && !ar ? ' aria-label="まだ聞いていない"' : '') + '></i><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">' +
+    '<div class="tx"><div class="t1"><b>' + esc(yt ? x.ch : x.show) + '</b><time>' + esc(whenText((x.at || x.date || '').slice(0, 10))) + '</time></div><div class="t2">' + esc(x.title) + '</div><div class="t3">' + esc(info) + '</div></div></div></div>';
 }
-function isPc() { return document.documentElement.classList.contains('pc'); }
-$('scr').addEventListener('scroll', function () {
-  if (isPc()) { if (P) snapP(0); return; }
-  var max = this.scrollHeight - this.clientHeight, y = Math.max(0, Math.min(max, this.scrollTop)), d = y - scrY; scrY = y;   // 端で引っぱったときの跳ね返りは数えない
-  if (max < 60) return;
-  if (y < 2) { if (P && !touching) snapP(0); else if (P) setP(0); return; }
-  if (!d) return;
-  clearTimeout(snapT); document.body.classList.remove('snap'); setP(P + d / 110);
-  if (!touching) snapT = setTimeout(function () { if (P > 0 && P < 1) snapP(); }, 130);
-}, { passive: true });
-$('scr').addEventListener('touchstart', function () { touching = true; clearTimeout(snapT); }, { passive: true });
-['touchend', 'touchcancel'].forEach(function (n) { $('scr').addEventListener(n, function () { touching = false; clearTimeout(snapT); snapT = setTimeout(function () { if (P > 0 && P < 1) snapP(); }, 130); }, { passive: true }); });
-// タブや帯そのものを上下になぞっても動く（散歩のルートのように、画面が動かない所でも畳めるように）
-['dock', 'pl'].forEach(function (id) {
-  var y0 = 0, p0 = 0, on = false, moved = false;
-  $(id).addEventListener('touchstart', function (e) { if (isPc() || e.touches.length !== 1) return; on = true; moved = false; y0 = e.touches[0].clientY; p0 = P; }, { passive: true });
-  $(id).addEventListener('touchmove', function (e) {
-    if (!on) return; var d = y0 - e.touches[0].clientY; if (!moved && Math.abs(d) < 8) return;
-    if (!moved) { moved = true; clearTimeout(snapT); document.body.classList.remove('snap'); }
-    if (e.cancelable) e.preventDefault(); setP(p0 + d / 80);
-  }, { passive: false });
-  ['touchend', 'touchcancel'].forEach(function (n) { $(id).addEventListener(n, function () { if (on && moved) snapP(); on = false; }, { passive: true }); });
-  $(id).addEventListener('click', function (e) { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);   // なぞった後の「押した」は数えない
-});
-$('dock').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-tab]'); if (!b) return;
-  var t = b.dataset.tab, root = t;
-  if (tabOf(view) === t && view === root) { if (P > .5) snapP(0); else $('scr').scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  go(root);
-});
-[].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
-function paintMsg() {
-  var n = D ? D.eps.filter(function (e) { return !done[e.id]; }).length : 0;
-  $('podMsg').textContent = busyRefresh ? '新しい回を集めています…（30秒ほど）' : D ? (n ? n + '本。押した所から続けて流れます' : '') : '読み込み中…';
+function paintHeads() {
+  if (!D) return;
+  var y = D.yt || {}, np = fresh('ep').length, ny = fresh('yt').length, upd = function (t) { return t ? 'アップデート：' + stampText(t) : ''; };
+  $('nPod').textContent = np || ''; $('nYt').textContent = ny || '';
+  $('boxUpd').textContent = busyRefresh ? '新しい回を集めています…' : upd(D.settings && D.settings.refreshedAt);
+  var head = function (id, n, busy, at, btn, what) {
+    document.querySelector('#' + id + ' .ihead').innerHTML = '<p class="upd">' + esc([busy ? '集めています…（30秒ほど）' : upd(at), n ? 'まだ聞いていない ' + n + '本' : ''].filter(Boolean).join('・')) + '</p>' +
+      '<div class="ibtn">' + btn + '<button class="more" data-h="more" aria-label="メニュー">' + I_MORE + '</button></div>' +
+      (n || busy ? '' : '<div class="allok">全部聞きました。<button class="btn" data-h="fill">新しい' + what + 'を集める</button></div>');
+  };
+  head('pod', np, busyRefresh, D.settings && D.settings.refreshedAt, D.feedOn === false ? '<button class="btn" data-h="watch">Apple Podcast とつなぐ</button>' : '<a class="btn" href="podcasts://">Apple Podcast で聞く</a>', '回');
+  if (y.ready) head('yt', ny, busyYt, y.builtAt, y.url ? '<a class="btn" href="' + esc(y.url) + '" target="_blank" rel="noopener">YouTube で聞く</a>' : '<button class="btn" data-h="fill">再生リストを作る</button>', '動画');
+  else document.querySelector('#yt .ihead').innerHTML = y.mine === false ? '<div class="card sq"><h2>YouTubeは、いまは 🧑🏻 の分だけです</h2><p>サーバーが 🧑🏻 のYouTubeアカウントとして動いているためです。ポッドキャストと好み診断は、同じように使えます。</p></div>' : takeoutCard(y, true);
+  document.querySelector('#arch .ihead').innerHTML = '<p class="upd">アーカイブしたものです。右から左になぞると、一覧に戻ります。</p>';
 }
 function paint() {
   if (!D) return;
-  paintMsg();
-  var diag = D.settings && D.settings.diagAt;
-  $('diagSub').textContent = diag ? '診断ずみ' : 'まだ';
-  var subIds = {}; D.shows.forEach(function (s) { subIds[s.id] = 1; });
-  $('eps').innerHTML = D.eps.length ? D.eps.map(function (e) {
-    return '<div class="epi' + (cur && cur.id === e.id ? ' on' : '') + (done[e.id] ? ' done' : '') + '" data-id="' + esc(e.id) + '">' +
-      '<button class="epmain" data-act="play"><div><small>' + esc(whenText(e.date)) + '</small><b>' + esc(e.title) + '</b><span>' + esc(e.show) + '</span></div><img src="' + esc(e.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></button>' +
-      '<div class="epbar"><button class="epgo" data-act="play">' + goHtml(e) + '</button>' + (subIds[e.showId] ? '<em>✓ 次も聞く</em>' : '') + (e.other ? '<i class="chip">いつもと違う分野</i>' : '') +
-      '<button class="epdots" data-act="more" aria-label="この回のメニュー"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div></div>';
-  }).join('') : '<p class="msg">' + (busyRefresh ? '' : 'まだ一覧がありません。「集め直す」を押すと、新しい回を集めます。好み診断をすると、好みに合う番組が出ます。') + '</p>';
+  if (SW) { swAgain = true; return; }   // なぞっている途中は、描き直さない
+  paintHeads();
+  $('diagSub').textContent = D.settings && D.settings.diagAt ? '診断ずみ' : 'まだ';
+  var ls = function (id, html, none) { document.querySelector('#' + id + ' .mls').innerHTML = html || (none ? '<p class="msg">' + none + '</p>' : ''); };
+  ls('pod', sorted(D.eps).map(function (e) { return rowHtml('ep', e); }).join(''), '');
+  ls('yt', sorted((D.yt && D.yt.videos) || []).map(function (v) { return rowHtml('yt', v); }).join(''), '');
+  ls('arch', sorted((D.arch || []).map(function (x) { return { at: x.at, k: 'ep', x: x }; }).concat(((D.yt && D.yt.arch) || []).map(function (x) { return { at: x.at, k: 'yt', x: x }; }))).map(function (o) { return rowHtml(o.k, o.x); }).join(''), 'アーカイブしたものはありません');
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
-  }).join('') : '<p class="msg">まだありません。「番組をさがす」か、一覧の「…」→「次も聞く」で足せます。</p>';
-  var q0 = queue()[0], part = D.eps.length !== queue().length || (q0 && pos[q0.id] > 5);
-  $('allBtn').hidden = !q0; $('allBtn').innerHTML = cur && !A.paused ? I_PAUSE + '止める' : I_PLAY + (cur || part ? '続きから再生' : '最初から再生');
+  }).join('') : '<p class="msg">まだありません。「番組をさがす」か、一覧の番組を押して「次も聞く」で足せます。</p>';
   $('subSub').textContent = D.shows.length ? D.shows.length + '番組' : '';
-  paintYt(); aplFind(); paintPl();
+  aplFind(); paintPl();
 }
+// ===== 左右になぞる（メールと同じ）=====
+// 左→右：聞いた／まだ、の切り替え（一覧には残る）。右→左：しまう（アーカイブへ）。途中で止めるとボタンが残り、大きくなぞるとその場でしまう
+var SW = null, swAgain = false, swOpen = null, swClick = 0;
+function swX(m, x) { m.querySelector('.fr').style.transform = x ? 'translateX(' + x + 'px)' : ''; m.classList.toggle('gr', x > 0); m.classList.toggle('gl', x < 0); }
+function swClose(m) { if (swOpen === m) swOpen = null; if (!m.isConnected) return; m.classList.add('bk'); m.querySelector('.fr').style.transform = ''; setTimeout(function () { if (swOpen !== m && (!SW || SW.m !== m)) { m.classList.remove('bk', 'gr', 'gl'); } }, 270); }
+function rowObj(m) { var b = boxes(m.dataset.k), r = null; if (b) b.live.concat(b.arch).forEach(function (x) { if (String(x.id) === m.dataset.id) r = x; }); return r; }
+function swRight(m) {
+  var x = rowObj(m), k = m.dataset.k; if (!x) return; var st = isHeard(x) ? '' : 'heard';
+  m.classList.toggle('new', !st); swClose(m); setTimeout(function () { setSt(k, x, st); }, 280);
+}
+function swLeft(m) {
+  var x = rowObj(m), k = m.dataset.k; if (!x) return; var was = x.st || '', st = isArch(x) ? (was === 'archh' ? 'heard' : '') : (was === 'heard' ? 'archh' : 'arch');
+  if (swOpen === m) swOpen = null;
+  m.classList.add('bk', 'out'); m.querySelector('.fr').style.transform = 'translateX(-105%)'; m.style.height = m.offsetHeight + 'px';
+  setTimeout(function () { m.style.height = '0px'; m.style.opacity = '0'; }, 160);
+  setTimeout(function () { setSt(k, x, st); toastUndo(isArch(x) ? 'アーカイブしました' : '一覧に戻しました', '元に戻す', function () { setSt(k, x, was); }); }, 400);
+}
+['pod', 'yt', 'arch'].forEach(function (id) {
+  var el = document.querySelector('#' + id + ' .mls');
+  el.addEventListener('pointerdown', function (e) {
+    var m = e.target.closest('.ml'); if (!m || SW || (e.pointerType === 'mouse' && e.button) || e.target.closest('[data-sw]')) return;
+    if (swOpen && swOpen !== m) { swClose(swOpen); swClick = Date.now(); }
+    SW = { m: m, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, base: swOpen === m ? -88 : 0, on: false, arch: id === 'arch', el: el };
+  });
+  el.addEventListener('pointermove', function (e) {
+    if (!SW || e.pointerId !== SW.id) return; var dx = e.clientX - SW.x0, dy = e.clientY - SW.y0;
+    if (!SW.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swEnd(true); return; }
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      SW.on = true; SW.m.classList.remove('bk'); SW.x0 = e.clientX; dx = 0; try { el.setPointerCapture(e.pointerId); } catch (z) { }
+    }
+    var x = SW.base + dx; if (SW.arch && x > 0) x = x / 6;
+    if (x > 130) x = 130 + (x - 130) / 4;
+    SW.x = x; swX(SW.m, x);
+  });
+  el.addEventListener('pointerup', function (e) { if (SW && e.pointerId === SW.id) swEnd(false); });
+  el.addEventListener('pointercancel', function (e) { if (SW && e.pointerId === SW.id) swEnd(true); });
+  el.addEventListener('click', function (e) {
+    var m = e.target.closest('.ml'); if (!m || Date.now() - swClick < 350) return;
+    var b = e.target.closest('[data-sw]'); if (b) return b.dataset.sw === 'l' ? swLeft(m) : swRight(m);
+    if (swOpen) return swClose(swOpen);
+    var x = rowObj(m); if (x) openItem(m.dataset.k, x);
+  });
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('.ml .fr')) e.target.click(); });
+function swEnd(cancel) {
+  var t = SW; SW = null; if (!t) return;
+  if (t.on) {
+    swClick = Date.now(); t.m.classList.add('bk'); var w = t.m.offsetWidth;
+    if (!cancel && !t.arch && t.x > 64) swRight(t.m);
+    else if (!cancel && t.x < -w * .5) swLeft(t.m);
+    else if (!cancel && t.x < -40) { swOpen = t.m; t.m.querySelector('.fr').style.transform = 'translateX(-88px)'; }
+    else swClose(t.m);
+  }
+  if (swAgain) { swAgain = false; setTimeout(function () { if (!SW) paint(); else swAgain = true; }, 450); }
+}
+$('scr').addEventListener('scroll', function () { if (swOpen) swClose(swOpen); }, { passive: true });
+// ===== 一覧の1行を押すと出る画面：聞く・意見を言う =====
+function openItem(k, x) {
+  var yt = k === 'yt', on = !yt && isSub(x), ar = isArch(x), hd = isHeard(x);
+  var apl = !yt && /^\d{6,}$/.test(String(x.showId || ''));
+  var s = openOv('<div class="dhd"><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" referrerpolicy="no-referrer"><div><b>' + esc(x.title) + '</b><span>' + esc([yt ? x.ch : x.show, mins(x.sec)].filter(Boolean).join('・')) + '</span></div></div>' +
+    (x.about ? '<p class="dab">' + esc(x.about) + '</p>' : '') +
+    (yt ? '<a class="btn dgo" data-x="open" href="https://www.youtube.com/watch?v=' + esc(x.id) + (D.yt.playlist && !ar && !hd ? '&list=' + esc(D.yt.playlist) : '') + '" target="_blank" rel="noopener">YouTube で見る</a>' : '<button class="btn dgo" data-x="play">' + (cur && cur.id === x.id && !A.paused ? '止める' : 'このアプリで聞く') + '</button>') +
+    '<div class="two">' + (ar ? '' : '<button class="opt" data-x="heard">' + (hd ? 'まだ聞いていない' : '聞いた') + '</button>') + '<button class="opt" data-x="arch">' + (ar ? '一覧に戻す' : 'アーカイブ') + '</button></div>' +
+    '<div class="two">' + (yt ? '<button class="opt" data-x="up" aria-pressed="' + (x.rate > 0) + '">' + (x.rate > 0 ? '✓ ' : '') + 'いいね</button>' : '<button class="opt" data-x="sub" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + '次も聞く</button>') + (ar ? '' : '<button class="opt" data-x="down">いまいち</button>') + '</div>' +
+    (apl ? '<a class="opt soft" data-x="open" href="' + esc(aplUrl(x)) + '" target="_blank" rel="noopener">もとの番組を Apple Podcast で開く</a>' : ''));
+  s.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x;
+    if (a === 'open') { setTimeout(function () { closeOv(true); }, 300); return; }
+    closeOv(true);
+    if (a === 'play') { if (cur && cur.id === x.id) toggle(); else play(x, true); }
+    else if (a === 'heard') setSt(k, x, hd ? '' : 'heard');
+    else if (a === 'arch') { var was = x.st || ''; setSt(k, x, ar ? (was === 'archh' ? 'heard' : '') : (hd ? 'archh' : 'arch')); toastUndo(ar ? '一覧に戻しました' : 'アーカイブしました', '元に戻す', function () { setSt(k, x, was); }); }
+    else if (a === 'sub') epSub(x);
+    else if (a === 'down') { if (yt) ytDown(x); else epDown(x); }
+    else if (a === 'up') { x.rate = x.rate > 0 ? 0 : 1; lsSet('data', D); api('ytRate', [x.id, x.rate]).catch(function () { toast('保存できませんでした'); }); toast(x.rate ? 'こういう動画を多めに出します' : '「いいね」を外しました'); }
+  });
+}
+function ytDown(v) {   // しまって、「元に戻す」が消えてから、評価もサーバーへ送る
+  var was = v.st || ''; setSt('yt', v, isHeard(v) ? 'archh' : 'arch');
+  toastUndo('アーカイブしました。こういう動画は減らします', '元に戻す', function () { setSt('yt', v, was); }, function () { v.rate = -1; lsSet('data', D); api('ytRate', [v.id, -1]).catch(function () { toast('保存できませんでした'); }); });
+}
+// 一覧の上の「…」と「集める」
+function headMenu(yt) {
+  var s = openOv('<h2>' + (yt ? 'YouTube' : 'Apple Podcast') + '</h2>' +
+    '<button class="opt" data-x="fill">足りない分を集める<small>まだ聞いていないものは残します</small></button>' +
+    '<button class="opt" data-x="all">全部入れ替える<small>まだ聞いていないものも入れ替えます</small></button>' +
+    '<button class="opt" data-x="read">全部「聞いた」にする<small>' + (yt ? '再生リスト' : 'Apple Podcast の番組') + 'から外れます</small></button>' +
+    (yt ? '<button class="opt soft" data-x="taste">YouTubeの好みを読み込み直す</button>' : '<button class="opt soft" data-x="watch" data-busy="用意しています…">Apple Podcast（Apple Watch）とつなぐ</button>'));
+  s.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x, k = yt ? 'yt' : 'ep';
+    if (a === 'watch') return openWatch();
+    closeOv(true);
+    if (a === 'fill') { if (yt) ytBuild(); else refresh(false); }
+    else if (a === 'all') { if (confirm('まだ聞いていない ' + fresh(k).length + '本も入れ替えますか？')) { if (yt) ytBuild(true); else refresh(false, true); } }
+    else if (a === 'read') { var l = fresh(k); if (!l.length) return; l.forEach(function (x) { setSt(k, x, 'heard'); }); toastUndo(l.length + '本を「聞いた」にしました', '元に戻す', function () { l.forEach(function (x) { setSt(k, x, ''); }); }); }
+    else if (a === 'taste') openOv(takeoutCard(D.yt || {}, false).replace('class="card sq"', '') + '<button class="btn sub wide" data-y="link" data-busy="読んでいます…">サーバー側の登録・高評価も読む（今 ' + ((D.yt || {}).channels || 0) + 'チャンネル）</button>');
+  });
+}
+['pod', 'yt'].forEach(function (id) {
+  document.querySelector('#' + id + ' .ihead').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-h]'); if (!b) return; var yt = id === 'yt', a = b.dataset.h;
+    if (a === 'more') headMenu(yt); else if (a === 'watch') openWatch(); else if (yt) ytBuild(); else refresh(false);
+  });
+});
 var I_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.6v16.8c0 .8.9 1.3 1.6.85l13-8.4c.6-.4.6-1.3 0-1.7l-13-8.4C6.9 2.3 6 2.8 6 3.6z"/></svg>';
 var I_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="5.5" height="19" rx="1.6"/><rect x="14.5" y="2.5" width="5.5" height="19" rx="1.6"/></svg>';
 // 回の日付：今日・昨日・◯日前・それより前は「12月3日」（去年より前は年も）
@@ -437,25 +533,6 @@ function whenText(d) {
   if (!d) return ''; var y = +d.slice(0, 4), m = +d.slice(5, 7), x = +d.slice(8, 10); if (!y || !m || !x) return '';
   var t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(y, m - 1, x)) / 86400000);
   return n <= 0 ? '今日' : n === 1 ? '昨日' : n < 7 ? n + '日前' : (y === t.getFullYear() ? '' : y + '年') + m + '月' + x + '日';
-}
-// 行の再生の札：▶ 30分／止める／途中なら「残り12分」／聞き終わったら「再生済み」
-function goHtml(e) {
-  var now = cur && cur.id === e.id, p = pos[e.id] || 0;
-  if (now && !A.paused) return I_PAUSE + '再生中';
-  if (done[e.id] && !now) return I_PLAY + '再生済み';
-  return I_PLAY + (p > 5 && e.sec > p ? '残り' + mins(e.sec - p) : mins(e.sec) || '再生');
-}
-// 「…」を押すと出るメニュー
-function openMore(ep) {
-  var on = isSub(ep), s = openOv('<h2>' + esc(ep.show) + '</h2><p class="mtl">' + esc(ep.title) + '</p>' +
-    '<button class="opt" data-x="sub">' + (on ? '✓ 次も聞く<small>もう一度押すと外します</small>' : '次も聞く<small>この番組の新しい回を、次からも出します</small>') + '</button>' +
-    '<button class="opt" data-x="down">いまいち<small>' + (on ? 'この回だけ外します' : 'この番組を、たまにだけ出します') + '</small></button>' +
-    (/^\d{6,}$/.test(String(ep.showId || '')) ? '<a class="opt" data-x="apl" href="' + esc(aplUrl(ep)) + '" target="_blank" rel="noopener">Appleのポッドキャストで開く<small>「保存」すると Apple Watch でも聞けます</small></a>' : ''));
-  s.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-x]'); if (!b) return;
-    var x = b.dataset.x; if (x === 'apl') { setTimeout(function () { closeOv(true); }, 300); return; }
-    closeOv(true); if (x === 'sub') epSub(ep); else epDown(ep);
-  });
 }
 // 2026-12-11: 「Appleで開く」で、おすすめの回のページを直接開く（番組のページだと、そこで回を探し直すことになるため）。
 // Apple の番組の情報から、音のファイルの場所か回の名前が同じ物を探して番号を覚える。押してから調べると iPhone が開くのを止めるので、一覧を開いたときに先に調べておく。
@@ -487,26 +564,6 @@ function aplFind() {
   };
   next();
 }
-function paintYt() {
-  var y = (D && D.yt) || {}, h = '';
-  if (y.mine === false) h = '<div class="card sq"><h2>YouTubeは、いまは 🧑🏻 の分だけです</h2><p>サーバーが 🧑🏻 のYouTubeアカウントとして動いているためです。ポッドキャストと好み診断は、同じように使えます。</p></div>';
-  else if (!y.ready) h = takeoutCard(y, true);
-  else {
-    var vs = y.videos || [];
-    h = '<div class="card sq">' + (y.url ? '<a class="btn wide" href="' + esc(y.url) + '" target="_blank" rel="noopener">▶︎ YouTubeで再生リストを開く</a>' +
-      '<p style="margin:8px 0 0">' + vs.length + '本（' + esc((y.builtAt || '').slice(5, 16).replace('-', '/').replace('T', ' ')) + ' 作成）</p>'   /* 2026-12-09: 「名前は…限定公開なので…」の説明はいつも出さない（使い方に寄せる） */ : '<p>まだ再生リストがありません。下のボタンで作ります（30秒ほど）。</p>') +
-      '<button class="btn sub wide" style="margin-top:8px" data-y="build" data-busy="作っています…（30秒ほど）">' + (y.url ? '⟳ 中身を入れ替える' : '再生リストを作る') + '</button></div>' +
-      vs.map(function (v) {
-        return '<div class="ep sq" data-id="' + esc(v.id) + '"><a class="epmain" style="text-decoration:none;color:inherit" href="https://www.youtube.com/watch?v=' + esc(v.id) + (y.playlist ? '&list=' + esc(y.playlist) : '') + '" target="_blank" rel="noopener">' +
-          '<img src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:96px;height:54px"><div><b>' + esc(v.title) + '</b><span>' + esc([v.ch, mins(v.sec)].filter(Boolean).join('・')) + '</span>' +
-          (v.other ? '<i class="chip">いつもと違う分野：' + esc(fieldName(v.field)) + '</i>' : '') + '</div></a>' +
-          '<div class="eprow" style="padding-left:12px"><button data-y="up" aria-pressed="' + (v.rate > 0) + '">👍 いいね</button><button data-y="down" aria-pressed="' + (v.rate < 0) + '">興味なし</button></div></div>';
-      }).join('') +
-      takeoutCard(y, false) +
-      '<button class="btn sub wide" data-y="link" data-busy="読んでいます…">サーバー側のチャンネルの登録・高評価も読む（今 ' + (y.channels || 0) + 'チャンネル）</button>';
-  }
-  $('yt').innerHTML = h;
-}
 function takeoutCard(y, first) {
   return '<div class="card sq"><h2>' + (first ? 'YouTubeの好みを読み込む' : '好みを読み込み直す') + '</h2>' +
     (first ? '<p>ふだん使うYouTubeのチャンネルの「登録チャンネル」と「再生履歴」から好みをつかみ、流し聞き向きの動画を集めた再生リストを自動で作ります。見るのはYouTubeアプリです。</p>' : '') +
@@ -526,19 +583,11 @@ function parseTakeout(text) {   // 新しい順に並んでいるので、最近
   return Object.keys(cnt).map(function (id) { return { id: id, name: name[id] || '', n: cnt[id] }; }).sort(function (a, b) { return b.n - a.n; });
 }
 function raisedMsg(r) { return r.raised && r.raised.length ? '「' + r.raised.map(fieldName).join('・') + '」を興味ありにしました' : ''; }
-$('yt').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-y]'); if (!b) return; var act = b.dataset.y;
-  if (act === 'link') api('ytLink').then(function (r) { D.yt = r.yt; D.prefs = r.prefs; lsSet('data', D); paint(); toast('登録 ' + r.subs + '・高評価 ' + r.liked + ' を読みました。' + raisedMsg(r)); },
-    function (x) { toast('つなげませんでした：' + x.message); });
-  else if (act === 'build') api('ytBuild').then(function (y) { D.yt = y; lsSet('data', D); paint(); toast('再生リストを作りました（' + y.videos.length + '本）'); }, function (x) { toast(x.message); });
-  else {
-    var v = null; D.yt.videos.forEach(function (x) { if (x.id === b.closest('.ep').dataset.id) v = x; }); if (!v) return;
-    var val = act === 'up' ? (v.rate > 0 ? 0 : 1) : (v.rate < 0 ? 0 : -1);
-    v.rate = val; lsSet('data', D); paintYt();
-    api('ytRate', [v.id, val]).catch(function () { toast('保存できませんでした'); });
-  }
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-y="link"]'); if (!b) return;
+  api('ytLink').then(function (r) { D.yt = r.yt; D.prefs = r.prefs; overlay(); lsSet('data', D); paint(); closeOv(true); toast('登録 ' + r.subs + '・高評価 ' + r.liked + ' を読みました。' + raisedMsg(r)); }, function (x) { toast('つなげませんでした：' + x.message); });
 });
-$('yt').addEventListener('change', function (e) {
+document.addEventListener('change', function (e) {
   var files = e.target.id === 'tkFile' && e.target.files ? Array.prototype.slice.call(e.target.files) : []; if (!files.length) return;
   toast('ファイルを読んでいます…');
   Promise.all(files.map(function (f) { return new Promise(function (ok) { var rd = new FileReader(); rd.onload = function () { ok({ name: f.name, text: String(rd.result || '') }); }; rd.onerror = function () { ok({ name: f.name, text: '' }); }; rd.readAsText(f); }); })).then(function (list) {
@@ -668,31 +717,21 @@ $('rtPos').onclick = function () {
   }, function (e) { stopPos(); posErr(e); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
 };
 
-$('pod').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-$('back').onclick = function () { go('pod'); };
-$('reBtn').onclick = function () { refresh(false); };
-$('eps').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-act]'); if (!b) return;
-  var ep = epById(b.closest('.epi').dataset.id); if (!ep) return;
-  var act = b.dataset.act;
-  if (act === 'play') { if (cur && cur.id === ep.id) toggle(); else play(ep, true); }
-  else if (act === 'more') openMore(ep);
-});
-$('allBtn').onclick = function () { if (cur) return toggle(); var q = queue(); if (q[0]) play(q[0], true); };
+$('box').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+$('back').onclick = function () { go('box'); };
 // 「いまいち」と「次も聞く」。一覧と、下の再生の帯の両方から使う
 function isSub(ep) { var id = String(ep.showId); return !!D && D.shows.some(function (x) { return String(x.id) === id; }); }
 function epDown(ep) {
   var wasCur = cur && cur.id === ep.id, at = D.eps.indexOf(epById(ep.id)), sub = isSub(ep);
   if (wasCur) {
     pos[ep.id] = A.currentTime || 0; lsSet('pos', pos);
-    done[ep.id] = 1; next(true);
+    next(true);
     if (cur && cur.id === ep.id) { cur = null; A.removeAttribute('src'); A.load(); $('pl').hidden = true; npOpen(false); document.body.classList.remove('playing'); }
   }
   D.eps = D.eps.filter(function (x) { return x.id !== ep.id; }); lsSet('data', D); paint();
   // サーバーへは「元に戻す」の知らせが消えてから送る。番組はずっと出さないのではなく、集め直し4回に1回だけ候補に入れる（サーバーの skipNow_）。「次も聞く」の番組なら、この回を外すだけ
   toastUndo(sub ? 'この回を外しました' : 'この番組は、たまにだけ出します', '元に戻す', function () {
     if (at >= 0) D.eps.splice(Math.min(at, D.eps.length), 0, ep);
-    if (wasCur) { delete done[ep.id]; lsSet('done', done); }
     lsSet('data', D); paint(); if (wasCur) play(ep, true); toast('元に戻しました');
   }, function () { api('rate', [ep.id, -1]).catch(function () { toast('保存できませんでした'); }); });
 }
@@ -723,14 +762,14 @@ $('findForm').onsubmit = function (e) {
 };
 $('found').addEventListener('click', function (e) {
   var b = e.target.closest('[data-add]'); if (!b) return;
-  api('subscribe', [{ id: b.dataset.add }]).then(function (s) { D.shows = s; D.settings.refreshedAt = ''; lsSet('data', D); paint(); b.closest('.show').remove(); toast('「⟳ 集め直す」で一覧に入ります'); }, function (x) { toast(x.message); });
+  api('subscribe', [{ id: b.dataset.add }]).then(function (s) { D.shows = s; D.settings.refreshedAt = ''; lsSet('data', D); paint(); b.closest('.show').remove(); toast('次に集めるときから、一覧に入ります'); }, function (x) { toast(x.message); });
 });
 
 // ===== 再生（画面を消しても続くよう、音声の部品1つを使い回す）=====
 var A = new Audio(), cur = null, rate = lsGet('rate', 1), pos = lsGet('pos', {}), errs = 0, lastSave = 0, sentDone = {}, seeking = false;
 A.preload = 'auto';
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-function queue() { return D ? D.eps.filter(function (e) { return !done[e.id] || (cur && cur.id === e.id); }) : []; }
+function queue() { return D ? sorted(D.eps).filter(function (e) { return !isHeard(e) || (cur && cur.id === e.id); }) : []; }
 function play(ep, fromTap) {
   cur = ep; errs = fromTap ? 0 : errs;
   A.src = ep.url; A.playbackRate = rate;
@@ -743,18 +782,16 @@ function play(ep, fromTap) {
 function toggle() { if (!cur) return; if (A.paused) { var pr = A.play(); if (pr && pr.catch) pr.catch(function () { }); } else A.pause(); }
 function next(auto) {
   var q = queue(), i = -1; q.forEach(function (e, k) { if (cur && e.id === cur.id) i = k; });
-  if (cur && !auto && !done[cur.id] && A.currentTime < 60) api('signal', [cur.id, 'skip']).catch(function () { });   // すぐ飛ばした回は、好みを少し下げる
-  if (cur && !auto) { done[cur.id] = 1; lsSet('done', done); }
   var n = q[i + 1];
-  if (n) play(n, false); else { A.pause(); toast('今日の一覧は、これで終わりです'); paint(); paintPl(); }
+  if (n) play(n, false); else { A.pause(); toast('まだ聞いていない回は、これで終わりです'); paint(); paintPl(); }
 }
-function prev() { if (A.currentTime > 5) { A.currentTime = 0; return; } var q = D ? D.eps : [], i = -1; q.forEach(function (e, k) { if (cur && e.id === cur.id) i = k; }); if (i > 0) play(q[i - 1], false); else A.currentTime = 0; }
-function markDone() { if (!cur || sentDone[cur.id]) return; sentDone[cur.id] = 1; done[cur.id] = 1; lsSet('done', done); delete pos[cur.id]; lsSet('pos', pos); api('signal', [cur.id, 'done']).catch(function () { }); }
+function prev() { if (A.currentTime > 5) { A.currentTime = 0; return; } var q = D ? sorted(D.eps) : [], i = -1; q.forEach(function (e, k) { if (cur && e.id === cur.id) i = k; }); if (i > 0) play(q[i - 1], false); else A.currentTime = 0; }
+function markDone() { if (!cur || sentDone[cur.id]) return; sentDone[cur.id] = 1; delete pos[cur.id]; lsSet('pos', pos); var e = epById(cur.id); if (e && !e.st) setSt('ep', e, 'heard'); }   // 最後の方まで聞いたら、青い点が消える
 A.addEventListener('ended', function () { markDone(); errs = 0; next(true); });
 A.addEventListener('error', function () {
   if (!cur || !A.src) return;
   if (++errs > 3) { toast('再生できない回が続いたので、止めました'); paintPl(); return; }
-  toast('この回は再生できませんでした。次へ進みます'); done[cur.id] = 1; next(true);
+  toast('この回は再生できませんでした。次へ進みます'); next(true);
 });
 A.addEventListener('timeupdate', function () {
   if (!cur) return;
@@ -765,7 +802,7 @@ A.addEventListener('timeupdate', function () {
 });
 ['play', 'pause', 'waiting', 'playing', 'loadedmetadata'].forEach(function (n) { A.addEventListener(n, function () { paintPl(); state(); }); });
 function paintTime() { var d = A.duration; $('plCur').textContent = clock(A.currentTime); $('plDur').textContent = d && isFinite(d) ? clock(d) : (cur && cur.sec ? clock(cur.sec) : '--:--'); $('plSeek').value = d && isFinite(d) ? Math.round(A.currentTime / d * 1000) : 0; }
-function paintPl() { if (cur) { var go1 = document.querySelector('#eps .epi.on .epgo'); if (go1) go1.innerHTML = goHtml(cur); $('allBtn').innerHTML = A.paused ? I_PLAY + '続きから再生' : I_PAUSE + '止める'; } var sb = !!cur && isSub(cur); $('plSub').textContent = (sb ? '✓ ' : '') + '次も聞く'; $('plSub').setAttribute('aria-pressed', sb); ['pp', 'mpp'].forEach(function (i) { $(i).innerHTML = A.paused ? I_PLAY : I_PAUSE; $(i).setAttribute('aria-label', A.paused ? '再生' : '止める'); }); $('spd').textContent = rate.toFixed(rate % 1 && rate * 10 % 1 ? 2 : 1) + '×'; paintTime(); }
+function paintPl() { var sb = !!cur && isSub(cur); $('plSub').textContent = (sb ? '✓ ' : '') + '次も聞く'; $('plSub').setAttribute('aria-pressed', sb); ['pp', 'mpp'].forEach(function (i) { $(i).innerHTML = A.paused ? I_PLAY : I_PAUSE; $(i).setAttribute('aria-label', A.paused ? '再生' : '止める'); }); $('spd').textContent = rate.toFixed(rate % 1 && rate * 10 % 1 ? 2 : 1) + '×'; paintTime(); }
 $('pp').onclick = $('mpp').onclick = toggle;
 $('mnx').onclick = function () { next(false); };
 // 再生の画面。後ろを押す・下へ引く（shim の sheetSwipe が「後ろを押した」ことにする）・Esc で閉じる
@@ -799,7 +836,7 @@ if ('mediaSession' in navigator) {
 // ===== 重ねて出す画面 =====
 var ovDirty = null;
 function openOv(html, dirty) {
-  closeOv(true);
+  closeOv(true); toastFlush(); $('toast').hidden = true;
   var w = document.createElement('div'); w.className = 'ov'; w.id = 'ov'; w.innerHTML = '<div class="sheet" role="dialog">' + html + '</div>';
   ovDirty = dirty || null;
   w.addEventListener('click', function (e) { if (e.target === w) closeOv(); });
@@ -875,7 +912,7 @@ $('diagBtn').onclick = startDiag;
 function openWatch() {
   api('getFeed', []).then(function (r) {
     var url = M.api + '?feed=' + r.token;
-    var s = openOv('<h2>Apple Watch にまとめて送る</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.7">今日の一覧を、自分専用の番組としてフォローします。最初に1回だけです。毎朝4時ごろに、新しい回が自動で足されます。</p>' +
+    var s = openOv('<h2>Apple Watch にまとめて送る</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.7">この一覧を、自分専用の番組としてフォローします。最初に1回だけです。毎朝4時ごろに新しい回が足され、「聞いた」にした回は番組から消えます。</p>' +
       '<button class="btn" data-x="copy" style="width:100%;padding:14px">1. 番組のURLをコピー</button>' +
       '<p style="margin:12px 0 0;font-size:14px;line-height:1.8"><b>2.</b> iPhone の「ポッドキャスト」を開き、「ライブラリ」の右上の「…」を押す<br><b>3.</b>「URLで番組をフォロー」を選び、貼り付けて「フォロー」を押す</p>' +
       '<p style="margin:10px 0 0;font-size:12.5px;line-height:1.7;opacity:.75">URL を知っている人は一覧を見られるので、ほかの人には渡さないでください。</p>' +
@@ -920,8 +957,8 @@ $('lay').onclick = function (e) { var b = e.target.closest('.layb'); if (!b) ret
 window.addEventListener('resize', applyLayout); applyLayout();
 window.addEventListener('pagehide', function () { if (cur) { pos[cur.id] = Math.floor(A.currentTime); lsSet('pos', pos); } });
 
-go('pod');
-if (D) paint();
+go('box');
+if (D) { overlay(); paint(); }
 load();
 </script>
 </body>
