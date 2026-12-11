@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v261';
+  var CACHE = 'matome-v262';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '261', updOff = false, updLast = 0, updNew = false;
+  var SVER = '262', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -623,7 +623,7 @@
     'html:not(.pc) #mtFanB::after{content:"";position:absolute;inset:-6px}#mtFanB svg{width:25px;height:25px;pointer-events:none}html:not(.pc) #mtFanB.on{z-index:99999;transform:scale(.92)}' +
     '#mtFanB.mt-ld::before{content:"";position:absolute;right:1px;top:1px;width:8px;height:8px;border-radius:50%;border:2px solid #007aff;border-right-color:transparent;background:#fff;animation:mtspin .8s linear infinite}' +
     '#mtFanW{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#mtFanW.on{opacity:1;visibility:visible;pointer-events:auto}html.pc #mtFanW{display:none}' +
-    '#mtFanW .fi{position:absolute;width:50px;height:50px;margin:-25px 0 0 -25px;transform:scale(.3);opacity:0;transition:transform .2s cubic-bezier(.2,1.3,.4,1),opacity .12s;cursor:pointer}#mtFanW.on .fi{opacity:1;transform:translate(var(--x),var(--y))}#mtFanW.on .fi.hv{transform:translate(var(--x),var(--y)) scale(1.28);z-index:2}' +
+    '#mtFanW .fi{position:absolute;width:50px;height:50px;margin:-25px 0 0 -25px;transform:scale(.3);opacity:0;transition:transform .2s cubic-bezier(.2,1.3,.4,1),opacity .12s;cursor:pointer}#mtFanW.on .fi{opacity:1;transform:translate(var(--x),var(--y))}#mtFanW.on .fi.hv{transform:translate(var(--x),var(--y)) scale(1.28);z-index:20!important}' +
     '#mtFanW .fi img{display:block;width:50px;height:50px;border-radius:12px;pointer-events:none;-webkit-user-drag:none}#mtFanW .fi.cur img{box-shadow:0 0 0 3px #fff}#mtFanW .fi span{position:absolute;left:50%;top:53px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;line-height:1.2;color:#fff;pointer-events:none}#mtFanW .fi.hv span{opacity:0}' +
     '#mtFanW .fn{position:absolute;right:16px;display:flex;gap:8px;justify-content:flex-end}#mtFanW .fn b,#mtFanW .fn a{background:#fff;color:#000;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer}#mtFanW .fn a{color:#007aff}#mtFanW .fn b{display:flex;align-items:center;gap:8px;padding:7px 16px 7px 8px}#mtFanW .fn b img{width:30px;height:30px;border-radius:8px}' +
     '@media (prefers-reduced-motion:reduce){#mtFanW,#mtFanW .fi,#mtFanB{transition:none!important}}';
@@ -641,7 +641,7 @@
     document.head.appendChild(st);
     fanB = document.createElement('div'); fanB.id = 'mtFanB'; fanB.setAttribute('role', 'button'); fanB.tabIndex = 0; fanB.setAttribute('aria-label', 'アプリを切り替える'); fanB.innerHTML = HOME_SVG;
     fanW = document.createElement('div'); fanW.id = 'mtFanW';
-    fanW.innerHTML = FANPOS.map(function (p, i) { return '<div class="fi' + (p[0] === FACE ? ' cur' : '') + '" data-i="' + i + '" style="--x:' + (Math.cos(p[1] * Math.PI / 180) * p[2]).toFixed(1) + 'px;--y:' + (-Math.sin(p[1] * Math.PI / 180) * p[2]).toFixed(1) + 'px"><img draggable="false" alt="' + p[3] + '" src="' + ROOT + p[0] + '/icon-192.png?i=2"><span>' + p[3] + '</span></div>'; }).join('') + '<div class="fn"></div>';
+    fanW.innerHTML = FANPOS.map(function (p, i) { return '<div class="fi' + (p[0] === FACE ? ' cur' : '') + '" data-i="' + i + '" style="z-index:' + (9 - i) + ';--x:' + (Math.cos(p[1] * Math.PI / 180) * p[2]).toFixed(1) + 'px;--y:' + (-Math.sin(p[1] * Math.PI / 180) * p[2]).toFixed(1) + 'px"><img draggable="false" alt="' + p[3] + '" src="' + ROOT + p[0] + '/icon-192.png?i=2"><span>' + p[3] + '</span></div>'; }).join('') + '<div class="fn"></div>';
     document.body.appendChild(fanW); document.body.appendChild(fanB);
     var tm = null, down = false, moved = false, sx = 0, sy = 0, held = false;
     fanB.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });   // 長押しの虫めがね・吹き出し・あとから来るクリックを止める
