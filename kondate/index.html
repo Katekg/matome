@@ -5665,6 +5665,7 @@ function useLeft(name, q0, x) {
   if (!q0) return null; if (!x) return q0;
   const v = vegOf(name), a = v ? vegN(name, q0, v) : null, b = v ? vegN(name, x, v) : null;
   if (a != null && b != null) { const n = Math.round((a - b) * v.d) / v.d; return n > 0 ? vegFmt(n, v) : ""; }
+  if (isRice(name)) { const A = convIn(pqAll(q0), "合"), B = convIn(pqAll(x), "合"); if (A != null && B != null && pqAll(x)[0].u !== "合") return A - B > .05 ? `${Math.round((A - B) * 4) / 4}合` : ""; }   // 米は kg で書くと丸めが大きいので、使う量は合で出す
   const sp = spoonQ(name, x), r = subQty(q0, x) || (sp ? subQty(q0, sp) : null); return r === "gone" ? "" : r;
 }
 // 残り＋使った量 ＝ もとの量
@@ -5697,7 +5698,7 @@ function openPeek(name, rid) {
     if (q0) use = useLeft(st.name, q0, q1); }
   const cats = String(S.settings["カテゴリ"] || "").split(",").map(x => x.trim()).filter(Boolean);
   const groups = [...cats, "その他"].map(c => [c, S.stock.filter(s => (cats.includes(s.cat) ? s.cat : "その他") === c).sort((a, b) => a.name.localeCompare(b.name, "ja"))]).filter(([, l]) => l.length);
-  const bx = (q, cls) => qtyBox(q, cls, null, st.name);
+  const un = (pqAll(q0 || q1)[0] || {}).u || "", bx = (q, cls) => qtyBox(q || (isRice(st.name) ? "" : un), cls, null, st.name);   // 0 のときは単位だけ入れておく
   $("cPeek").innerHTML = `<div class="secthead"><b>${st ? `「${esc(st.name)}」の在庫` : `「${esc(name)}」は在庫にありません`}</b><button class="chip" id="pkX">閉じる</button></div>${st ? `<div class="pked">${use != null ? `<div class="pkr"><b>もとの量</b><span>${esc(q0)}</span></div><div class="pkr"><b>使う量</b><div id="pkUse">${bx(use, "q")}</div></div>` : ""}<div class="pkr"><b>残り</b><div id="pkRest">${bx(q1, "q")}</div></div><button class="btn wide" id="pkSave">保存</button></div>` : ""}<div class="pkbody">${groups.map(([c, l]) => `<h4>${esc(c)}</h4><ul>${l.map(s => `<li class="${hit && hit.id === s.id ? "hit" : ""}"><span>${esc(s.name)}</span><b>${esc(s.qty)}</b></li>`).join("")}</ul>`).join("")}</div>`;
   const pk = $("cPeek"), val = x => qtyVal($(x).querySelector(".qf")); pk.hidden = false; pk.scrollTop = 0;
   $("pkX").onclick = e => { e.stopPropagation(); pk.hidden = true; };
