@@ -35,7 +35,8 @@ h1{font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text
 .layb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .layb[aria-pressed="true"]{background:var(--card);color:var(--acc)}
 main{padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 28px);max-width:560px;margin:0 auto}
-body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 216px)}
+body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+html.pc body.playing main{padding-bottom:96px}
 .ask{font-size:20px;font-weight:700;margin:10px 4px 14px}
 .pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 16px;margin-bottom:12px;background:var(--card);border:1px solid var(--line)}
 .pick b{display:block;font-size:17px}
@@ -106,20 +107,33 @@ a.opt{text-decoration:none;color:inherit;box-sizing:border-box}
 .show button{flex:none;font-size:12.5px;padding:6px 11px;border-radius:10px;background:#eef1ea}
 .find{display:flex;gap:8px;margin-bottom:6px}
 .find input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1px solid var(--line);background:var(--bg);border-radius:12px}
-/* 再生の帯 */
-#pl{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#23281f;color:#fff;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);box-shadow:0 -2px 14px rgba(0,0,0,.18)}
-#pl .in{max-width:560px;margin:0 auto}
-#pl .now{display:flex;align-items:center;gap:10px}
-#pl img{flex:none;width:40px;height:40px;border-radius:9px;object-fit:cover;background:#444}
+/* 再生の帯：Apple 純正のポッドキャストのような、浮いた白い小さな帯（2026-12-12・本人の希望）。右下のアプリの切り替えボタンと同じ高さに並べる。帯を押すと、早送りなどの画面（#np）が下から出る */
+#pl{position:fixed;left:12px;right:74px;bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px);height:52px;z-index:20;display:flex;align-items:center;padding:0 4px 0 9px;border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 1px 10px rgba(0,0,0,.18)}
+#pl[hidden],.ov[hidden]{display:none}
+#plOpen{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:9px;text-align:left}
+#pl img{flex:none;width:36px;height:36px;border-radius:8px;object-fit:cover;background:#e9e9ee}
 #pl .t{flex:1;min-width:0}
-#pl .t b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pl .t span{display:block;font-size:11.5px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pl .seek{display:flex;align-items:center;gap:8px;font-size:11px;font-variant-numeric:tabular-nums;opacity:.9;margin-top:6px}
-#pl input[type=range]{flex:1;min-width:0;height:22px;accent-color:#8fd3a6}
-#pl .ctl{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
-#pl .ctl button{min-width:48px;height:44px;border-radius:14px;font-size:13px;font-weight:600;color:#fff}
-#pl .vote{display:flex;gap:8px;margin-top:6px}#pl .vote button{flex:1;height:40px;border-radius:12px;font-size:13.5px;font-weight:600;color:#fff;background:rgba(255,255,255,.14)}#pl .vote button[aria-pressed="true"]{background:#8fd3a6;color:#1b3a26}
-#pl #pp{width:56px;height:48px;font-size:22px;background:#fff;color:#23281f;border-radius:24px}
+#pl .t b,#pl .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pl .t b{font-size:13.5px;line-height:1.3}
+#pl .t span{font-size:11.5px;color:var(--sub);line-height:1.3}
+#pl .mb{flex:none;width:42px;height:44px;display:grid;place-items:center;border-radius:50%}
+#pl .mb svg{width:20px;height:20px;fill:currentColor}
+html.pc #pl{left:0;right:0;bottom:16px;margin:0 auto;width:min(560px,calc(100% - 320px));height:56px}
+/* 帯を押すと出る画面 */
+#np .sheet{text-align:center;padding-top:10px}
+#np .grab{width:40px;height:5px;border-radius:3px;background:#d1d1d6;margin:0 auto 16px}
+#np img{display:block;width:min(220px,30vh);height:min(220px,30vh);border-radius:14px;object-fit:cover;background:#e9e9ee;margin:0 auto 16px;box-shadow:0 8px 26px rgba(0,0,0,.18)}
+#np b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:18px;line-height:1.35}
+#np .sh{display:block;font-size:14px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np .seek{display:flex;align-items:center;gap:8px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--sub);margin-top:14px}
+#np input[type=range]{flex:1;min-width:0;height:30px;accent-color:var(--acc)}
+#np .ctl{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+#np .ctl button{min-width:56px;height:52px;border-radius:16px;font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+#np #pp{width:68px;height:68px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center}
+#np #pp svg{width:28px;height:28px;fill:currentColor}
+#np .vote{display:flex;gap:10px;margin-top:14px}
+#np .vote button{flex:1;height:48px;border-radius:14px;font-size:15px;font-weight:700;background:#ebebed;color:var(--ink)}
+#np .vote button[aria-pressed="true"]{background:#dff0e4;color:#1f6b40}
 /* 重ねて出す画面（背景を押すと閉じる） */
 .ov{position:fixed;inset:0;z-index:60;background:rgba(30,34,26,.45);display:flex;justify-content:center;align-items:flex-end}
 .sheet{background:var(--card);width:100%;max-width:520px;max-height:calc(100% - env(safe-area-inset-top,0px) - 24px);overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:24px 24px 0 0}
@@ -142,7 +156,7 @@ a.opt{text-decoration:none;color:inherit;box-sizing:border-box}
 .setrow select{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .foot{display:flex;gap:8px;margin-top:14px}
 .foot .btn{flex:1;padding:12px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 236px);z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
 #toast .tu{margin-left:10px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13px}
 /* パソコン版 */
 html.pc main,html.pc header{max-width:980px;margin-left:auto;margin-right:auto}
@@ -151,8 +165,8 @@ html.pc #pod{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);ga
 html.pc #pod[hidden]{display:none}
 html.pc .ov{align-items:center}
 html.pc .sheet{border-radius:24px;max-height:86%}
-html.pc #pl .in{max-width:980px}
-html.pc #toast{bottom:236px}
+html.pc #toast{bottom:86px}
+body.npo #toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto}   /* 再生の画面が開いている間は、ボタンに重ならないよう上に出す */
 html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 散歩のルート */
 .kms{display:flex;gap:6px;margin:2px 0 8px}
@@ -161,7 +175,7 @@ html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 1画面に収める：見出しの下を縦に並べ、地図が残りの高さを全部使う（スクロールしない） */
 body.rt #scr{display:flex;flex-direction:column;overflow:hidden}
 body.rt main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
-body.rt.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 216px)}
+html.pc body.rt.playing main{padding-bottom:88px}
 #route{flex:1;min-height:0;display:flex;flex-direction:column}
 #mapBox{position:relative;flex:1;min-height:170px;margin:0 0 8px;border:1px solid var(--line);overflow:hidden;background:#e9ede5}
 #map{position:absolute;inset:0;z-index:0}
@@ -248,13 +262,19 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
   </main>
 </div>
 
-<div id="pl" hidden><div class="in">
-  <div class="now"><img id="plArt" alt=""><div class="t"><b id="plT"></b><span id="plS"></span></div></div>
+<div id="pl" hidden>
+  <button id="plOpen" aria-label="再生の画面を開く"><img id="plArt" alt=""><div class="t"><b id="plT"></b><span id="plS"></span></div></button>
+  <button class="mb" id="mpp" aria-label="再生"></button>
+  <button class="mb" id="mnx" aria-label="次の回へ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2v13.6c0 .8.9 1.2 1.5.8l9-6.8c.6-.4.6-1.2 0-1.6l-9-6.8C3.9 4 3 4.4 3 5.2z"/><rect x="16.5" y="4" width="3.6" height="16" rx="1.3"/></svg></button>
+</div>
+<div class="ov" id="np" hidden><div class="sheet" role="dialog" aria-label="再生の画面">
+  <div class="grab"></div>
+  <img id="npArt" alt=""><b id="npT"></b><span class="sh" id="npS"></span>
   <div class="seek"><span id="plCur">0:00</span><input id="plSeek" type="range" min="0" max="1000" value="0" aria-label="再生の位置"><span id="plDur">0:00</span></div>
   <div class="ctl">
     <button id="spd" aria-label="速さ">1.0×</button>
     <button id="rw" aria-label="15秒もどる">−15秒</button>
-    <button id="pp" aria-label="再生">▶︎</button>
+    <button id="pp" aria-label="再生"></button>
     <button id="ff" aria-label="30秒すすむ">＋30秒</button>
     <button id="nx" aria-label="次へ">次へ ›</button>
   </div>
@@ -597,7 +617,7 @@ function epDown(ep) {
   if (wasCur) {
     pos[ep.id] = A.currentTime || 0; lsSet('pos', pos);
     done[ep.id] = 1; next(true);
-    if (cur && cur.id === ep.id) { cur = null; A.removeAttribute('src'); A.load(); $('pl').hidden = true; document.body.classList.remove('playing'); }
+    if (cur && cur.id === ep.id) { cur = null; A.removeAttribute('src'); A.load(); $('pl').hidden = true; npOpen(false); document.body.classList.remove('playing'); }
   }
   D.eps = D.eps.filter(function (x) { return x.id !== ep.id; }); lsSet('data', D); paint();
   // サーバーへは「元に戻す」の知らせが消えてから送る。番組はずっと出さないのではなく、集め直し4回に1回だけ候補に入れる（サーバーの skipNow_）。「次も聞く」の番組なら、この回を外すだけ
@@ -648,7 +668,7 @@ function play(ep, fromTap) {
   var p = pos[ep.id] || 0; if (p > 5) { try { A.currentTime = p; } catch (e) { A.addEventListener('loadedmetadata', function f() { A.removeEventListener('loadedmetadata', f); try { A.currentTime = p; } catch (x) { } }); } }
   var pr = A.play(); if (pr && pr.catch) pr.catch(function () { paintPl(); });
   $('pl').hidden = false; document.body.classList.add('playing');
-  $('plArt').src = ep.art || ''; $('plT').textContent = ep.title; $('plS').textContent = ep.show;
+  $('plArt').src = $('npArt').src = ep.art || ''; $('plT').textContent = $('npT').textContent = ep.title; $('plS').textContent = $('npS').textContent = ep.show;
   meta(ep); paint(); paintPl();
 }
 function toggle() { if (!cur) return; if (A.paused) { var pr = A.play(); if (pr && pr.catch) pr.catch(function () { }); } else A.pause(); }
@@ -676,8 +696,14 @@ A.addEventListener('timeupdate', function () {
 });
 ['play', 'pause', 'waiting', 'playing', 'loadedmetadata'].forEach(function (n) { A.addEventListener(n, function () { paintPl(); state(); }); });
 function paintTime() { var d = A.duration; $('plCur').textContent = clock(A.currentTime); $('plDur').textContent = d && isFinite(d) ? clock(d) : (cur && cur.sec ? clock(cur.sec) : '--:--'); $('plSeek').value = d && isFinite(d) ? Math.round(A.currentTime / d * 1000) : 0; }
-function paintPl() { if (cur) { var go1 = document.querySelector('#eps .epi.on .epgo'); if (go1) go1.innerHTML = goHtml(cur); $('allBtn').innerHTML = A.paused ? I_PLAY + '続きから再生' : I_PAUSE + '止める'; } var sb = !!cur && isSub(cur); $('plSub').textContent = (sb ? '✓ ' : '') + '次も聞く'; $('plSub').setAttribute('aria-pressed', sb); $('pp').textContent = A.paused ? '▶︎' : '⏸'; $('pp').setAttribute('aria-label', A.paused ? '再生' : '止める'); $('spd').textContent = rate.toFixed(rate % 1 && rate * 10 % 1 ? 2 : 1) + '×'; paintTime(); }
-$('pp').onclick = toggle;
+function paintPl() { if (cur) { var go1 = document.querySelector('#eps .epi.on .epgo'); if (go1) go1.innerHTML = goHtml(cur); $('allBtn').innerHTML = A.paused ? I_PLAY + '続きから再生' : I_PAUSE + '止める'; } var sb = !!cur && isSub(cur); $('plSub').textContent = (sb ? '✓ ' : '') + '次も聞く'; $('plSub').setAttribute('aria-pressed', sb); ['pp', 'mpp'].forEach(function (i) { $(i).innerHTML = A.paused ? I_PLAY : I_PAUSE; $(i).setAttribute('aria-label', A.paused ? '再生' : '止める'); }); $('spd').textContent = rate.toFixed(rate % 1 && rate * 10 % 1 ? 2 : 1) + '×'; paintTime(); }
+$('pp').onclick = $('mpp').onclick = toggle;
+$('mnx').onclick = function () { next(false); };
+// 再生の画面。後ろを押す・下へ引く（shim の sheetSwipe が「後ろを押した」ことにする）・Esc で閉じる
+function npOpen(on) { $('np').hidden = !on; document.body.classList.toggle('npo', !!on); }
+$('plOpen').onclick = function () { npOpen(true); };
+$('np').addEventListener('click', function (e) { if (e.target === this) npOpen(false); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') npOpen(false); });
 $('plSub').onclick = function () { var b = this; if (!cur || b.disabled) return; b.disabled = true; epSub(cur).then(function () { b.disabled = false; }); };
 $('plDown').onclick = function () { if (cur) epDown(cur); };
 $('nx').onclick = function () { next(false); };

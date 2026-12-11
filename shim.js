@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v292';
+  var CACHE = 'matome-v293';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '292', updOff = false, updLast = 0, updNew = false;
+  var SVER = '293', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -633,7 +633,7 @@
   // 各アプリの下の帯を、ボタンの分だけ左に寄せる
   var FQ = 'html:not(.pc) ', FN = ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)';
   var FANROOM = {
-    squat: FQ + '#top' + FN + '{padding-right:72px!important}', sanpo: FQ + '#pl' + FN + '{padding-right:76px!important}' + FQ + '#scr' + FN + '{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)!important}',
+    squat: FQ + '#top' + FN + '{padding-right:72px!important}', sanpo: FQ + '#scr' + FN + '{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)!important}',
     shomo: FQ + '#app' + FN + '{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)!important}',
     shiori: FQ + '.bar' + FN + '{padding-right:56px!important;padding-bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) + 3.5px)!important;grid-template-columns:auto 1fr 41px 41px!important}' + FQ + '.bar' + FN + '{gap:5px!important}' + FQ + '.bar button' + FN + '{gap:4px!important;padding-left:8px!important;padding-right:8px!important}' + FQ + '.bar .add' + FN + ',' + FQ + '.bar .fun' + FN + '{width:41px!important;min-width:0!important;padding:0!important}'
   };
