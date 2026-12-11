@@ -8611,7 +8611,7 @@ async function fillUseSlots() {
 //   買い物リストには、今の区切りの分（nowPlans）だけを出す。米・調味料・粉物・乾物・缶詰・冷凍の物は数えない
 const nowPlans = () => { const nb = nextWeekOf(weekStartOf(today())); return S.plans.filter(p => p.date < nb || (p.date === nb && /^(朝|昼|おやつ)$/.test(p.meal))); };
 const CHAIN_MAX = 4, CHAIN_F = .15; let CHAIN = false;
-const chainItem = s => hasQty(s) && !/^(あり|わずか)$/.test(s.qty) && s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 45) && /野菜室|冷蔵|瞬冷凍/.test(s.cat || "野菜室") && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)) && !/バター|プロテイン|鏡月|イースト|鰹節|かつお節|削り節/.test(s.name);
+const chainItem = s => hasQty(s) && !/^(あり|わずか)$/.test(s.qty) && s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 45) && /野菜室|冷蔵|瞬冷凍/.test(s.cat || "野菜室") && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)) && !/バター|プロテイン|鏡月|イースト|調味|鰹節|かつお節|削り節/.test(s.name);
 // 献立を全部食べたあとに余る食材。区切りごとに「足りない物を買う → 使う → 期限が過ぎた物は捨てる」を順にたどる（S は書き換えない）
 function chainLeft(plans) {
   const P = (plans || S.plans).filter(notYet), t = today(), out = []; let st = S.stock.map(x => ({ ...x, _q0: x.qty })), n = 0;
@@ -8633,11 +8633,11 @@ function chainLeft(plans) {
   return out;
 }
 const chainYen = P => chainLeft(P).reduce((t, x) => t + 20 + (ingYen(x.name, x.qty) || 50), 0);
-// 組んだ区切りの料理を1品ずつ替えて、余りを減らす（裏の計算）。栄養・買う額などの決まりが今より悪くなる替え方は採らない（takeCand → planGate）
+// 組んだ区切りの料理を1品ずつ替えて、余りを減らす（裏の計算）。栄養・買う額などの決まりが今より悪くなる替え方は採らない（決まりに合わない所の数・買う額で見る）
 function chainFit(J) {
-  const orig = S.plans, t0 = Date.now(), K = n => { const b = vegBase(n); return b ? b.name : kanaN(normName(n) || n); };
+  const orig = S.plans, t0 = Date.now(), TL = 120000, ngOf = P => { let t = 0, u = 0; for (let w = weekStartOf(today()), i = 0; i < 6 && w <= J.ws; w = nextWeekOf(w), i++) weekCheck(w, P).list.forEach(x => { if (x.lv !== "ng") return; t++; if (x.k === "栄養") u += (x.msg.match(/\d+%/g) || []).length; }); return [t, u]; }, K = n => { const b = vegBase(n); return b ? b.name : kanaN(normName(n) || n); };
   try {
-    for (let g = 0; g < 10 && Date.now() - t0 < 75000; g++) {
+    for (let g = 0; g < 8 && Date.now() - t0 < TL; g++) {
       const L = chainLeft(S.plans); if (!L.length) break;
       const w0 = chainYen(S.plans), ks = new Set(L.map(x => K(x.name))), uses = r => r && ingsOf(r).some(i => ks.has(K(i.name)));
       const have = new Set([...shopItems().map(i => K(i.name)), ...S.stock.filter(hasQty).map(x => K(x.name))]);
@@ -8646,8 +8646,13 @@ function chainFit(J) {
       const all = dishCands(J, S.plans, inP, r => { const h = hits(r); return h ? h * 2 + 1 - newN(r) * 2 : newN(r) ? 0 : .2; }), cnt = {};   // 余る物を使う料理へ替える
       const A = all.filter(c => c.v > 1 && (cnt[c.rm[0]] = (cnt[c.rm[0]] || 0) + 1) <= 5).slice(0, 70), cnt2 = {};
       const B = all.filter(c => c.v <= 1 && uses(recipeOf((S.plans.find(p => p.id === c.rm[0]) || {}).recipeId)) && (cnt2[c.rm[0]] = (cnt2[c.rm[0]] || 0) + 1) <= 4).slice(0, 25);   // 少しだけ使うために買う料理を、ある物で作れる料理へ替える
-      const C = [...up, ...A, ...B].filter(c => c.rows.every(p => freshAt(recipeOf(p.recipeId), p.date, null))).map(c => { const rm = new Set(c.rm); return Date.now() - t0 > 75000 ? null : { ...c, w: chainYen(S.plans.filter(p => !rm.has(p.id)).concat(c.rows)) }; }).filter(c => c && c.w < w0 - 5).sort((a, b) => a.w - b.w).slice(0, 25);
-      if (!takeCand(C, () => true)) break;
+      const C = [...up, ...A, ...B].filter(c => c.rows.every(p => freshAt(recipeOf(p.recipeId), p.date, null))).map(c => { const rm = new Set(c.rm); return Date.now() - t0 > TL * .8 ? null : { ...c, w: chainYen(S.plans.filter(p => !rm.has(p.id)).concat(c.rows)) }; }).filter(c => c && c.w < w0 - 5).sort((a, b) => a.w - b.w).slice(0, 60);
+      let hit = false, cur = w0, N0 = ngOf(S.plans), y0 = shopYen(S.plans);
+      for (const c of C) { if (Date.now() - t0 > TL) break; if (c.rm.some(id => !S.plans.some(p => p.id === id))) continue;
+        const rm = new Set(c.rm), P1 = S.plans.filter(p => !rm.has(p.id)).concat(c.rows); if (c.rows.some(q => P1.filter(p => p.recipeId === q.recipeId && p.date === q.date && p.meal === q.meal).length > 1)) continue;
+        const w = hit ? chainYen(P1) : c.w; if (w >= cur - 5) continue; const y = shopYen(P1); if (y > y0 + (cur - w) / 2) continue; const n = ngOf(P1); if (n[0] > N0[0] || n[1] > N0[1]) continue;
+        S.plans = P1; hit = true; cur = w; N0 = n; y0 = y; }
+      if (!hit) break;
     }
     const keep = new Set(orig), fin = new Set(S.plans);
     return { rm: orig.filter(p => !fin.has(p)).map(p => p.id), rows: S.plans.filter(p => !keep.has(p)) };
