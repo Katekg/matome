@@ -3374,8 +3374,9 @@ async function replaceSlot(d, m, plan, ups, rems, recipe) {
   busy(false);
   const after = planGroups().filter(x => lacksOf(x, null, true).length && !before.has(x.key));
   const nw = wasteSoon().filter(x => !lo0.has(x.s.id + x.left));
-  if (after.length || nw.length) {
-    const msg = [after.length ? `材料が足りなくなった料理:\n${after.map(x => `${fmtDay(x.date)}${MEAL_LABEL[x.meal]} ${x.title}`).join("\n")}` : "", nw.length ? `余る食材:\n${nw.map(x => `${x.s.name} ${x.left}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
+  const lb = mine.filter(p => isLo(p) && !plan && p.recipeId && !/^白?ごはん|ご飯/.test(p.title || "") && S.plans.some(q => q.recipeId === p.recipeId && !isLo(q) && q.status === "作った" && q.date <= p.date && q.date >= shiftDay(p.date, -3)));
+  if (after.length || nw.length || lb.length) {
+    const msg = [lb.length ? `食べなかった作り置き:\n${[...new Set(lb.map(p => p.title))].join("\n")}` : "", after.length ? `材料が足りなくなった料理:\n${after.map(x => `${fmtDay(x.date)}${MEAL_LABEL[x.meal]} ${x.title}`).join("\n")}` : "", nw.length ? `余る食材:\n${nw.map(x => `${x.s.name} ${x.left}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
     if (confirm(`${msg}\n\nこれに合わせて、献立の一部を入れ替えますか？`)) { closeSheet(); loJob(nw.map(x => x.s.id), nextWeekOf(weekStartOf(today())), false, {}, after.map(x => x.key), mine); return; }
   }
   openSlot(d, m);
@@ -7741,6 +7742,8 @@ function moveCands(J, P) {
     }); });
   return out;
 }
+// その日に使ってよいか（肉・魚は期限の日まで。野菜などは、期限の日か、あしたまで）
+const freshAt = (r, d, T) => !r || ingsOf(r).every(i => { const m = matchStock(i.name); if (!m || !m.exp || (T && !T.has(m.id)) || isSeas(m) || m.cat === "瞬冷凍") return true; return d <= m.exp || (!RAW_RE.test(normName(m.name)) && d <= shiftDay(today(), 1)); });
 // 1品だけ、別の料理に替える案。picks(e, d, m) が替える先の料理を返す
 function dishCands(J, P, only, pick) {
   const t = today(), out = [], st0 = slotTypes();
@@ -7767,13 +7770,13 @@ async function tryCands(C, good) {
   return false;
 }
 async function tryMove(J) {
-  const P0 = S.plans.slice(), w0 = loLeft(J, P0); if (w0 <= 1e-6) return false;
+  const T = new Set(J.ids), P0 = S.plans.slice(), w0 = loLeft(J, P0); if (w0 <= 1e-6) return false;
   const C = moveCands(J, P0).map(c => { const rm = new Set(c.rm); return { ...c, w: loLeft(J, P0.filter(p => !rm.has(p.id)).concat(c.rows)) }; }).filter(c => c.w < w0 - 1e-6).sort((a, b) => a.w - b.w);
-  const good = (A, B) => loLeft(J, B) < loLeft(J, A) - 1e-6;
-  if (await tryCands(C, good)) return true;
+  const good = (A, B) => loLeft(J, B) < loLeft(J, A) - 1e-6, fresh = c => c.rows.every(p => freshAt(recipeOf(p.recipeId), p.date, T));
+  if (await tryCands(C.filter(fresh), good)) return true;
   // 食べなかった料理を移せないときは、余る食材を使う在庫だけの料理に、1品だけ替える
-  const T = new Set(J.ids), use = r => ingsOf(r).reduce((v, i) => { const m = matchStock(i.name); return v + (m && T.has(m.id) ? 2 : 0); }, 0);
-  return tryCands(dishCands(J, P0, null, r => { const u = use(r); return u && stockOnlyR(r) ? u : 0; }).slice(0, 120), good);
+  const use = r => ingsOf(r).reduce((v, i) => { const m = matchStock(i.name); return v + (m && T.has(m.id) ? 2 : 0); }, 0);
+  return tryCands(dishCands(J, P0, null, r => { const u = use(r); return u && stockOnlyR(r) ? u : 0; }).filter(fresh).slice(0, 120), good);
 }
 const lackGs = P => planGroups(P).filter(x => lacksOf(x, P, true).length);
 // 1食（とその作り置き）を組んでみて、決まりを守れて、よくなる（good）ときだけ替える。戻り値: 替えた=true
@@ -7801,7 +7804,16 @@ async function loJobRun(J) {
       { const ws = new Set(wasteSoon().map(o => o.s.id)); if (await tryCands(dishCands(J, S.plans.slice(), p => x.ids.includes(p.id), r => stockOnlyR(r) ? 1 + ingsOf(r).reduce((v, i) => { const m = matchStock(i.name); return v + (m && ws.has(m.id) ? 2 : 0); }, 0) : 0).slice(0, 80), (P0, P1) => lackGs(P1).length < lackGs(P0).length)) { n++; continue; } }
       if (await trySwap(J, tg, [...ids], (P0, P1) => lackGs(P1).length < lackGs(P0).length, ["", "g1"])) n++;
     }
-    // 2) 余る食材を使い切る
+    // 2) 食べなかった作り置き（もう作ってある物）は、日持ちする間の、後の食事の同じ種類の料理と入れ替える
+    for (const b of uniqPlans((J.back || []).filter(p => isLo(p) && p.recipeId && !/^白?ごはん|ご飯/.test(p.title || "")))) {
+      const src = S.plans.filter(p => p.recipeId === b.recipeId && !isLo(p) && p.status === "作った" && p.date <= b.date).map(p => p.date).sort().pop(); if (!src) continue;
+      const r = recipeOf(b.recipeId), till = shiftDay(src, Math.max(1, Math.min(3, +(r && r.keepDays) || 2))), t = today(), same = (J.back || []).filter(p => p.recipeId === b.recipeId), C = [];
+      if (S.plans.some(p => p.recipeId === b.recipeId && notYet(p) && isLo(p) && p.date <= till)) continue;   // ほかの日に食べる予定がある
+      const live = S.plans.filter(p => notYet(p) && !isOut(p) && !isSik(p) && !isLo(p) && /^(昼|夜)$/.test(p.meal) && p.date <= till && !(p.date === t && nowHM() > MEAL_END[p.meal]) && p.recipeId && !/^白?ごはん|ご飯/.test(p.title || "") && loClass(recipeOf(p.recipeId)) === loClass(r));
+      uniqPlans(live).sort((a, c) => ordOf(a).localeCompare(ordOf(c))).forEach(e => { if (chainOf(e).length) return; C.push({ rows: same.map((p, i) => ({ ...p, id: "lb" + i, date: e.date, meal: e.meal, status: "予定", leftover: "TRUE" })), rm: live.filter(p => p.date === e.date && p.meal === e.meal && p.recipeId === e.recipeId).map(p => p.id), tg: [{ d: e.date, m: e.meal, st: "lo" }] }); });
+      if (await tryCands(C, () => true)) n++;
+    }
+    // 3) 余る食材を使い切る
     for (let i = 0; i < 3 && J.ids.length; i++) { if (await tryMove(J)) n++; else break; }
   } catch (e) { console.warn("loJob", e); err = e.message === "save" ? "献立を保存できませんでした" : "献立を組めませんでした"; }
   return pjEnd(n > 0, err);
