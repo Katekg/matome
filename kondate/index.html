@@ -3381,7 +3381,7 @@ async function replaceSlot(d, m, plan, ups, rems, recipe) {
 async function offerLeftovers(lo0) {
   const nw = leftovers(S.plans).filter(x => !lo0.has(x.s.id + x.left)); if (!nw.length) return false;
   if (!confirm(`献立を変えたので、次の食材が使われずに残る見込みです:\n${nw.map(x => `${x.s.name} ${x.left}`).join("\n")}\n\nこの食材を使い切れるように、献立の一部を入れ替えますか？`)) return false;
-  closeSheet(); await useLeftovers(leftovers(S.plans)); return true;
+  closeSheet(); await useLeftovers(nw); return true;
 }
 // 2026-12-10: 記録していない食事（きのうと今日の、時間を過ぎた食事で「作った」になっていない予定）を聞く（本人の希望）。
 //   予定どおり食べた → 作り置きだけなら、その場で「作った」にする。作る料理があれば、調理の画面で在庫を引く
