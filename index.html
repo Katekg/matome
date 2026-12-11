@@ -2,6 +2,11 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script>
+// 2026-12-11：生活改善帳を開いたら、最後に使ったアプリから始める（本人の希望）。入口を見たいときは ./?home（右下のボタン→「入口の画面へ」）。合言葉が入っていないときは入口を出す
+try { (function () { var L = localStorage, a = L.getItem('mt1:last');
+  if (!location.search && !location.hash && L.getItem('mt1:key') && L.getItem('mt1:who') && /^(hibi|kondate|kakeibo|sakuhin|squat|shiori|sanpo|shomo)$/.test(a || '')) location.replace(a + '/'); })(); } catch (e) { }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>生活改善帳</title>
 <meta name="theme-color" content="#f2f2f7">
@@ -108,7 +113,7 @@ html.pc .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,
 </form></dialog>
 <script>
 'use strict';
-var VER = '224';
+var VER = '225';
 var M = window.MATOME;
 var APPS = [
   { id: 'hibi', name: '日々記録帳', sub: '日記・記録' },
