@@ -5774,10 +5774,10 @@ function budgetAdj() {
 // 2026-12-03: 献立どおりに進んだときの今月の食費の見込み（本人の希望）。
 //   ＝ 家計簿で今月これまでに使った額 ＋ これから買う物（今日から月末までの献立の買い物リスト。売っている単位で買う値段の目安）
 //   ＋ 米・調味料のこれからの見込み ＋ 献立がまだ無い日の分（材料の1日の目安 × 日数）
-function monthForecast(spIn) {
+function monthForecast(spIn, P) {
   const t = today(), ym = t.slice(0, 7), dim = new Date(+t.slice(0, 4), +t.slice(5, 7), 0).getDate(), end = `${ym}-${String(dim).padStart(2, "0")}`;
   const sp0 = spIn != null && String(spIn).trim() !== "" ? +String(spIn).normalize("NFKC").replace(/[^\d]/g, "") || 0 : spentNow(), sp = sp0 || 0;
-  const ps = S.plans.filter(p => p.date >= t && p.date <= end && p.status !== "作った" && !isOut(p));
+  const ps = (P || S.plans).filter(p => p.date >= t && p.date <= end && p.status !== "作った" && !isOut(p));
   const shop = shopYen(ps);
   const rs = Math.max(0, rsMonth() - (sp0 == null ? 0 : rsSpent().yen));
   const last = ps.reduce((m, p) => p.date > m ? p.date : m, shiftDay(t, -1)), noPlan = Math.max(0, Math.round((new Date(end) - new Date(last)) / 864e5)), rest = noPlan * perDayOf(t);   // 2026-12-08: 献立を組むときと同じ「今月の1日の目安」で数える（ふだんの目安で数えていて、目安どおりに組んでも「予算より多い」と出ていた）
@@ -7667,10 +7667,10 @@ async function planJob(tg, removeIds, opt, meta) {
   return planJobRun(J);
 }
 const resRows = res => res.meals.map((x, n) => ({ id: "rq" + n, date: x.date, meal: x.meal, title: x.dish, recipeId: x.recipe_id, people: String(x.people), leftover: x.leftover ? "TRUE" : "", status: "予定" }));
-// 2026-12-11: 見直しは、どの入口からでも同じ決まりで確かめる。今の献立より悪くなる（買う物が増える・決まりに合わない所が増える・食事が空く）なら、今の献立のままにする
+// 2026-12-11: 見直しは、どの入口からでも同じ決まりで確かめる。今の献立より悪くなる（買い足して今月の食費の予算を超える・決まりに合わない所が増える・食事が空く）なら、今の献立のままにする
 function planGate(P0, P1, tg) {
-  const L0 = shopItems(P0), L1 = shopItems(P1), n0 = new Set(L0.map(i => normName(i.name)));
-  if (L1.some(i => !n0.has(normName(i.name))) || shopYen(P1) > shopYen(P0)) return "買う物が増える";
+  // 買い足しは、今月の食費の予算に収まるならよい。収まらないなら、今の献立より買う額を増やさない（本人の希望）
+  if (shopYen(P1) > shopYen(P0) && monthForecast(null, P1).diff < 0) return "今月の予算を超える";
   const has = (P, x) => P.some(p => p.date === x.d && p.meal === x.m); if (tg.some(x => x.st !== "out" && has(P0, x) && !has(P1, x))) return "作れる料理が無い";
   const last = tg.reduce((m, x) => x.d > m ? x.d : m, today()); let n = 0, m = 0;
   for (let ws = weekStartOf(today()), i = 0; ws <= last && i < 6; ws = nextWeekOf(ws), i++) { n += weekCheck(ws, P0).ng; m += weekCheck(ws, P1).ng; }
@@ -7739,9 +7739,10 @@ async function loJobRun(J) {
   } catch (e) { console.warn("loJob", e); err = "献立を組めませんでした"; }
   return pjEnd(n > 0, err);
 }
-// 買い物のあと（次の買い物の日の昼まで）の見直しは、どの入口からでも在庫だけで組む
+// 見直しは、なるべく在庫で組み、買い足すのは今月の食費の予算に収まるときだけ（どの入口からでも）。予算に余りが無いときは、次の買い物の日の昼までを在庫だけで組む
 function pjRules(tg, opt, meta) {
-  const o = { gate: true, ...opt }; if (meta.nb || o.buyOk) { o.gate = false; return o; }   // 売ってない物・これから買い物に行けるとき
+  const o = { gate: true, stockFirst: true, ...opt }; if (meta.nb) { o.gate = false; return o; }   // 売ってない物（お店で替わりを探すとき）
+  if (o.buyOk || monthForecast().diff > 0) return o;
   const t = today(), ws = weekStartOf(t), nb = nextWeekOf(ws); if (t <= ws) return o;   // 買い物の日は買える
   const inP = x => x.d < nb || (x.d === nb && x.m !== "夜"), late = new Set(tg.filter(x => !inP(x)).map(x => x.d)), days = tg.filter(x => inP(x) && !late.has(x.d)).map(x => x.d);
   if (days.length) { o.noBuyDays = [...new Set([...(o.noBuyDays || []), ...days])]; if (!late.size) o.noBuyBefore = o.noBuyBefore || nb; }
