@@ -35,7 +35,7 @@ h1{font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text
 .layb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .layb[aria-pressed="true"]{background:var(--card);color:var(--acc)}
 main{padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 28px);max-width:560px;margin:0 auto}
-body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}
+body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 216px)}
 .ask{font-size:20px;font-weight:700;margin:10px 4px 14px}
 .pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 16px;margin-bottom:12px;background:var(--card);border:1px solid var(--line)}
 .pick b{display:block;font-size:17px}
@@ -88,6 +88,7 @@ html #eps .eprow button[data-act="sub"][aria-pressed="true"]{background:#dff0e4!
 #pl input[type=range]{flex:1;min-width:0;height:22px;accent-color:#8fd3a6}
 #pl .ctl{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
 #pl .ctl button{min-width:48px;height:44px;border-radius:14px;font-size:13px;font-weight:600;color:#fff}
+#pl .vote{display:flex;gap:8px;margin-top:6px}#pl .vote button{flex:1;height:40px;border-radius:12px;font-size:13.5px;font-weight:600;color:#fff;background:rgba(255,255,255,.14)}#pl .vote button[aria-pressed="true"]{background:#8fd3a6;color:#1b3a26}
 #pl #pp{width:56px;height:48px;font-size:22px;background:#fff;color:#23281f;border-radius:24px}
 /* 重ねて出す画面（背景を押すと閉じる） */
 .ov{position:fixed;inset:0;z-index:60;background:rgba(30,34,26,.45);display:flex;justify-content:center;align-items:flex-end}
@@ -111,7 +112,7 @@ html #eps .eprow button[data-act="sub"][aria-pressed="true"]{background:#dff0e4!
 .setrow select{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .foot{display:flex;gap:8px;margin-top:14px}
 .foot .btn{flex:1;padding:12px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 190px);z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 236px);z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
 #toast .tu{margin-left:10px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13px}
 /* パソコン版 */
 html.pc main,html.pc header{max-width:980px;margin-left:auto;margin-right:auto}
@@ -121,7 +122,7 @@ html.pc #pod[hidden]{display:none}
 html.pc .ov{align-items:center}
 html.pc .sheet{border-radius:24px;max-height:86%}
 html.pc #pl .in{max-width:980px}
-html.pc #toast{bottom:190px}
+html.pc #toast{bottom:236px}
 html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 散歩のルート */
 .kms{display:flex;gap:6px;margin:2px 0 8px}
@@ -130,7 +131,7 @@ html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 1画面に収める：見出しの下を縦に並べ、地図が残りの高さを全部使う（スクロールしない） */
 body.rt #scr{display:flex;flex-direction:column;overflow:hidden}
 body.rt main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
-body.rt.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 170px)}
+body.rt.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 216px)}
 #route{flex:1;min-height:0;display:flex;flex-direction:column}
 #mapBox{position:relative;flex:1;min-height:170px;margin:0 0 8px;border:1px solid var(--line);overflow:hidden;background:#e9ede5}
 #map{position:absolute;inset:0;z-index:0}
@@ -223,6 +224,7 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
     <button id="ff" aria-label="30秒すすむ">＋30秒</button>
     <button id="nx" aria-label="次へ">次へ ›</button>
   </div>
+  <div class="vote"><button id="plSub" aria-pressed="false">次も聞く</button><button id="plDown">いまいち</button></div>
 </div></div>
 <div id="toast" hidden></div>
 
@@ -305,7 +307,7 @@ function paint() {
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
   }).join('') : '<p class="msg">まだありません。上でさがすか、一覧の「次も聞く」で足せます。</p>';
-  paintYt(); aplFind();
+  paintYt(); aplFind(); paintPl();
 }
 // 2026-12-11: 「Appleで開く」で、おすすめの回のページを直接開く（番組のページだと、そこで回を探し直すことになるため）。
 // Apple の番組の情報から、音のファイルの場所か回の名前が同じ物を探して番号を覚える。押してから調べると iPhone が開くのを止めるので、一覧を開いたときに先に調べておく。
@@ -528,28 +530,34 @@ $('eps').addEventListener('click', function (e) {
   var ep = epById(b.closest('.ep').dataset.id); if (!ep) return;
   var act = b.dataset.act;
   if (act === 'play') { if (cur && cur.id === ep.id) toggle(); else play(ep, true); }
-  else if (act === 'down') {
-    var wasCur = cur && cur.id === ep.id;
-    if (wasCur) { done[ep.id] = 1; next(true); if (cur && cur.id === ep.id) { cur = null; A.removeAttribute('src'); A.load(); $('pl').hidden = true; document.body.classList.remove('playing'); } }
-    var at = D.eps.indexOf(ep);
-    D.eps = D.eps.filter(function (x) { return x.id !== ep.id; }); lsSet('data', D); paint();
-    var sid = String(ep.showId), wasShows = D.shows;
-    D.shows = D.shows.filter(function (x) { return String(x.id) !== sid; }); lsSet('data', D); paint();   // 「次も聞く」にしていたら、それも外す
-    // サーバーへは「元に戻す」の知らせが消えてから送る。番組はずっと出さないのではなく、集め直し4回に1回だけ候補に入れる（サーバーの skipNow_）
-    toastUndo('この番組は、たまにだけ出します', '元に戻す', function () {
-      D.eps.splice(Math.min(at, D.eps.length), 0, ep); D.shows = wasShows; if (wasCur) { delete done[ep.id]; lsSet('done', done); } lsSet('data', D); paint(); toast('元に戻しました');
-    }, function () { api('rate', [ep.id, -1]).catch(function () { toast('保存できませんでした'); }); });
-  }
-  else if (act === 'sub') {
-    toastFlush(); var id = String(ep.showId), ng = function (x) { toast(x.message); paint(); };
-    if (D.shows.some(function (x) { return String(x.id) === id; })) {   // もう一度押すと外れる
-      api('unsubscribe', [id]).then(function () { D.shows = D.shows.filter(function (x) { return String(x.id) !== id; }); ep.rate = 0; lsSet('data', D); paint(); toast('「次も聞く」を外しました'); api('rate', [ep.id, 0]).catch(function () { }); }, ng);
-    } else {
-      // 番組を登録し、その分野も選ばれやすくする（前の「いいね」の役目）
-      api('subscribe', [{ id: id }]).then(function (s) { D.shows = s; ep.rate = 1; lsSet('data', D); paint(); toast('この番組の新しい回を、次からも出します'); api('rate', [ep.id, 1]).catch(function () { }); }, ng);
-    }
-  }
+  else if (act === 'down') epDown(ep);
+  else if (act === 'sub') epSub(ep);
 });
+// 「いまいち」と「次も聞く」。一覧と、下の再生の帯の両方から使う
+function isSub(ep) { var id = String(ep.showId); return !!D && D.shows.some(function (x) { return String(x.id) === id; }); }
+function epDown(ep) {
+  var wasCur = cur && cur.id === ep.id, at = D.eps.indexOf(epById(ep.id)), sub = isSub(ep);
+  if (wasCur) {
+    pos[ep.id] = A.currentTime || 0; lsSet('pos', pos);
+    done[ep.id] = 1; next(true);
+    if (cur && cur.id === ep.id) { cur = null; A.removeAttribute('src'); A.load(); $('pl').hidden = true; document.body.classList.remove('playing'); }
+  }
+  D.eps = D.eps.filter(function (x) { return x.id !== ep.id; }); lsSet('data', D); paint();
+  // サーバーへは「元に戻す」の知らせが消えてから送る。番組はずっと出さないのではなく、集め直し4回に1回だけ候補に入れる（サーバーの skipNow_）。「次も聞く」の番組なら、この回を外すだけ
+  toastUndo(sub ? 'この回を外しました' : 'この番組は、たまにだけ出します', '元に戻す', function () {
+    if (at >= 0) D.eps.splice(Math.min(at, D.eps.length), 0, ep);
+    if (wasCur) { delete done[ep.id]; lsSet('done', done); }
+    lsSet('data', D); paint(); if (wasCur) play(ep, true); toast('元に戻しました');
+  }, function () { api('rate', [ep.id, -1]).catch(function () { toast('保存できませんでした'); }); });
+}
+function epSub(ep) {
+  toastFlush(); var id = String(ep.showId), ng = function (x) { toast(x.message); paint(); };
+  if (isSub(ep)) {   // もう一度押すと外れる
+    return api('unsubscribe', [id]).then(function () { D.shows = D.shows.filter(function (x) { return String(x.id) !== id; }); ep.rate = 0; lsSet('data', D); paint(); toast('「次も聞く」を外しました'); api('rate', [ep.id, 0]).catch(function () { }); }, ng);
+  }
+  // 番組を登録し、その分野も選ばれやすくする（前の「いいね」の役目）
+  return api('subscribe', [{ id: id }]).then(function (s) { D.shows = s; ep.rate = 1; lsSet('data', D); paint(); toast('この番組の新しい回を、次からも出します'); api('rate', [ep.id, 1]).catch(function () { }); }, ng);
+}
 $('subs').addEventListener('click', function (e) {
   var b = e.target.closest('[data-unsub]'); if (!b) return;
   if (!confirm('「次も聞く」から外しますか？')) return;
@@ -611,8 +619,10 @@ A.addEventListener('timeupdate', function () {
 });
 ['play', 'pause', 'waiting', 'playing', 'loadedmetadata'].forEach(function (n) { A.addEventListener(n, function () { paintPl(); state(); }); });
 function paintTime() { var d = A.duration; $('plCur').textContent = clock(A.currentTime); $('plDur').textContent = d && isFinite(d) ? clock(d) : (cur && cur.sec ? clock(cur.sec) : '--:--'); $('plSeek').value = d && isFinite(d) ? Math.round(A.currentTime / d * 1000) : 0; }
-function paintPl() { $('pp').textContent = A.paused ? '▶︎' : '⏸'; $('pp').setAttribute('aria-label', A.paused ? '再生' : '止める'); $('spd').textContent = rate.toFixed(rate % 1 && rate * 10 % 1 ? 2 : 1) + '×'; paintTime(); }
+function paintPl() { var sb = !!cur && isSub(cur); $('plSub').textContent = (sb ? '✓ ' : '') + '次も聞く'; $('plSub').setAttribute('aria-pressed', sb); $('pp').textContent = A.paused ? '▶︎' : '⏸'; $('pp').setAttribute('aria-label', A.paused ? '再生' : '止める'); $('spd').textContent = rate.toFixed(rate % 1 && rate * 10 % 1 ? 2 : 1) + '×'; paintTime(); }
 $('pp').onclick = toggle;
+$('plSub').onclick = function () { var b = this; if (!cur || b.disabled) return; b.disabled = true; epSub(cur).then(function () { b.disabled = false; }); };
+$('plDown').onclick = function () { if (cur) epDown(cur); };
 $('nx').onclick = function () { next(false); };
 $('rw').onclick = function () { A.currentTime = Math.max(0, A.currentTime - 15); };
 $('ff').onclick = function () { if (isFinite(A.duration)) A.currentTime = Math.min(A.duration - 1, A.currentTime + 30); };
