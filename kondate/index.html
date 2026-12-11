@@ -8319,7 +8319,7 @@ function weekCheck(ws, plans) {
   live.forEach(d => ["昼", "夜"].forEach(m => { const c = comboLack(d, m, P); if (c) add("ng", "組み合わせ", `${dm(d, m)}に${c.join("・")}が無い`); }));
   // 2026-12-04: 残り物は、その日までの7日以内に同じ料理を作る日がある物だけ（献立を組み直した時に、元の料理だけが替わって残り物が取り残されていた）
   fut.filter(p => isLo(p) && live.includes(p.date) && !isOut(p) && !isSik(p) && p.recipeId !== RICE_AM && p.recipeId !== RICE_LD && !/ごはん|ご飯/.test(p.title || "")).forEach(p => {
-    if (!P.some(x => x.recipeId === p.recipeId && !isLo(x) && x.date <= p.date && x.date >= shiftDay(p.date, -7))) add("ng", "残り物", `${dm(p.date, p.meal)}「${p.title}」は残り物なのに、元の料理を作る日が無い`); });
+    if (!P.some(x => sameDish(x, p) && !isLo(x) && x.date <= p.date && x.date >= shiftDay(p.date, -7))) add("ng", "残り物", `${dm(p.date, p.meal)}「${p.title}」は残り物なのに、元の料理を作る日が無い`); });
   // 炊飯器で1回に炊ける量（夜＋翌日の朝・昼）
   live.forEach(d => { const g = riceNightGo(d, P); if (g > RICE_MAX() + .01) add("ng", "炊飯器", `${fmtDay(d)}の夜に炊くご飯が${Math.round(g * 100) / 100}合（炊飯器は${RICE_MAX()}合まで）`); });
   // 期限までに使い切れない食材
