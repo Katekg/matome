@@ -8610,7 +8610,7 @@ async function fillUseSlots() {
 //   買い物リストには、今の区切りの分（nowPlans）だけを出す。米・調味料・粉物・乾物・缶詰・冷凍の物は数えない
 const nowPlans = () => { const nb = nextWeekOf(weekStartOf(today())); return S.plans.filter(p => p.date < nb || (p.date === nb && /^(朝|昼|おやつ)$/.test(p.meal))); };
 const CHAIN_MAX = 4, CHAIN_F = .1; let CHAIN = false;
-const chainItem = s => hasQty(s) && !/^(あり|わずか)$/.test(s.qty) && s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 45) && /野菜室|冷蔵|瞬冷凍/.test(s.cat || "野菜室") && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)) && !/バター|プロテイン|鏡月|イースト/.test(s.name);
+const chainItem = s => hasQty(s) && !/^(あり|わずか)$/.test(s.qty) && s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 45) && /野菜室|冷蔵|瞬冷凍/.test(s.cat || "野菜室") && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)) && !/バター|プロテイン|鏡月|イースト|鰹節|かつお節|削り節/.test(s.name);
 // 献立を全部食べたあとに余る食材。区切りごとに「足りない物を買う → 使う → 期限が過ぎた物は捨てる」を順にたどる（S は書き換えない）
 function chainLeft(plans) {
   const P = (plans || S.plans).filter(notYet), t = today(), out = []; let st = S.stock.map(x => ({ ...x, _q0: x.qty })), n = 0;
@@ -8623,7 +8623,7 @@ function chainLeft(plans) {
       if (hit) { const none = hit.qty === OUT || !hasQty(hit); hit.qty = none ? buy : addQty(hit.qty, buy); hit._q0 = none ? buy : addQty(hit._q0, buy); if (none) hit.exp = shiftDay(g.exp, base); }
       else st.push({ id: "cv" + n++, name: it.name, qty: buy, _q0: buy, cat: g.cat || "野菜室", exp: shiftDay(g.exp, base) }); });
     st = st.slice(); const res = reservations(planGroups(pl), st);
-    st.forEach(x => { if (!res[x.id]) return; const a = availableQty(x, res); if (a == null) return; const q = pqAll(a)[0]; x.qty = q && q.n > 1e-6 ? a : OUT; });
+    st.forEach(x => { if (!res[x.id]) return; const a = availableQty(x, res); if (a == null) { x.qty = OUT; return; } const q = pqAll(a)[0]; x.qty = q && q.n > 1e-6 ? a : OUT; });
     st.filter(x => chainItem(x) && x.exp < nb).forEach(x => { note(x); x.qty = OUT; });   // この区切りの間に期限が来て、使い切れない物
     st = st.slice();
   }
