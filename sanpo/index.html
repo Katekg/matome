@@ -53,21 +53,51 @@ body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 216px)}
 .btn.sub{background:#e9ede5;color:var(--ink)}
 .btn.wide{display:block;width:100%;padding:12px}
 /* 一覧 */
-.ep{background:var(--card);border:1px solid var(--line);margin-bottom:10px;overflow:hidden}
-.ep.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.ep.done .epmain{opacity:.5}
-.epmain{display:flex;gap:12px;width:100%;text-align:left;padding:12px 12px 8px}
-.epmain img{flex:none;width:56px;height:56px;border-radius:12px;object-fit:cover;background:#e9ede5}
-.epmain div{flex:1;min-width:0}
-.epmain b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.4}
-.epmain span{display:block;font-size:12px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip{display:inline-block;font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:8px;background:var(--warn2);color:var(--warn);margin-top:5px}
-/* 2026-12-09: ボタン3つが2段に折れていたのを1段にした（「＋ 番組を登録」→「＋ 登録」） */
+.chip{display:inline-block;font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:8px;background:var(--warn2);color:var(--warn)}
+/* 2026-12-12: Apple 純正のポッドキャストの番組のページに似せる（本人の希望）。上に絵・題・黒い再生ボタン、下に「日付・題・番組名・右に絵・再生の札・…」の行を細い線で区切って並べる */
+.plist{background:var(--surface,#fff);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.hero{padding:20px 16px 18px;text-align:center}
+.hero img{display:block;width:128px;height:128px;border-radius:14px;margin:0 auto 12px;box-shadow:0 6px 20px rgba(0,0,0,.16)}
+.hero h2{font-size:21px;font-weight:700;line-height:1.3}
+.hero p{font-size:13px;color:var(--sub);margin:3px 0 14px;line-height:1.5}
+.hero .hb{display:flex;justify-content:center;gap:10px}
+.hero button{height:48px;border-radius:999px;font-size:16px;font-weight:700;white-space:nowrap}
+.hero #allBtn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:168px;padding:0 24px;background:#000;color:#fff}
+.hero #allBtn svg{width:15px;height:15px;fill:currentColor}
+.hero #reBtn{padding:0 18px;background:#ebebed;color:var(--ink);font-size:14px}
+.hero #allBtn[hidden]{display:none}
+.plist h3{font-size:21px;font-weight:700;padding:4px 16px 2px}
+#eps .msg{margin:0;padding:8px 16px 20px}
+.epi{margin:0 16px;padding:14px 0 12px;border-top:.5px solid var(--line)}
+.epi:first-child{border-top:0}
+#eps .epmain{display:flex;gap:14px;width:100%;text-align:left;align-items:flex-start}
+#eps .epmain div{flex:1;min-width:0}
+#eps .epmain img{flex:none;width:92px;height:92px;border-radius:8px;object-fit:cover;background:#e9e9ee;box-shadow:0 1px 5px rgba(0,0,0,.12)}
+#eps .epmain small{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin-bottom:2px}
+#eps .epmain b{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;font-weight:700;line-height:1.36;overflow-wrap:anywhere}
+#eps .epmain span{display:block;font-size:14px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epi.done .epmain{opacity:.45}
+.epbar{display:flex;align-items:center;gap:10px;margin-top:8px}
+.epgo{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:999px;background:#ebebed;color:var(--acc);font-size:14.5px;font-weight:700;white-space:nowrap}
+.epgo svg{width:13px;height:13px;fill:currentColor;flex:none}
+.epi.on .epgo{background:var(--acc);color:#fff}
+.epbar em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--sub);white-space:nowrap}
+.epdots{margin-left:auto;margin-right:-10px;width:44px;height:40px;display:grid;place-items:center;color:var(--sub)}
+.epdots svg{width:22px;height:22px;fill:currentColor}
+/* YouTube の一覧（前からの形） */
+#yt .ep{background:var(--card);border:1px solid var(--line);margin-bottom:10px;overflow:hidden}
+#yt .epmain{display:flex;gap:12px;width:100%;text-align:left;padding:12px 12px 8px}
+#yt .epmain img{flex:none;width:56px;height:56px;border-radius:12px;object-fit:cover;background:#e9ede5}
+#yt .epmain div{flex:1;min-width:0}
+#yt .epmain b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.4}
+#yt .epmain span{display:block;font-size:12px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eprow{display:flex;gap:6px;padding:0 12px 10px 80px;flex-wrap:nowrap}
-.eprow button,.eprow .apl{white-space:nowrap}.eprow .apl{margin-left:auto;display:inline-flex;align-items:center;font-size:12.5px;padding:5px 8px;border-radius:10px;color:var(--acc);text-decoration:none;border:1px solid var(--line,#dde3d8)}@media (max-width:420px){.eprow{padding-left:12px}}
-.eprow button{font-size:12.5px;padding:5px 10px;border-radius:10px;background:#eef1ea;color:#3d443a}
+.eprow button{white-space:nowrap;font-size:12.5px;padding:5px 10px;border-radius:10px;background:#eef1ea;color:#3d443a}
 .eprow button[aria-pressed="true"]{background:var(--soft);color:var(--acc);font-weight:700}
-html #eps .eprow button[data-act="sub"][aria-pressed="true"]{background:#dff0e4!important;color:#1f6b40!important}
+@media (max-width:420px){.eprow{padding-left:12px}}
+.mtl{font-size:14px;color:var(--sub);margin:0 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.opt small{display:block;font-size:12.5px;font-weight:400;color:var(--sub);margin-top:2px}
+a.opt{text-decoration:none;color:inherit;box-sizing:border-box}
 .show{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .show:first-of-type{border-top:0}
 .show img{flex:none;width:40px;height:40px;border-radius:9px;object-fit:cover;background:#e9ede5}
@@ -176,8 +206,12 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
 
     <section id="pod" hidden>
       <div>
-        <div class="tools"><span id="podMsg"></span><button class="btn sub" id="reBtn" data-busy="集めています…">⟳ 集め直す</button></div>
-        <div id="eps"></div>
+        <div class="plist">
+          <div class="hero"><img src="cover.jpg" alt=""><h2>今日の一覧</h2><p id="podMsg"></p>
+            <div class="hb"><button id="allBtn" hidden></button><button id="reBtn" data-busy="集めています…">集め直す</button></div></div>
+          <h3>エピソード</h3>
+          <div id="eps"></div>
+        </div>
       </div>
       <div>
         <div class="card sq">
@@ -285,7 +319,7 @@ function go(v) {
 }
 function paintMsg() {
   var n = D ? D.eps.filter(function (e) { return !done[e.id]; }).length : 0;
-  $('podMsg').textContent = busyRefresh ? '新しい回を集めています…（30秒ほど）' : D ? (n ? '今日の一覧 ' + n + '本。押した所から続けて流れます' : '') : '読み込み中…';
+  $('podMsg').textContent = busyRefresh ? '新しい回を集めています…（30秒ほど）' : D ? (n ? n + '本。押した所から続けて流れます' : '') : '読み込み中…';
   $('podSub').textContent = busyRefresh ? '新しい回を集めています…' : n ? '今日の一覧 ' + n + '本。続けて再生します' : 'このアプリの中で、続けて再生します';
 }
 function paint() {
@@ -295,19 +329,44 @@ function paint() {
   $('diagSub').textContent = diag ? '診断ずみ。何度でもやり直せます' : '10問ほど答えると、好みに合う番組が出ます';
   var subIds = {}; D.shows.forEach(function (s) { subIds[s.id] = 1; });
   $('eps').innerHTML = D.eps.length ? D.eps.map(function (e) {
-    var meta = [e.show, mins(e.sec), e.date ? (+e.date.slice(5, 7)) + '/' + (+e.date.slice(8, 10)) : ''].filter(Boolean).join('・');
-    return '<div class="ep sq' + (cur && cur.id === e.id ? ' on' : '') + (done[e.id] ? ' done' : '') + '" data-id="' + esc(e.id) + '">' +
-      '<button class="epmain" data-act="play"><img src="' + esc(e.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div><b>' + esc(e.title) + '</b><span>' + esc(meta) + '</span>' +
-      (e.other ? '<i class="chip">いつもと違う分野：' + esc(fieldName(e.field)) + '</i>' : '') + '</div></button>' +
-      /* 2026-12-11: 「いいね」「興味なし」「＋ 登録」の3つは意味が重なって分かりにくいので、「次も聞く」（番組の登録）と「いまいち」（たまにだけ出す）の2つにした */
-      '<div class="eprow"><button data-act="sub" data-busy="…" aria-pressed="' + !!subIds[e.showId] + '">' + (subIds[e.showId] ? '✓ ' : '') + '次も聞く</button><button data-act="down">いまいち</button>' +
-      /* 2026-12-09: iPhone を置いて Apple Watch だけで出る日のために、Apple 純正のポッドキャストでこの回を開く（見つからない回は番組のページ。このアプリの再生は iPhone が鳴らすので、置いて出ると止まる） */
-      (/^\d{6,}$/.test(String(e.showId || '')) ? '<a class="apl" href="' + esc(aplUrl(e)) + '" target="_blank" rel="noopener" title="Apple のポッドキャストでこの回を開く。「保存」すると Apple Watch でも聞ける">Appleで開く</a>' : '') + '</div></div>';
-  }).join('') : '<p class="msg">' + (busyRefresh ? '' : 'まだ一覧がありません。「⟳ 集め直す」を押すと、新しい回を集めます。好み診断をすると、好みに合う番組が出ます。') + '</p>';
+    return '<div class="epi' + (cur && cur.id === e.id ? ' on' : '') + (done[e.id] ? ' done' : '') + '" data-id="' + esc(e.id) + '">' +
+      '<button class="epmain" data-act="play"><div><small>' + esc(whenText(e.date)) + '</small><b>' + esc(e.title) + '</b><span>' + esc(e.show) + '</span></div><img src="' + esc(e.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></button>' +
+      '<div class="epbar"><button class="epgo" data-act="play">' + goHtml(e) + '</button>' + (subIds[e.showId] ? '<em>✓ 次も聞く</em>' : '') + (e.other ? '<i class="chip">いつもと違う分野</i>' : '') +
+      '<button class="epdots" data-act="more" aria-label="この回のメニュー"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div></div>';
+  }).join('') : '<p class="msg">' + (busyRefresh ? '' : 'まだ一覧がありません。「集め直す」を押すと、新しい回を集めます。好み診断をすると、好みに合う番組が出ます。') + '</p>';
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
-  }).join('') : '<p class="msg">まだありません。上でさがすか、一覧の「次も聞く」で足せます。</p>';
+  }).join('') : '<p class="msg">まだありません。上でさがすか、一覧の「…」→「次も聞く」で足せます。</p>';
+  var q0 = queue()[0], part = D.eps.length !== queue().length || (q0 && pos[q0.id] > 5);
+  $('allBtn').hidden = !q0; $('allBtn').innerHTML = cur && !A.paused ? I_PAUSE + '止める' : I_PLAY + (cur || part ? '続きから再生' : '最初から再生');
   paintYt(); aplFind(); paintPl();
+}
+var I_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.6v16.8c0 .8.9 1.3 1.6.85l13-8.4c.6-.4.6-1.3 0-1.7l-13-8.4C6.9 2.3 6 2.8 6 3.6z"/></svg>';
+var I_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="5.5" height="19" rx="1.6"/><rect x="14.5" y="2.5" width="5.5" height="19" rx="1.6"/></svg>';
+// 回の日付：今日・昨日・◯日前・それより前は「12月3日」（去年より前は年も）
+function whenText(d) {
+  if (!d) return ''; var y = +d.slice(0, 4), m = +d.slice(5, 7), x = +d.slice(8, 10); if (!y || !m || !x) return '';
+  var t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(y, m - 1, x)) / 86400000);
+  return n <= 0 ? '今日' : n === 1 ? '昨日' : n < 7 ? n + '日前' : (y === t.getFullYear() ? '' : y + '年') + m + '月' + x + '日';
+}
+// 行の再生の札：▶ 30分／止める／途中なら「残り12分」／聞き終わったら「再生済み」
+function goHtml(e) {
+  var now = cur && cur.id === e.id, p = pos[e.id] || 0;
+  if (now && !A.paused) return I_PAUSE + '再生中';
+  if (done[e.id] && !now) return I_PLAY + '再生済み';
+  return I_PLAY + (p > 5 && e.sec > p ? '残り' + mins(e.sec - p) : mins(e.sec) || '再生');
+}
+// 「…」を押すと出るメニュー
+function openMore(ep) {
+  var on = isSub(ep), s = openOv('<h2>' + esc(ep.show) + '</h2><p class="mtl">' + esc(ep.title) + '</p>' +
+    '<button class="opt" data-x="sub">' + (on ? '✓ 次も聞く<small>もう一度押すと外します</small>' : '次も聞く<small>この番組の新しい回を、次からも出します</small>') + '</button>' +
+    '<button class="opt" data-x="down">いまいち<small>' + (on ? 'この回だけ外します' : 'この番組を、たまにだけ出します') + '</small></button>' +
+    (/^\d{6,}$/.test(String(ep.showId || '')) ? '<a class="opt" data-x="apl" href="' + esc(aplUrl(ep)) + '" target="_blank" rel="noopener">Appleのポッドキャストで開く<small>「保存」すると Apple Watch でも聞けます</small></a>' : ''));
+  s.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-x]'); if (!b) return;
+    var x = b.dataset.x; if (x === 'apl') { setTimeout(function () { closeOv(true); }, 300); return; }
+    closeOv(true); if (x === 'sub') epSub(ep); else epDown(ep);
+  });
 }
 // 2026-12-11: 「Appleで開く」で、おすすめの回のページを直接開く（番組のページだと、そこで回を探し直すことになるため）。
 // Apple の番組の情報から、音のファイルの場所か回の名前が同じ物を探して番号を覚える。押してから調べると iPhone が開くのを止めるので、一覧を開いたときに先に調べておく。
@@ -332,8 +391,6 @@ function aplFind() {
       need[id].forEach(function (e) {
         var hit = list.filter(function (x) { return x.episodeUrl === e.url; })[0] || list.filter(function (x) { return aplNorm(x.trackName).slice(0, 180) === aplNorm(e.title).slice(0, 180); })[0];
         APL[e.id] = { n: hit ? hit.trackId : 0, at: Date.now() };
-        var box = [].filter.call(document.querySelectorAll('#eps .ep'), function (x) { return x.dataset.id === e.id; })[0], a = box && box.querySelector('.apl');
-        if (a) a.href = aplUrl(e);
       });
       lsSet('apl', APL);
       setTimeout(next, 250);
@@ -527,12 +584,12 @@ $('back').onclick = function () { go('home'); };
 $('reBtn').onclick = function () { refresh(false); };
 $('eps').addEventListener('click', function (e) {
   var b = e.target.closest('[data-act]'); if (!b) return;
-  var ep = epById(b.closest('.ep').dataset.id); if (!ep) return;
+  var ep = epById(b.closest('.epi').dataset.id); if (!ep) return;
   var act = b.dataset.act;
   if (act === 'play') { if (cur && cur.id === ep.id) toggle(); else play(ep, true); }
-  else if (act === 'down') epDown(ep);
-  else if (act === 'sub') epSub(ep);
+  else if (act === 'more') openMore(ep);
 });
+$('allBtn').onclick = function () { if (cur) return toggle(); var q = queue(); if (q[0]) play(q[0], true); };
 // 「いまいち」と「次も聞く」。一覧と、下の再生の帯の両方から使う
 function isSub(ep) { var id = String(ep.showId); return !!D && D.shows.some(function (x) { return String(x.id) === id; }); }
 function epDown(ep) {
@@ -619,7 +676,7 @@ A.addEventListener('timeupdate', function () {
 });
 ['play', 'pause', 'waiting', 'playing', 'loadedmetadata'].forEach(function (n) { A.addEventListener(n, function () { paintPl(); state(); }); });
 function paintTime() { var d = A.duration; $('plCur').textContent = clock(A.currentTime); $('plDur').textContent = d && isFinite(d) ? clock(d) : (cur && cur.sec ? clock(cur.sec) : '--:--'); $('plSeek').value = d && isFinite(d) ? Math.round(A.currentTime / d * 1000) : 0; }
-function paintPl() { var sb = !!cur && isSub(cur); $('plSub').textContent = (sb ? '✓ ' : '') + '次も聞く'; $('plSub').setAttribute('aria-pressed', sb); $('pp').textContent = A.paused ? '▶︎' : '⏸'; $('pp').setAttribute('aria-label', A.paused ? '再生' : '止める'); $('spd').textContent = rate.toFixed(rate % 1 && rate * 10 % 1 ? 2 : 1) + '×'; paintTime(); }
+function paintPl() { if (cur) { var go1 = document.querySelector('#eps .epi.on .epgo'); if (go1) go1.innerHTML = goHtml(cur); $('allBtn').innerHTML = A.paused ? I_PLAY + '続きから再生' : I_PAUSE + '止める'; } var sb = !!cur && isSub(cur); $('plSub').textContent = (sb ? '✓ ' : '') + '次も聞く'; $('plSub').setAttribute('aria-pressed', sb); $('pp').textContent = A.paused ? '▶︎' : '⏸'; $('pp').setAttribute('aria-label', A.paused ? '再生' : '止める'); $('spd').textContent = rate.toFixed(rate % 1 && rate * 10 % 1 ? 2 : 1) + '×'; paintTime(); }
 $('pp').onclick = toggle;
 $('plSub').onclick = function () { var b = this; if (!cur || b.disabled) return; b.disabled = true; epSub(cur).then(function () { b.disabled = false; }); };
 $('plDown').onclick = function () { if (cur) epDown(cur); };
