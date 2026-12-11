@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v222';
+  var CACHE = 'matome-v223';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '222', updOff = false, updLast = 0, updNew = false;
+  var SVER = '223', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -620,7 +620,7 @@
     h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
     APPS.forEach(function (a) {
       var on = a[0] === FACE;
-      h += '<a href="' + ROOT + a[0] + '/" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:16px;corner-shape:squircle;text-decoration:none;color:#222;font-size:11px;font-weight:600;text-align:center;background:' + (on ? '#94949b' : 'transparent') + '"><img src="' + ROOT + a[0] + '/icon-192.png" alt="" width="52" height="52" style="border-radius:13px;corner-shape:squircle;display:block"><span>' + a[1] + '</span></a>';
+      h += '<a href="' + ROOT + a[0] + '/" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:16px;corner-shape:squircle;text-decoration:none;color:#222;font-size:11px;font-weight:600;text-align:center;background:' + (on ? lk('#94949b') : 'transparent') + '"><img src="' + ROOT + a[0] + '/icon-192.png?i=2" alt="" width="52" height="52" style="border-radius:13px;corner-shape:squircle;display:block"><span>' + a[1] + '</span></a>';
     });
     h += '</div>';
     if (HELP[FACE]) h += '<button type="button" id="mtHelpBtn" style="display:block;width:100%;box-sizing:border-box;border:0;margin:12px 0 0;padding:11px;border-radius:14px;corner-shape:squircle;background:' + lk('#94949b') + ';color:#1c1c1e;text-align:center;font:600 14px/1.4 -apple-system,sans-serif;cursor:pointer">？ このアプリの使い方</button>';
@@ -714,7 +714,7 @@
       });
     }
     var h = '<a class="mtTop" href="' + ROOT + '">生活改善帳</a>';
-    APPS.forEach(function (a) { h += '<a href="' + ROOT + a[0] + '/"' + (a[0] === FACE ? ' class="on" aria-current="page"' : '') + '><img src="' + ROOT + a[0] + '/icon-192.png" alt=""><span>' + a[1] + '</span></a>'; });
+    APPS.forEach(function (a) { h += '<a href="' + ROOT + a[0] + '/"' + (a[0] === FACE ? ' class="on" aria-current="page"' : '') + '><img src="' + ROOT + a[0] + '/icon-192.png?i=2" alt=""><span>' + a[1] + '</span></a>'; });
     h += '<div class="mtSp"></div>';
     if (w) h += '<div class="mtWho">' + w + ' として開いています</div>';
     if (HELP[FACE]) h += '<button type="button" data-mt="help"><span class="mtIc">？</span><span>このアプリの使い方</span></button>';
@@ -1194,6 +1194,8 @@
     if (FACE === 'sakuhin') css += '.pbar i.av' + N + '{background:#e5e5ea!important}.nmore' + N + ',.setcol a.linkbtn' + N + '{box-shadow:none!important;background:transparent!important}.dline' + N + ',.dayc' + N + '{border-top:0!important;border-right:0!important;border-bottom:0!important}.dayc' + N + '{border:0!important}';
     if (FACE === 'sanpo') css += '.pick i .mt-e' + N + '{color:#007aff!important;width:26px!important;height:26px!important;margin:0!important}.pick i' + N + '{color:#007aff!important;background:#e3efff!important}';
     if (FACE === 'kondate') css += '.tilebtn' + N + '{background-image:none!important}.tilebtn .tuse' + N + ',.tilebtn .tname' + N + '{filter:none!important}';
+    if (FACE === 'home') css += '#grid .app img' + N + '{flex:0 1 66px!important;max-height:66px!important;border-radius:15px!important}';
+    css += '#mtSheet img' + N + '{border-radius:12px!important}';
     if (FACE === 'home') css += '#scr > header h1' + N + '{' + BIG + 'font-size:25px!important}' +
       '#who' + N + '{border-radius:999px!important;width:40px!important;height:40px!important;padding:0!important;justify-content:center!important;' + SH + 'background:#fff!important}' +
       '#grid .app' + N + '{border:0!important;box-shadow:none!important;border-radius:26px!important}#grid .app svg' + N + ',#grid .app .mt-e' + N + '{color:#007aff!important}' +
