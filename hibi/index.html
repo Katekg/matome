@@ -72,6 +72,18 @@ main{flex:1 0 auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
 .gapd[open]>summary::after{content:"▴"}
 .day .ph{float:right;width:38px;height:38px;object-fit:cover;border-radius:8px;margin-left:6px;background:var(--line)}
 .morebtn{display:block;margin:12px auto;color:var(--sub);font-size:13px;padding:8px 16px;border:1px solid var(--line);border-radius:99px}
+/* 2026-12-11 日付を左の列に縦にそろえる：今日・ふつうの日・書いていない日・記録なしのまとまりを、全部「左12px＋幅56pxの列」にする（shim.js の余白より強くするため #main を付ける） */
+#main .today,#main .day,#main .day.none{display:grid!important;grid-template-columns:56px minmax(0,1fr)!important;gap:8px!important;align-items:start;padding-left:12px!important;padding-right:12px!important;border-left:0!important;border-right:0!important}
+#main .day.none{align-items:center}
+#main .rel{font-size:12px;font-weight:700;line-height:1.25;padding-top:1px}
+#main .day.none .rel,#main .gapd>summary .rel{font-weight:400;color:var(--sub);white-space:nowrap}
+#main .day.none .rel small{display:inline;margin-left:3px}
+#main .rel small{display:block;font-weight:400;font-size:10.5px;white-space:nowrap}
+#main .today .rel small{color:var(--acc);font-weight:700}
+#main .today form{margin-top:0}
+#main .today .run{display:block;text-align:right;color:var(--sub);font-size:11px}
+#main .gapd>summary{display:grid!important;grid-template-columns:56px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px!important}
+#main .gapd>summary .rel i{display:block;font-style:normal;line-height:.9;font-size:10.5px;padding-left:8px}
 /* 記録の一覧 */
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -273,16 +285,16 @@ function drawDays() {
   // 2026-12-09: 日記が続いている日数を小さく出す（今日か昨日まで続いている分。2日以上のときだけ。責めない・数えるだけ）
   var run = 0, dk = function (s) { return (m[s] || []).some(function (r) { return r.kind === '日記'; }); };
   for (var k = dk(t) ? 0 : 1; k < 4000 && dk(addDays(t, -k)); k++) run++;
-  h += '<div class="today sq"><div class="d"><span>今日 ' + dayLabel(t) + '</span>' + (run >= 2 ? '<span class="run">' + run + '日つづいています</span>' : '') + '</div>';
+  h += '<div class="today sq"><div class="rel">' + md(t) + '<small>今日 ' + WD[dOf(t).getDay()] + '</small></div><div>' + (run >= 2 ? '<span class="run">' + run + '日つづいています</span>' : '');
   if (td) h += '<button class="txt" data-id="' + td.id + '" style="text-align:left;width:100%">' + esc(td.title) + (td.body ? '<span class="more" style="color:var(--sub);font-size:11px"> …続き</span>' : '') + '</button>';
   else h += '<form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"><button class="btn">書く</button></form>';
-  h += recLines((m[t] || []).filter(function (r) { return r.kind !== '日記'; }), true) + '</div>';
+  h += recLines((m[t] || []).filter(function (r) { return r.kind !== '日記'; }), true) + '</div></div>';
   h += '<div class="dlist">';
   var first = Object.keys(m).sort()[0] || t, span = Math.max(14, diff(t, first)), lim = Math.min(span, nDays), mon = dOf(t).getMonth();
   // 2026-12-09: 「2日前 12/7 月」のように同じことを2通りに書いていたのをやめ、日付だけにした（昨日だけ言葉を添える）。
   //   何も書いていない日が3日以上続く所は「12/1〜12/8 記録なし」の1行にまとめる（押すと1日ずつ出て、その日の一言を書ける）
   var gap = [], flush = function () {
-    if (gap.length >= 3) h += '<details class="gapd"' + (OPENGAP[gap[0].s] ? ' open' : '') + ' data-gap="' + gap[0].s + '"><summary>' + md(gap[gap.length - 1].s) + '〜' + md(gap[0].s) + '　記録なし（' + gap.length + '日）</summary>' + gap.map(function (g) { return g.h; }).join('') + '</details>';
+    if (gap.length >= 3) h += '<details class="gapd"' + (OPENGAP[gap[0].s] ? ' open' : '') + ' data-gap="' + gap[0].s + '"><summary><span class="rel">' + md(gap[0].s) + '<i>〜</i>' + md(gap[gap.length - 1].s) + '</span><span>記録なし（' + gap.length + '日）</span></summary>' + gap.map(function (g) { return g.h; }).join('') + '</details>';
     else h += gap.map(function (g) { return g.h; }).join('');
     gap = [];
   };
