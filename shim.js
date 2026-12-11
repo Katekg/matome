@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v216';
+  var CACHE = 'matome-v217';
   try {
     var rc = window.caches;
     if (rc) {
@@ -505,7 +505,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '216', updOff = false, updLast = 0, updNew = false;
+  var SVER = '217', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1162,7 +1162,7 @@
   // ふだんは今の見た目のまま。アドレスの最後に ?look=a を付けて開くと、この端末だけ新しい見た目になる（?look=0 で元に戻る）。
   // やっていること：色の決まり（上の TOK_*）の値を明るい配色に読み替え、形（正円・カプセル）と題の大きさを足す。書体は変えない
   var LOOK = '';
-  try { var lq = /[?&]look=([a0])/.exec(location.search); if (lq) { if (lq[1] === 'a') localStorage.setItem('mtLook', 'a'); else localStorage.removeItem('mtLook'); } LOOK = localStorage.getItem('mtLook') || ''; } catch (e) {}
+  try { var lq = /[?&]look=([a0])/.exec(location.search); if (lq) { if (lq[1] === 'a') RS.setItem(NS + 'look', 'a'); else RS.removeItem(NS + 'look'); } LOOK = RS.getItem(NS + 'look') || ''; } catch (e) {}
   function lookA() {
     if (LOOK !== 'a') return;
     var MAP = [['--card:#a8a8ae', '--card:#fff'], ['--surface:#a8a8ae', '--surface:#fff'], ['--frame-bg:#b0b0b5', '--frame-bg:#fff'], ['--soft:#93b3a3', '--soft:#dcebff'], ['--fill:#88b8a0', '--fill:#007aff'], ['--lav:#94949b', '--lav:#e5e5ea'], ['--blue2:#88b8a0', '--blue2:#007aff'],
