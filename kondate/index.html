@@ -3806,6 +3806,7 @@ function openRules() {
       "献立は、アプリで組む（献立タブの「🗓 変更」・「この週の献立を作る」）。アプリは組んだあと「決まりのチェック」で確かめ、合わない所があれば選び方を変えて組み直す",
       "AI（Claude など）に献立を直してもらうときも、このルール画面の決まりを全部守る。直したら、アプリの中の確かめ（コードの weekCheck。画面には出さない）が0件になるまで直してから報告する。警告を出して済ませない",
       "ご飯は、夜ごはんと翌日の朝・昼の分を合わせて、炊飯器で1回に炊ける3.5合まで",
+      "鍋・フライパンに1回で入らない料理は、元の量より増やして作らない（次の日の昼の分もまとめて作る夜は、増やしても1回で入る料理にする）",
       "食べなかった・別の物を食べたときは、次の買い物の日までに期限が来る食材だけを使い切る。食べなかった料理を後の食事に移すか、その食材を使う料理に1品だけ替え、ほかの献立は動かさない",
       "そのときに、買う物・足りない料理・このルールに合わない所を増やさない。よくならないなら、献立は変えない",
       "献立を見直して買い足すのは、今月の食費の予算に収まるときだけ",
@@ -6625,12 +6626,12 @@ function rulePlan(tg, keepPlans, opt) {
   const dinner = (d, m, lo, easy, bn) => {   // bn: 次の日の昼が弁当（弁当に詰められない物は選ばない）
     // 2026-11-30: 名前がサラダ・マリネで、肉・魚・卵・豆腐などの名前が無い物（マカロニサラダ など）は主菜にしない
     const sideLike = x => /サラダ|マリネ/.test(x.r.title) && !/肉|鶏|豚|牛|チキン|鮭|サケ|ザケ|さば|サバ|あじ|いか|イカ|えび|エビ|たこ|タコ|ツナ|卵|豆腐|サーモン|ほたて|かつお|まぐろ/.test(x.r.title);
-    const key = d + m, okM = x => !x.rest && !x.sauce && !x.bread && (x.prot || (x.kind === "主食" && wishB(x) > 0)) && !sideLike(x) && !(x.kind === "主菜" && x.main && vegBase(x.main)) && !(bn && soupy(x.r)) && (x.kind === "主菜" || ((easy || wishB(x) > 0) && x.kind === "主食" && x.book && (x.prot || wishB(x) > 0) && !/^白ごはん/.test(x.r.title) && !/サラダ|マリネ|あえ|和え/.test(x.r.title))) && (!easy || x.easy);   // 2026-11-30: マカロニサラダなどは主役にしない。2026-12-03: 希望の食材でも「簡単」の枠に火を使う料理は入れない（後の決まり直しで外れ、希望が消えていた）
+    const key = d + m, okM = x => !x.rest && !x.sauce && !x.bread && (x.prot || (x.kind === "主食" && wishB(x) > 0)) && !sideLike(x) && !(lo && potOver(x.r, 4.6)) && !(x.kind === "主菜" && x.main && vegBase(x.main)) && !(bn && soupy(x.r)) && (x.kind === "主菜" || ((easy || wishB(x) > 0) && x.kind === "主食" && x.book && (x.prot || wishB(x) > 0) && !/^白ごはん/.test(x.r.title) && !/サラダ|マリネ|あえ|和え/.test(x.r.title))) && (!easy || x.easy);   // 2026-11-30: マカロニサラダなどは主役にしない。2026-12-03: 希望の食材でも「簡単」の枠に火を使う料理は入れない（後の決まり直しで外れ、希望が消えていた）
     // 2026-11-30: 麺は作り置き（次の日の昼）に向かない
     const keepB = x => !lo ? 0 : NOODLE_RE.test(x.r.title) ? -5 : x.keep >= 2 ? 1.5 : x.keep === 1 ? -4 : (x.t.how === "揚げる" || x.t.how === "あえる" || x.t.how === "生") ? -2 : 0;
     const shM = perPP(d, m) * .6, shS = perPP(d, m) * .3;
     const mn = best(all.filter(okM), x => base(x, d, key, shM) + keepB(x) - (cuCount[x.t.cu] || 0) * 0.4); if (!mn) return null; commit(mn, d);
-    const sd = sideFor(mn, d, key, x => (!easy || x.easy) && !(bn && soupy(x.r)), shS); if (sd) commit(sd, d);
+    const sd = sideFor(mn, d, key, x => (!easy || x.easy) && !(bn && soupy(x.r)) && !(lo && potOver(x.r, 4.6)), shS); if (sd) commit(sd, d);
     const dishes = [mn.kind === "主食" ? null : RLD, mn.r, sd && sd.r].filter(Boolean);
     dishes.forEach(r => push(d, m, r)); cooked.push({ d, m, dishes }); return dishes;
   };
@@ -6912,8 +6913,29 @@ const wishKeep = (r0, r) => wishHits(r) >= wishHits(r0);
 // 2026-12-08: 「在庫だけで」の日（noBuyDays）は、組んだあとの入れ替え・足し（決まり直し・栄養・バランス）でも、買う物がある料理を入れない（在庫だけの昼に、買う手羽中が入っていた）
 let NB_ = null; const NBC_ = new Map();
 const stockOnlyR = r => { if (NBC_.has(r.id)) return NBC_.get(r.id); const v = ingsOf(r).every(i => isSeasN(normName(i.name)) || isRice(i.name) || /^(水|湯|お湯)$/.test(normName(i.name)) || isOptIng(i.name, String(i.amount || ""), false) || (m => m && hasQty(m))(matchStock(i.name))) && !seasNew(r).length; NBC_.set(r.id, v); return v; };
-const slotFit = (d, m, r) => !r || ((m !== "朝" || isMorningEasy(r)) && (!(EZ_ && EZ_.has(d + "|" + m)) || isEasyRecipe(r)) && !(NB_ && NB_.has(d) && !stockOnlyR(r)));   // 2026-12-03: 朝も「簡単」の枠なら火を使わない（決まりのチェックと同じ）
+// 2026-12-11: 鍋・フライパンに1回で入らない料理は、元の量より増やして作らない（本人の決定。観音開きの鶏むね肉を2枚以上、落としぶたで蒸す料理を組んでいた）
+//   手持ちで一番大きいのは 26cm のフライパンと 20cm の鍋。広げて焼く・蒸す肉や魚は約600g（観音開きは1枚）、炒め物は約800g、煮る物は約1.1kg（鍋は約2.4kg）まで。元のレシピの量のまま作るのはよい
+const POT_M = /肉|鶏|豚|牛|むね|もも|ささみ|手羽|ひき|鮭|サケ|ザケ|さば|サバ|ぶり|ブリ|たら|タラ|あじ|アジ|かじき|カジキ|いわし|イワシ|さんま|かれい|カレイ|赤魚/, POT_C = new Map();
+function potOver(r, total) {
+  const k = total / (+(r && r.servings) || 2); if (!r || !bookOf(r) || k <= 1.16) return false;
+  const key = r.id + "|" + r.servings + "|" + Math.round(total * 10); if (POT_C.has(key)) return POT_C.get(key);
+  const T = stepsOf(r).join(" "), pan = /フライパン|中華鍋|中華なべ/.test(T); let v = false;
+  if (pan || /鍋|なべ/.test(T)) {
+    const gs = ingsOf(r).map(i => { const n = normName(i.name); return { n, g: isSeasN(n) || isRice(i.name) || isWaterLike(i.name) || /だし|スープ|油$/.test(n) ? 0 : (gramsOf(i.name, i.amount) || 0) * k }; }),
+      M = gs.filter(x => POT_M.test(x.n)).reduce((a, x) => a + x.g, 0), G = gs.reduce((a, x) => a + x.g, 0);
+    if (/観音開き|開いた/.test(T) && M > 320 && !/巻[きい]|一口|ひと口|ひとくち|そぎ切|細切/.test(T)) v = true;
+    else if (pan && /オムレツ|卵焼|玉子焼|だし巻|お好み焼|チヂミ|ガレット/.test(r.title)) v = true;
+    else if (/裏返|返し|返す|両面|上下を|皮目|焼き色/.test(T) && M > 600) v = true;
+    else if (pan) v = G > (/炒/.test(r.title + T) ? 800 : 1100);
+    else v = G > 2400;
+  }
+  if (POT_C.size > 20000) POT_C.clear(); POT_C.set(key, v); return v;
+}
+// 次の日の昼に持ち越す夜（2人×2食。多めにした分も見て4.6人分）
+let LOD_ = null;
+const slotFit = (d, m, r) => !r || (!(m === "夜" && LOD_ && LOD_.has(d) && potOver(r, 4.6)) && (m !== "朝" || isMorningEasy(r)) && (!(EZ_ && EZ_.has(d + "|" + m)) || isEasyRecipe(r)) && !(NB_ && NB_.has(d) && !stockOnlyR(r)));   // 2026-12-03: 朝も「簡単」の枠なら火を使わない（決まりのチェックと同じ）
 function rulePlanU(tg, keepPlans, opt) {
+  LOD_ = new Set(tg.filter(x => x.st === "lo" && x.m === "昼").map(x => shiftDay(x.d, -1)));
   EZ_ = new Set(tg.filter(x => x.st === "easy").map(x => x.d + "|" + x.m)); WISH_ = String((opt && opt.wish) || ""); NB_ = new Set((opt && opt.noBuyDays) || []); NBC_.clear();
   const end = tg.reduce((m, x) => x.d > m ? x.d : m, today());
   const toPlans = r => keepPlans.concat(r.meals.map((x, i) => ({ id: "rq" + i, date: x.date, meal: x.meal, title: x.dish, recipeId: x.recipe_id, people: String(x.people), leftover: x.leftover ? "TRUE" : "", status: "予定" })));
@@ -8327,6 +8349,10 @@ function weekCheck(ws, plans) {
     if (!P.some(x => sameDish(x, p) && !isLo(x) && x.date <= p.date && x.date >= shiftDay(p.date, -7))) add("ng", "残り物", `${dm(p.date, p.meal)}「${p.title}」は残り物なのに、元の料理を作る日が無い`); });
   // 炊飯器で1回に炊ける量（夜＋翌日の朝・昼）
   live.forEach(d => { const g = riceNightGo(d, P); if (g > RICE_MAX() + .01) add("ng", "炊飯器", `${fmtDay(d)}の夜に炊くご飯が${Math.round(g * 100) / 100}合（炊飯器は${RICE_MAX()}合まで）`); });
+  // 鍋・フライパンに1回で入らない量
+  uniqPlans(fut.filter(p => !isLo(p) && !isOut(p) && !isSik(p) && p.meal === "夜" && live.includes(p.date))).forEach(p => { const r = recipeOf(p.recipeId); if (!r) return;
+    const n = (+p.people || 2) + fut.filter(x => isLo(x) && sameDish(x, p) && x.date > p.date && x.date <= shiftDay(p.date, 2)).reduce((a, x) => a + (+x.people || 2), 0);
+    if (potOver(r, n)) add("ng", "鍋の大きさ", `${dm(p.date, p.meal)}「${p.title}」は${Math.round(n * 10) / 10}人分だと鍋・フライパンに1回で入らない`); });
   // 期限までに使い切れない食材
   try { wasteRaw(P.filter(p => p.date >= t), we).forEach(x => add("ng", "使い切り", `${x.s.name} ${x.left}が期限（${fmtDay(x.s.exp)}）までに使い切れない`)); } catch (e) {}
   // 納豆は週2回・牛乳は週3回まで（朝）
