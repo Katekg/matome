@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v258';
+  var CACHE = 'matome-v259';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '258', updOff = false, updLast = 0, updNew = false;
+  var SVER = '259', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -614,8 +614,9 @@
   //   軽く押したとき（動かさずに離したとき）は、扇を開いたままにして、押して選べる。使い方・合言葉の入れ直しへもここから行く。
   //   ボタンは下のタブの帯の右端（どのアプリでも同じ場所）。アイコンの場所もいつも同じにする（指が覚えるように）。並びを変えないこと
   //   内側の3つ＝毎日使う物。[アプリ, 角度（90＝真上、180＝左）, 中心からの長さ, 短い名前]
-  var FANPOS = [['hibi', 88, 118, '日記'], ['kakeibo', 130, 118, '家計'], ['kondate', 172, 118, '献立'],
-    ['shiori', 88, 215, '旅'], ['sanpo', 109, 215, 'さんぽ'], ['squat', 130, 215, 'ニュース'], ['sakuhin', 151, 215, '作品'], ['shomo', 172, 215, '消耗品']];
+  //   2026-12-11: 指と重なって見えないとのことで、外側に広げた（内 118→158、外 215→250。いちばん下の角度も 172→166 に上げた）
+  var FANPOS = [['hibi', 88, 158, '日記'], ['kakeibo', 127, 158, '家計'], ['kondate', 166, 158, '献立'],
+    ['shiori', 88, 250, '旅'], ['sanpo', 107.5, 250, 'さんぽ'], ['squat', 127, 250, 'ニュース'], ['sakuhin', 146.5, 250, '作品'], ['shomo', 166, 250, '消耗品']];
   var fanB = null, fanW = null, fanOpen = false, fanHov = -1, fanC = null;
   var FANCSS = '#mtFanB{display:none}html:not(.pc) #mtFanB{position:fixed;right:10px;bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px);width:52px;height:52px;border-radius:50%;z-index:22;display:grid;place-items:center;background:#fff;color:#007aff;box-shadow:0 1px 8px rgba(0,0,0,.16);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}' +
     'html:not(.pc) #mtFanB::after{content:"";position:absolute;inset:-6px}#mtFanB svg{width:25px;height:25px;pointer-events:none}html:not(.pc) #mtFanB.on{z-index:99999;transform:scale(.92)}' +
@@ -623,7 +624,7 @@
     '#mtFanW{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#mtFanW.on{opacity:1;visibility:visible;pointer-events:auto}html.pc #mtFanW{display:none}' +
     '#mtFanW .fi{position:absolute;width:50px;height:50px;margin:-25px 0 0 -25px;transform:scale(.3);opacity:0;transition:transform .2s cubic-bezier(.2,1.3,.4,1),opacity .12s;cursor:pointer}#mtFanW.on .fi{opacity:1;transform:translate(var(--x),var(--y))}#mtFanW.on .fi.hv{transform:translate(var(--x),var(--y)) scale(1.28);z-index:2}' +
     '#mtFanW .fi img{display:block;width:50px;height:50px;border-radius:12px;pointer-events:none;-webkit-user-drag:none}#mtFanW .fi.cur img{box-shadow:0 0 0 3px #fff}#mtFanW .fi span{position:absolute;left:50%;top:53px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;line-height:1.2;color:#fff;pointer-events:none}#mtFanW .fi.hv span{opacity:0}' +
-    '#mtFanW .fn{position:absolute;right:16px;display:flex;gap:8px;justify-content:flex-end}#mtFanW .fn b,#mtFanW .fn a{background:#fff;color:#000;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer}#mtFanW .fn a{color:#007aff}' +
+    '#mtFanW .fn{position:absolute;right:16px;display:flex;gap:8px;justify-content:flex-end}#mtFanW .fn b,#mtFanW .fn a{background:#fff;color:#000;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;cursor:pointer}#mtFanW .fn a{color:#007aff}#mtFanW .fn b{display:flex;align-items:center;gap:8px;padding:7px 16px 7px 8px}#mtFanW .fn b img{width:30px;height:30px;border-radius:8px}' +
     '@media (prefers-reduced-motion:reduce){#mtFanW,#mtFanW .fi,#mtFanB{transition:none!important}}';
   // 各アプリの下の帯を、ボタンの分だけ左に寄せる
   var FQ = 'html:not(.pc) ', FN = ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)';
@@ -676,18 +677,18 @@
   function fanShow(pin) {
     var r = fanB.getBoundingClientRect(); fanC = [r.left + r.width / 2, r.top + r.height / 2];
     fanW.querySelectorAll('.fi').forEach(function (x) { x.style.left = fanC[0] + 'px'; x.style.top = fanC[1] + 'px'; });
-    var n = fanW.querySelector('.fn'); n.style.top = Math.max(60, fanC[1] - 215 - 95) + 'px';
+    var n = fanW.querySelector('.fn'); n.style.top = Math.max(60, fanC[1] - 250 - 100) + 'px';
     n.innerHTML = pin ? (HELP[FACE] ? '<a class="fhelp" href="#">使い方</a>' : '') + '<a href="' + ROOT + '?key">合言葉</a>' : '';
     fanOpen = true; fanW.classList.add('on'); fanB.classList.add('on');
   }
   function fanClose() { if (!fanW) return; fanOpen = false; fanHov = -1; fanW.classList.remove('on'); fanB.classList.remove('on'); fanW.querySelectorAll('.hv').forEach(function (x) { x.classList.remove('hv'); }); }
   function fanHover(x, y) {   // 指の下（いちばん近い）アイコンを選ぶ
-    var best = -1, bd = 40;
+    var best = -1, bd = 44;
     FANPOS.forEach(function (p, i) { var a = p[1] * Math.PI / 180, d = Math.hypot(fanC[0] + Math.cos(a) * p[2] - x, fanC[1] - Math.sin(a) * p[2] - y); if (d < bd) { bd = d; best = i; } });
     if (best === fanHov) return; fanHov = best;
     fanW.querySelectorAll('.fi').forEach(function (f, i) { f.classList.toggle('hv', i === best); });
     var nm = best < 0 ? '' : (APPS.filter(function (a) { return a[0] === FANPOS[best][0]; })[0] || ['', ''])[1];
-    fanW.querySelector('.fn').innerHTML = nm ? '<b>' + nm + '</b>' : '';
+    fanW.querySelector('.fn').innerHTML = nm ? '<b><img alt="" src="' + ROOT + FANPOS[best][0] + '/icon-192.png?i=2">' + nm + '</b>' : '';   // 指で隠れても分かるよう、選んでいるアプリの絵と名前を上に出す
   }
   function fanPaint() { if (!fanB) fanMake(); if (btn) fanB.classList.toggle('mt-ld', btn.classList.contains('mt-ld')); }
   // 最後に開いたアプリを覚える（次に開いたとき、入口の画面を出さずにそのアプリから始める。index.html の先頭で使う）
