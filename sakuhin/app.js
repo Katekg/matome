@@ -415,8 +415,12 @@ function drawNet() {
   document.addEventListener("focusin", fit); document.addEventListener("focusout", () => setTimeout(fit, 60));
 })();
 async function netSearch() {
-  const q = String($("#q").value || "").trim(); if (!q) { $("#q").focus(); return; }
-  const b = $("#netBtn"); b.disabled = true; b.classList.add("busy"); $("#q").blur(); scTo(0); addMsg("ネットで探しています…");
+  const q = String($("#q").value || "").trim(), b = $("#netBtn");
+  if (!q) {   // 何も打たずに＋を押したとき：追加する作品の名前を打ってもらう（ただ選ぶだけだと、効いていないように見える）
+    $("#q").placeholder = "追加する作品名"; $("#qForm").classList.add("adding"); $("#q").focus(); scTo(0);
+    addMsg("追加したい作品の名前を入れて、もう一度「＋」を押すと、ネットで探します。"); return;
+  }
+  b.disabled = true; b.classList.add("busy"); $("#q").blur(); scTo(0); addMsg("ネットで探しています…");
   try { addCands = (await rpc("searchWorks", q)) || []; netQ = q; addMsg(""); drawNet(); }
   catch { addMsg("ネットで探せませんでした。少しして、もう一度試してください。"); }
   finally { b.disabled = false; b.classList.remove("busy"); }
@@ -461,7 +465,11 @@ function renderList(st) {
   $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
   $("#qx").onclick = () => { F.q = $("#q").value = ""; $("#qx").hidden = true; $("#q").blur(); shown = 60; drawList(); };
   const pill = $("#qForm .qpill"); if (pill) pill.onclick = e => { if (!e.target.closest("button, input")) $("#q").focus(); };   // 虫めがねや余白を押しても、打てるように
-  $("#qForm").onsubmit = e => { e.preventDefault(); netSearch(); };
+  $("#qForm").onsubmit = e => { e.preventDefault(); if (!$("#netBtn").disabled) netSearch(); };
+  // 打っている途中に＋を押すと、キーボードが閉じてバーが動き、押したことにならないことがあるので、指を離した時点で探す
+  $("#netBtn").addEventListener("mousedown", e => e.preventDefault());
+  $("#netBtn").addEventListener("touchend", e => { e.preventDefault(); if (!$("#netBtn").disabled) netSearch(); }, { passive: false });
+  $("#q").addEventListener("blur", () => { const q = $("#q"); if (!q) return; $("#qForm").classList.remove("adding"); q.placeholder = "検索"; if (!q.value.trim()) addMsg(""); });
   if (!isW) { firstDraw = true; drawDaily(); }
   document.documentElement.style.setProperty("--qh", $("#qForm").offsetHeight + "px");   // 2026-12-11: 検索窓と「次に見る」は上に固定する（次に見るは検索窓のすぐ下）
   drawNet(); drawList(); fillPosters();

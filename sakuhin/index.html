@@ -120,6 +120,8 @@ html.pc .nextw.nx { top: var(--qh, 64px); }
 .qpill #q::-webkit-search-cancel-button { display: none; }
 .qx:not(#_):not(#_) { flex: none; width: 36px; height: 44px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; display: grid; place-items: center; color: #8a8a8e !important; cursor: pointer; }
 .qx[hidden]:not(#_):not(#_) { display: none; }
+.qbar.adding ~ #addMsg { color: #007aff; }
+.qbar.adding .qpill { box-shadow: 0 0 0 2px #007aff, 0 2px 14px rgba(0,0,0,.16); }
 .qplus.busy svg { animation: qspin .8s linear infinite; opacity: .5; }
 @keyframes qspin { to { transform: rotate(360deg); } }
 /* 大きさと位置は Safari（iPhone）の実物に合わせる：高さ48・左右の余白 約34・下の余白 約34・すき間8 */
