@@ -341,10 +341,9 @@ function picSheet(id) {
   const w = works.find(x => x.id === id); if (!w) return;
   const has = !!picOf(w), old = document.getElementById("picOv"); if (old) old.remove();
   const ov = document.createElement("div"); ov.id = "picOv"; ov.className = "picov";
-  ov.innerHTML = `<div class="picbox" role="dialog" aria-label="${esc(w.title)}の画像">${has ? `<img class="picbig" src="${esc(w.img)}" alt="" referrerpolicy="no-referrer">` : `<p class="note">この作品には、まだ画像がありません。</p>`}
+  ov.innerHTML = `<div class="picbox" role="dialog" aria-label="${esc(w.title)}の画像">${has ? `<img class="picbig" draggable="false" src="${esc(w.img)}" alt="" referrerpolicy="no-referrer">` : `<p class="note">この作品には、まだ画像がありません。</p>`}
     <p class="pictitle">${esc(w.title)}</p>
     <label class="btn picfile">${has ? "写真から選んで入れ替える" : "写真から選ぶ"}<input type="file" accept="image/*" hidden></label>
-    <form class="row picurl"><input class="input" type="url" inputmode="url" placeholder="画像のURLを貼る" autocomplete="off"><button class="btn ghost" type="submit">このURLにする</button></form>
     <p class="msg picmsg"></p>
     <div class="row picend">${has ? `<button class="linkbtn" type="button" data-pd>画像を外す</button>` : "<span></span>"}<button class="btn ghost" type="button" data-pc>閉じる</button></div></div>`;
   document.body.appendChild(ov);
@@ -362,7 +361,31 @@ function picSheet(id) {
     const f = e.target.files && e.target.files[0]; if (!f) return; msg.textContent = "画像を小さくしています…";
     try { await save(await shrinkImage(f), "保存しています…"); } catch (er) { msg.textContent = String((er && er.message) || er); }
   };
-  ov.querySelector(".picurl").onsubmit = e => { e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if (!/^https:\/\/\S+$/.test(v)) { msg.textContent = "https で始まる画像のURLを入れてください。"; return; } save(v, "保存しています…"); };
+  // 2026-12-12: 絵（札のどこでも）を押したまま下に動かすと閉じる。少しだけなら元に戻る
+  const bx = ov.querySelector(".picbox"); let P = null, moved = false;
+  bx.addEventListener("pointerdown", e => { if (e.button) return; moved = false; P = { id: e.pointerId, x: e.clientX, y: e.clientY, d: 0, pts: [[e.timeStamp, e.clientY]] }; });
+  bx.addEventListener("pointermove", e => {
+    if (!P || e.pointerId !== P.id) return;
+    const dy = e.clientY - P.y, dx = e.clientX - P.x;
+    if (!P.on) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { P = null; return; }   // 横の動きは無視
+      if (dy < 8) return;
+      P.on = moved = true; try { bx.setPointerCapture(e.pointerId); } catch (x) {}
+      bx.style.transition = ov.style.transition = "none";
+    }
+    P.d = Math.max(0, dy); P.pts = P.pts.filter(t => e.timeStamp - t[0] < 100).concat([[e.timeStamp, e.clientY]]);
+    bx.style.transform = `translateY(${P.d}px)`; ov.style.background = `rgba(20, 20, 35, ${.72 * Math.max(0, 1 - P.d / 500)})`;
+  });
+  const drop = cancel => {
+    if (!P) return; const p = P; P = null; if (!p.on) return;
+    const a = p.pts[0], z = p.pts[p.pts.length - 1], v = z[0] > a[0] ? (z[1] - a[1]) / (z[0] - a[0]) : 0;
+    bx.style.transition = "transform .2s ease-out"; ov.style.transition = "background .2s";
+    if (!cancel && (p.d > 90 || (p.d > 24 && v > .5))) { bx.style.transform = "translateY(100vh)"; ov.style.background = "rgba(20, 20, 35, 0)"; ov.style.pointerEvents = "none"; setTimeout(close, 200); }
+    else { bx.style.transform = ""; ov.style.background = ""; }
+  };
+  bx.addEventListener("pointerup", () => drop(false)); bx.addEventListener("pointercancel", () => drop(true));
+  ov.addEventListener("pointerdown", () => { moved = false; }, true);
+  ov.addEventListener("click", e => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); } }, true);   // 動かしたあとに、下のボタンを押したことにしない
 }
 function bindCards(box) {
   box.querySelectorAll(".card").forEach(b => b.onclick = () => {
