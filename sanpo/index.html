@@ -35,14 +35,22 @@ h1{font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text
 .layb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .layb[aria-pressed="true"]{background:var(--card);color:var(--acc)}
 main{padding:4px 14px calc(env(safe-area-inset-bottom,0px) + 28px);max-width:560px;margin:0 auto}
-body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
-html.pc body.playing main{padding-bottom:96px}
-.ask{font-size:20px;font-weight:700;margin:10px 4px 14px}
-.pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 16px;margin-bottom:12px;background:var(--card);border:1px solid var(--line)}
-.pick b{display:block;font-size:17px}
-.pick span{display:block;font-size:12.5px;color:var(--sub);margin-top:2px}
-.pick i{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:26px;background:var(--soft)}
-.pick.small{padding:13px 16px}.pick.small i{width:40px;height:40px;font-size:20px;background:#eef0ea}
+body.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+html.pc main{padding-bottom:96px}html.pc body.playing main{padding-bottom:164px}
+/* ライブラリ（Apple 純正のポッドキャストの「ライブラリ」に似せた、最初の画面） */
+.lrows{background:var(--surface,#fff);border-radius:16px;padding:0 16px;margin:4px 0 20px}
+.lrows button{display:flex;align-items:center;gap:14px;width:100%;height:54px;text-align:left;font-size:17px;position:relative}
+.lrows button+button::before{content:"";position:absolute;left:40px;right:0;top:0;border-top:.5px solid var(--line)}
+.lrows i{flex:none;width:26px;height:26px;color:var(--acc)}.lrows i svg{display:block;width:26px;height:26px}
+.lrows span{flex:1;white-space:nowrap}
+.lrows em{font-style:normal;font-size:13.5px;color:var(--sub);white-space:nowrap}
+.lrows em::after{content:"";display:inline-block;width:8px;height:8px;margin-left:10px;border-top:2px solid #c7c7cc;border-right:2px solid #c7c7cc;transform:rotate(45deg)}
+.lh{font-size:20px;font-weight:700;margin:0 4px 10px}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;margin-bottom:12px}
+.lgrid button{min-width:0;text-align:left}
+.lgrid img{display:block;width:100%;aspect-ratio:1;border-radius:12px;object-fit:cover;background:#e9e9ee;margin-bottom:7px}
+.lgrid b,.lgrid span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lgrid b{font-size:14px;font-weight:600;line-height:1.35}.lgrid span{font-size:12.5px;color:var(--sub)}
 .msg{font-size:13px;color:var(--sub);margin:8px 4px}
 .msg.err{color:var(--bad)}
 .card{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:12px}
@@ -108,7 +116,24 @@ a.opt{text-decoration:none;color:inherit;box-sizing:border-box}
 .find{display:flex;gap:8px;margin-bottom:6px}
 .find input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1px solid var(--line);background:var(--bg);border-radius:12px}
 /* 再生の帯：Apple 純正のポッドキャストのような、浮いた白い小さな帯（2026-12-12・本人の希望）。右下のアプリの切り替えボタンと同じ高さに並べる。帯を押すと、早送りなどの画面（#np）が下から出る */
-#pl{position:fixed;left:12px;right:74px;bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px);height:52px;z-index:20;display:flex;align-items:center;padding:0 4px 0 9px;border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 1px 10px rgba(0,0,0,.18)}
+/* 下のタブ（#dock）と再生の帯（#pl）は、--p（0＝開いている、1＝畳んでいる）で形が決まる。--p は、画面をなぞる指に合わせて 0〜1 の間を動く（setP）
+   開いている：タブが横いっぱい、その上に帯。畳むと：タブは左に吸い込まれて、今の画面の丸い印1つになり、帯が下りてきて、丸と右のボタンの間に入る */
+/* --q はタブの縮み方（先に速く縮む）。帯は、タブがどいてから下りてくる */
+:root{--p:0;--q:calc((1 - var(--p))*(1 - var(--p)));--bb:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px);--dw:calc(100vw - 86px)}
+#dock,#pl{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 1px 10px rgba(0,0,0,.18)}
+#dock{position:fixed;left:12px;bottom:var(--bb);z-index:21;height:52px;width:calc(52px + (var(--dw) - 52px)*var(--q));border-radius:26px;overflow:hidden;touch-action:none}
+#dock button{position:absolute;top:0;height:52px;width:calc(var(--dw)/3);left:calc((var(--dw)/3*var(--i))*var(--q) + (26px - var(--dw)/6)*(1 - var(--q)));color:var(--ink);opacity:calc(1 - var(--p)*1.8)}
+#dock button:nth-child(1){--i:0}#dock button:nth-child(2){--i:1}#dock button:nth-child(3){--i:2}
+#dock button::before{content:"";position:absolute;inset:4px;border-radius:22px;background:rgba(0,0,0,.08);opacity:0}
+#dock button[aria-selected="true"]{color:var(--acc);opacity:1;z-index:1}
+#dock button[aria-selected="true"]::before{opacity:calc(1 - var(--p)*1.4)}
+#dock i{position:absolute;left:50%;top:calc(7px + 6px*var(--p));width:24px;height:24px;margin-left:-12px;transform:scale(calc(1 + .12*var(--p)))}
+#dock i svg{display:block;width:24px;height:24px}
+#dock span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap;opacity:calc(1 - var(--p)*5)}
+body.mini #dock button:not([aria-selected="true"]){pointer-events:none}
+#pl{position:fixed;left:calc(12px + 60px*(1 - var(--q)));right:calc(10px + 64px*(1 - var(--q)));bottom:calc(var(--bb) + 60px*(1 - var(--p)*var(--p)));height:52px;z-index:20;display:flex;align-items:center;padding:0 4px 0 9px;border-radius:26px;color:var(--ink);touch-action:none}
+#mnx{width:calc(42px*(1 - var(--p)))!important;opacity:calc(1 - var(--p)*1.5);overflow:hidden}
+body.snap #dock,body.snap #dock button,body.snap #dock button::before,body.snap #dock i,body.snap #dock span,body.snap #pl,body.snap #mnx{transition:all .34s cubic-bezier(.25,.9,.3,1)}
 #pl[hidden],.ov[hidden]{display:none}
 #plOpen{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:9px;text-align:left}
 #pl img{flex:none;width:36px;height:36px;border-radius:8px;object-fit:cover;background:#e9e9ee}
@@ -118,7 +143,10 @@ a.opt{text-decoration:none;color:inherit;box-sizing:border-box}
 #pl .t span{font-size:11.5px;color:var(--sub);line-height:1.3}
 #pl .mb{flex:none;width:42px;height:44px;display:grid;place-items:center;border-radius:50%}
 #pl .mb svg{width:20px;height:20px;fill:currentColor}
-html.pc #pl{left:0;right:0;bottom:16px;margin:0 auto;width:min(560px,calc(100% - 320px));height:56px}
+html.pc #pl{left:196px;right:0;bottom:80px;margin:0 auto;width:min(480px,calc(100% - 260px));height:56px}
+html.pc{--dw:480px;--p:0!important;--q:1!important}   /* パソコン版は畳まない */
+html.pc #dock{left:196px;right:0;bottom:16px;margin:0 auto;width:min(480px,calc(100% - 260px))}
+html.pc:not(.mt-rail) #dock,html.pc:not(.mt-rail) #pl{left:0!important}
 /* 帯を押すと出る画面 */
 #np .sheet{text-align:center;padding-top:10px}
 #np .grab{width:40px;height:5px;border-radius:3px;background:#d1d1d6;margin:0 auto 16px}
@@ -156,16 +184,16 @@ html.pc #pl{left:0;right:0;bottom:16px;margin:0 auto;width:min(560px,calc(100% -
 .setrow select{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .foot{display:flex;gap:8px;margin-top:14px}
 .foot .btn{flex:1;padding:12px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 74px + var(--tup,0px));z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
 #toast .tu{margin-left:10px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13px}
 /* パソコン版 */
 html.pc main,html.pc header{max-width:980px;margin-left:auto;margin-right:auto}
-html.pc #home{max-width:560px;margin:20px auto 0}
-html.pc #pod{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
-html.pc #pod[hidden]{display:none}
+html.pc .lgrid{grid-template-columns:repeat(4,1fr)}
+html.pc #shows,html.pc #find,html.pc #pod,html.pc #yt{max-width:760px;margin:0 auto}
 html.pc .ov{align-items:center}
 html.pc .sheet{border-radius:24px;max-height:86%}
-html.pc #toast{bottom:86px}
+body.playing{--tup:60px}
+html.pc #toast{bottom:calc(86px + var(--tup,0px))}
 body.npo #toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto}   /* 再生の画面が開いている間は、ボタンに重ならないよう上に出す */
 html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 散歩のルート */
@@ -175,7 +203,8 @@ html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 1画面に収める：見出しの下を縦に並べ、地図が残りの高さを全部使う（スクロールしない） */
 body.rt #scr{display:flex;flex-direction:column;overflow:hidden}
 body.rt main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
-html.pc body.rt.playing main{padding-bottom:88px}
+body.rt.playing main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}
+html.pc body.rt main{padding-bottom:86px}html.pc body.rt.playing main{padding-bottom:150px}
 #route{flex:1;min-height:0;display:flex;flex-direction:column}
 #mapBox{position:relative;flex:1;min-height:170px;margin:0 0 8px;border:1px solid var(--line);overflow:hidden;background:#e9ede5}
 #map{position:absolute;inset:0;z-index:0}
@@ -209,13 +238,16 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
     </span>
   </header>
   <main>
-    <section id="home">
-      <p class="ask">今日はどっち？</p>
-      <button class="pick sq" data-go="pod"><i>🎧</i><div><b>ポッドキャスト</b><span id="podSub">このアプリの中で、続けて再生します</span></div></button>
-      <button class="pick sq" data-go="yt"><i>▶︎</i><div><b>YouTube</b><span>流し聞き用の再生リストを開きます</span></div></button>
-      <button class="pick sq" data-go="route"><i>🚶</i><div><b>散歩のルート</b><span>歩く道を作って、マップに渡します</span></div></button>
-      <button class="pick small sq" id="diagBtn"><i>🧭</i><div><b>好み診断</b><span id="diagSub">10問ほど答えると、好みに合う番組が出ます</span></div></button>
+    <section id="lib">
+      <div class="lrows">
+        <button data-go="pod"><i data-ic="list"></i><span>今日の一覧</span><em id="podSub"></em></button>
+        <button data-go="shows"><i data-ic="bookmark"></i><span>次も聞く番組</span><em id="subSub"></em></button>
+        <button data-go="find"><i data-ic="search"></i><span>番組をさがす</span><em></em></button>
+        <button id="diagBtn"><i data-ic="compass"></i><span>好み診断</span><em id="diagSub"></em></button>
+      </div>
       <p class="msg" id="homeMsg"></p>
+      <h3 class="lh">最近アップデートされた項目</h3>
+      <div class="lgrid" id="lgrid"></div>
     </section>
 
     <section id="pod" hidden>
@@ -227,14 +259,16 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
           <div id="eps"></div>
         </div>
       </div>
-      <div>
-        <div class="card sq">
-          <h2>番組をさがす</h2>
-          <p>「次も聞く」にした番組は、新しい回が一覧に入り続けます。</p>
-          <form class="find" id="findForm"><input id="findIn" type="search" placeholder="番組の名前・ことば" enterkeyhint="search"><button class="btn" data-busy="さがしています…">さがす</button></form>
-          <div id="found"></div>
-        </div>
-        <div class="card sq"><h2>次も聞く番組</h2><div id="subs"></div></div>
+    </section>
+
+    <section id="shows" hidden><div class="card sq"><h2>次も聞く番組</h2><div id="subs"></div></div></section>
+
+    <section id="find" hidden>
+      <div class="card sq">
+        <h2>番組をさがす</h2>
+        <p>「次も聞く」にした番組は、新しい回が一覧に入り続けます。</p>
+        <form class="find" id="findForm"><input id="findIn" type="search" placeholder="番組の名前・ことば" enterkeyhint="search"><button class="btn" data-busy="さがしています…">さがす</button></form>
+        <div id="found"></div>
       </div>
     </section>
 
@@ -262,6 +296,11 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
   </main>
 </div>
 
+<nav id="dock" aria-label="画面の切り替え">
+  <button data-tab="yt"><i data-ic="film"></i><span>YouTube</span></button>
+  <button data-tab="route"><i data-ic="walk"></i><span>散歩のルート</span></button>
+  <button data-tab="pod"><i data-ic="phones"></i><span>ポッドキャスト</span></button>
+</nav>
 <div id="pl" hidden>
   <button id="plOpen" aria-label="再生の画面を開く"><img id="plArt" alt=""><div class="t"><b id="plT"></b><span id="plS"></span></div></button>
   <button class="mb" id="mpp" aria-label="再生"></button>
@@ -311,7 +350,7 @@ function mins(sec) { return sec ? Math.max(1, Math.round(sec / 60)) + '分' : ''
 function clock(s) { s = Math.max(0, Math.floor(s || 0)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
 
 // ===== データ =====
-var D = lsGet('data', null), done = lsGet('done', {}), view = 'home', busyRefresh = false;
+var D = lsGet('data', null), done = lsGet('done', {}), view = 'lib', busyRefresh = false;
 function fieldName(id) { var n = ''; ((D && D.fields) || []).forEach(function (f) { if (f[0] === id) n = f[1]; }); return n; }
 function setData(d) { D = d; lsSet('data', d); var keep = {}; d.eps.forEach(function (e) { if (done[e.id]) keep[e.id] = 1; }); done = keep; lsSet('done', done); paint(); }
 function load() {
@@ -328,25 +367,85 @@ function refresh(auto) {
 }
 
 // ===== 画面 =====
+var VIEWS = ['lib', 'pod', 'shows', 'find', 'yt', 'route'], TITLES = { pod: 'ポッドキャスト', shows: '次も聞く番組', find: '番組をさがす', yt: 'YouTube', route: '散歩のルート' };
+function tabOf(v) { return v === 'yt' || v === 'route' ? v : 'pod'; }
 function go(v) {
-  view = v; ['home', 'pod', 'yt', 'route'].forEach(function (x) { $(x).hidden = x !== v; });
+  if (v === 'home') v = 'lib';
+  view = v; VIEWS.forEach(function (x) { $(x).hidden = x !== v; });
   document.body.classList.toggle('rt', v === 'route');   // 散歩のルートは1画面に固定する
   if (v === 'route') openRoute(); else stopPos();
   if (v === 'pod') aplFind();
-  $('back').hidden = v === 'home';
-  $('ttl').textContent = v === 'pod' ? 'ポッドキャスト' : v === 'yt' ? 'YouTube' : v === 'route' ? '散歩のルート' : 'さんぽっどキャスト';
-  $('scr').scrollTop = 0;
+  $('back').hidden = v === 'lib' || v === 'yt' || v === 'route';
+  $('ttl').textContent = TITLES[v] || 'さんぽっどキャスト';
+  [].forEach.call(document.querySelectorAll('#dock button'), function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tabOf(v))); });
+  $('scr').scrollTop = 0; scrY = 0; snapP(0);
 }
+// ===== 下のタブと再生の帯の動き =====
+// 画面を下から上へなぞる（＝下へ読み進める）と、指の動きに合わせてタブが左へ畳まれ、再生の帯が下りてくる。上から下へなぞると開く。指を離すと近い方へ落ち着く
+var P = 0, scrY = 0, touching = false, snapT = 0;
+function setP(v) { P = Math.max(0, Math.min(1, v)); document.documentElement.style.setProperty('--p', P.toFixed(3)); document.body.classList.toggle('mini', P > .5); }
+function snapP(v) {
+  clearTimeout(snapT); document.body.classList.add('snap'); setP(v === undefined ? (P >= .5 ? 1 : 0) : v);
+  snapT = setTimeout(function () { document.body.classList.remove('snap'); }, 360);
+}
+function isPc() { return document.documentElement.classList.contains('pc'); }
+$('scr').addEventListener('scroll', function () {
+  if (isPc()) { if (P) snapP(0); return; }
+  var max = this.scrollHeight - this.clientHeight, y = Math.max(0, Math.min(max, this.scrollTop)), d = y - scrY; scrY = y;   // 端で引っぱったときの跳ね返りは数えない
+  if (max < 60) return;
+  if (y < 2) { if (P && !touching) snapP(0); else if (P) setP(0); return; }
+  if (!d) return;
+  clearTimeout(snapT); document.body.classList.remove('snap'); setP(P + d / 110);
+  if (!touching) snapT = setTimeout(function () { if (P > 0 && P < 1) snapP(); }, 130);
+}, { passive: true });
+$('scr').addEventListener('touchstart', function () { touching = true; clearTimeout(snapT); }, { passive: true });
+['touchend', 'touchcancel'].forEach(function (n) { $('scr').addEventListener(n, function () { touching = false; clearTimeout(snapT); snapT = setTimeout(function () { if (P > 0 && P < 1) snapP(); }, 130); }, { passive: true }); });
+// タブや帯そのものを上下になぞっても動く（散歩のルートのように、画面が動かない所でも畳めるように）
+['dock', 'pl'].forEach(function (id) {
+  var y0 = 0, p0 = 0, on = false, moved = false;
+  $(id).addEventListener('touchstart', function (e) { if (isPc() || e.touches.length !== 1) return; on = true; moved = false; y0 = e.touches[0].clientY; p0 = P; }, { passive: true });
+  $(id).addEventListener('touchmove', function (e) {
+    if (!on) return; var d = y0 - e.touches[0].clientY; if (!moved && Math.abs(d) < 8) return;
+    if (!moved) { moved = true; clearTimeout(snapT); document.body.classList.remove('snap'); }
+    if (e.cancelable) e.preventDefault(); setP(p0 + d / 80);
+  }, { passive: false });
+  ['touchend', 'touchcancel'].forEach(function (n) { $(id).addEventListener(n, function () { if (on && moved) snapP(); on = false; }, { passive: true }); });
+  $(id).addEventListener('click', function (e) { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);   // なぞった後の「押した」は数えない
+});
+$('dock').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-tab]'); if (!b) return;
+  var t = b.dataset.tab, root = t === 'pod' ? 'lib' : t;
+  if (tabOf(view) === t && view === root) { if (P > .5) snapP(0); else $('scr').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  go(root);
+});
+[].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
+// ライブラリの下の絵：今日の一覧・「次も聞く」の番組・今日の一覧に入っている番組
+function paintLib() {
+  var by = {}, tiles = []; D.eps.forEach(function (e) { if (!by[e.showId]) by[e.showId] = e; });
+  var add = function (id, name, art) { var e = by[id]; tiles.push('<button data-show="' + esc(id) + '"><img src="' + esc(art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><b>' + esc(name) + '</b><span>' + (e ? esc(whenText(e.date) || '今日の一覧') : '次も聞く') + '</span></button>'); };
+  var seen = {}; D.shows.forEach(function (s) { seen[s.id] = 1; });
+  D.shows.filter(function (s) { return by[s.id]; }).concat(D.shows.filter(function (s) { return !by[s.id]; })).forEach(function (s) { add(String(s.id), s.name, s.art); });
+  D.eps.forEach(function (e) { if (!seen[e.showId]) { seen[e.showId] = 1; add(String(e.showId), e.show, e.art); } });
+  $('lgrid').innerHTML = '<button data-show=""><img src="cover.jpg" alt=""><b>今日の一覧</b><span>' + D.eps.length + '本</span></button>' + tiles.join('');
+  $('subSub').textContent = D.shows.length ? D.shows.length + '番組' : '';
+}
+$('lgrid').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-show]'); if (!b) return; var id = b.dataset.show;
+  if (!id) return go('pod');
+  var ep = D.eps.filter(function (x) { return String(x.showId) === id; })[0];
+  if (ep) { go('pod'); var el = [].filter.call(document.querySelectorAll('#eps .epi'), function (x) { return x.dataset.id === String(ep.id); })[0]; if (el) { $('scr').scrollTop = Math.max(0, el.offsetTop - 70); } return; }   // 今日の一覧の、その番組の所へ
+  go('shows');
+});
 function paintMsg() {
   var n = D ? D.eps.filter(function (e) { return !done[e.id]; }).length : 0;
   $('podMsg').textContent = busyRefresh ? '新しい回を集めています…（30秒ほど）' : D ? (n ? n + '本。押した所から続けて流れます' : '') : '読み込み中…';
-  $('podSub').textContent = busyRefresh ? '新しい回を集めています…' : n ? '今日の一覧 ' + n + '本。続けて再生します' : 'このアプリの中で、続けて再生します';
+  $('podSub').textContent = busyRefresh ? '集めています…' : n ? n + '本' : '';
 }
 function paint() {
   if (!D) return;
   paintMsg();
   var diag = D.settings && D.settings.diagAt;
-  $('diagSub').textContent = diag ? '診断ずみ。何度でもやり直せます' : '10問ほど答えると、好みに合う番組が出ます';
+  $('diagSub').textContent = diag ? '診断ずみ' : 'まだ';
   var subIds = {}; D.shows.forEach(function (s) { subIds[s.id] = 1; });
   $('eps').innerHTML = D.eps.length ? D.eps.map(function (e) {
     return '<div class="epi' + (cur && cur.id === e.id ? ' on' : '') + (done[e.id] ? ' done' : '') + '" data-id="' + esc(e.id) + '">' +
@@ -356,10 +455,10 @@ function paint() {
   }).join('') : '<p class="msg">' + (busyRefresh ? '' : 'まだ一覧がありません。「集め直す」を押すと、新しい回を集めます。好み診断をすると、好みに合う番組が出ます。') + '</p>';
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
-  }).join('') : '<p class="msg">まだありません。上でさがすか、一覧の「…」→「次も聞く」で足せます。</p>';
+  }).join('') : '<p class="msg">まだありません。「番組をさがす」か、一覧の「…」→「次も聞く」で足せます。</p>';
   var q0 = queue()[0], part = D.eps.length !== queue().length || (q0 && pos[q0.id] > 5);
   $('allBtn').hidden = !q0; $('allBtn').innerHTML = cur && !A.paused ? I_PAUSE + '止める' : I_PLAY + (cur || part ? '続きから再生' : '最初から再生');
-  paintYt(); aplFind(); paintPl();
+  paintLib(); paintYt(); aplFind(); paintPl();
 }
 var I_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.6v16.8c0 .8.9 1.3 1.6.85l13-8.4c.6-.4.6-1.3 0-1.7l-13-8.4C6.9 2.3 6 2.8 6 3.6z"/></svg>';
 var I_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="5.5" height="19" rx="1.6"/><rect x="14.5" y="2.5" width="5.5" height="19" rx="1.6"/></svg>';
@@ -599,8 +698,8 @@ $('rtPos').onclick = function () {
   }, function (e) { stopPos(); posErr(e); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
 };
 
-$('home').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-$('back').onclick = function () { go('home'); };
+$('lib').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+$('back').onclick = function () { go('lib'); };
 $('reBtn').onclick = function () { refresh(false); };
 $('eps').addEventListener('click', function (e) {
   var b = e.target.closest('[data-act]'); if (!b) return;
@@ -851,6 +950,7 @@ $('lay').onclick = function (e) { var b = e.target.closest('.layb'); if (!b) ret
 window.addEventListener('resize', applyLayout); applyLayout();
 window.addEventListener('pagehide', function () { if (cur) { pos[cur.id] = Math.floor(A.currentTime); lsSet('pos', pos); } });
 
+go('lib');
 if (D) paint();
 load();
 </script>
