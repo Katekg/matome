@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v266';
+  var CACHE = 'matome-v267';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '266', updOff = false, updLast = 0, updNew = false;
+  var SVER = '267', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -618,8 +618,9 @@
   //   2026-12-11（2回目）: 右はし（ボタンの真上）は親指で隠れるので置かない（本人の希望）。角度は 110 より小さくしないこと
   //   2026-12-11（3回目）: 並びと角度はそのままで、ボタンに近づけた（内 165→138、外 268→230。絵も 50→46）
   //   2026-12-11（4回目）: 外に広げる前の近さ（内 118・外 215）に戻した。右はしに置かないのはそのまま
+  //   2026-12-11（5回目）: 外側の5つを内側の3つに近づけた（外 215→187）
   var FANPOS = [['hibi', 112, 118, '日記'], ['kakeibo', 142, 118, '家計'], ['kondate', 172, 118, '献立'],
-    ['shiori', 108, 215, '旅'], ['sanpo', 124, 215, 'さんぽ'], ['squat', 140, 215, 'ニュース'], ['sakuhin', 156, 215, '作品'], ['shomo', 172, 215, '消耗品']];
+    ['shiori', 108, 187, '旅'], ['sanpo', 124, 187, 'さんぽ'], ['squat', 140, 187, 'ニュース'], ['sakuhin', 156, 187, '作品'], ['shomo', 172, 187, '消耗品']];
   var fanB = null, fanW = null, fanOpen = false, fanHov = -1, fanC = null;
   var FANCSS = '#mtFanB{display:none}html:not(.pc) #mtFanB{position:fixed;right:10px;bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) - 1px);width:52px;height:52px;border-radius:50%;z-index:22;display:grid;place-items:center;background:#fff;color:#007aff;box-shadow:0 1px 8px rgba(0,0,0,.16);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}' +
     'html:not(.pc) #mtFanB::after{content:"";position:absolute;inset:-6px}#mtFanB svg{width:25px;height:25px;pointer-events:none}html:not(.pc) #mtFanB.on{z-index:99999;transform:scale(.92)}' +
@@ -680,7 +681,7 @@
   function fanShow(pin) {
     var r = fanB.getBoundingClientRect(); fanC = [r.left + r.width / 2, r.top + r.height / 2];
     fanW.querySelectorAll('.fi').forEach(function (x) { x.style.left = fanC[0] + 'px'; x.style.top = fanC[1] + 'px'; });
-    var n = fanW.querySelector('.fn'); n.style.top = Math.max(60, fanC[1] - 215 - 85) + 'px';
+    var n = fanW.querySelector('.fn'); n.style.top = Math.max(60, fanC[1] - 187 - 85) + 'px';
     n.innerHTML = pin ? (HELP[FACE] ? '<a class="fhelp" href="#">使い方</a>' : '') + '<a href="' + ROOT + '?key">合言葉</a>' : '';
     fanOpen = true; fanW.classList.add('on'); fanB.classList.add('on');
   }
