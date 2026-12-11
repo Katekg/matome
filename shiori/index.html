@@ -1189,12 +1189,15 @@ function funSheet() {
     '<div class="acts"><button class="main sq" data-act="close">閉じる</button></div>');
 }
 // 📷 写真でふりかえる（地図の上を進みながら写真が出る）。大きいので、使うときだけ replay.js を読み込む
-function replayOpen() {
-  if (window.REPLAY) return REPLAY.open();
+function replayOpen() { replayLoad(function () { REPLAY.open(); }); }
+// 写真の取り込みや動画づくりの途中で閉じていたら、開き直したときに続きをする
+try { if (localStorage.getItem('shioriReplayJob')) setTimeout(function () { replayLoad(function () { if (REPLAY.resume) REPLAY.resume(); }, true); }, 1500); } catch (e) {}
+function replayLoad(done, quiet) {
+  if (window.REPLAY) return done();
   var s = document.createElement('script');
   s.src = 'replay.js';
-  s.onload = function () { REPLAY.open(); };
-  s.onerror = function () { s.remove(); toast('読み込めませんでした。電波のあるところで、もう一度押してください'); };
+  s.onload = done;
+  s.onerror = function () { s.remove(); if (!quiet) toast('読み込めませんでした。電波のあるところで、もう一度押してください'); };
   document.head.appendChild(s);
 }
 function funAct(a, el) {

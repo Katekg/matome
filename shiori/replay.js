@@ -7,22 +7,23 @@
 (function () {
   'use strict';
   var GSI = 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', Z = 17;
-  var box = null, list = [], urls = {}, play = null, pick = null, work = false;
+  var box = null, list = [], urls = {}, play = null, pick = null, ad = null;
 
   // ===== 端末の中の置き場所 =====
   var dbp = null;
   function db() {
     return dbp || (dbp = new Promise(function (ok, ng) {
-      var r = indexedDB.open('mt1-shiori-replay', 1);
-      r.onupgradeneeded = function () { r.result.createObjectStore('photos', { keyPath: 'id' }); };
-      r.onsuccess = function () { ok(r.result); };
+      var r = indexedDB.open('mt1-shiori-replay', 2);
+      r.onupgradeneeded = function () { ['photos', 'inbox', 'video'].forEach(function (n) { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, { keyPath: 'id' }); }); };
+      r.onsuccess = function () { r.result.onversionchange = function () { r.result.close(); dbp = null; }; r.result.onclose = function () { dbp = null; }; ok(r.result); };
       r.onerror = function () { dbp = null; ng(r.error); };
     }));
   }
-  function tx(mode, f) {
+  function tx(mode, f, st) {
+    st = st || 'photos';
     return db().then(function (d) {
       return new Promise(function (ok, ng) {
-        var t = d.transaction('photos', mode), q = f(t.objectStore('photos'));
+        var t = d.transaction(st, mode), q = f(t.objectStore(st));
         t.oncomplete = function () { ok(q && q.result); };
         t.onerror = t.onabort = function () { ng(t.error || new Error('保存できませんでした')); };
       });
@@ -36,6 +37,10 @@
 
   // ===== 写真から時刻と場所を読む（JPEG・HEIC のどちらも「Exif」の印を探す） =====
   function exif(buf) {
+    var x = buf.byteLength > 400000 ? exif0(buf.slice(0, 400000)) : null;
+    return x && (x.t || x.lat !== null) ? x : exif0(buf);
+  }
+  function exif0(buf) {
     var u = new Uint8Array(buf), v = new DataView(buf), out = { t: '', lat: null, lng: null };
     for (var i = 0; i < u.length - 20; i++) {
       if (u[i] !== 69 || u[i + 1] !== 120 || u[i + 2] !== 105 || u[i + 3] !== 102 || u[i + 4] || u[i + 5]) continue;
@@ -66,47 +71,93 @@
     }
     return out;
   }
-  function shrink(img, max, q) {
-    var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return new Promise(function (ok, ng) { c.toBlob(function (b) { c.width = c.height = 0; if (b) ok(b); else ng(new Error('blob')); }, 'image/jpeg', q); });
+  // 1回だけ縮めて、小さい見本はその縮めた絵から作る（大きい写真を2回縮めないので速い）
+  function jpg(c, q) { return new Promise(function (ok, ng) { c.toBlob(function (b) { if (b) ok(b); else ng(new Error('blob')); }, 'image/jpeg', q); }); }
+  function fit(src, w, h, max) {
+    var k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function shrink(img) {
+    var c = fit(img, img.naturalWidth || img.width, img.naturalHeight || img.height, 1280), t = fit(c, c.width, c.height, 240), b = await Promise.all([jpg(c, 0.82), jpg(t, 0.75)]);
+    c.width = c.height = t.width = t.height = 0;
+    return b;
   }
   function hash(buf) { var u = new Uint8Array(buf), h = 5381, st = Math.max(1, Math.floor(u.length / 20000)); for (var i = 0; i < u.length; i += st) h = (h * 33 ^ u[i]) >>> 0; return u.length + '-' + h.toString(36); }
-  function readOne(f, trip) {
-    return f.arrayBuffer().then(function (buf) {
-      var id = trip + '|' + hash(buf);
-      if (list.some(function (p) { return p.id === id; })) return 'same';
-      var x = exif(buf), u = URL.createObjectURL(f), img = new Image();
-      img.src = u;
-      return img.decode().then(function () { return Promise.all([shrink(img, 1280, 0.82), shrink(img, 240, 0.75)]); }).then(function (b) {
-        URL.revokeObjectURL(u);
-        var p = { id: id, trip: trip, t: x.t, lat: x.lat, lng: x.lng, full: b[0], thumb: b[1] };
-        return put(p).then(function () { list.push(p); return p; });
-      }, function (e) { URL.revokeObjectURL(u); throw e; });
-    });
+  async function shrinkMain(f) {
+    var u = URL.createObjectURL(f), img = new Image();
+    try { img.src = u; await img.decode(); return await shrink(img); } finally { URL.revokeObjectURL(u); }
   }
-  async function add(files) {
-    if (work || !files.length) return;
-    work = true;
-    var trip = S.trip.id, n = 0, same = 0, bad = 0, noPlace = 0, noTime = 0, full = false;
+  // 写真を縮める仕事を、裏の係（Worker）3人に分ける。iPhone のシミュレーターで、1枚ずつの約4割の時間。できなければ、ふつうの方法（shrinkMain）
+  var WSRC = 'onmessage=async function(e){try{var b=await createImageBitmap(e.data,{resizeWidth:1280,resizeQuality:"high",imageOrientation:"from-image"});' +
+    'var m=function(s,max){var k=Math.min(1,max/Math.max(s.width,s.height)),c=new OffscreenCanvas(Math.max(1,Math.round(s.width*k)),Math.max(1,Math.round(s.height*k)));c.getContext("2d").drawImage(s,0,0,c.width,c.height);return c};' +
+    'var c=m(b,1280),t=m(c,240);b.close();postMessage(await Promise.all([c.convertToBlob({type:"image/jpeg",quality:.82}),t.convertToBlob({type:"image/jpeg",quality:.75})]))}catch(x){postMessage(null)}}';
+  var free = [], made = 0;
+  function small(f) {
+    var w = free.pop();
+    if (!w && made < 3 && window.Worker && window.OffscreenCanvas) { try { w = new Worker(URL.createObjectURL(new Blob([WSRC], { type: 'text/javascript' }))); made++; } catch (e) { made = 3; } }
+    if (!w) return shrinkMain(f);
+    return new Promise(function (ok) {
+      var to = setTimeout(function () { w.terminate(); made--; ok(null); }, 20000);
+      w.onmessage = function (e) { clearTimeout(to); free.push(w); ok(e.data); };
+      w.onerror = function () { clearTimeout(to); ok(null); };
+      w.postMessage(f);
+    }).then(function (r) { return r || shrinkMain(f); });
+  }
+  async function readOne(f, trip) {
+    var buf = await f.arrayBuffer(), id = trip + '|' + hash(buf);
+    if (await tx('readonly', function (s) { return s.count(id); })) return 'same';
+    var x = exif(buf), b = await (f.size > 200000 ? small(f) : shrinkMain(f)), p = { id: id, trip: trip, t: x.t, lat: x.lat, lng: x.lng, full: b[0], thumb: b[1] };
+    await put(p);
+    if (S && S.trip.id === trip && !list.some(function (y) { return y.id === id; })) list.push(p);
+    return p;
+  }
+  // 選んだ写真を受け取る。まず元の写真を inbox にしまい（途中で閉じられても続きができる）、3枚ずつ並べて小さくする
+  function add(files) {
+    if (!files.length) return;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
-    for (var i = 0; i < files.length; i++) {
-      say('写真を読んでいます… ' + (i + 1) + ' / ' + files.length);
-      try {
-        var r = await readOne(files[i], trip);
-        if (r === 'same') same++; else { n++; if (r.lat === null) noPlace++; if (!r.t) noTime++; }
-      } catch (e) { if (e && e.name === 'QuotaExceededError') { full = true; break; } bad++; }
-    }
-    work = false; list.sort(byTime);
-    var m = [n + '枚を入れました'];
-    if (n) m.push('場所が読めた写真 ' + (n - noPlace) + '枚' + (noPlace ? '、読めなかった写真 ' + noPlace + '枚' : ''));
-    if (noTime) m.push('時刻が読めなかった写真 ' + noTime + '枚（押して決めてください）');
-    if (same) m.push('もう入っている写真 ' + same + '枚');
-    if (bad) m.push('開けなかった写真 ' + bad + '枚');
-    if (full) m.push('端末の空きが足りないので、途中でやめました');
-    if (box) { home(); say(m.join('。') + '。'); }
+    var trip = S.trip.id, its = files.map(function (f, i) { return { id: Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 7), trip: trip, f: f }; });
+    its.forEach(function (it) { it.kept = tx('readwrite', function (s) { return s.put({ id: it.id, trip: trip, f: it.f }); }, 'inbox').catch(function () {}); });
+    take(its);
   }
+  function take(its) {
+    if (ad) { ad.q = ad.q.concat(its); ad.all += its.length; return ad.end; }
+    var job = ad = { q: its.slice(), all: its.length, did: 0, n: 0, same: 0, bad: 0, noPlace: 0, noTime: 0, full: false, t0: Date.now() };
+    var tell = function () { bar('photo', { text: '📷 写真を入れています ' + job.did + ' / ' + job.all + '枚', pct: job.did / job.all }); };
+    var run = async function () {
+      while (job.q.length && !job.full) {
+        var it = job.q.shift();
+        try {
+          var r = await readOne(it.f, it.trip);
+          if (r === 'same') job.same++; else { job.n++; if (r.lat === null) job.noPlace++; if (!r.t) job.noTime++; }
+        } catch (e) { if (e && e.name === 'QuotaExceededError') job.full = true; else job.bad++; }
+        if (it.kept) await it.kept;
+        await tx('readwrite', function (s) { return s.delete(it.id); }, 'inbox').catch(function () {});
+        job.did++; tell();
+        if (Date.now() - (job.drew || 0) > 1200) { job.drew = Date.now(); list.sort(byTime); rehome(); }
+      }
+    };
+    flag(); stayOn(); tell();
+    job.end = Promise.all([run(), run(), run()]).then(async function () {
+      if (job.full) { var rest = job.q; await Promise.all(rest.map(function (it) { return it.kept; })); await tx('readwrite', function (s) { rest.forEach(function (it) { s.delete(it.id); }); }, 'inbox').catch(function () {}); }
+      ad = null; list.sort(byTime); flag(); stayOn();
+      var m = [job.n + '枚を入れました'];
+      if (job.n) m.push('場所が読めた写真 ' + (job.n - job.noPlace) + '枚' + (job.noPlace ? '、読めなかった写真 ' + job.noPlace + '枚' : ''));
+      if (job.noTime) m.push('時刻が読めなかった写真 ' + job.noTime + '枚（押して決めてください）');
+      if (job.same) m.push('もう入っている写真 ' + job.same + '枚');
+      if (job.bad) m.push('開けなかった写真 ' + job.bad + '枚');
+      if (job.full) m.push('端末の空きが足りないので、途中でやめました');
+      note = m.join('。') + '。'; took = Date.now() - job.t0;
+      var done = { text: job.full ? 'スマホの空きが足りません' : '📷 写真 ' + job.n + '枚を入れました', x: function () { bar('photo'); } };
+      bar('photo', done); setTimeout(function () { if (bars.photo === done) bar('photo'); }, 5000);
+      rehome();
+    });
+    return job.end;
+  }
+  var note = '', took = 0;
+  // 一覧を開いているときだけ、今の位置のまま描き直す
+  function rehome() { var g = q('.pg'); if (!g || pick || play || !q('[data-fk=close]')) return; var y = g.scrollTop; home(); q('.pg').scrollTop = y; if (note && !ad) say(note); }
 
   // ===== 場所を決める =====
   function base() { return S.trip.id === 'htb2612' ? [33.0857, 129.7882] : [35.681, 139.767]; }
@@ -149,7 +200,7 @@
     '#fk .th i{position:absolute;left:0;right:0;bottom:0;font:600 11px/18px -apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.5);text-align:center}' +
     '#fk .seg3{display:flex;background:#e3e3e8;border-radius:20px;padding:3px;margin:0 0 10px;overflow:visible}#fk .seg3 button{flex:1;min-height:34px;border-radius:17px;font-size:14px;color:#1c1c1e;background:none;padding:0}#fk .seg3 .on{background:#fff;font-weight:700}' +
     '#fk .big{display:block;max-width:100%;max-height:44vh;margin:0 auto 12px;border-radius:14px}' +
-    '#fk label{font-size:13px;color:#6c6c70;display:block;margin:0 4px 10px}#fk .bt input[type=file]{display:none}' +
+    '#fk label{font-size:13px;color:#6c6c70;display:block;margin:0 4px 10px}' +
     '#fk select,#fk input.tm{display:block;width:100%;font-size:16px;padding:11px 12px;margin-top:4px;background:#fff;border-radius:12px;color:#1c1c1e;box-sizing:border-box}' +
     '#fk .map{position:absolute;inset:0;background:#33452f}#fk .cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:4px solid #fff;border-radius:50%;background:#007aff;z-index:900;pointer-events:none;box-shadow:0 1px 6px rgba(0,0,0,.5)}' +
     '#fk .ft{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:910;display:flex;gap:10px}#fk .ft .bt{margin:0}' +
@@ -191,12 +242,13 @@
     var th = function (p) { return '<button type="button" class="th" data-fk="one" data-id="' + esc(p.id) + '"><img src="' + url(p, 'thumb') + '" alt=""><i>' + (p.t ? hm(p.t) + (p.lat === null ? '・場所なし' : '') : '時刻なし') + '</i></button>'; };
     box.innerHTML = '<div class="pg"><div class="in"><div class="hd"><button type="button" class="rd" data-fk="close" aria-label="閉じる">‹</button><b>写真でふりかえる</b></div>' +
       (ok.length ? '<button type="button" class="bt pr" data-fk="play">▶︎ 再生する</button>' : '') +
-      '<label class="bt' + (ok.length ? '' : ' pr') + '" style="color:' + (ok.length ? '#007aff' : '#fff') + '">＋ 写真を選ぶ<input type="file" accept="image/*" multiple></label>' +
+      (ok.length && canVideo() ? '<button type="button" class="bt" data-fk="video">🎬 動画にして保存する</button>' : '') + '<button type="button" class="bt' + (ok.length ? '' : ' pr') + '" data-fk="pick">＋ 写真を選ぶ</button>' +
       (ok.length ? '<div class="seg3">' + [[0.65, 'ゆっくり'], [1, 'ふつう'], [1.7, 'はやい']].map(function (x) { return '<button type="button" data-fk="speed" data-n="' + x[0] + '" class="' + (x[0] === speed ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
       '<p class="st">' + (list.length ? '写真 ' + list.length + '枚。押すと、時刻や場所を直したり、外したりできます。' : '旅の写真をまとめて選ぶと、撮った時刻と場所から、地図の上を進むふりかえりを自動で作ります。写真はこのスマホの中にだけ置きます。') + '</p>' +
       (rest.length ? '<h3>時刻が分からない写真</h3><div class="gr">' + rest.map(th).join('') + '</div>' : '') +
       ds.map(function (d) { return '<h3>' + label(d) + '</h3><div class="gr">' + ok.filter(function (p) { return p.t.slice(0, 10) === d; }).map(th).join('') + '</div>'; }).join('') +
-      (list.length ? '<p class="st" style="margin-top:18px">動画にしたいときは、iPhone の「画面収録」を始めてから再生してください。</p><button type="button" class="bt rm" data-fk="all">写真を全部外す</button>' : '') + '</div></div>';
+      (list.length ? '<p class="st" style="margin-top:18px">動画は音なしです。作っている間も、しおりのほかの画面を見られます。別のアプリに移ると止まり、しおりに戻ると続きから作ります。</p><button type="button" class="bt rm" data-fk="all">写真を全部外す</button>' : '') + '</div></div>';
+    findVideo();
   }
   function byPid(id) { return list.filter(function (p) { return p.id === id; })[0]; }
   function one(p) {
@@ -209,9 +261,19 @@
       '<button type="button" class="bt" data-fk="place">地図で場所を決める</button><button type="button" class="bt rm" data-fk="del">この写真を外す</button></div></div>';
   }
   function keep(p) { return put(p).then(function () { list.sort(byTime); }, function () { toast('保存できませんでした'); }); }
+  var fin = null;
+  function choose() {
+    if (!fin) {
+      fin = document.createElement('input'); fin.type = 'file'; fin.multiple = true; fin.hidden = true;
+      // iPhone では heic も書いておく（元の形のまま受け取れると、選んだあとの待ち時間が短い）
+      fin.accept = /iPhone|iPad/.test(navigator.userAgent) ? 'image/heic,image/heif,image/jpeg,image/png,image/*' : 'image/*';
+      fin.onchange = function () { var fs = [].slice.call(fin.files); fin.value = ''; note = ''; add(fs); };
+      document.body.appendChild(fin);
+    }
+    fin.click();
+  }
   function change(ev) {
     var x = ev.target;
-    if (x.type === 'file') { var fs = [].slice.call(x.files); x.value = ''; add(fs); return; }
     if (!pick) return;
     var v = x.value;
     if (!v) return;
@@ -239,10 +301,12 @@
   function click(ev) {
     var el = ev.target.closest('[data-fk]'), a = el && el.dataset.fk;
     if (play && !a) { if (play.on) pause(); else resume(); return; }
-    if (!a || work) return;
+    if (!a) return;
     if (a === 'close') close();
+    else if (a === 'pick') choose();
+    else if (a === 'video') { if (el.dataset.ok) saveVideo(); else { note = ''; makeVideo(); } }
     else if (a === 'home') home();
-    else if (a === 'speed') { speed = +el.dataset.n; try { localStorage.setItem('shioriReplaySpeed', String(speed)); } catch (e) {} [].forEach.call(box.querySelectorAll('.seg3 button'), function (b) { b.classList.toggle('on', b === el); }); }
+    else if (a === 'speed') { speed = +el.dataset.n; try { localStorage.setItem('shioriReplaySpeed', String(speed)); } catch (e) {} [].forEach.call(box.querySelectorAll('.seg3 button'), function (b) { b.classList.toggle('on', b === el); }); findVideo(); }
     else if (a === 'one') { var p = byPid(el.dataset.id); if (p) one(p); }
     else if (a === 'place') place(pick);
     else if (a === 'here') { var c = pick_map.getCenter(); pick.lat = c.lat; pick.lng = c.lng; var z = pick; keep(z).then(function () { if (box) { one(z); toast('場所を決めました'); } }); }
@@ -367,5 +431,363 @@
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden && play && play.on) pause(); });
 
-  window.REPLAY = { open: open, _: { exif: exif, placed: placed, get list() { return list; }, get play() { return play; } } };
+
+  // ===== 上のバー（写真の取り込み・動画づくりの進み具合。ふりかえりを閉じても、しおりの画面の上に出続ける） =====
+  var bars = {};
+  var BCSS = '#fkbar{position:fixed;left:0;right:0;top:0;z-index:99992;padding-top:env(safe-area-inset-top,0px);background:#007aff;color:#fff;font:600 14px/1.3 -apple-system,"Hiragino Sans",sans-serif}' +
+    '#fkbar .rw{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 16px;max-width:720px;margin:0 auto}#fkbar .rw span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '#fkbar .rw u{position:absolute;left:16px;right:16px;bottom:3px;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}#fkbar .rw u i{display:block;height:100%;background:#fff;width:0}' +
+    '#fkbar button{min-height:34px;border-radius:17px;padding:0 14px;background:#fff;color:#007aff;font-weight:700;font-size:14px}#fkbar button.bx{min-width:40px;min-height:40px;padding:0;background:none;color:#fff;font-size:16px}' +
+    'html.fkb #app{top:var(--fkb)!important}html.fkb #fk{top:var(--fkb)}html.fkb #fk .pg{padding-top:10px}html.fkb #fk .clk{top:14px}html.fkb #fk .ctl .x{top:12px}';
+  // o = { text, pct（0〜1。なければ線を出さない）, go: [ボタンの字, 押したとき], x: ×を押したとき }。o が空なら消す
+  function bar(k, o) {
+    if (o) bars[k] = o; else delete bars[k];
+    var el = document.getElementById('fkbar'), ks = Object.keys(bars), h = document.documentElement;
+    if (!ks.length) { if (el) el.remove(); h.classList.remove('fkb'); return; }
+    if (!el) {
+      if (!document.getElementById('fkbcss')) { var st = document.createElement('style'); st.id = 'fkbcss'; st.textContent = BCSS; document.head.appendChild(st); }
+      el = document.createElement('div'); el.id = 'fkbar'; document.body.appendChild(el);
+    }
+    var shape = JSON.stringify(ks.map(function (n) { var b = bars[n]; return [n, b.go && b.go[0], !!b.x, b.pct === undefined]; }));
+    if (el.dataset.shape !== shape) {
+      el.dataset.shape = shape; el.textContent = '';
+      ks.forEach(function (n) {
+        var b = bars[n], r = document.createElement('div'); r.className = 'rw'; r.dataset.k = n;
+        r.innerHTML = '<span></span>' + (b.go ? '<button type="button" class="bg">' + esc(b.go[0]) + '</button>' : '') + (b.x ? '<button type="button" class="bx" aria-label="閉じる">✕</button>' : '') + (b.pct === undefined ? '' : '<u><i></i></u>');
+        if (b.go) r.querySelector('.bg').onclick = function () { bars[n].go[1](); };
+        if (b.x) r.querySelector('.bx').onclick = function () { bars[n].x(); };
+        el.appendChild(r);
+      });
+      h.style.setProperty('--fkb', el.offsetHeight + 'px'); h.classList.add('fkb');
+    }
+    ks.forEach(function (n) { var r = el.querySelector('[data-k="' + n + '"]'); r.querySelector('span').textContent = bars[n].text; var i = r.querySelector('u i'); if (i) i.style.width = Math.round(bars[n].pct * 100) + '%'; });
+  }
+  // 画面を開き直したとき、途中の仕事があるかどうかの印（index.html が見て、このファイルを読み込む）
+  function flag() { try { if (ad || vd) localStorage.setItem('shioriReplayJob', '1'); else localStorage.removeItem('shioriReplayJob'); } catch (e) {} }
+  var awake = null;
+  function stayOn() { try { if ((ad || vd) && !awake && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { awake = l; l.addEventListener('release', function () { awake = null; }); if (!ad && !vd) l.release(); }, function () {}); else if (!ad && !vd && awake) awake.release().catch(function () {}); } catch (e) {} }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) stayOn(); });
+
+  // ===== 動画づくり =====
+  // 画面を録るのではなく、1コマずつ描いて VideoEncoder に渡すので、再生の時間より速い。写真が止まっている間は描き直さず、コマも減らす
+  // 場面（写真1枚ぶん）ごとに端末へしまう。閉じられても、次に開いたときに、できている場面の続きから作る
+  // 地図は国土地理院の画像を WebGL で傾けて描く（再生の画面の CSS と同じ傾き・同じ奥行き）
+  var W = 720, H = 1280, VZ = Z + Math.log2(W / 375), vd = null, mp4 = null;
+  var TH = 46 * Math.PI / 180, CO = Math.cos(TH), SI = Math.sin(TH), PD = 1.25 * H, OY = 0.3 * H, CY = 0.62 * H;
+  function canVideo() { return !!(window.VideoEncoder && window.VideoFrame && window.createImageBitmap); }
+  function mx(ln) { return (ln + 180) / 360; }
+  function my(la) { var s = Math.sin(la * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); }
+  function vsig(pts) {
+    var ev = S.events.map(function (e) { return [e.day, e.start, e.title, stamps(e)]; }), s = JSON.stringify([2, speed, S.trip.title, S.trip.start, pts.map(function (x) { return [x.p.id, x.p.t, x.la, x.ln]; }), ev]), h = 5381;
+    for (var i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36) + '-' + s.length;
+  }
+  function breathe() { return new Promise(function (ok) { var c = new MessageChannel(); c.port1.onmessage = function () { c.port1.close(); ok(); }; c.port2.postMessage(0); }); }
+  function sleep(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function seen() { return document.hidden ? new Promise(function (ok) { var f = function () { if (!document.hidden) { document.removeEventListener('visibilitychange', f); ok(); } }; document.addEventListener('visibilitychange', f); }) : Promise.resolve(); }
+
+  // ---- 描く道具（地図・絵・エンコーダー）。裏に回って壊れたら、まるごと作り直す ----
+  function tools(job) {
+    var T = { tex: new Map(), bad: null, out: [], desc: null }, gc = document.createElement('canvas'), cv = document.createElement('canvas');
+    gc.width = cv.width = W; gc.height = cv.height = H;
+    var gl = gc.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }), g = cv.getContext('2d', { alpha: false });
+    if (!gl) throw new Error('webgl');
+    gc.addEventListener('webglcontextlost', function (e) { e.preventDefault(); T.bad = new Error('gl'); });
+    function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }
+    var pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;uniform vec4 q;uniform vec4 k;uniform vec4 m;varying vec2 v;void main(){v=a;vec2 p=q.xy+a*q.zw;float w=1.-p.y*k.x;float ys=m.y*w+m.z+p.y*k.y;gl_Position=vec4(p.x*2./m.x,w-ys*2./m.w,0.,w);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}'));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    var al = gl.getAttribLocation(pr, 'a'), uq = gl.getUniformLocation(pr, 'q');
+    gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(gl.getUniformLocation(pr, 'k'), SI / PD, CO, 0, 0); gl.uniform4f(gl.getUniformLocation(pr, 'm'), W, OY, CY - OY, H);
+    gl.viewport(0, 0, W, H); gl.clearColor(0.2, 0.27, 0.18, 1);
+    T.gl = gl; T.cv = cv; T.g = g;
+    // 見えている地図のマス目
+    function view(c, f) {
+      var L = Math.max(2, Math.min(18, Math.round(c.z))), n = Math.pow(2, L), px = 256 * Math.pow(2, c.z - L), x0 = c.x * n, y0 = c.y * n;
+      for (var y = Math.floor(y0 - 1.2 * H / px); y <= Math.floor(y0 + 0.36 * H / px); y++) {
+        var top = (y - y0) * px, half = W / 2 * (1 - Math.min(0, top) * SI / PD) + 4;
+        for (var x = Math.floor(x0 - half / px); x <= Math.floor(x0 + half / px); x++) if (y >= 0 && y < n && x >= 0 && x < n) f(L + '/' + x + '/' + y, (x - x0) * px, top, px);
+      }
+    }
+    T.view = view;
+    function one(k) {
+      var ac = new AbortController(), to = setTimeout(function () { ac.abort(); }, 12000);
+      return fetch(GSI.replace('{z}/{x}/{y}', k), { signal: ac.signal }).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && createImageBitmap(b); }).then(function (im) {
+        clearTimeout(to);
+        if (T.bad || !im) { T.tex.set(k, null); return; }
+        var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); im.close();
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        T.tex.set(k, t);
+      }, function () { clearTimeout(to); T.tex.delete(k); });
+    }
+    // これから映る地図を先に読む（8つずつ）。古い物は片づける
+    T.need = async function (cams) {
+      var want = new Set();
+      cams.forEach(function (c) { view(c, function (k) { want.add(k); }); });
+      if (T.tex.size + want.size > 320) T.tex.forEach(function (t, k) { if (!want.has(k) && T.tex.size > 120) { if (t) gl.deleteTexture(t); T.tex.delete(k); } });
+      for (var round = 0; round < 2; round++) {
+        var a = Array.from(want).filter(function (k) { return !T.tex.has(k); });
+        var run = async function () { while (a.length) { if (job.stop) return; await one(a.pop()); } };
+        await Promise.all([run(), run(), run(), run(), run(), run(), run(), run()]);
+      }
+    };
+    var sa = g.createLinearGradient(0, 0, 0, H * 0.3), sz = g.createLinearGradient(0, H * 0.74, 0, H);
+    sa.addColorStop(0, 'rgba(10,18,10,.92)'); sa.addColorStop(0.2, 'rgba(10,18,10,.92)'); sa.addColorStop(1, 'rgba(10,18,10,0)');
+    sz.addColorStop(0, 'rgba(10,18,10,0)'); sz.addColorStop(0.7, 'rgba(10,18,10,.85)'); sz.addColorStop(1, 'rgba(10,18,10,.85)');
+    var F = '-apple-system,"Hiragino Sans",sans-serif';
+    function text(s, x, y, size, w, al2, max) {
+      g.font = w + ' ' + size + 'px ' + F; g.textAlign = al2; g.fillStyle = '#fff'; s = String(s || '');
+      if (max && g.measureText(s).width > max) { var a = Array.from(s); while (a.length && g.measureText(a.join('') + '…').width > max) a.pop(); s = a.join('') + '…'; }
+      g.fillText(s, x, y);
+    }
+    function wrap(s, max) { var out = [], l = ''; Array.from(s).forEach(function (c) { if (g.measureText(l + c).width > max) { out.push(l); l = c; } else l += c; }); if (l) out.push(l); return out; }
+    function rr(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+    function route(c, pts) {
+      if (pts.length < 2) return;
+      var n = 256 * Math.pow(2, c.z), a = pts.map(function (p) { return [(p[0] - c.x) * n, (p[1] - c.y) * n]; }), lim = 0.8 * PD / SI;
+      g.beginPath();
+      for (var i = 1; i < a.length; i++) {
+        var p = a[i - 1], q2 = a[i];
+        if (p[1] > lim && q2[1] > lim) continue;
+        var cut = function (u, v) { if (u[1] <= lim) return u; var r = (lim - v[1]) / (u[1] - v[1]); return [v[0] + (u[0] - v[0]) * r, lim]; };
+        [cut(p, q2), cut(q2, p)].forEach(function (u, j) { var w = 1 - u[1] * SI / PD, X = W / 2 + u[0] / w, Y = OY + (CY - OY + u[1] * CO) / w; if (j) g.lineTo(X, Y); else g.moveTo(X, Y); });
+      }
+      g.lineCap = g.lineJoin = 'round'; g.lineWidth = 15; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke(); g.lineWidth = 10; g.strokeStyle = '#34e0ff'; g.stroke();
+    }
+    T.draw = function (f) {
+      if (T.bad) throw T.bad;
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      view(f.cam, function (k, x, y, px) { var t = T.tex.get(k); if (!t) return; gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform4f(uq, x, y, px, px); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+      g.globalAlpha = 1; g.drawImage(gc, 0, 0);
+      route(f.cam, f.line);
+      g.fillStyle = sa; g.fillRect(0, 0, W, H * 0.3); g.fillStyle = sz; g.fillRect(0, H * 0.74, W, H * 0.26);
+      if (!f.end) { g.beginPath(); g.arc(W / 2, CY, 23, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(W / 2, CY, 15, 0, 7); g.fillStyle = '#0a84ff'; g.fill(); }
+      if (!f.end) {
+        text(f.date, W / 2, 62, 27, 400, 'center'); text(f.time, W / 2, 124, 60, 700, 'center');
+        text(f.ev, 36, H - 136, 32, 700, 'left', W - 72);
+        text('経過時間', 36, H - 92, 23, 400, 'left'); text(f.el, 36, H - 48, 40, 700, 'left');
+        text('進んだ距離（おおよそ）', W / 2 + 10, H - 92, 23, 400, 'left'); text(f.km, W / 2 + 10, H - 48, 40, 700, 'left');
+      }
+      g.globalAlpha = 0.8; text('地図：国土地理院', W - 20, H - 14, 19, 400, 'right'); g.globalAlpha = 1;
+      if (f.ph && f.pa > 0) {
+        var k2 = Math.min(W * 0.76 / f.ph.width, H * 0.4 / f.ph.height), w2 = Math.round(f.ph.width * k2), h2 = Math.round(f.ph.height * k2), ls = [];
+        g.font = '400 28px ' + F;
+        (f.cap || []).forEach(function (s) { ls = ls.concat(wrap(s, w2 - 24)); });
+        var ch = ls.length ? ls.length * 38 + 18 : 0, s2 = 0.2 + 0.8 * f.pa, bw = w2 + 16, bh = h2 + 16 + ch;
+        g.save(); g.globalAlpha = Math.min(1, f.pa); g.translate(W / 2, CY - 42); g.scale(s2, s2);
+        g.fillStyle = '#fff'; rr(-bw / 2, -bh - 16, bw, bh, 34); g.fill(); g.beginPath(); g.moveTo(-18, -17); g.lineTo(18, -17); g.lineTo(0, 0); g.fill();
+        g.save(); rr(-w2 / 2, -bh - 8, w2, h2, 28); g.clip(); g.drawImage(f.ph, -w2 / 2, -bh - 8, w2, h2); g.restore();
+        g.fillStyle = '#1c1c1e'; g.textAlign = 'left'; g.font = '400 28px ' + F; ls.forEach(function (l, i) { g.fillText(l, -w2 / 2 + 12, -bh - 8 + h2 + 34 + i * 38); });
+        g.restore();
+      }
+      if (f.card && f.ca > 0) { g.globalAlpha = f.ca; g.fillStyle = f.end ? 'rgba(10,18,10,.4)' : 'rgba(10,18,10,.72)'; g.fillRect(0, 0, W, H); text(f.card[0], W / 2, H / 2 - 12, 62, 700, 'center', W - 60); text(f.card[1], W / 2, H / 2 + 46, 33, 400, 'center', W - 60); g.globalAlpha = 1; }
+    };
+    var enc = new VideoEncoder({
+      output: function (ch, meta) {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description) { var d = meta.decoderConfig.description; T.desc = d.buffer ? new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)) : new Uint8Array(d.slice(0)); }
+        var b = new Uint8Array(ch.byteLength); ch.copyTo(b); T.out.push({ b: b, key: ch.type === 'key', t: ch.timestamp });
+      },
+      error: function (e) { T.bad = e || new Error('encoder'); }
+    });
+    enc.configure(job.conf);
+    T.ts = 0; T.enc = enc;
+    T.emit = async function (ticks, key) {
+      while (enc.encodeQueueSize > 8 && !T.bad) await sleep(3);
+      if (T.bad) throw T.bad;
+      var us = Math.round(ticks / 90 * 1000), fr = new VideoFrame(cv, { timestamp: T.ts, duration: us });
+      T.ts += us;
+      try { enc.encode(fr, { keyFrame: key }); } finally { fr.close(); }
+      var now = performance.now();
+      if (now - (T.last || 0) > 24) { await breathe(); T.last = performance.now(); }   // 画面の操作が重くならないように、こまめにゆずる
+    };
+    T.end = function () { T.bad = T.bad || new Error('end'); try { if (enc.state !== 'closed') enc.close(); } catch (e) {} T.tex.clear(); var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); gc.width = cv.width = 1; };
+    return T;
+  }
+  // 2つの場所の間の飛び方（遠いときは、いったん引いてから寄る）
+  function fly(a, b) {
+    var w0 = H / Math.pow(2, a.z), w1 = H / Math.pow(2, b.z), dx = (b.x - a.x) * 256, dy = (b.y - a.y) * 256, d2 = dx * dx + dy * dy, d = Math.sqrt(d2);
+    if (d < w0 * 1e-4) return function (t) { return { x: a.x, y: a.y, z: a.z + (b.z - a.z) * t }; };
+    var r = Math.SQRT2, b0 = (w1 * w1 - w0 * w0 + 4 * d2) / (4 * w0 * d), b1 = (w1 * w1 - w0 * w0 - 4 * d2) / (4 * w1 * d), r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), r1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1), L = (r1 - r0) / r;
+    return function (t) {
+      var s = t * L, u = w0 / (2 * d) * (Math.cosh(r0) * Math.tanh(r * s + r0) - Math.sinh(r0)), w = w0 * Math.cosh(r0) / Math.cosh(r * s + r0);
+      return { x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y), z: Math.log2(H / w), u: u };
+    };
+  }
+  function ease(t) { return t * t * (3 - 2 * t); }
+  function elTxt(m) { m = Math.max(0, Math.round(m / 60)); return (m >= 60 ? Math.floor(m / 60) + '時間' : '') + (m % 60) + '分'; }
+  function kmTxt(n) { return n >= 10000 ? Math.round(n / 1000) + 'km' : n >= 1000 ? (n / 1000).toFixed(1) + 'km' : Math.round(n / 10) * 10 + 'm'; }
+
+  // 1場面（i 枚目の写真。i が枚数と同じなら最後の全体の画面）を描く
+  async function scene(T, J, i) {
+    var pts = J.pts, n = pts.length, F1 = 3000, first = true;
+    var put1 = async function (f, ticks, still) { if (!still) T.draw(f); if (J.job.stop) throw new Error('stop'); await T.emit(ticks, first); first = false; };
+    var roll = async function (sec, mk) { var k = Math.max(1, Math.round(sec * 30 / J.speed)); for (var j = 1; j <= k; j++) await put1(mk(j / k), F1); };
+    var hold = async function (sec) { var k = Math.max(1, Math.round(sec * 10 / J.speed)); for (var j = 0; j < k; j++) await put1(null, F1 * 3, true); };
+    var cam = function (p) { return { x: mx(p.ln), y: my(p.la), z: VZ }; };
+    if (i === n) {
+      var xs = pts.map(function (p) { return mx(p.ln); }), ys = pts.map(function (p) { return my(p.la); }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var zz = Math.min(VZ - 1, Math.log2(0.75 * W / 256 / Math.max(x1 - x0, 1e-9)), Math.log2(0.5 * H / 256 / Math.max(y1 - y0, 1e-9)));
+      var path = fly(cam(pts[n - 1]), { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.max(3, zz) }), all = pts.map(function (p) { return [mx(p.ln), my(p.la)]; });
+      await T.need([0, .25, .5, .75, .9, 1].map(path));
+      var fin = function (t, ca) { return { cam: path(ease(t)), line: all, end: true, card: [J.title, '写真 ' + n + '枚' + (J.went ? '・💮 ' + J.went + 'か所' : '')], ca: ca }; };
+      await roll(2, function (t) { return fin(t, 0); }); await hold(0.4); await roll(0.4, function (t) { return fin(1, t); }); await hold(2.8);
+      return;
+    }
+    var x = pts[i], prev = pts[i - 1], same = prev && prev.d === x.d, day = pts.filter(function (p) { return p.d === x.d; }), f0 = day[0], e = eventAt(x.d, x.p.t);
+    var done = pts.slice(0, i + 1).filter(function (p) { return p.d === x.d; }).map(function (p) { return [mx(p.ln), my(p.la)]; });
+    var km = 0; for (var j = 1; j < day.length && day[j - 1] !== x; j++) km += dist(day[j - 1], day[j]);
+    var st = function (c, s, dk, line, ev) { return { cam: c, line: line, date: label(x.d), time: hm(new Date(s * 1000).toISOString()), el: elTxt(s - f0.s), km: kmTxt(dk), ev: ev ? ev.title : '' }; };
+    var here = function (o) { return Object.assign(st(cam(x), x.s, km, done, e), o); };
+    var ph = await createImageBitmap(x.p.full), cap = [];
+    if (e && e.id && J.capAt[e.id] === i) { var mp = stamps(e); cap = Object.keys(mp).filter(function (k) { return mp[k].star || mp[k].say; }).map(function (k) { return k + ' ' + new Array((mp[k].star || 0) + 1).join('★') + ' ' + mp[k].say; }); }
+    try {
+      if (!same) {
+        await T.need([cam(x)]);
+        var num = days().indexOf(x.d), card = [num >= 0 ? (num + 1) + '日目' : J.title, label(x.d)];
+        await put1(here({ card: card, ca: 1 }), F1); await hold(1.6); await roll(0.5, function (t) { return here({ card: card, ca: 1 - t }); }); await hold(0.2);
+      } else {
+        var D = dist(prev, x);
+        if (D >= 12) {
+          var way = fly(cam(prev), cam(x)), pe = eventAt(prev.d, prev.p.t), old = done.slice(0, -1), cams = [];
+          for (j = 0; j <= 20; j++) cams.push(way(j / 20));
+          await T.need(cams);
+          await roll(Math.max(1.1, Math.min(4.5, 0.9 + Math.log(D / 12) * 0.42)), function (t) { var c = way(ease(t)), u = Math.max(0, Math.min(1, c.u === undefined ? t : c.u)); return st(c, prev.s + (x.s - prev.s) * u, km - D + D * u, old.concat([[c.x, c.y]]), pe); });
+        } else await T.need([cam(x)]);
+      }
+      await roll(0.35, function (t) { var q1 = 1 - t; return here({ ph: ph, cap: cap, pa: 1 + 1.4 * q1 * q1 * -q1 + 0.4 * q1 * q1 }); });
+      T.draw(here({ ph: ph, cap: cap, pa: 1 }));
+      await hold(cap.length ? 3.6 : 2.4);
+      await roll(0.25, function (t) { return here({ ph: ph, cap: cap, pa: 1 - t }); });
+    } finally { ph.close(); }
+  }
+
+  // ---- MP4 の形にまとめる ----
+  function mux(desc, scs) {
+    function u32(n) { return [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255]; }
+    function u16(n) { return [n >> 8 & 255, n & 255]; }
+    function str(s) { return s.split('').map(function (c) { return c.charCodeAt(0); }); }
+    function cat(a) { var n = 0; a.forEach(function (x) { n += x.length; }); var o = new Uint8Array(n), p = 0; a.forEach(function (x) { o.set(x, p); p += x.length; }); return o; }
+    function bx(t) { var b = cat([].slice.call(arguments, 1)); return cat([u32(b.length + 8), str(t), b]); }
+    var Z4 = [0, 0, 0, 0], sm = [], tot = 0, bytes = 0;
+    scs.forEach(function (s) { s.s.forEach(function (x) { sm.push(x); tot += x[1]; bytes += x[0]; }); });
+    var MX = [].concat(u32(65536), Z4, Z4, Z4, u32(65536), Z4, Z4, Z4, u32(0x40000000));
+    var runs = []; sm.forEach(function (x) { var l = runs[runs.length - 1]; if (l && l[1] === x[1]) l[0]++; else runs.push([1, x[1]]); });
+    var keys = []; sm.forEach(function (x, i) { if (x[2]) keys.push(i + 1); });
+    var flat = function (a) { return [].concat.apply([], a); };
+    function moov(base) {
+      var off = base, co = scs.map(function (s) { var o = off; s.s.forEach(function (x) { off += x[0]; }); return o; });
+      var avc1 = bx('avc1', Z4, [0, 0, 0, 1], Z4, Z4, Z4, Z4, u16(W), u16(H), u32(0x480000), u32(0x480000), Z4, [0, 1], new Uint8Array(32), [0, 24, 255, 255], bx('avcC', desc), bx('colr', str('nclx'), [0, 1, 0, 1, 0, 1, 0]));
+      var stbl = bx('stbl', bx('stsd', Z4, u32(1), avc1), bx('stts', Z4, u32(runs.length), flat(runs.map(function (r) { return u32(r[0]).concat(u32(r[1])); }))), bx('stss', Z4, u32(keys.length), flat(keys.map(u32))),
+        bx('stsc', Z4, u32(scs.length), flat(scs.map(function (s, i) { return u32(i + 1).concat(u32(s.s.length), u32(1)); }))), bx('stsz', Z4, Z4, u32(sm.length), flat(sm.map(function (x) { return u32(x[0]); }))), bx('stco', Z4, u32(co.length), flat(co.map(u32))));
+      var mdia = bx('mdia', bx('mdhd', Z4, Z4, Z4, u32(90000), u32(tot), [0x55, 0xc4, 0, 0]), bx('hdlr', Z4, Z4, str('vide'), new Uint8Array(12), str('Video'), [0]), bx('minf', bx('vmhd', [0, 0, 0, 1], new Uint8Array(8)), bx('dinf', bx('dref', Z4, u32(1), bx('url ', [0, 0, 0, 1]))), stbl));
+      return bx('moov', bx('mvhd', Z4, Z4, Z4, u32(90000), u32(tot), u32(65536), [1, 0, 0, 0], new Uint8Array(8), MX, new Uint8Array(24), u32(2)),
+        bx('trak', bx('tkhd', [0, 0, 0, 3], Z4, Z4, u32(1), Z4, u32(tot), new Uint8Array(16), MX, u32(W * 65536), u32(H * 65536)), mdia));
+    }
+    var ft = bx('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41')), m = moov(0), head = ft.length + m.length + 8;
+    m = moov(head);
+    return new Blob([ft, m, cat([u32(bytes + 8), str('mdat')])].concat(scs.map(function (s) { return s.data; })), { type: 'video/mp4' });
+  }
+
+  // ---- 全体の流れ ----
+  async function makeVideo() {
+    if (vd) return;
+    if (!canVideo()) { toast('このスマホでは作れません。iPhone の「画面収録」を使ってください'); return; }
+    var job = vd = { trip: S.trip.id, stop: false, t0: Date.now() }, err = null;
+    var tell = function (t, p) { bar('video', { text: t, pct: p, x: function () { if (confirm('動画づくりをやめますか？')) job.stop = true; } }); };
+    tell('🎬 動画の準備をしています', 0); flag(); stayOn(); drawBtn();
+    var T = null, saved = false;
+    try {
+      var pts = placed().map(function (x) { return Object.assign({}, x); }), sg = vsig(pts), n = pts.length, J = { job: job, pts: pts, speed: speed, title: S.trip.title, went: S.events.filter(function (e) { return Object.keys(stamps(e)).length; }).length, capAt: {} };
+      if (!n) throw new Error('stop');
+      pts.forEach(function (x, i) { var e = eventAt(x.d, x.p.t); if (e && e.id && J.capAt[e.id] === undefined) J.capAt[e.id] = i; });
+      job.conf = { width: W, height: H, bitrate: 5000000, framerate: 30, latencyMode: 'realtime', avc: { format: 'avc' } };
+      for (var cs = ['avc1.42E01F', 'avc1.42001F', 'avc1.4D401F', 'avc1.42E028'], c = 0, ok = false; c < cs.length && !ok; c++) { job.conf.codec = cs[c]; try { ok = (await VideoEncoder.isConfigSupported(job.conf)).supported; } catch (e) {} }
+      if (!ok) throw new Error('この端末では動画を作れません');
+      var pre = job.trip + '|' + sg + '|', kept = {}, desc = null;
+      var olds = await tx('readonly', function (s) { return s.getAllKeys(); }, 'video');
+      var drop = olds.filter(function (k) { return k.indexOf(job.trip + '|') === 0 && k.indexOf(pre) !== 0; });
+      if (drop.length) await tx('readwrite', function (s) { drop.forEach(function (k) { s.delete(k); }); }, 'video');
+      mp4 = null;
+      for (c = 0; c <= n; c++) if (olds.indexOf(pre + c) >= 0) { var r = await tx('readonly', function (s) { return s.get(pre + c); }, 'video'); kept[c] = r; desc = desc || r.desc; }
+      try { localStorage.setItem('shioriReplayVideo', JSON.stringify([job.trip, sg])); } catch (e) {}
+      for (var i = 0, tries = 0; i <= n;) {
+        tell('🎬 動画を作っています ' + Math.round(i / (n + 1) * 100) + '%', i / (n + 1));
+        if (kept[i]) { i++; continue; }
+        await seen();
+        if (job.stop) throw new Error('stop');
+        try {
+          if (!T) T = tools(job);
+          T.out = [];
+          var ticks = [], em = T.emit0 || (T.emit0 = T.emit);
+          T.emit = function (tk, key) { ticks.push(tk); return em(tk, key); };
+          await scene(T, J, i);
+          await T.enc.flush();
+          if (T.bad) throw T.bad;
+          if (T.out.length !== ticks.length || !T.out[0].key) throw new Error('frames');
+          if (desc && T.desc && !(desc.length === T.desc.length && desc.every(function (v, a) { return v === T.desc[a]; }))) { kept = {}; desc = T.desc; if (++tries > 4) throw new Error('desc'); i = 0; continue; }
+          desc = desc || T.desc;
+          if (!desc) throw new Error('desc');
+          var rec = { id: pre + i, desc: desc, data: await new Blob(T.out.map(function (x) { return x.b; })).arrayBuffer(), s: T.out.map(function (x, a) { return [x.b.length, ticks[a], x.key ? 1 : 0]; }) };
+          await tx('readwrite', function (s) { return s.put(rec); }, 'video');
+          kept[i] = rec; i++; tries = 0;
+        } catch (e) {
+          if (e.message === 'stop') throw e;
+          err = e; if (T) T.end(); T = null;
+          if (!document.hidden && ++tries > 4) throw e;
+          await sleep(400);
+        }
+      }
+      tell('🎬 動画をまとめています', 1);
+      var list2 = []; for (c = 0; c <= n; c++) list2.push(kept[c]);
+      var blob = mux(desc, list2), fin = { id: job.trip + '|' + sg + '|mp4', sig: sg, blob: blob };
+      await tx('readwrite', function (s) { for (var z = 0; z <= n; z++) s.delete(pre + z); return s.put(fin); }, 'video');
+      mp4 = { trip: job.trip, sig: sg, blob: blob, sec: (Date.now() - job.t0) / 1000 }; saved = true;
+    } catch (e) {
+      err = e; if (e.message !== 'stop') console.warn('動画', e);
+    }
+    if (T) T.end();
+    vd = null; try { localStorage.removeItem('shioriReplayVideo'); } catch (e) {}
+    flag(); stayOn();
+    if (saved) bar('video', { text: '🎬 動画ができました', go: ['保存する', saveVideo], x: function () { bar('video'); } });
+    else if (job.stop || err && err.message === 'stop') bar('video');
+    else bar('video', { text: err && err.name === 'QuotaExceededError' ? 'スマホの空きが足りません' : '動画を作れませんでした', go: ['もう一度', function () { if (S.trip.id === job.trip) makeVideo(); }], x: function () { bar('video'); } });
+    drawBtn();
+  }
+  function drawBtn() { var b = q('[data-fk=video]'); if (!b) return; var ok = mp4 && mp4.trip === S.trip.id && mp4.sig === vsig(placed()); b.disabled = !!vd; b.textContent = vd ? '🎬 動画を作っています…' : ok ? '🎬 できた動画を保存する' : '🎬 動画にして保存する'; b.dataset.ok = ok && !vd ? '1' : ''; }
+  async function findVideo() {
+    var trip = S.trip.id, id = trip + '|' + vsig(placed()) + '|mp4';
+    try { var r = await tx('readonly', function (s) { return s.get(id); }, 'video'); if (r && S.trip.id === trip) mp4 = { trip: trip, sig: r.sig, blob: r.blob }; } catch (e) {}
+    drawBtn();
+  }
+  function saveVideo() {
+    if (!mp4) return;
+    var f = new File([mp4.blob], 'furikaeri.mp4', { type: 'video/mp4' });
+    if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f] }).then(function () { bar('video'); }, function (e) { if (e.name !== 'AbortError') toast('保存の画面を開けませんでした。もう一度押してください'); });
+      return;
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = S.trip.title + 'のふりかえり.mp4'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000); bar('video');
+  }
+  // 画面を開き直したとき：途中の写真と動画の続きをする
+  async function resume() {
+    for (var i = 0; i < 60 && !(window.S && S.trip); i++) await sleep(500);
+    if (!S || !S.trip) return;
+    try { await load(); } catch (e) { return; }
+    try {
+      var left = await tx('readonly', function (s) { return s.getAll(); }, 'inbox');
+      if (left.length && !ad) await take(left);
+      var v = JSON.parse(localStorage.getItem('shioriReplayVideo') || 'null');
+      if (v && v[0] === S.trip.id && !vd) return makeVideo();
+    } catch (e) {}
+    if (!vd && !localStorage.getItem('shioriReplayVideo')) flag();
+  }
+
+  window.REPLAY = { open: open, resume: resume, _: { add: add, makeVideo: makeVideo, get mp4() { return mp4; }, get vd() { return vd; }, get took() { return took; }, exif: exif, placed: placed, get list() { return list; }, get play() { return play; } } };
 })();
