@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v387';
+  var CACHE = 'matome-v388';
   try {
     var rc = window.caches;
     if (rc) {
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '387', updOff = false, updLast = 0, updNew = false;
+  var SVER = '388', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -653,7 +653,7 @@
     TQ + '#updBar' + TN + ',' + TQ + '#mtPill' + TN + ',' + TQ + '#mtHint' + TN + ',' + TQ + '#testBn' + TN + ',' + TQ + '#wqPill' + TN + ',' + TQ + '#dropZones' + TN + ',' + (FACE === 'squat' ? '' : TQ + '.toast' + TN + ',') + '' + TQ + '.sysalert' + TN + ',' + TQ + '#staleBadge' + TN + '{top:calc(env(safe-area-inset-top,0px) + 56px)!important}' +
     // 各アプリの上の帯（#topband。もや対策）は、タブの上はしに少しかぶるので、時計の所の高さだけにする
     TQ + '#topband' + TN + '{height:env(safe-area-inset-top,0px)!important}' +
-    '#mtTop nav{display:grid;grid-template-columns:repeat(8,1fr);height:43px;box-sizing:border-box;padding:3px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
+    '#mtTop nav{display:grid;grid-template-columns:repeat(' + TOPORDER.length + ',1fr);height:43px;box-sizing:border-box;padding:3px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
     '#mtTop button' + TN + '{--b:#fff;position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:auto;height:37px;margin:0;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;color:#1c1c1e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
     '#mtTop button' + TN + '::after{content:"";position:absolute;inset:-6px 0}#mtTop button.cur' + TN + '{background:#e3e3e8;--b:#e3e3e8;color:#007aff}#mtTop button.tap' + TN + '{background:#e3e3e8;--b:#e3e3e8}' +
     '#mtTop svg{width:23px;height:23px;pointer-events:none}#mtTop.mt-ld button.cur svg{animation:mtpulse .8s ease-in-out infinite alternate}@keyframes mtpulse{to{opacity:.25}}' +
