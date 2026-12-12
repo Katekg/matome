@@ -4219,7 +4219,7 @@ function useupFix(l) {
       const sv = Math.max(2, Math.round(rows.reduce((a, q) => a + (+q.people || 2), 0)) || 2);
       const items = [...xs], g0 = items.reduce((a, x) => a + (gramsOf(x.s.name, x.left) || 50), 0); if (g0 > u.max * sv) continue;
       // 期限が近い余りも、入る分だけ足す
-      let g = g0; leftovers(S.plans, lim).filter(y => !items.some(x => x.s.id === y.s.id) && useupOk(u, y.s) && y.s.exp && y.s.exp <= shiftDay(d, 3)).forEach(y => { const gy = gramsOf(y.s.name, y.left) || 0; if (gy > 0 && g + gy <= u.max * sv) { items.push(y); g += gy; } });
+      let g = g0; leftovers(soup ? S.plans.filter(q => !rows.includes(q)) : S.plans, lim).filter(y => !items.some(x => x.s.id === y.s.id) && useupOk(u, y.s) && y.s.exp && y.s.exp <= shiftDay(d, 3)).forEach(y => { const gy = gramsOf(y.s.name, y.left) || 0; if (gy > 0 && g + gy <= u.max * sv) { items.push(y); g += gy; } });
       const r = useupRecipe(u, items, sv); if (!r) break;
       const nw = soup ? null : { id: newId(), date: d, meal: "夜", recipeId: r.id, title: r.title, status: "予定", leftover: "", people: "2" };
       const trial = soup ? S.plans.map(q => rows.includes(q) ? { ...q, recipeId: r.id, title: r.title } : q) : [...S.plans, nw];
@@ -4802,10 +4802,10 @@ const kindOf = r => {
 };
 // 献立に使ってよいレシピ: 本のレシピ、手で入れたレシピ（メモが【自分】で始まる）、白ごはん、牛乳・バナナ・納豆・豆腐のような材料1つのそのまま食べる物。
 // AIが考えたレシピは、2026-11-26から献立にもレシピ帳の検索にも出さない（前の献立の記録からは開ける）
-const isOwnR = r => /^【自分】/.test(String((r && r.memo) || ""));
+const isOwnR = r => /^【自分】/.test(String((r && r.memo) || "")), isUseupR = r => /^【使い切り】/.test(String((r && r.memo) || ""));
 const okRecipe = r => !!r && (!!bookOf(r) || isOwnR(r) || r.id === RICE_AM || r.id === RICE_LD || /^single0/.test(r.id) || ingsOf(r).filter(i => !/^(水|湯|お湯|ぬるま湯)$/.test(normName(i.name))).length === 1);
 // これからの献立に入っている、本のレシピではない料理（前に作られたAIのレシピなど）。「在庫から」で自分で入れた物は除く
-const notBookPlans = () => S.plans.filter(p => p.date >= today() && p.status !== "作った" && p.recipeId && !isOut(p) && (r => r && !okRecipe(r) && !/^在庫から/.test(r.memo || ""))(recipeOf(p.recipeId)));
+const notBookPlans = () => S.plans.filter(p => p.date >= today() && p.status !== "作った" && p.recipeId && !isOut(p) && (r => r && !okRecipe(r) && !isUseupR(r) && !/^在庫から/.test(r.memo || ""))(recipeOf(p.recipeId)));
 // 同じ料理名の写しは、料理名ごとに一番新しい1つだけ出す
 // 2026-12-03: 新しい調味料は買わない（本人の決定）。献立を組む間は、在庫に無い調味料（使わなくてもよい物は除く）が要る料理を選ばない
 //   野菜（塩玉キャベツなど）・本の別ページの仕込み物は調味料に数えない。豆みそ・白みそなどは、味噌が在庫にあれば味噌で作る
@@ -7481,7 +7481,7 @@ const protMin = c => 0, CHEAP_KEY = /^(鶏むね|豚|ひき肉|卵|豆腐|さば
 const protDish = r => !!r && kindOf(r) !== "主食" && !!protOf(r) && (+r.p || 0) >= 6;
 const BAL_DRINK = /^(牛乳|豆乳)/;
 const BAL_FD = /みかん|バナナ|りんご|キウイ|いちご|苺|ぶどう|柿|梨|オレンジ|グレープフルーツ|パイン|果物|フルーツ|チーズ|ヨーグルト/;
-const isSingleR = r => !!r && !bookOf(r) && !isOwnR(r) && kindOf(r) !== "主食";
+const isSingleR = r => !!r && !bookOf(r) && !isOwnR(r) && !isUseupR(r) && kindOf(r) !== "主食";
 const VEG_COL = [["緑", /小松菜|ほうれん草|ほうれんそう|ホウレンソウ|ブロッコリー|ピーマン|ちんげん|チンゲン|青梗菜|水菜|春菊|小ねぎ|万能ねぎ|青ねぎ|細ねぎ|にら|ニラ|枝豆|オクラ|いんげん|さやえんどう|絹さや|スナップ|きゅうり|胡瓜|レタス|アスパラ|豆苗|大葉|青じそ|ズッキーニ|ゴーヤ|菜の花|菜花|モロヘイヤ|グリーンピース|ルッコラ|ベビーリーフ|クレソン|三つ葉|みつば|セロリ|葉$|貝割れ|かいわれ|せり|そら豆|空豆/],
   ["赤や橙", /にんじん|人参|ニンジン|トマト|かぼちゃ|カボチャ|南瓜|パプリカ|赤ピーマン|ラディッシュ|紫キャベツ|ビーツ/],
   ["白や茶", /大根|だいこん|玉ねぎ|たまねぎ|玉葱|白菜|キャベツ|もやし|かぶ|カブ|じゃがいも|じゃが芋|ジャガイモ|ごぼう|れんこん|蓮根|カリフラワー|長ねぎ|^ねぎ|白ねぎ|しめじ|しいたけ|椎茸|えのき|エリンギ|まいたけ|舞茸|マッシュルーム|きのこ|なめこ|里芋|里いも|長芋|長いも|山芋|たけのこ|筍/]];
