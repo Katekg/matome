@@ -79,11 +79,16 @@ body.test #topband { background: #f59e0b; }
 .hub { list-style: none; margin: 0; padding: 0; } .hub li + li { border-top: 1px solid var(--line); }
 .hub button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 4px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .hub .hi { font-size: 1.35rem; width: 30px; text-align: center; flex: none; } .hub .hn { flex: 1; min-width: 0; font-weight: 700; } .hub .hc { color: var(--muted); font-size: .82rem; flex: none; } .hub .hv { color: var(--muted); font-size: 1.2rem; flex: none; }
-/* 2026-12-12: 右下のボタンは、下のタブと同じ段に並べる（旅のしおりと同じ置き方。本人の希望）。タブは左に寄せて、右にボタン2つ分の場所を空ける */
-#fabs { position: fixed; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 16; display: flex; gap: 8px; }
-html:not(.pc) #tabs:not(#_):not(#_):not(#_) { right: 132px !important; width: auto !important; }
-#fabs .fab { width: 52px; height: 52px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 1.7rem; line-height: 1; box-shadow: var(--shadow); display: grid; place-items: center; cursor: pointer; padding: 0; }
-#fabs .fab2 { background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 1.15rem; }
+/* 2026-12-12: 下の段は旅のしおりと同じ寸法・見た目にする（本人の希望）。
+   左に白い丸い帯（高さ66px・中のボタン58px）、右に同じ高さの丸いボタン（検索・追加）。左右の余白21px、下8px */
+html:not(.pc) #tabs:not(#_):not(#_):not(#_) { left: 21px !important; right: auto !important; top: auto !important; bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 13px)) !important; width: auto !important; max-width: none !important; display: flex !important; gap: 2px !important; padding: 4px !important; margin: 0 !important; border: 0 !important; border-radius: 999px !important; background: rgba(255, 255, 255, .9) !important; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 2px 14px rgba(0, 0, 0, .16) !important; }
+html:not(.pc) #tabs:not(#_):not(#_):not(#_) button { width: 80px !important; height: 58px !important; min-height: 58px !important; padding: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 1px !important; border-radius: 999px !important; background: transparent !important; color: #1c1c1e !important; font-size: 12px !important; font-weight: 600 !important; line-height: 1.2 !important; }
+html:not(.pc) #tabs:not(#_):not(#_):not(#_) button[aria-current] { background: #e9e9ee !important; color: #007aff !important; }
+html:not(.pc) #tabs:not(#_):not(#_):not(#_) button::before { width: 26px !important; height: 26px !important; margin: 0 auto !important; }
+#fabs { position: fixed; right: 21px; bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 13px)); z-index: 16; display: flex; gap: 12px; }
+#fabs .fab, #fabs .fab2 { width: 66px; height: 66px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 2px 14px rgba(0, 0, 0, .16); color: #007aff; }
+#fabs svg { width: 26px; height: 26px; pointer-events: none; }
+html:not(.pc) #app { padding-bottom: 96px !important; }
 html.pc #fabs { right: 24px; bottom: 24px; }
 
 /* 2026-12-12: 共通の部品（shim.js）が上の位置を強く指定するので、打ち消す（上と下の両方が効くと、縦に長い黒い枠になる） */
@@ -2228,10 +2233,8 @@ function drawFabs() {
   let box = $("fabs"); if (box) box.remove();
   if (S.tab === "menu" && S.draft) return;
   box = document.createElement("div"); box.id = "fabs";
-  box.innerHTML = `${S.tab !== "tools" ? `<button type="button" class="fab fab2" id="fabS" aria-label="検索">🔍</button>` : ""}<button type="button" class="fab" id="fabA" aria-label="追加">＋</button>`;
+  box.innerHTML = `${S.tab !== "tools" ? `<button type="button" class="fab fab2" id="fabS" aria-label="検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.4 15.4L20.5 20.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` : ""}<button type="button" class="fab" id="fabA" aria-label="追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
   document.body.appendChild(box);
-  // 下のタブと高さの中心をそろえる
-  { const t = $("tabs").getBoundingClientRect(); if (!isPc() && t.height) box.style.bottom = Math.max(4, Math.round(innerHeight - t.bottom + (t.height - 52) / 2)) + "px"; }
   const cats = () => String(S.settings["カテゴリ"] || "冷蔵室,瞬冷凍,野菜室,冷凍庫,コンロ下").split(",").map(x => x.trim()).filter(Boolean);
   $("fabA").onclick = () => {
     if (S.tab === "stock") return openAdd(cats());
