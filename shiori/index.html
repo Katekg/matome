@@ -146,12 +146,17 @@ html.v-trips .plus{visibility:hidden}
 /* 2026-12-12：固定は地を白のまま、名前の横の青い🔒だけで分かるようにする（本人）。
    終わった予定は灰色の地にして、色（赤の注意・青の🔒・絵の色）もなくす */
 .row .lk{color:#007aff}
+/* 2026-12-12：iPhone 純正カレンダーに近づける（本人）。札はうすい青の地に、左はしの細い青の縦線。白いカードと影はやめる。
+   左の時刻は細めの灰色。今の時刻は、予定の間に青い線 */
+.seg.row:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(90deg,transparent 0 38px,#007aff 38px 41px,#eaf1fe 41px)!important;box-shadow:none!important;border-radius:4px 10px 10px 4px!important}
+.seg.row>.box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;box-shadow:none!important;border:0!important}
+.seg.row .box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.seg.row .box b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.seg.row .em:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.seg.row .em .mt-e:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#1c1c1e!important}.seg.row .box small:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.seg.row .box .m:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#8a8a8e!important}.row.now>.at:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.dvl .row.now:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before{color:#8e8e93!important}.row.now .mk .lk:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#007aff!important}.row.now .mk .mt-e-warn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#ff3b30!important}
+.row>.at:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#8e8e93!important;font-weight:400!important}.row>.at.s:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#3c3c43!important}.dvl .row:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before{color:#aeaeb2!important}
+.nowl{flex:none;position:relative;height:2px;background:#007aff;margin:9px 0 9px 38px;border-radius:1px}.nowl span{position:absolute;left:-38px;top:50%;transform:translateY(-50%);background:#007aff;color:#fff;font-size:11px;font-weight:700;line-height:1;padding:3px 5px;border-radius:999px;font-variant-numeric:tabular-nums}html.editing .nowl,html.dragging .nowl{display:none}
 .gh{flex:none;display:flex;align-items:baseline;gap:8px;padding:12px 4px 4px;color:#6e6e73}.gh:first-child{padding-top:2px}.gh b{font-size:13px;font-weight:700}.gh small{font-size:11.5px;font-variant-numeric:tabular-nums}html.editing .gh{display:none}
-/* 今の予定は青い枠で囲む（2026-12-12 本人） */
-.row.now:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#fff!important;box-shadow:inset 0 0 0 2px #007aff!important;border-radius:18px!important}.row.now .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border:0!important}.row.now .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now .card b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now>.at.s:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now .em .mt-e:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#1c1c1e!important}.row.now .card small:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now .card .m:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now>.at.f:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#8a8a8e!important}.dvl .row.now:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before{color:#38383c!important}.row.now .mk .lk:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#007aff!important}.row.now .mk .mt-e-warn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#ff3b30!important}
+/* 今の予定の青い枠はやめて、今の時刻の線（青）にした（2026-12-12 本人。純正カレンダーに近づける） */
 .row.past:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:grayscale(1);opacity:.6!important}
-.row.past:not(.ride):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#e9e9ee!important;border-radius:18px!important}
-.row.past>.box.card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important}
+.row.past:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(90deg,transparent 0 38px,#c7c7cc 38px 41px,#f2f2f7 41px)!important}
 /* 注意は⚠の絵だけ赤（文字は赤くしない。2026-12-12 本人） */
 .mt-e-warn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#ff3b30!important}.row.wn .em{color:#ff3b30}
 .row .mk{display:flex;gap:3px;align-items:center;font-size:13px;flex:none;margin-left:-2px}.row .mk i{font-style:normal}.row .mk .lk.no{visibility:hidden}.row .top small{margin-left:auto}html.editing .row .lk{display:none}
@@ -636,13 +641,14 @@ function deepHtml(x, d, today, nm) {
 }
 function dayHtml(day, today, nm, only) {
   var list = only || S.events.filter(function (e) { return e.day === day; });
-  var nextDone = false, out = '', shown = null, heads = {};
+  var nextDone = false, out = '', shown = null, heads = {}, lineDone = !!only, nowLine = '<div class="nowl"><span>' + clock(nm) + '</span></div>';
   // まとまりの名前を、並びの中に小さな見出しとして入れる（開いたり閉じたりはしない。目印だけ。2026-12-12 本人）
   if (!only) (groups(day) || []).forEach(function (x) { heads[x.items[0].id] = '<div class="gh"><b>' + esc(x.name) + '</b><small>' + clock(mins(x.items[0].start)) + '〜' + clock(mins(x.items[x.items.length - 1].end)) + '</small></div>'; });
   function stamp(n) { if (n !== shown) { out += '<div class="at">' + clock(n) + '</div>'; shown = n; } }
   list.forEach(function (e, i) {
-    if (heads[e.id]) out += heads[e.id];
     var s = mins(e.start), en = mins(e.end), len = en - s, v = move(e), t = parts(e.title);
+    if (day === today && !lineDone && s - (v ? v.min : 0) > nm) { out += nowLine; lineDone = true; }   // 移動の前に今の時刻（見出しより上）
+    if (heads[e.id]) out += heads[e.id];
     var past = day < today || (day === today && en <= nm), on = day === today && s <= nm && nm < en;
     if (v) {
       var go = s - v.min, next = '';
@@ -652,6 +658,7 @@ function dayHtml(day, today, nm, only) {
       out += '<div class="seg leg' + (day < today || (day === today && go < nm) ? ' past' : '') + next + '" data-leg="' + esc(e.id) + '"><div class="em">' + v.icon + '</div>' +
         '<div class="txt">' + MOVES[v.icon] + v.min + '分' + (fl === 'AI' ? ' <span class="ai">🤖目安</span>' : fl ? ' <span class="chk">⚠確かめて</span>' : '') + (next ? '（出発まで' + span(go - nm) + '）' : '') + '</div></div>';
     }
+    if (day === today && !lineDone && s > nm) { out += nowLine; lineDone = true; }   // 移動中なら、移動の行と札の間
     var home = t.icon === '🏠', ride = home || /^(🚃|🚌|🚶)/.test(t.icon), memo = cardMemo(e);
     // 札（移動以外）の長さは左の始まり・終わりの時刻で分かるので出さない。今いる予定の「残り」と料金だけ
     var f = fee(e), time = [on ? '残り' + span(en - nm) : (home || !ride ? '' : span(len)), f && f.v ? yen(f.v) : ''].filter(Boolean).join('・');
@@ -665,6 +672,7 @@ function dayHtml(day, today, nm, only) {
       (!ride && memo ? '<div class="m">' + esc(memo.replace(/(^|・)⚠️?\s*/, '$1')) + '</div>' : '') + '</div></div>' + (editMode ? '<span class="hd" aria-label="' + (isFixed(e) ? '固定' : '上下に動かす') + '">' + (isFixed(e) ? '🔒' : '≡') + '</span>' : '') + '</button>';
     shown = en;
   });
+  if (day === today && !lineDone && list.length) out += nowLine;   // 全部終わったら、いちばん下に
   return out;
 }
 
