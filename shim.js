@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v491';
+  var CACHE = 'matome-v492';
   try {
     var rc = window.caches;
     if (rc) {
@@ -543,7 +543,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '491', updOff = false, updLast = 0, updNew = false;
+  var SVER = '492', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1450,7 +1450,6 @@
   //   何かがおかしくても 5 秒たったら必ず出す
   // 2026-12-13（本人の希望）: アプリの中で画面を切り替えたとき（押した・戻った直後に、画面の大きな部分の中身が別の物に入れ替わったとき）も、
   //   新しい中身がそろうまで隠して、まとめてふわっと出す。チェックを付けたなど、同じ画面の書き直し（中身の始まりが同じ）や、入力中は何もしない
-  function imgWait(el) { var im = el.querySelectorAll ? el.querySelectorAll('img') : [], vh = innerHeight; for (var i = 0; i < im.length && i < 60; i++) { if (im[i].complete) continue; var r = im[i].getBoundingClientRect(); if (r.bottom > 0 && r.top < vh && r.width) return true; } return false; }
   function fadeNav() {
     if (!window.matchMedia || matchMedia('(prefers-reduced-motion:reduce)').matches || !document.body || !document.body.animate) return;
     var armT = 0, last = 0, held = [], snap = null;
@@ -1462,7 +1461,7 @@
     function txt(list) { var t = ''; for (var i = 0; i < list.length && t.length < 200; i++) { var n = list[i]; if (n.nodeType === 1 && /^mt/.test(n.id || '')) continue; t += n.textContent || ''; } return t; }
     function inMt(el) { for (var e = el; e && e !== document.body; e = e.parentElement) if (/^mt/.test(e.id || '')) return true; return false; }
     function release() { var now = Date.now();
-      held = held.filter(function (h) { if ((now - last < 40 || imgWait(h.el)) && now - h.t < 400) return true;
+      held = held.filter(function (h) { if (now - last < 40 && now - h.t < 400) return true;
         try { h.a.cancel(); h.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); } catch (e) { } return false; });
       if (held.length) setTimeout(release, 20); }
     var mo = new MutationObserver(function (ms) { cb(ms); });
@@ -1512,8 +1511,8 @@
     (function tick() { if (done) return; var now = Date.now();
       var loading = document.querySelector('.mt-loading,.mt-loading-full,#mtSpin');
       var txt = 0; try { var k = document.body.children; for (var i = 0; i < k.length && txt < 10; i++) if (k[i].id !== 'mtTop' && !/^mt/.test(k[i].id || '')) txt += (k[i].textContent || '').trim().length; } catch (e) { }
-      var ready = !loading && txt >= 10 && now - last >= 40; if (ready && !readyAt) readyAt = now; if (!ready) readyAt = 0;
-      if ((ready && (now - readyAt >= 400 || !imgWait(document.body))) || now - t0 > 4000) show(); else setTimeout(tick, 20); })();
+      var ready = !loading && txt >= 10 && now - last >= 40;   // 画像は待たない（あとから出てよい・2026-12-13 本人）
+      if (ready || now - t0 > 4000) show(); else setTimeout(tick, 20); })();
   }
   function start() {
     try { palJs(); } catch (e) { }
