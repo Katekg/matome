@@ -996,7 +996,7 @@ function editFields(ans, style) {
 $('fabFind').onclick = function () { go('find'); };
 $('fabGear').onclick = function () { $('gear').onclick(); };
 // 散歩の記録：日々記録帳を「散歩」でしぼった形で開く
-$('walkLog').onclick = function () { location.href = '../hibi/?kind=' + encodeURIComponent('散歩'); };
+$('walkLog').onclick = function () { location.replace('../hibi/?kind=' + encodeURIComponent('散歩'));   // アプリを移るときは、ほかと同じく履歴に残さない };
 
 // ===== Apple Watch にまとめて送る（今日の一覧を、自分専用の番組としてフォローする）=====
 // 番組の URL は、知っている人ならだれでも読めるので、画面には出さずにコピーだけさせる
