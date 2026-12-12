@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v385';
+  var CACHE = 'matome-v386';
   try {
     var rc = window.caches;
     if (rc) {
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '385', updOff = false, updLast = 0, updNew = false;
+  var SVER = '386', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -688,7 +688,7 @@
     topW.addEventListener('click', function (e) {
       e.stopPropagation(); if (held) { held = false; return; }
       var b = e.target.closest('button'); if (!b) return; if (b.dataset.k === FACE) { window.dispatchEvent(new CustomEvent('mt:home')); return; }   // 今のアプリのタブは、そのアプリの最初の画面に戻る合図（使うアプリだけが受け取る）
-      b.classList.add('tap'); bkSave(); if (b.dataset.k === CUR) { try { sessionStorage.removeItem('mtBack:' + CUR); } catch (x) { } }   // 中に入れたアプリからは、入れ物の最初の画面へ
+      b.classList.add('tap'); bkSave(); try { sessionStorage.removeItem('mtParent:' + b.dataset.k); } catch (x) { } if (b.dataset.k === CUR) { try { sessionStorage.removeItem('mtBack:' + CUR); } catch (x) { } }   // 中に入れたアプリからは、入れ物の最初の画面へ
       location.replace(ROOT + b.dataset.k + '/');
     });
     window.addEventListener('pageshow', function (e) { if (e.persisted) topW.querySelectorAll('.tap').forEach(function (x) { x.classList.remove('tap'); }); });
@@ -706,6 +706,29 @@
     if (to === APP && u.search === location.search) return;
     e.preventDefault(); location.replace(u.href);
   });
+  // ---- 左のはしから右へなぞる「戻る」で、別のアプリへ出ないようにする（2026-12-12 本人の希望・全アプリ共通） ----
+  //   アプリを移っても、前のアプリの中の行き来（作品鑑賞帳の画面の切り替えなど）が履歴に残り、戻ると前のアプリへ出てしまっていた。
+  //   最初に画面を触ったとき、今の場所の上に同じ場所をもう1つ積む。戻ってその下まで来たら、アプリを出ずにここで受け止めて、
+  //   ・ほかのアプリから入った画面（スクワットニュース、「散歩の記録」の日々記録帳）なら、その入口（ニュースとレーニングの最初の画面）へ
+  //   ・それ以外は、そのアプリの最初の画面へ（mt:home の合図。受け取るアプリだけが動く）
+  function parentOf() { var p = ''; try { p = sessionStorage.getItem('mtParent:' + FACE) || ''; } catch (e) { } return p || INSIDE[FACE] || ''; }
+  function guardPush() { try { history.pushState({ mtTop: 1 }, '', location.href); } catch (e) { } }
+  function guardArm() {
+    if (window !== window.top || APP === 'home') return;
+    var st = history.state;
+    if (st && st.mtTop) return;                                  // 読み直したときなど、もう積んである
+    try { history.replaceState(Object.assign({}, st || {}, { mtBase: 1 }), '', location.href); } catch (e) { return; }
+    guardPush();
+  }
+  ['click', 'touchend', 'keydown'].forEach(function (t) { document.addEventListener(t, function arm() { document.removeEventListener(t, arm, true); guardArm(); }, true); });   // 押した手ごたえのあるときに積む（そうしないと「戻る」が飛ばすことがある）
+  window.addEventListener('popstate', function (e) {
+    if (!e.state || !e.state.mtBase) return;
+    guardPush();
+    var p = parentOf();
+    if (p) { try { sessionStorage.removeItem('mtBack:' + p); } catch (x) { } location.replace(ROOT + p + '/'); }
+    else window.dispatchEvent(new CustomEvent('mt:home'));
+  });
+  core.enter = function (to) { try { sessionStorage.setItem('mtParent:' + to, FACE); } catch (e) { } location.replace(ROOT + to + '/'); };   // 別のアプリを「この中の1つ」として開く（戻ると、ここへ戻る）
   // ---- 戻ったら、途中の画面から始める（2026-12-12 本人の希望・全アプリ共通） ----
   //   アプリを離れるとき（上のタブで移る・ホーム画面へ出る）に「見ていた画面」と「下へ進めた位置」をこの端末に覚え、次に開いたときにそこへ戻す。
   //   覚えるのはアプリを開いている間だけ（sessionStorage。アプリを閉じると消える）。画面の切り替えは、各アプリの仕組み（関数やボタン）をそのまま使う
