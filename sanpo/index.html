@@ -385,7 +385,11 @@ var I_EAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 var I_BAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8"/></g></svg>';
 var I_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/></svg>', I_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 [].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'archive' ? I_ARCH : i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
-function stampText(t) { return t ? whenText(t.slice(0, 10)) + ' ' + (+t.slice(11, 13)) + t.slice(13, 16) : ''; }
+function stampText(t) {   // 2026-12-12: 表から読むと「Sat Dec 12 2026 13:05:00 GMT+0900」の形で来ることがあり、「2026」とだけ出ていた。どの形でも日付と時刻にする
+  if (!t) return ''; t = String(t);
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(t)) { var d = new Date(t); if (isNaN(d)) return ''; var p = function (v) { return ('0' + v).slice(-2); }; t = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  return whenText(t.slice(0, 10)) + ' ' + (+t.slice(11, 13)) + t.slice(13, 16);
+}
 function sorted(l) { return l.map(function (x, i) { return [x, i]; }).sort(function (a, b) { var p = a[0].at || '', q = b[0].at || ''; return p < q ? 1 : p > q ? -1 : a[1] - b[1]; }).map(function (x) { return x[0]; }); }   // 新しく入った順
 function rowHtml(k, x) {
   var yt = k === 'yt', un = !isHeard(x), ar = isArch(x);
@@ -427,7 +431,7 @@ function updBtn(k, busy) {
 }
 function paintHeads() {
   if (!D) return;
-  var y = D.yt || {}, np = fresh('ep').length, ny = fresh('yt').length, upd = function (t) { return t ? 'アップデート：' + stampText(t) : ''; };
+  var y = D.yt || {}, np = fresh('ep').length, ny = fresh('yt').length, upd = function (t) { var x = stampText(t); return x ? '一覧を更新した日：' + x : ''; };
   $('nPod').textContent = np || ''; $('nYt').textContent = ny || '';
   $('boxUpd').textContent = busyRefresh ? '新しい回を集めています…' : upd(D.settings && D.settings.refreshedAt);
   var head = function (id, n, busy, at, btn, what) {
