@@ -1816,6 +1816,9 @@ const homeAs = (name, amt) => { const s = matchStock(name, null, true), b = ingC
   if (!sn || sn.includes(bn) || (bn.includes(sn) && !preOf(b, s))) return null;
   let a = String(amt || ""); if (/袋|パック/.test(a)) { const g = gramsOf(name, a); if (g > 0) a = withGram(s.name, Math.round(g) + "g"); }
   return { name: s.name, amount: a }; };
+// 2026-12-12: 電子レンジの料理をレシピの量より多く作るときは、分けて加熱する（量を倍にしても加熱時間は同じなので、真ん中が生になる。入れ物にも入りきらない。本人の希望）
+const micBatches = k => k > 1.15 ? Math.ceil(k - 0.15) : 1;
+const micStep = (t, k) => { const b = micBatches(k); return b > 1 && /電子レンジ|レンジ（|レンジで|レンジに/.test(t) ? `${t}（量が多いので、材料を${b}つに分けて${b}回加熱する。1回分の時間はこのまま）` : t; };
 const homeSteps = (r, t) => { let x = String(t || ""); ingsOf(r).forEach(g => { const h = homeAs(g.name, g.amount); if (!h) return; const b = ingCore(g.name);
   [...new Set([b, b.replace(/^袋入り/, "")])].filter(w => w.length >= 3).sort((p, q) => q.length - p.length).forEach(w => { x = x.split(w).join(h.name); }); }); return x; };
 function subOf(name, stock) {
@@ -3525,7 +3528,7 @@ function openSlot(d, m) {
           : subPlain(x) ? `<li><span class="nm">${esc(subPlain(x))}<small>${x.s ? `在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${esc(i.amts.map(a => userSubAmt(i.name, a)).join(" ＋ "))}</b></li>`
           : x.st === "sub" ? `<li><span class="nm">${esc(i.name)}<small>${esc(x.sub.use.split("・")[0])}で代用${x.sub.amount ? `（${esc(x.sub.amount)}）` : ""}${x.s ? `・在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${amt}<br><small>→ ${esc(x.sub.use.split("・")[0])}で代用</small></b></li>`
           : (h => h ? `<li><span class="nm">${esc(h.name)}<small>在庫: ${esc(s.qty)}</small></span><b>${esc(i.amts.map(a => cmAmt(h.name, homeAs(i.name, a).amount)).join(" ＋ "))}</b></li>` : `<li><span class="nm">${esc(i.name)}<small>${s ? `在庫: ${esc(s.qty)}` : "在庫なし"}</small></span><b>${amt}</b></li>`)(homeAs(i.name, i.amts[0])); }).join("")}</ul></div>
-      ${cooks.some(c => stepsOf(c.r).length) ? `<div class="card"><h3>作り方</h3>${cooks.map(c => `${cooks.length > 1 ? `<p class="note"><b>${esc(c.p.title)}</b></p>` : ""}<ol class="steps">${stepsOf(c.r).map(s => `<li>${esc(homeSteps(c.r, scaleSteps(s, c.k)))}</li>`).join("")}</ol>`).join("")}</div>` : ""}` : ""}
+      ${cooks.some(c => stepsOf(c.r).length) ? `<div class="card"><h3>作り方</h3>${cooks.map(c => `${cooks.length > 1 ? `<p class="note"><b>${esc(c.p.title)}</b></p>` : ""}<ol class="steps">${stepsOf(c.r).map(s => `<li>${esc(micStep(homeSteps(c.r, scaleSteps(s, c.k)), c.k))}</li>`).join("")}</ol>`).join("")}</div>` : ""}` : ""}
     ${uniq.some(p => !isOut(p) && !(+(recipeOf(p.recipeId) || {}).kcal > 0)) ? `<button class="btn ghost wide" id="slNut">🔢 カロリーを計算する（材料の量から）</button>` : ""}
     ${m === SIKOMI && !list.length ? `<div class="card"><h3>仕込みのレシピから選ぶ</h3><p class="note">浅漬けは、翌日の夜と翌々日の朝の副菜（作り置き）にも入ります。塩麹は、できたら在庫に入ります。</p><div class="grid2">${S.recipes.filter(r => /仕込み用/.test(r.memo || "")).map(r => `<button class="btn ghost" data-sik="${esc(r.id)}">${esc(r.title)}</button>`).join("")}</div></div>` : ""}
     ${!done && m !== SIKOMI ? `<div class="grid2 slalts"><button class="btn ghost" id="slAlt">🔁 違うものを食べたい</button>${list.some(p => p.status !== "作った") ? `<button class="btn ghost" id="slSkip">🚫 食べない</button>` : ""}</div>` : ""}
@@ -5757,7 +5760,7 @@ function drawCook() {
       return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${esc(sp || (hm && hm.name) || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
   // まん中: 手順の一覧（本の順・文は全部出す）。行を押すと赤い「済」のハンコ、もう一度押すと取り消し
   const box = $("cStep"), items = bkItems(c), talk = items.filter(x => x.kind === "talk"), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
-  const show = x => stepNo(homeSteps(c.r, scaleSteps(x.text, c.k)));
+  const show = x => stepNo(micStep(homeSteps(c.r, scaleSteps(x.text, c.k)), c.k));
   box.className = "cstep blist"; box.dataset.rid = c.r.id;
   box.innerHTML = (tn && td === tn ? `<div class="bfin"><b>${CK.review ? "この食事は調理済みです" : "完成　おつかれさまでした"}</b><button class="btn" id="cEnd2">調理モードを終える</button></div>` : "")
     + items.map(x => { if (x.kind === "talk") return "";
