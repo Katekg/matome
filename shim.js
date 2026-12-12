@@ -1008,6 +1008,8 @@
     dice: "<rect x='4.5' y='4.5' width='15' height='15' rx='3'/><path d='M9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01'/>",
     shop: "<path d='M5.5 8h13l1 12.5h-15zM9 8V6.5a3 3 0 0 1 6 0V8'/>",
     cup: "<path d='M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2'/>",
+    think: "<ellipse cx='13' cy='9.5' rx='7.5' ry='5.5'/><circle cx='6.6' cy='17' r='1.6'/><circle cx='3.9' cy='20.2' r='1'/>",   // マインド（日々記録帳）の考えごとの吹き出し（2026-12-12）
+    lock: "<rect x='5' y='11' width='14' height='9.5' rx='2.2'/><path d='M8.5 11V8a3.5 3.5 0 0 1 7 0v3'/>",
     shirt: "<path d='M8.5 4 4 6.5l1.5 4L8 9.5v10.5h8V9.5l2.5 1 1.5-4L15.5 4a3.5 3.5 0 0 1-7 0z'/>",
     compass: "<circle cx='12' cy='12' r='8.5'/><path d='M15 9l-1.8 4.2L9 15l1.8-4.2z'/>",
     pause: "<path d='M9 6v12M15 6v12'/>",
@@ -1023,7 +1025,7 @@
     '🍽': 'meal', '🍴': 'meal', '🍳': 'pan', '🎬': 'film', '🎧': 'phones', '🧳': 'bag', '🎒': 'bag', '💼': 'bag', '🧴': 'bottle', '🍚': 'rice', '🍱': 'bento', '🥕': 'leaf', '🥒': 'leaf', '🥬': 'leaf', '🐟': 'fish',
     '🔔': 'ring', '🎤': 'mic', '👬': 'people', '🤝': 'people', '👤': 'person', '💾': 'save', '🧾': 'receipt', '📜': 'receipt', '🏨': 'bldg', '🏥': 'bldg', '♨': 'onsen',
     '☀': 'sun', '☁': 'cloud', '🌫': 'cloud', '🌤': 'suncloud', '⛅': 'suncloud', '🌥': 'suncloud', '🌦': 'rain', '☔': 'rain', '⛈': 'rain', '🌧': 'rain', '🌙': 'moon', '🚪': 'door', '🔑': 'key', '🛡': 'shield', '🎲': 'dice', '🛍': 'shop',
-    '☕': 'cup', '👕': 'shirt', '💪': 'bell', '🧭': 'compass', '⏸': 'pause', '⏩': 'ff', '⬇': 'down', '⬆': 'up',
+    '☕': 'cup', '👕': 'shirt', '💭': 'think', '🔒': 'lock', '🔐': 'lock', '🗯': 'think', '💪': 'bell', '🧭': 'compass', '⏸': 'pause', '⏩': 'ff', '⬇': 'down', '⬆': 'up',
     '🤖': 'robot', '🎄': 'tree', '🗼': 'tower', '🍷': 'wine', '🎡': 'wheel', '🥐': 'bread', '🍞': 'bread', '🌅': 'sunrise', '🌄': 'sunrise', '🐰': 'rabbit', '🍔': 'burger', '🚤': 'ship', '⛴': 'ship', '🎢': 'coaster' };
   var EMCOL = { warn: 'var(--warn)', ok: 'var(--ok)', no: 'var(--bad)', ban: 'var(--bad)' };
   var EMRE = null; try { EMRE = new RegExp('(' + Object.keys(EMOJI).join('|') + ')[\\uFE0E\\uFE0F]?', 'u'); } catch (e) { }
