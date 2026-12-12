@@ -223,12 +223,20 @@ html.pc #sres{top:0}
 #sres .sr div{min-width:0;flex:1}#sres .sr b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #sres .sr span{display:block;font-size:12.5px;color:#8a8a8e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #sres .snet{color:#007aff;font-weight:600}
+#sres .shd{display:flex;justify-content:flex-end;margin:2px 0 4px}#sSelB{border:0;border-radius:99px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);padding:8px 16px;font:inherit;font-size:15px;font-weight:600;color:#1c1c1e}
+#sres .shl{background:#fff;border-radius:16px;overflow:hidden}
+#sres .sh{display:flex;align-items:center;border-top:.5px solid #e5e5ea}#sres .sh:first-child{border-top:0}
+#sres .shq{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:13px 14px;font:inherit;font-size:16px;color:#1c1c1e;text-align:left}
+#sres .shq svg{flex:none;width:22px;height:22px;fill:none;stroke:#007aff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sres .shq span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sres .shdel{flex:none;border:0;background:#ff3b30;color:#fff;font:inherit;font-size:14px;font-weight:600;border-radius:99px;padding:6px 12px;margin-right:12px}
+#sAllDel{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:#fff;color:#ff3b30;font:inherit;font-size:15px;font-weight:600;padding:12px}
 #sres .sempty{color:#8a8a8e;font-size:14px;text-align:center;margin:28px 0}
 </style>
 </head>
 <body>
 <div id="sres" hidden></div>
-<div id="sbar"><div class="spill"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="sq" type="search" placeholder="ポッドキャスト・YouTube・ニュース" enterkeyhint="search" autocomplete="off" aria-label="ぜんぶから検索"><button type="button" id="sqx" aria-label="消す" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="m9 9 6 6M15 9l-6 6" stroke="#fff"/></svg></button></div><button type="button" class="cir" id="sclose" aria-label="検索をやめる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="sbar"><div class="spill"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="sq" type="search" placeholder="検索" enterkeyhint="search" autocomplete="off" aria-label="ぜんぶから検索"><button type="button" id="sqx" aria-label="消す" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="m9 9 6 6M15 9l-6 6" stroke="#fff"/></svg></button></div><button type="button" class="cir" id="sclose" aria-label="検索をやめる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div id="fab"><button type="button" class="cir" id="fabFind" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button type="button" class="cir" id="fabGear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.830 2.830l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 <div id="scr">
   <header>
@@ -1027,17 +1035,17 @@ $('fabFind').onclick = function () {
   sRun();
 };
 function sClose() { $('sq').blur(); document.documentElement.classList.remove('srch', 'styping'); $('sres').hidden = true; }
-$('sclose').onclick = function () { $('sq').value = ''; sClose(); };
+$('sclose').onclick = function () { sRemember($('sq').value); $('sq').value = ''; sSel = false; sClose(); };
 $('sqx').onclick = function () { $('sq').value = ''; $('sq').focus(); sRun(); };
 $('sq').addEventListener('input', function () { clearTimeout(sRun.t); sRun.t = setTimeout(sRun, 120); });
-$('sq').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('sq').blur(); } });
+$('sq').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sRemember($('sq').value); $('sq').blur(); } });
 window.addEventListener('mt:home', function () { if (document.documentElement.classList.contains('srch')) sClose(); });
 function sNorm(t) { return String(t || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 96); }); }
 var SHIT = {};
 function sRun() {
   var q = $('sq').value.trim(), ws = sNorm(q).split(/\s+/).filter(Boolean), out = '', n = 0;
   $('sqx').hidden = !q;
-  if (!ws.length) { $('sres').innerHTML = '<p class="sempty">番組・動画・ニュースの名前やことばを入れてください</p>'; return; }
+  if (!ws.length) { sHist(); return; }
   var hit = function (parts) { var t = sNorm(parts.join(' ')); return ws.every(function (w) { return t.indexOf(w) >= 0; }); };
   var grp = function (title, rows) { if (!rows.length) return; n += rows.length; out += '<h3>' + title + '（' + rows.length + '）</h3><div class="sg">' + rows.slice(0, 30).join('') + '</div>'; };
   SHIT = {};
@@ -1052,8 +1060,26 @@ function sRun() {
   out += '<h3>新しい番組</h3><div class="sg"><button type="button" class="sr" data-k="net"><div><b class="snet">「' + esc(q) + '」でネットの番組をさがす</b><span>見つけた番組を「次も聞く」にできます</span></div></button></div>';
   $('sres').innerHTML = out;
 }
+// 検索の履歴（何も入れていないときに出す。iPhone のメールと同じ形。この端末だけに覚える・新しい順に20件）
+var SHL = lsGet('sqHist', []), sSel = false;
+function sRemember(q) { q = String(q || '').trim(); if (!q) return; SHL = [q].concat(SHL.filter(function (x) { return x !== q; })).slice(0, 20); lsSet('sqHist', SHL); }
+var I_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v4h4"/><path d="M12 8v4.5l3 2"/></svg>';
+function sHist() {
+  if (!SHL.length) { sSel = false; $('sres').innerHTML = '<p class="sempty">番組・動画・ニュースの名前やことばを入れてください</p>'; return; }
+  $('sres').innerHTML = '<div class="shd"><button type="button" id="sSelB">' + (sSel ? '完了' : '選択') + '</button></div><div class="shl' + (sSel ? ' sel' : '') + '">' +
+    SHL.map(function (q, i) { return '<div class="sh"><button type="button" class="shq" data-i="' + i + '">' + I_CLOCK + '<span>' + esc(q) + '</span></button>' + (sSel ? '<button type="button" class="shdel" data-i="' + i + '" aria-label="この履歴を消す">消す</button>' : '') + '</div>'; }).join('') + '</div>' +
+    (sSel ? '<button type="button" id="sAllDel">履歴をすべて消す</button>' : '');
+}
 $('sres').addEventListener('click', function (e) {
-  var b = e.target.closest('.sr'); if (!b) return; var k = b.dataset.k;
+  var h = e.target.closest('#sSelB,.shq,.shdel,#sAllDel');
+  if (h) {
+    if (h.id === 'sSelB') { sSel = !sSel; sHist(); }
+    else if (h.id === 'sAllDel') { if (confirm('検索の履歴をすべて消しますか？')) { SHL = []; lsSet('sqHist', SHL); sSel = false; sHist(); } }
+    else if (h.classList.contains('shdel')) { SHL.splice(+h.dataset.i, 1); lsSet('sqHist', SHL); sHist(); }
+    else { $('sq').value = SHL[+h.dataset.i] || ''; sRun(); }
+    return;
+  }
+  var b = e.target.closest('.sr'); if (!b) return; var k = b.dataset.k; sRemember($('sq').value);
   if (k === 'net') { var q = $('sq').value.trim(); sClose(); go('find'); $('findIn').value = q; if (q) $('findForm').requestSubmit ? $('findForm').requestSubmit() : $('findForm').onsubmit({ preventDefault: function () { } }); return; }
   if (k === 'sn') { try { sessionStorage.setItem('mtParent:squat', 'sanpo'); } catch (x) { } location.replace('../squat/?open=' + encodeURIComponent(b.dataset.id)); return; }
   $('sq').blur(); var x = SHIT[k + ':' + b.dataset.id]; if (x) openItem(k, x);
