@@ -566,7 +566,7 @@ function renderList(st) {
   const isW = st === "watched";
   if (!isW) { F.kind = "all"; F.now = false; }   // 2026-12-12: 種類と「今すぐ見られる」は、左下の3本線（フィルタ）に移した
   // 2026-12-09: 観たいの上の「224作品」はチップ「観たい 224」と重なるのでやめ、その場所に日々記録帳への案内を出す。種類はチップをやめてプルダウンに
-  app.innerHTML = header(isW ? "" : `<a class="reclink" href="${esc(NOTION_REC)}" target="_blank" rel="noopener">見た・読んだの記録はこちら（日々記録帳）↗</a>`, isW ? "rec" : "") +
+  app.innerHTML = header("", isW ? "rec" : "") +
     `<form class="qbar" id="qForm"><div class="fw"><button type="button" class="qside" id="fbtn" aria-label="しぼる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M6.5 12h11M9.5 17h5"/></svg></button><button type="button" id="flab"><b>フィルタ</b><span></span></button></div><div class="qpill"><svg class="qmag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="検索" aria-label="作品を探す" value="${esc(F.q)}" autocomplete="off"><button class="qx" type="button" id="qx" aria-label="検索をやめる"${F.q ? "" : " hidden"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="qside" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><a class="qside gearb" href="#chat" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.chat}</svg></a><button class="qside qplus" type="submit" id="netBtn" aria-label="ネットで探して追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></form>
      <div class="bhead" id="bhead" hidden></div><p class="msg" id="addMsg"></p><div id="netBox"></div><div id="homeBox"></div>` +
     (isW ? "" : `<div id="dailyBox"></div><h3 class="qhead" id="qhead">観たい</h3>`) + (!isW ? "" : `
@@ -633,10 +633,10 @@ function drawList() {
   let listHtml;
   if (nowOn) {
     const a1 = arr.filter(canNow), a2 = arr.filter(w => !canNow(w)); arr = a1.concat(a2);
-    const vis = arr.slice(0, shown), v1 = vis.filter(canNow), v2 = vis.filter(w => !canNow(w)), cards = l => `<div class="list">${l.map(w => qRow(w, st, badges)).join("")}</div>`;
+    const vis = arr.slice(0, shown), v1 = vis.filter(canNow), v2 = vis.filter(w => !canNow(w)), cards = l => `<div class="flist">${l.map(w => qRow(w, st, badges)).join("")}</div>`;
     listHtml = (v1.length ? `<h4 class="qsub">見放題で見られる<small>${a1.length}</small></h4>${cards(v1)}` : "") + (v2.length ? `<h4 class="qsub">そのほか（見放題にない・本・漫画）<small>${a2.length}</small></h4>${cards(v2)}` : "");
-  } else listHtml = `<div class="list">${arr.slice(0, shown).map(w => qRow(w, st, badges)).join("")}</div>`;
-  box.innerHTML = `${avgNote}${listHtml}` +
+  } else listHtml = st === "queue" ? `<div class="flist">${arr.slice(0, shown).map(w => qRow(w, st, badges)).join("")}</div>` : `<div class="list">${arr.slice(0, shown).map(w => cardHtml(w, st)).join("")}</div>`;
+  box.innerHTML = `${st === "queue" ? "" : avgNote}${listHtml}` +
     (arr.length > shown ? `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost more" type="button" id="more">残り${arr.length - shown}件を表示</button></div>` : "");
   bindCards(box);
   const m = $("#more"); if (m) m.onclick = () => { shown += 60; drawList(); };
@@ -973,7 +973,11 @@ function drawDaily() {
     const back = (ti - order.indexOf(k) + 7) % 7, fwd = (order.indexOf(k) - ti + 7) % 7 || 7;
     rows.forEach((r, i) => { if (!ffItem(its[i])) return; const s = its[i], bad = isBadItem(s), lt = Number(s.latest) || 0, se = seenEpOf(s);
       const lab = lt ? (se >= lt ? "最新まで見ています" : `第${se + 1}話を見た`) : r.seen ? "見たを取り消す" : "見た";
-      (bad ? BD : r.seen ? S : U).push({ html: swWrap("f", k + ":" + i, r.html, !r.seen && !bad, bad, lab), open: r.open, end: r.miss ? missEnd(k) : Infinity, back, fwd }); });
+      const key = normT(s.title), wk = (s.workId && works.find(x => x.id === s.workId)) || works.find(x => normT(x.title) === key), is = itemState(s), sk0 = pickSvc(s);
+      const t2 = lt ? `${se >= lt ? `第${lt}話まで見た` : `次は第${se + 1}話`}（${se}／${lt}話${s.total ? `・全${esc(s.total)}話` : ""}）` : `最新話は未確認${s.total ? `（全${esc(s.total)}話）` : ""}`;
+      const t3 = [sk0 ? SVC[sk0].label : esc(s.service || ""), r.miss ? `見逃し配信は${missText(k)}` : "", is === "ok" ? "" : STATE_LABEL[is], whenText(s) ? `配信 ${whenText(s)}` : ""].filter(Boolean).join(" ・ ");
+      const o = { key, img: picOf(wk) ? wk.img : "", emo: KEMO[s.kind] || "", t1: esc(s.title), right: k === tk ? "今日" : DL[k] + "曜", t2, t3, flag: r.miss && missUrgent(k) ? missText(k) : "", open: r.open, more: r.html };
+      (bad ? BD : r.seen ? S : U).push({ html: swWrap("f", k + ":" + i, o, !r.seen && !bad, bad, lab), open: r.open, end: r.miss ? missEnd(k) : Infinity, back, fwd }); });
     if (!its.length) empties.push(l);
     selAll += cs.filter(c => picked.has(c.id)).length; newAll += cs.filter(c => isFresh(k, c) && ffItem(c)).length;
     cs.filter(c => ffItem(c) && !FF.now).map(c => { const ck = "c:" + c.id, op = openRows.has(ck), fresh = isFresh(k, c), st0 = startOfCand(c), upc = st0 && st0 > today();
@@ -996,7 +1000,11 @@ function drawDaily() {
   else if (BOX === "cand") {
     const cl = CR.filter(x => VIS.bad || !candBad.has(x.c.id));
     body = cl.length ? `<p class="note">右になぞると追いかけに入れます。左になぞると「いまいち」の印が付きます。</p><div class="flist">${cl.map(x => { const bad = candBad.has(x.c.id);
-      return swWrap("c", x.c.id, x.h.replace(/<button class="btn[^"]*" type="button" data-c="([^"]*)"[^>]*>[^<]*<\/button>/, '<button class="btn ghost" type="button" data-cf="$1">追いかける</button>'), isFresh(x.k, x.c) && !bad, bad, "追いかける"); }).join("")}</div>` : `<p class="note">${ffOn() ? "フィルタに合う候補はありません。" : "今は候補はありません。毎日の自動更新で、新しく始まる作品が入ります。"}</p>`;
+      const c = x.c, ck = "c:" + c.id, op = openRows.has(ck), st0 = startOfCand(c), sk0 = pickSvc(c), wk = works.find(w => normT(w.title) === normT(c.title));
+      const o = { key: ck, img: picOf(wk) ? wk.img : "", emo: KEMO[c.kind] || "", t1: (isFresh(x.k, c) ? `<em class="mnew">新着</em>` : "") + esc(c.title), right: x.k === tk ? "今日" : DL[x.k] + "曜",
+        t2: [KL[c.kind] || "", c.filmarks != null ? `★${Number(c.filmarks).toFixed(1)}` : "", sk0 ? SVC[sk0].label : esc(c.service || ""), st0 && st0 > today() ? `${mdw(st0)}から` : ""].filter(Boolean).join(" ・ "), t3: esc(c.why || c.airNote || ""), open: op,
+        more: x.h.replace(/<button class="btn[^"]*" type="button" data-c="([^"]*)"[^>]*>[^<]*<\/button>/, '<button class="btn" type="button" data-cf="$1">追いかける</button>') };
+      return swWrap("c", c.id, o, isFresh(x.k, c) && !bad, bad, "追いかける"); }).join("")}</div>` : `<p class="note">${ffOn() ? "フィルタに合う候補はありません。" : "今は候補はありません。毎日の自動更新で、新しく始まる作品が入ります。"}</p>`;
   }
   box.innerHTML = body ? `<section class="sec">${body}</section>` : "";
   const csb = csOpen() ? $("#csBody") : null;
@@ -1753,11 +1761,22 @@ const isBadItem = s => !!(s && s.links && typeof s.links === "object" && s.links
 const candBad = new Set(store.get("cand-bad") || []), recBad = new Set(store.get("rec-bad") || []);
 const BAD_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8"/></g></svg>';
 const candList = () => cands.filter(c => !itemsOf(daily[c.day]).some(x => normT(x.title) === normT(c.title)));
-function swWrap(sk, sid, html, dot, bad, lab) {
+const FLAG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.2 4L17 12H6" fill="currentColor"/></svg>';
+const KEMO = { anime: "🌸", drama: "📺", movie: "🎬", manga: "💬", book: "📖", other: "✨" };
+function swWrap(sk, sid, o, dot, bad, lab) {
   const R = lab || { f: "見た", c: "追いかける", q: "見た", r: "観たいに入れる" }[sk];
-  return `<div class="swr ${dot ? "new" : ""} ${bad ? "bad" : ""}" data-sk="${sk}" data-sid="${esc(sid)}"><div class="swu" aria-hidden="true"><span class="swa">${esc(R)}</span><span class="swb">${bad ? "いまいちを外す" : "いまいち"}</span></div><div class="swf"><i class="sdot"></i>${bad ? `<i class="badm" aria-label="いまいち">${BAD_I}</i>` : ""}${html}</div></div>`;
+  const img = o.img ? `<img class="mmimg" src="${esc(o.img)}" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">` : `<span class="mmimg nopic">${o.emo || ""}</span>`;
+  return `<div class="swr mm ${dot ? "new" : ""} ${bad ? "bad" : ""} ${o.open ? "open" : ""}" data-sk="${sk}" data-sid="${esc(sid)}"><div class="swu" aria-hidden="true"><span class="swa">${esc(R)}</span><span class="swb">${bad ? "いまいちを外す" : "いまいち"}</span></div>` +
+    `<div class="swf"><button class="mmf" type="button" data-mt="${esc(o.key)}"><i class="sdot"></i>${bad ? `<i class="badm" aria-label="いまいち">${BAD_I}</i>` : ""}${img}<span class="mmtx"><span class="mt1"><b>${o.t1}</b><time>${o.right || ""}</time></span><span class="mt2"><span>${o.t2 || ""}</span>${o.flag ? `<i class="mflag" aria-label="${esc(o.flag)}">${FLAG_I}</i>` : ""}</span>${o.t3 ? `<span class="mt3">${o.t3}</span>` : ""}</span></button></div>` +
+    (o.open && o.more ? `<div class="mmx">${o.more}</div>` : "") + `</div>`;
 }
-const qRow = (w, st, badges) => { const bad = isBadW(w); return swWrap("q", w.id, cardHtml(w, st, badges && badges.get(w.id)), w.status === "queue" && canWork(w) && !bad, bad); };
+function qRow(w, st, badges) {
+  const bad = isBadW(w), vod = w.kind !== "book" && w.kind !== "manga" ? paidSvcs(w) : [], bd = badges && badges.get(w.id);
+  const t2 = [KL[w.kind] || "その他", bd ? bd.replace(/<[^>]+>/g, "") : "", vod.length ? `${vod.join("・")}で見放題` : ""].filter(Boolean).map(esc).join(" ・ ");
+  const t3 = esc(w.progress || (w.waitFor ? `待っているもの: ${w.waitFor}${w.dueDate ? `（${w.dueDate}）` : ""}` : "") || w.note || [w.creator, w.period, w.service].filter(Boolean).join(" ・ "));
+  const due = dueBadge(w).replace(/<[^>]+>/g, "");
+  return swWrap("q", w.id, { key: "q:" + w.id, img: picOf(w) ? w.img : "", emo: KEMO[w.kind], t1: esc(w.title), right: w.avg != null ? "★" + w.avg.toFixed(1) : "", t2, t3, flag: due, open: openCard === w.id, more: openCard === w.id ? cardHtml(w, st, bd) : "" }, w.status === "queue" && canWork(w) && !bad, bad);
+}
 function boxCounts() {
   let fn = 0, fu = 0; DAYS.forEach(([k]) => itemsOf(daily[k]).forEach(s => { if (isBadItem(s)) return; fn++; const is = itemState(s); if (!(isSeen(k, s) && !isUnsure(s, is))) { const wk = s.workId && works.find(x => x.id === s.workId); if (!(wk && wk.status === "watched") && is !== "done") fu++; } }));
   const cl = candList().filter(c => !candBad.has(c.id)), q = works.filter(w => w.status === "queue" && !isBadW(w));
@@ -1771,8 +1790,10 @@ function drawHome() {
   if (!loaded) { el.innerHTML = loadingHtml(); return; }
   const c = boxCounts(), sub = { follow: "未視聴", cand: "新着", queue: "今すぐ見られる" };
   el.innerHTML = `<div class="hrows">${BOXES.map(b => `<a class="hrow" href="#box-${b}"><i>${micon(HICON[b])}</i><span>${BOXL[b]}</span>${c[b][1] ? `<b class="unb" aria-label="${sub[b]} ${c[b][1]}件">${c[b][1]}</b>` : ""}<em>${c[b][0] || ""}</em></a>`).join("")}</div>
+    <div class="hrows"><a class="hrow" id="recLog" href="../hibi/?kind=${encodeURIComponent("映像,本")}"><i>${micon("cal")}</i><span>見た・読んだの記録</span><em>日々記録帳</em></a></div>
     <p class="note hnote">青い数字は、追いかけ＝未視聴、追いかけ候補＝新着、観たい＝今すぐ見られる作品の数です。</p>`;
 }
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("#recLog"); if (!a) return; e.preventDefault(); location.replace(a.getAttribute("href")); });   // アプリを移るときは、履歴に残さない
 function drawBhead() {
   const el = $("#bhead"); if (!el) return;
   if (!BOX || view !== "queue") { el.hidden = true; el.innerHTML = ""; return; }
@@ -1781,7 +1802,9 @@ function drawBhead() {
   const n = BOX === "queue" ? works.filter(w => w.status === lst && ffWork(w) && (!FF.now || canWork(w)) && (VIS.bad || !isBadW(w))).length : c[0];
   const srt = BOX === "queue" ? (QSORT.find(x => x[0] === (lst === "queue" ? F.qsort : F.qsort === "aff" ? "score" : F.qsort)) || QSORT[1])[1] : BOX === "follow" ? "見る順" : "";
   el.hidden = false;
-  el.innerHTML = `<a class="bback" href="#" aria-label="一覧の表へ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></a><h2>${esc(lab)}<small>${n || ""}</small></h2>${srt ? `<small class="bsrt">${esc(srt)}</small>` : ""}`;
+  const un = { follow: "未視聴", cand: "新着", queue: "今すぐ見られる" }[BOX], u = BOX === "queue" && lst !== "queue" ? 0 : c[1];
+  const sub = [`${n || 0}作品`, un && u ? `${un} ${u}` : "", srt].filter(Boolean).join(" ・ ");
+  el.innerHTML = `<a class="bback" href="#" aria-label="一覧の表へ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></a><div class="btt"><h2>${esc(lab)}</h2><small>${esc(sub)}</small></div>`;
 }
 function showBoxVis() {
   app.dataset.box = BOX; document.documentElement.classList.toggle("skhome", view === "queue" && !BOX);
@@ -1794,7 +1817,7 @@ function drawRecList(box) {
   const items = recs.items.filter(x => (VIS.bad || !recBad.has(x.title)) && (!FF.kinds.length || FF.kinds.includes(x.kind))), canGen = !recBusy && sampleState === "ready" && loaded;
   if (!recs.items.length && !recBusy && !recTried && sampleState === "ready" && loaded) { recTried = true; genRecs(); }
   box.innerHTML = `<div class="rechead"><span class="note">好みの傾向と高評価の作品から、AIが選んだ作品です。</span><button class="linkbtn" type="button" id="recMore2" ${canGen ? "" : "disabled"}>${recBusy ? "考え中…" : "別のおすすめ"}</button></div>` +
-    (items.length ? `<div class="flist">${items.map(x => swWrap("r", x.title, `<div class="rrow"><b>${esc(x.title)}</b><span class="meta">${esc(KL[x.kind] || "")} ・ <a class="ext" href="${esc(searchUrl(x.title, x.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a></span></div>`, false, recBad.has(x.title))).join("")}</div>`
+    (items.length ? `<div class="flist">${items.map(x => { const op = openRows.has("r:" + x.title); return swWrap("r", x.title, { key: "r:" + x.title, emo: KEMO[x.kind], t1: esc(x.title), t2: esc(KL[x.kind] || ""), t3: "右になぞると観たいに入ります", open: op, more: `<a class="ext" href="${esc(searchUrl(x.title, x.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a>` }, false, recBad.has(x.title)); }).join("")}</div>`
       : `<p class="note">${recBusy ? "好みと高評価の作品から選んでいます…（最大1分ほどかかります）" : recs.items.length ? "フィルタに合う作品はありません。" : sampleState === "off" ? "AIを呼び出せないので、おすすめを出せません。" : "「別のおすすめ」を押すと出ます。"}</p>`) +
     (recMsg ? `<p class="${recMsg.endsWith("登録しました。") ? "ok" : "msg"}">${esc(recMsg)}</p>` : "");
   const m = box.querySelector("#recMore2"); if (m) m.onclick = () => genRecs();
@@ -1849,12 +1872,19 @@ async function swAct(sk, sid, dir) {
     recs.items = recs.items.filter(y => y.title !== x.title); saveRecs(); drawList(); noteMsg(`「${x.title}」を観たいに入れました`);
   }
 }
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-mt]"); if (!b || Date.now() - swClickAt < 400) return;
+  const key = b.dataset.mt, top0 = b.getBoundingClientRect().top, find = () => Array.from(document.querySelectorAll("[data-mt]")).find(x => x.dataset.mt === key);
+  if (key.startsWith("q:")) { const id = key.slice(2); openCard = openCard === id ? null : id; formDirty = false; drawList(); }
+  else { if (openRows.has(key)) openRows.delete(key); else openRows.add(key); userScrolled = true; if (key.startsWith("r:")) drawList(); else drawDaily(); }
+  keepPos(find, top0);
+});
 // 行を左右になぞる（さんぽっどキャストと同じ）。大きくなぞって離すと、その動きをする。途中で戻すと何もしない
 let SWG = null, swClickAt = 0;
 const swPaint = (r, x) => { const f = r.querySelector(".swf"); if (f) f.style.transform = x ? `translateX(${x}px)` : ""; r.classList.toggle("gr", x > 0); r.classList.toggle("gl", x < 0); r.classList.toggle("full", Math.abs(x) > Math.min(110, r.offsetWidth * .3)); };
 document.addEventListener("pointerdown", e => {
   const r = e.target.closest && e.target.closest(".swr"); if (!r || SWG || (e.pointerType === "mouse" && e.button)) return;
-  if (e.target.closest("input, textarea, select, .ratef, .dmore, .cdetail, .svcpick")) return;
+  if (e.target.closest("input, textarea, select, .mmx")) return;
   SWG = { r, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, on: false };
 }, true);
 document.addEventListener("pointermove", e => {
