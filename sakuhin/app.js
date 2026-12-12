@@ -437,23 +437,31 @@ function drawNet() {
   vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit);
   document.addEventListener("focusin", fit); document.addEventListener("focusout", () => setTimeout(fit, 60));
 })();
-// 2026-12-12: ＋のシート。上は作品名を打つバー（押すとキーボード。打って検索でネットで探す）、下は新しく追いかける候補（drawDaily が中身を描く）
+// 2026-12-12: ＋の画面（ユーザー決定）。下のバーはそのまま上に残し、＋は同じ場所で×（閉じる）になり、検索窓は「作品名を入れてネットで探す」になる。
+// 画面の中身は新しく追いかける候補（drawDaily が描く）。バーを上に残すため、dialog ではなく、バーより下の重なりに置く
+const csOpen = () => document.documentElement.classList.contains("csopen");
 function openCandSheet() {
   let d = document.getElementById("cs");
-  if (!d) {
-    d = document.createElement("dialog"); d.id = "cs"; document.body.appendChild(d);
-    d.innerHTML = `<div class="hd"><button type="button" class="csx" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>追加する</h2></div>
-      <form class="csbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input type="search" enterkeyhint="search" placeholder="作品名を入れてネットで探す" aria-label="作品名を入れてネットで探す" autocomplete="off"></form>
-      <div class="cap">新しく追いかける候補</div><div id="csBody"></div>`;
-    d.addEventListener("click", ev => { if (ev.target === d) { const r = d.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) d.close(); } else if (ev.target.closest(".csx")) d.close(); });
-    d.querySelector(".csbar").onsubmit = e => { e.preventDefault(); const v = d.querySelector(".csbar input").value.trim(); if (!v) return; d.close(); $("#q").value = v; netSearch(); };
-    d.addEventListener("close", () => { d.querySelector(".csbar input").value = ""; drawDaily(); });
+  const host = document.getElementById("scr") || document.body;   // 下のバーと同じ重なりの中に置く（body に置くと、バーより上に重なってしまう）
+  if (!d || d.parentNode !== host) {
+    if (d) { d.remove(); const ob = document.getElementById("csbk"); if (ob) ob.remove(); }
+    const bk = document.createElement("div"); bk.id = "csbk"; host.appendChild(bk); bk.onclick = closeCandSheet;
+    d = document.createElement("div"); d.id = "cs"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "追加する"); host.appendChild(d);
+    d.innerHTML = `<div class="hd"><h2>追加する</h2></div><div class="cap">新しく追いかける候補</div><div id="csBody"></div>`;
   }
-  d.showModal(); d.scrollTop = 0; drawDaily();
+  const q = $("#q"); q.value = ""; F.q = ""; $("#qx").hidden = true; drawList();
+  document.documentElement.classList.add("csopen"); $("#qForm").classList.remove("hasq"); q.placeholder = "作品名で探す"; $("#netBtn").setAttribute("aria-label", "閉じる");
+  d.scrollTop = 0; drawDaily();
+}
+function closeCandSheet() {
+  if (!csOpen()) return;
+  document.documentElement.classList.remove("csopen"); const q = $("#q"); if (q) { q.placeholder = "検索"; q.blur(); } const b = $("#netBtn"); if (b) b.setAttribute("aria-label", "ネットで探して追加");
+  drawDaily();
 }
 async function netSearch() {
   const q = String($("#q").value || "").trim(), b = $("#netBtn");
-  if (!q) { openCandSheet(); return; }   // 2026-12-12: 何も打たずに＋ → 新しく追いかける候補と、名前を打つバーのシート（ユーザー決定）
+  if (csOpen()) { closeCandSheet(); if (!q) return; }   // ＋の画面では、何も打っていなければ×（閉じる）、打っていればネットで探す
+  else if (!q) { openCandSheet(); return; }   // 2026-12-12: 何も打たずに＋ → 新しく追いかける候補と、名前を打つバーのシート（ユーザー決定）
   b.disabled = true; b.classList.add("busy"); $("#q").blur(); scTo(0); addMsg("ネットで探しています…");
   try { addCands = (await rpc("searchWorks", q)) || []; netQ = q; addMsg(""); drawNet(); }
   catch { addMsg("ネットで探せませんでした。少しして、もう一度試してください。"); }
@@ -555,7 +563,8 @@ function renderList(st) {
      <div id="listBox"></div>`;
   bindTabs();
   if (isW) $("#sort").value = F.sort;
-  $("#q").oninput = e => { F.q = e.target.value; $("#qx").hidden = !F.q; shown = 60; scTo(0); store.set("filt", { ...F, q: "" }); drawList(); };
+  $("#q").oninput = e => { if (csOpen()) { $("#qForm").classList.toggle("hasq", !!e.target.value.trim()); return; }   // ＋の画面では、打っても下の一覧はしぼらない
+    F.q = e.target.value; $("#qx").hidden = !F.q; shown = 60; scTo(0); store.set("filt", { ...F, q: "" }); drawList(); };
   if (isW) $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
   $("#qx").onclick = () => { F.q = $("#q").value = ""; $("#qx").hidden = true; $("#q").blur(); shown = 60; drawList(); };
   $("#fbtn").onclick = () => { if (ffOn()) { FF = { kinds: [], svcs: [], now: false }; F.qstatus = "queue"; store.set("filt", { ...F, q: "" }); ffApply(); } else openFl(); };   // 青いとき（しぼっているとき）は、押すと元に戻る（日々記録帳と同じ）
@@ -968,7 +977,7 @@ function drawDaily() {
     + (newAll ? `<p class="note">新しく追いかける候補に新着が${newAll}件あります（右下の「＋」で見られます）</p>` : "");
   visN = { seen: S.length, cand: C.length + rnd.length };
   box.innerHTML = `<section class="sec">${refreshWarn()}${flat}</section>`;
-  const csd = document.getElementById("cs"), csb = csd && csd.open ? csd.querySelector("#csBody") : null;
+  const csb = csOpen() ? $("#csBody") : null;
   if (csb) csb.innerHTML = pick ? pick.replace(/<summary>[\s\S]*?<\/summary>/, "").replace(/^<details[^>]*>/, '<div class="cands csin">').replace(/<\/details>$/, "</div>") : `<p class="note">今は候補はありません。上のバーに作品名を入れると、ネットで探せます。</p>`;
   const $$ = sel => [box, csb].filter(Boolean).flatMap(r => Array.from(r.querySelectorAll(sel)));   // 押したときの動きは、シートの中の候補にも付ける
   $$("[data-day]").forEach(b => b.onclick = () => {
