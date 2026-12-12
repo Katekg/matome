@@ -146,6 +146,9 @@ html.v-trips .plus{visibility:hidden}
 /* 2026-12-12：固定は地を白のまま、名前の横の青い🔒だけで分かるようにする（本人）。
    終わった予定は灰色の地にして、色（赤の注意・青の🔒・絵の色）もなくす */
 .row .lk{color:#007aff}
+.gh{flex:none;display:flex;align-items:baseline;gap:8px;padding:12px 4px 4px;color:#6e6e73}.gh:first-child{padding-top:2px}.gh b{font-size:13px;font-weight:700}.gh small{font-size:11.5px;font-variant-numeric:tabular-nums}html.editing .gh{display:none}
+/* 今の予定は青い枠で囲む（2026-12-12 本人） */
+.row.now:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#fff!important;box-shadow:inset 0 0 0 2px #007aff!important;border-radius:18px!important}.row.now .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border:0!important}.row.now .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now .card b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now>.at.s:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now .em .mt-e:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#1c1c1e!important}.row.now .card small:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now .card .m:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.row.now>.at.f:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#8a8a8e!important}.dvl .row.now:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before{color:#38383c!important}.row.now .mk .lk:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#007aff!important}.row.now .mk .mt-e-warn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#ff3b30!important}
 .row.past:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:grayscale(1);opacity:.6!important}
 .row.past:not(.ride):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#e9e9ee!important;border-radius:18px!important}
 .row.past>.box.card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important}
@@ -633,9 +636,12 @@ function deepHtml(x, d, today, nm) {
 }
 function dayHtml(day, today, nm, only) {
   var list = only || S.events.filter(function (e) { return e.day === day; });
-  var nextDone = false, out = '', shown = null;
+  var nextDone = false, out = '', shown = null, heads = {};
+  // まとまりの名前を、並びの中に小さな見出しとして入れる（開いたり閉じたりはしない。目印だけ。2026-12-12 本人）
+  if (!only) (groups(day) || []).forEach(function (x) { heads[x.items[0].id] = '<div class="gh"><b>' + esc(x.name) + '</b><small>' + clock(mins(x.items[0].start)) + '〜' + clock(mins(x.items[x.items.length - 1].end)) + '</small></div>'; });
   function stamp(n) { if (n !== shown) { out += '<div class="at">' + clock(n) + '</div>'; shown = n; } }
   list.forEach(function (e, i) {
+    if (heads[e.id]) out += heads[e.id];
     var s = mins(e.start), en = mins(e.end), len = en - s, v = move(e), t = parts(e.title);
     var past = day < today || (day === today && en <= nm), on = day === today && s <= nm && nm < en;
     if (v) {
@@ -931,7 +937,8 @@ window.addEventListener('resize', function () { if (!isPc() && S) pageTo(false);
 // 中身の画面では、左から右へなぞると全体の画面に戻る（指について動く）。右から左は何もしない＝日の切り替えは全体の画面だけ
 (function () {
   var x0 = 0, y0 = 0, dx = 0, on = false, el = null, L = $('list');
-  L.addEventListener('touchstart', function (e) { if (!deep || editMode || e.touches.length !== 1) { el = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; el = L.querySelector('.dcol[data-day="' + deep.day + '"] .dv'); }, { passive: true });
+  // 2026-12-12：まとまりの画面はやめたので、1日目（いちばん左）で左から右へなぞると、旅を選ぶ画面へ行く（本人）
+  L.addEventListener('touchstart', function (e) { if (editMode || e.touches.length !== 1 || days().indexOf(day) !== 0 || L.scrollLeft > 2) { el = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; el = L.querySelector('.dcol[data-day="' + day + '"] .dv'); }, { passive: true });
   L.addEventListener('touchmove', function (e) {
     if (!el) return; var t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
     if (!on) { if (Math.abs(ddx) < 10 && Math.abs(ddy) < 10) return; if (ddx <= 0 || Math.abs(ddy) > Math.abs(ddx)) { el = null; return; } on = true; el.style.transition = 'none'; }
@@ -940,7 +947,7 @@ window.addEventListener('resize', function () { if (!isPc() && S) pageTo(false);
   }, { passive: false });
   var end = function () {
     if (!el || !on) { el = null; return; } var e2 = el; el = null; on = false;
-    if (dx > 70) { e2.style.transition = 'transform .14s ease-in,opacity .14s'; e2.style.transform = 'translateX(100%)'; e2.style.opacity = '0'; setTimeout(goBack, 130); }
+    if (dx > 70) { e2.style.transition = 'transform .14s ease-in,opacity .14s'; e2.style.transform = 'translateX(100%)'; e2.style.opacity = '0'; setTimeout(function () { setView('trips'); e2.style.transition = 'none'; e2.style.transform = ''; e2.style.opacity = ''; }, 130); }
     else { e2.style.transition = 'transform .16s ease-out,opacity .16s'; e2.style.transform = ''; e2.style.opacity = ''; }
   };
   L.addEventListener('touchend', end); L.addEventListener('touchcancel', end);
@@ -972,7 +979,7 @@ function addEvent(d) {
   eventSheet({ id: '', day: day, start: hm(from), end: hm(from + 30), title: '', place: '', memo: '' });
 };
 function helpSheet() {
-  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・その日の予定が上から全部並びます。上下になぞると先が見られます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の「しおり」を、しおりの画面でもう一度押すと、旅を選ぶ画面に戻ります\n・下の「ポケット」から、予約・メモ、持ち物、料金、写真でふりかえる、気になるリストなどが開けます\n・直した内容はカレンダーにも反映されます\n・右下の✏️で編集になります。予定の右の ≡ を上下に動かすと、並び替えと時刻のつめ直しができます（🔒固定の予定は動きません）\n・編集の中で予定を押すと「固定」の印を付けたり外したりできます。いちばん下の「＋ 予定を足す」で予定を足せます\n・並び替えで前後が変わった移動は、AI が分の目安を入れます（🤖目安）。移動の行を押すと確かめて直せます\n・足した予定は、相手も招待されます\n・カレンダー側で直したら、いちばん上のカバンの印を押すと読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
+  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・その日の予定が上から全部並びます。上下になぞると先が見られます\n・1日目で左から右へなぞると、旅を選ぶ画面に行きます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の「しおり」を、しおりの画面でもう一度押すと、旅を選ぶ画面に戻ります\n・下の「ポケット」から、予約・メモ、持ち物、料金、写真でふりかえる、気になるリストなどが開けます\n・直した内容はカレンダーにも反映されます\n・右下の✏️で編集になります。予定の右の ≡ を上下に動かすと、並び替えと時刻のつめ直しができます（🔒固定の予定は動きません）\n・編集の中で予定を押すと「固定」の印を付けたり外したりできます。いちばん下の「＋ 予定を足す」で予定を足せます\n・並び替えで前後が変わった移動は、AI が分の目安を入れます（🤖目安）。移動の行を押すと確かめて直せます\n・足した予定は、相手も招待されます\n・カレンダー側で直したら、いちばん上のカバンの印を押すと読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 }
 $('dlg').addEventListener('cancel', function (ev) { ev.preventDefault(); leave_(); });
 $('dlg').onclick = function (ev) {
@@ -1525,7 +1532,8 @@ function runSeq(list, what, done) {
 document.querySelector('.pill').onclick = function (ev) {
   var b = ev.target.closest('[data-v]'); if (!b) return;
   if (b.dataset.v === 'col') return setView('col');
-  if (view === 'shiori') { if (deep) return goBack(); return setView('trips'); }   // しおりの画面でもう一度押すと、1つ前の画面へ
+  if (view === 'shiori') { if (deep) return goBack(); return setView('trips'); }   // しおりの画面でもう一度押すと、旅を選ぶ画面へ
+  if (view === 'trips') return;   // 旅を選ぶ画面で押しても戻らない（2026-12-12 本人）
   setView('shiori');
 };
 $('col').onclick = function (ev) {
