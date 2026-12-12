@@ -81,7 +81,7 @@ html.sa .top{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 html,body{height:100%;overflow:hidden}
 #topband{position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--bg);z-index:30}
 #scr{position:fixed;top:calc(var(--sat) + 6px);left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
-.det .pg{will-change:transform}
+
 .navpos{margin-left:auto;font-size:12px;color:var(--sub);font-weight:500}
 /* 2026-12-12：記事の上の段（iPhoneのメールと同じ）。左上に戻る、右上に前の記事・次の記事 */
 .dnav{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;padding:6px 10px 8px;background:var(--bg)}
@@ -258,7 +258,7 @@ html.indet #qbar{display:none}
 html.indet #dbar{display:flex}
 html.pc #dbar{left:50%;right:auto;width:min(560px,90%);transform:translateX(-50%)}
 html.mt-rail.pc #dbar{left:calc(50% + 98px)}
-#dbar .cir,#dbar .dpill,#dbar .qp{corner-shape:round!important;background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
+#dbar .cir,#dbar .dpill,#dbar .qp{corner-shape:round!important;background:rgba(255,255,255,.97)!important;box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
 #dbar .cir{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0}
 #dbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
 #dbar .dpill{display:flex;align-items:center;height:48px;border-radius:99px;padding:0 3px}
@@ -295,7 +295,7 @@ mark.fm{background:#ffe36b;border-radius:3px}mark.fm.cur{background:#ff9f0a;colo
 #dsw svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#dsw .ff{fill:currentColor}
 #dsw span{font-size:13px;color:#8a8a8e}
 html:not(.pc) .list:not(.days){margin-top:4px}
-#qbar .cir:not(#_),#qbar .qp,#qbar .fw{corner-shape:round!important;background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
+#qbar .cir:not(#_),#qbar .qp,#qbar .fw{corner-shape:round!important;background:rgba(255,255,255,.97)!important;box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
 #qbar .cir{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0}
 #qbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
 #qbar #gearBtn svg{width:25px;height:25px;stroke-width:1.7}
@@ -490,7 +490,9 @@ var UNR=lsGet('snUnread',{});
 function isRead(a){return !!a.read&&!UNR[a.id]}
 function toggleRead(id){var a=byId(id);if(!a)return;
   if(isRead(a)){UNR[id]=1}else{delete UNR[id];if(!a.read){a.read=true;run('setRead',[id])}}
-  lsSet('snUnread',UNR);cacheSave();renderList()}
+  lsSet('snUnread',UNR);cacheSave();redrawRow(id)}
+/* 1行だけ描き直す（一覧を全部作り直すと重い）。絞り込みに関わるときは一覧ごと */
+function redrawRow(id){if(FS.unread||FS.star){renderList();return}var a=byId(id),rs=document.querySelectorAll('.row[data-id]');for(var i=0;i<rs.length;i++)if(rs[i].dataset.id===id&&a){var t=document.createElement('div');t.innerHTML=rowHtml(a);var n=t.firstChild;rs[i].replaceWith(n);if(impIO&&!query)impIO.observe(n)}}
 function allArts(){var m={};D.articles.forEach(function(a){m[a.id]=a});(saved||[]).forEach(function(a){if(!m[a.id])m[a.id]=a});return Object.keys(m).map(function(k){return m[k]})}
 function byId(id){var a=allArts();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null}
 /* 好みの言葉が見出しかキーワードに含まれていれば加点（部分一致） */
@@ -657,7 +659,7 @@ $('list').addEventListener('click',function(e){
     if(mode!=='h')return;dx=x;var sd=dx>0?1:-1;
     if(sd!==side){side=sd;var a=byId(row.dataset.id)||{};bg.className='rbg'+(sd<0?' fl':'');
       bg.innerHTML=sd>0?MAIL+(isRead(a)?'未開封':'開封'):(a.star?'フラグを外す':'フラグ')+FLAG}
-    fg.style.transition='none';fg.style.transform='translateX('+dx+'px)';
+    fg.style.transition='none';fg.style.transform='translate3d('+dx+'px,0,0)';
   },{passive:true});
   $('list').addEventListener('touchend',function(){
     if(!row||mode!=='h'){row=null;return}
@@ -678,7 +680,7 @@ function setRating(id,v,fromSwipe){
   if(a.rating<0)toast('👎 にしました','元に戻す',function(){setRating(id,0,true)});
 }
 function applyPrefDelta(a,o,n){var d=n-o;if(!d)return;String(a.keywords||'').split(',').forEach(function(k){if(k)D.prefs[k]=(D.prefs[k]||0)+d})}
-function toggleStar(id){var a=byId(id);if(!a)return;a.star=!a.star;String(a.keywords||'').split(',').forEach(function(k){if(k)D.prefs[k]=(D.prefs[k]||0)+(a.star?1:-1)});run('setStar',[id,a.star]);cacheSave();if(curId===id)renderDetail();renderList()}
+function toggleStar(id){var a=byId(id);if(!a)return;a.star=!a.star;String(a.keywords||'').split(',').forEach(function(k){if(k)D.prefs[k]=(D.prefs[k]||0)+(a.star?1:-1)});run('setStar',[id,a.star]);cacheSave();if(curId===id)renderDetail();redrawRow(id)}
 
 /* ---------- 記事を開く ---------- */
 var ICON_UP='<svg viewBox="0 0 24 24"><path d="M7 10v11H3V10h4zm0 0 4-8c1.7 0 2.6 1.2 2.3 2.8L12.6 9H19a2 2 0 0 1 2 2.3l-1.3 7.6A2.5 2.5 0 0 1 17.2 21H7"/></svg>';
@@ -777,14 +779,14 @@ $('dq').addEventListener('blur',function(){setTimeout(function(){if(!dquery.trim
    ・右はし（30px）から左へ＝次の記事へ
    ・真ん中を押したまま右へ＝開封／未開封、左へ＝フラグ（横に丸い印が出て、90px 引くと青・オレンジに塗られ、離すと切り替わる） */
 (function(){
-  var EDGE=30,TH=90,sx=0,sy=0,dx=0,mode='',zone='',busy=false,el=$('detView');
+  var EDGE=30,TH=90,side=0,sx=0,sy=0,dx=0,mode='',zone='',busy=false,el=$('detView');
   var ML='<svg viewBox="0 0 24 24"><path d="M3.5 10 12 4l8.5 6v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="m4 10.5 8 6 8-6"/></svg>';
   var sw=document.createElement('div');sw.id='dsw';sw.innerHTML='<div class="sw l"><b></b><span></span></div><div class="sw r"><b></b><span></span></div>';document.body.appendChild(sw);
   var L=sw.querySelector('.l'),R=sw.querySelector('.r');
   function pg(){return $('pg')}
   function W(){return document.body.clientWidth||window.innerWidth}
   function hide(){L.style.opacity=R.style.opacity='0';L.classList.remove('go');R.classList.remove('go')}
-  el.addEventListener('touchstart',function(e){if(busy||e.touches.length>1)return;var s=window.getSelection();if(s&&s.toString())return;sx=TP(e).x;sy=TP(e).y;dx=0;mode='';zone=sx<EDGE?'L':sx>W()-EDGE?'R':'M'},{passive:true});
+  el.addEventListener('touchstart',function(e){if(busy||e.touches.length>1)return;var s=window.getSelection();if(s&&s.toString())return;sx=TP(e).x;sy=TP(e).y;dx=0;mode='';side=0;zone=sx<EDGE?'L':sx>W()-EDGE?'R':'M'},{passive:true});
   el.addEventListener('touchmove',function(e){
     if(busy||mode==='v'||!curId)return;var x=TP(e).x-sx,y=TP(e).y-sy;
     if(!mode){if(Math.abs(x)>12&&Math.abs(x)>Math.abs(y)*1.4)mode='h';else if(Math.abs(y)>10){mode='v';return}else return;
@@ -792,13 +794,15 @@ $('dq').addEventListener('blur',function(){setTimeout(function(){if(!dquery.trim
     var s=window.getSelection();if(s&&s.toString()){mode='v';hide();return}
     var p=pg();p.style.transition='none';
     if(zone==='M'){
-      var a=byId(curId)||{},d=Math.max(-150,Math.min(150,x*0.7));dx=x;p.style.transform='translateX('+d+'px)';p.style.opacity='1';
-      if(x>0){L.querySelector('b').innerHTML=ML;L.querySelector('span').textContent=isRead(a)?'未開封':'開封';L.style.opacity=String(Math.min(1,x/40));R.style.opacity='0';L.classList.toggle('go',x>=TH)}
-      else{R.querySelector('b').innerHTML=FLAG;R.querySelector('span').textContent=a.star?'フラグを外す':'フラグ';R.style.opacity=String(Math.min(1,-x/40));L.style.opacity='0';R.classList.toggle('go',-x>=TH)}
+      var d=Math.max(-150,Math.min(150,x*0.7)),sd=x>0?1:-1;dx=x;p.style.transform='translate3d('+d+'px,0,0)';
+      if(sd!==side){side=sd;var a=byId(curId)||{};   /* 絵と字は向きが変わったときだけ書きかえる（指を動かすたびに書きかえると重い） */
+        if(sd>0){L.querySelector('b').innerHTML=ML;L.querySelector('span').textContent=isRead(a)?'未開封':'開封'}else{R.querySelector('b').innerHTML=FLAG;R.querySelector('span').textContent=a.star?'フラグを外す':'フラグ'}}
+      if(x>0){L.style.opacity=String(Math.min(1,x/40));R.style.opacity='0';L.classList.toggle('go',x>=TH)}
+      else{R.style.opacity=String(Math.min(1,-x/40));L.style.opacity='0';R.classList.toggle('go',-x>=TH)}
       return;
     }
     var i=navIds.indexOf(curId),has=zone==='L'?true:i<navIds.length-1;
-    dx=has?x:x*0.25;p.style.transform='translateX('+dx+'px)';p.style.opacity=String(1-Math.min(.4,Math.abs(dx)/W()*.6));
+    dx=has?x:x*0.25;p.style.transform='translate3d('+dx+'px,0,0)';
   },{passive:true});
   el.addEventListener('touchend',function(){
     if(mode!=='h'||busy){mode='';return}mode='';
