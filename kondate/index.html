@@ -4174,7 +4174,7 @@ function expiredGate() {
 //   （「使い切る」を押しても組めず、そのまま食べてとしか言えなかった）。入れ替えで使い切れない物も、隠さずにそう書いて出す（wasteCard）
 // 入れ替えたあとの検査: その週の決まりに合わない数が、種類ごとに増えないこと。使い切れない物の数も増えないこと
 function wasteSafe(trial, rows, base) {
-  if (wasteRaw(trial).length > wasteRaw().length) return false;
+  if (wasteRaw(trial).length >= wasteRaw().length) return false;   /* 使い切れない物が減るときだけ（同じ数だと、2つの料理を行ったり来たりする） */
   const wss = [...new Set(rows.map(q => weekStartOf(q.date)))], cnt = P => { const m = {}; wss.forEach(ws => weekCheck(ws, P).list.filter(z => z.lv === "ng").forEach(z => { m[z.k] = (m[z.k] || 0) + 1; })); return m; };
   const k0 = wss.join(); if (!base[k0]) base[k0] = cnt(S.plans); const a = base[k0], b = cnt(trial); return Object.keys(b).every(k => b[k] <= (a[k] || 0));
 }
