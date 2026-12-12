@@ -160,8 +160,11 @@ html.dragging .row{transition:transform .15s}
 html.dragging .row.lift:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){transition:none;z-index:5;opacity:.92;box-shadow:0 8px 20px rgba(0,0,0,.22)!important}
 .edh{flex:none;font-size:12.5px;line-height:1.5;color:#8a8a8e;padding:2px 2px 6px}
 .addrow{flex:none;width:100%;margin:8px 0 2px;padding:13px;border-radius:16px;background:#fff;color:#007aff;font-weight:700;font-size:15px}
-.leg[data-leg]{cursor:pointer}.leg .ai{color:#007aff;font-weight:700}.leg .chk{color:#d70015;font-weight:700}
+/* 2026-12-12：移動の行は細い（11〜19px）ので、となりの予定を押してしまい、予定全体の直す画面が出ていた。押せる所を上下に広げる（本人） */
+.leg[data-leg]{cursor:pointer;position:relative;z-index:3;overflow:visible}.leg[data-leg]::after{content:'';position:absolute;left:0;right:0;top:-9px;bottom:-9px}
+html.dragging .leg[data-leg]::after{display:none}.leg .ai{color:#007aff;font-weight:700}.leg .chk{color:#d70015;font-weight:700}
 .plus.on{background:#007aff;color:#fff}
+.nbar .xbtn{width:52px;height:52px;margin-left:auto;margin-right:-4px;color:#d70015;display:none}html.editing .nbar .xbtn{display:grid}
 /* ポケットと旅を選ぶ画面。どちらかを出している間は、しおりの画面（上の段と日ごとの予定）を隠す */
 /* ポケットは1画面に収める（本人の希望）。枠は残りの高さを等分し、低いときは絵を隠し、それでも足りなければ字だけにする */
 #trips{overflow-y:auto}
@@ -302,6 +305,7 @@ html.pc .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap
   <section id="trips" class="pane" aria-label="旅を選ぶ"></section>
   <footer class="nbar" id="nbar">
     <nav class="pill" aria-label="画面の切り替え"><button type="button" data-v="shiori" class="on" aria-label="しおり"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.6C9.9 5 6.9 4.4 3.4 4.9v13.4c3.5-.5 6.5.1 8.6 1.7 2.1-1.6 5.1-2.2 8.6-1.7V4.9C17.1 4.4 14.1 5 12 6.6z" fill="currentColor"/><path d="M12 6.8V19.6" stroke="var(--pb)" stroke-width="1.4"/></svg><span>しおり</span></button><button type="button" data-v="col" aria-label="ポケット"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-22 12 13)"><path d="M12.6 2.2c.2 1 .1 2-.4 2.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5.2 10.6C5.2 7 8.2 4.8 12 4.8s6.8 2.2 6.8 5.8c0 .6-.4 1-1 1H6.2c-.6 0-1-.4-1-1z" fill="currentColor"/><path d="M6.6 12.4h10.8c.2 4.6-2.3 8.6-5.4 10.2-3.1-1.6-5.6-5.6-5.4-10.2z" fill="currentColor"/></g></svg><span>ポケット</span></button></nav>
+    <button type="button" class="plus xbtn" id="xBtn" aria-label="保存しないで編集をやめる"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
     <button type="button" class="plus" id="addBtn" aria-label="編集（並び替え・固定）"></button>
   </footer>
 </div>
@@ -969,6 +973,8 @@ $('dlg').onclick = function (ev) {
   if (a === 'edit') return eventSheet(byId(editing.id) || editing);
   if (a === 'fix') {
     var fe = byId(editing.id) || editing, fon = !isFixed(fe);
+    if (busy) { $('err').textContent = '通信中です。少し待ってから、もう一度押してください'; return; }
+    el.disabled = true; el.innerHTML = '⏳ 保存しています…';   // 押したらすぐ出す（2026-12-12 本人）
     return call('saveEvent', [S.trip.id, evPayload(fe, { memo: setField(fe, '固定', fon ? 'はい' : '') })], function () { close_(); toast(fon ? '🔒 固定しました' : '固定を外しました'); });
   }
   if (a === 'saveLeg') {
@@ -1041,6 +1047,7 @@ $('dlg').onclick = function (ev) {
     return call('load', [S && S.trip.id]);
   }
   if (a === 'close') return close_();
+  if (a === 'editUndo') return undoEdit();
   if (a === 'del') {
     if (confirm('「' + editing.title + '」を消しますか？相手の予定からも消えます')) {
       // まとまりの最初の予定を消すときは、まとまりの印を次の予定に引き継ぐ
@@ -1328,14 +1335,42 @@ function editHtml(d, today, nm) {
   return '<div class="dv"><div class="edh">≡ を上下に動かすと並び替え（時刻も自動でつめ直します）。予定を押すと🔒固定の印。終わったら右下の ✓</div>' +
     '<div class="dvl ed">' + (dayHtml(d, today, nm) || '<div class="empty">この日の予定はありません</div>') + '</div><button type="button" class="addrow" data-add="' + d + '">＋ 予定を足す</button></div>';
 }
+var editSnap = null;   // ✏️を押したときの予定（✕で元に戻すため）
 function setEdit(on) {
-  editMode = on;
+  editMode = on; editSnap = on && S ? JSON.parse(JSON.stringify(S.events)) : null;
   document.documentElement.classList.toggle('editing', on);
   var b = $('addBtn'); b.classList.toggle('on', on); b.innerHTML = on ? DONE_SVG : PEN_SVG; b.setAttribute('aria-label', on ? '編集を終える' : '編集（並び替え・固定）');
   if (view !== 'shiori') setView('shiori'); else if (S) render();
 }
 $('addBtn').innerHTML = PEN_SVG;
 $('addBtn').onclick = function () { if (!S || ordering) return; setEdit(!editMode); };
+// ✕：編集を始めてから変えたところを、保存しないで元に戻す（2026-12-12 本人の希望）
+function editDiff() {
+  var snap = editSnap || [], ids = {}, ups = [], dels = [];
+  snap.forEach(function (o) { ids[o.id] = o; });
+  S.events.forEach(function (e) {
+    var o = ids[e.id];
+    if (!o) dels.push(e.id);
+    else if (['day', 'start', 'end', 'title', 'place', 'memo'].some(function (k) { return (o[k] || '') !== (e[k] || ''); })) ups.push(evPayload(o));
+  });
+  return { ups: ups, dels: dels };
+}
+$('xBtn').onclick = function () {
+  if (!S || ordering || !editMode) return;
+  var df = editDiff();
+  if (!df.ups.length && !df.dels.length) return setEdit(false);
+  open_('<h2>保存しないで戻しますか？</h2><div class="sub2">編集を始めてから変えたところ（' + (df.ups.length + df.dels.length) + 'つの予定）を、✏️を押す前に戻します</div>' +
+    '<div id="err" style="color:var(--warn);font-size:12px"></div><div class="acts"><button class="sq" data-act="close">続ける</button><button class="main sq" data-act="editUndo">保存しないで戻す</button></div>');
+};
+function undoEdit() {
+  var df = editDiff(), jobs = df.ups.map(function (x) { return { fn: 'saveEvent', args: [S.trip.id, x] }; }).concat(df.dels.map(function (id) { return { fn: 'deleteEvent', args: [S.trip.id, id] }; }));
+  close_(); ordering = true; busy = true;
+  runSeq(jobs, '元に戻しています', function (ok, r) {
+    ordering = false; busy = false;
+    if (ok) { if (r) apply(r); setEdit(false); toast('元に戻しました'); }
+    else { toast('戻しきれませんでした。電波のあるところで、もう一度 ✕ を押してください'); call('load', [S.trip.id]); }
+  });
+}
 function fixSheet(e) {
   editing = e;
   var t = parts(e.title), on = isFixed(e);
@@ -1446,7 +1481,7 @@ function reorder(d, from, to) {
 }
 function askMoves(L, need, done) {
   if (!need.length) return done({});
-  var M = window.MATOME, fin = function (x) { if (fin.d) return; fin.d = true; clearTimeout(tm); done(x); }, tm = setTimeout(function () { fin(null); }, 30000);
+  var M = window.MATOME, fin = function (x) { if (fin.d) return; fin.d = true; clearTimeout(tm); done(x); }, tm = setTimeout(function () { fin(null); }, 60000);   // 2026-12-12：41秒かかったことがあるので60秒待つ
   if (!M || !M.post) return fin(null);
   var nm = function (e) { return parts(e.title).name + (e.place ? '（' + e.place + '）' : ''); };
   var text = '旅行「' + S.trip.title + '」の予定です。次の移動にかかる時間の目安を、分で答えてください。分からなくても、いちばんありそうな数を答えてください。' +
@@ -1463,12 +1498,13 @@ function askMoves(L, need, done) {
   }, function () { fin(null); });
 }
 // 予定を1つずつ保存する（最後の読み込み結果を返す）
-function saveSeq(list, done) {
+function saveSeq(list, done) { runSeq(list.map(function (x) { return { fn: 'saveEvent', args: [S.trip.id, x] }; }), '並び替えを保存しています', done); }
+function runSeq(list, what, done) {
   var i = 0, last = null;
   (function next() {
     if (i >= list.length) return done(true, last);
-    $('sub').textContent = '並び替えを保存しています ' + (i + 1) + ' / ' + list.length;
-    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'saveEvent', key: key(), args: [S.trip.id, list[i]] }) })
+    $('sub').textContent = what + ' ' + (i + 1) + ' / ' + list.length;
+    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: list[i].fn, key: key(), args: list[i].args }) })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) return done(false); last = j.r; i++; next(); }, function () { done(false); });
   })();
