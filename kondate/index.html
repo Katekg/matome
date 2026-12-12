@@ -1807,6 +1807,14 @@ const sameSub = o => !!o && (!o.amount || o.amount === "同量");
 // 2026-12-10: 同じ量でそのまま代わりに使う代用・自分で決めた代用は、「〇〇で代用」と書かず、代わりの物の名前で出す（本人の希望）。
 //   レシピ自体は書き換えない（元の材料名のまま残るので、あとで探すときも元の名前で当たる。元の画像を見れば元の材料が分かる）
 const subPlain = x => x && x.st === "sub" && x.sub && (!x.sub.amount || /^同量$/.test(x.sub.amount) || x.sub.user) ? ((x.sub.s && x.sub.s.name) || x.sub.use.split("・")[0]) : "";
+// 2026-12-12: レシピの材料名と家の在庫の名前が違うとき（袋入りカット野菜→キャベツ など）は、家の物の名前と量で出す。元の名前は出さない（本人の希望）
+const ingCore = n => String(n || "").replace(/^〔[^〕]*〕/, "").replace(/[（(][^）)]*[）)]/g, "").trim();
+const homeAs = (name, amt) => { const s = matchStock(name), b = ingCore(name); if (!s || !b) return null; const sn = normName(s.name), bn = normName(b);
+  if (!sn || bn.includes(sn) || sn.includes(bn)) return null;
+  let a = String(amt || ""); if (/袋|パック/.test(a)) { const g = gramsOf(name, a); if (g > 0) a = withGram(s.name, Math.round(g) + "g"); }
+  return { name: s.name, amount: a }; };
+const homeSteps = (r, t) => { let x = String(t || ""); ingsOf(r).forEach(g => { const h = homeAs(g.name, g.amount); if (!h) return; const b = ingCore(g.name);
+  [...new Set([b, b.replace(/^袋入り/, "")])].filter(w => w.length >= 3).sort((p, q) => q.length - p.length).forEach(w => { x = x.split(w).join(h.name); }); }); return x; };
 function subOf(name, stock) {
   stock = stock || S.stock; const l = subsOf(normName(name)); if (!l) return null;
   // 2026-12-03: 代わりの物の仲間（同じ量で代われる物）も見る（オリーブ油→サラダ油の代用で、在庫の「キャノーラ油」に当たっていなかった）
@@ -3508,8 +3516,8 @@ function openSlot(d, m) {
         return x.st === "skip" ? ""
           : subPlain(x) ? `<li><span class="nm">${esc(subPlain(x))}<small>${x.s ? `在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${esc(i.amts.map(a => userSubAmt(i.name, a)).join(" ＋ "))}</b></li>`
           : x.st === "sub" ? `<li><span class="nm">${esc(i.name)}<small>${esc(x.sub.use.split("・")[0])}で代用${x.sub.amount ? `（${esc(x.sub.amount)}）` : ""}${x.s ? `・在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${amt}<br><small>→ ${esc(x.sub.use.split("・")[0])}で代用</small></b></li>`
-          : `<li><span class="nm">${esc(i.name)}<small>${s ? `在庫: ${esc(s.qty)}` : "在庫なし"}</small></span><b>${amt}</b></li>`; }).join("")}</ul></div>
-      ${cooks.some(c => stepsOf(c.r).length) ? `<div class="card"><h3>作り方</h3>${cooks.map(c => `${cooks.length > 1 ? `<p class="note"><b>${esc(c.p.title)}</b></p>` : ""}<ol class="steps">${stepsOf(c.r).map(s => `<li>${esc(scaleSteps(s, c.k))}</li>`).join("")}</ol>`).join("")}</div>` : ""}` : ""}
+          : (h => h ? `<li><span class="nm">${esc(h.name)}<small>在庫: ${esc(s.qty)}</small></span><b>${esc(i.amts.map(a => cmAmt(h.name, homeAs(i.name, a).amount)).join(" ＋ "))}</b></li>` : `<li><span class="nm">${esc(i.name)}<small>${s ? `在庫: ${esc(s.qty)}` : "在庫なし"}</small></span><b>${amt}</b></li>`)(homeAs(i.name, i.amts[0])); }).join("")}</ul></div>
+      ${cooks.some(c => stepsOf(c.r).length) ? `<div class="card"><h3>作り方</h3>${cooks.map(c => `${cooks.length > 1 ? `<p class="note"><b>${esc(c.p.title)}</b></p>` : ""}<ol class="steps">${stepsOf(c.r).map(s => `<li>${esc(homeSteps(c.r, scaleSteps(s, c.k)))}</li>`).join("")}</ol>`).join("")}</div>` : ""}` : ""}
     ${uniq.some(p => !isOut(p) && !(+(recipeOf(p.recipeId) || {}).kcal > 0)) ? `<button class="btn ghost wide" id="slNut">🔢 カロリーを計算する（材料の量から）</button>` : ""}
     ${m === SIKOMI && !list.length ? `<div class="card"><h3>仕込みのレシピから選ぶ</h3><p class="note">浅漬けは、翌日の夜と翌々日の朝の副菜（作り置き）にも入ります。塩麹は、できたら在庫に入ります。</p><div class="grid2">${S.recipes.filter(r => /仕込み用/.test(r.memo || "")).map(r => `<button class="btn ghost" data-sik="${esc(r.id)}">${esc(r.title)}</button>`).join("")}</div></div>` : ""}
     ${!done && m !== SIKOMI ? `<div class="grid2 slalts"><button class="btn ghost" id="slAlt">🔁 違うものを食べたい</button>${list.some(p => p.status !== "作った") ? `<button class="btn ghost" id="slSkip">🚫 食べない</button>` : ""}</div>` : ""}
@@ -5730,10 +5738,12 @@ function drawCook() {
       const sp = subPlain(x), sub = sp ? "" : x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";
       if (eu == null && sp && x.sub.user) { const a2 = cookAmt(userSubAmt(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))); am.main = a2.main; am.sub = a2.sub; }   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
       if (x.st === "skip") return "";   // 使わない材料は出さない
-      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${esc(sp || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
+      const hm = !sp && !sub && eu == null ? homeAs(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)) : null;
+      if (hm) { const a4 = cookAmt(cmAmt(hm.name, withGram(hm.name, hm.amount))); am.main = a4.main; am.sub = a4.sub; }
+      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${esc(sp || (hm && hm.name) || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
   // まん中: 手順の一覧（本の順・文は全部出す）。行を押すと赤い「済」のハンコ、もう一度押すと取り消し
   const box = $("cStep"), items = bkItems(c), talk = items.filter(x => x.kind === "talk"), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
-  const show = x => stepNo(scaleSteps(x.text, c.k));
+  const show = x => stepNo(homeSteps(c.r, scaleSteps(x.text, c.k)));
   box.className = "cstep blist"; box.dataset.rid = c.r.id;
   box.innerHTML = (tn && td === tn ? `<div class="bfin"><b>${CK.review ? "この食事は調理済みです" : "完成　おつかれさまでした"}</b><button class="btn" id="cEnd2">調理モードを終える</button></div>` : "")
     + items.map(x => { if (x.kind === "talk") return "";
