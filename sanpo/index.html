@@ -225,10 +225,12 @@ html.pc #sres{top:0}
 #sres .snet{color:#007aff;font-weight:600}
 #sres .shd{display:flex;justify-content:flex-end;margin:2px 0 4px}#sSelB{border:0;border-radius:99px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);padding:8px 16px;font:inherit;font-size:15px;font-weight:600;color:#1c1c1e}
 #sres .shl{background:#fff;border-radius:16px;overflow:hidden}
-#sres .sh{display:flex;align-items:center;border-top:.5px solid #e5e5ea}#sres .sh:first-child{border-top:0}
-#sres .shq{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:13px 14px;font:inherit;font-size:16px;color:#1c1c1e;text-align:left}
+#sres .sh{position:relative;display:flex;align-items:center;border-top:.5px solid #e5e5ea;overflow:hidden}#sres .sh:first-child{border-top:0}
+#sres .shq{position:relative;z-index:1;background:#fff;touch-action:pan-y;flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:13px 14px;font:inherit;font-size:16px;color:#1c1c1e;text-align:left}
+#sres .sh .shq{background:#fff}
 #sres .shq svg{flex:none;width:22px;height:22px;fill:none;stroke:#007aff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sres .shq span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sres .shsw{position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:0;border:0;background:#ff3b30;color:#fff;font:inherit;font-size:15px;font-weight:600;border-radius:99px;padding:9px 16px}
 #sres .shdel{flex:none;border:0;background:#ff3b30;color:#fff;font:inherit;font-size:14px;font-weight:600;border-radius:99px;padding:6px 12px;margin-right:12px}
 #sAllDel{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:#fff;color:#ff3b30;font:inherit;font-size:15px;font-weight:600;padding:12px}
 #sres .sempty{color:#8a8a8e;font-size:14px;text-align:center;margin:28px 0}
@@ -1060,6 +1062,24 @@ function sRun() {
   out += '<h3>新しい番組</h3><div class="sg"><button type="button" class="sr" data-k="net"><div><b class="snet">「' + esc(q) + '」でネットの番組をさがす</b><span>見つけた番組を「次も聞く」にできます</span></div></button></div>';
   $('sres').innerHTML = out;
 }
+// 履歴の行を右から左へなぞると、右に赤い「削除」が出る（メールと同じ）
+var SHW = { open: null, moved: false };
+function shwSet(q, x, anim) { q.style.transition = anim ? 'transform .2s' : 'none'; q.style.transform = x ? 'translateX(' + x + 'px)' : ''; }
+function shwClose() { if (SHW.open) shwSet(SHW.open, 0, true); SHW.open = null; }
+(function () {
+  var q = null, x0 = 0, y0 = 0, base = 0, on = false, dx = 0;
+  $('sres').addEventListener('touchstart', function (e) { var t = e.target.closest('.shq'); if (!t || sSel) { q = null; return; } q = t; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; base = SHW.open === t ? -88 : 0; on = false; dx = 0; if (SHW.open && SHW.open !== t) shwClose(); }, { passive: true });
+  $('sres').addEventListener('touchmove', function (e) {
+    if (!q) return; var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!on) { if (Math.abs(mx) < 8 || Math.abs(mx) < Math.abs(my)) { if (Math.abs(my) > 10) q = null; return; } on = true; SHW.moved = true; }
+    e.preventDefault(); dx = Math.min(0, Math.max(-140, base + mx)); shwSet(q, dx, false);
+  }, { passive: false });
+  $('sres').addEventListener('touchend', function () {
+    if (!q || !on) { q = null; return; }
+    if (dx < -44) { shwSet(q, -88, true); SHW.open = q; } else { shwSet(q, 0, true); if (SHW.open === q) SHW.open = null; }
+    q = null; setTimeout(function () { SHW.moved = false; }, 350);
+  });
+})();
 // 検索の履歴（何も入れていないときに出す。iPhone のメールと同じ形。この端末だけに覚える・新しい順に20件）
 var SHL = lsGet('sqHist', []), sSel = false;
 function sRemember(q) { q = String(q || '').trim(); if (!q) return; SHL = [q].concat(SHL.filter(function (x) { return x !== q; })).slice(0, 20); lsSet('sqHist', SHL); }
@@ -1067,12 +1087,15 @@ var I_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 
 function sHist() {
   if (!SHL.length) { sSel = false; $('sres').innerHTML = '<p class="sempty">番組・動画・ニュースの名前やことばを入れてください</p>'; return; }
   $('sres').innerHTML = '<div class="shd"><button type="button" id="sSelB">' + (sSel ? '完了' : '選択') + '</button></div><div class="shl' + (sSel ? ' sel' : '') + '">' +
-    SHL.map(function (q, i) { return '<div class="sh"><button type="button" class="shq" data-i="' + i + '">' + I_CLOCK + '<span>' + esc(q) + '</span></button>' + (sSel ? '<button type="button" class="shdel" data-i="' + i + '" aria-label="この履歴を消す">消す</button>' : '') + '</div>'; }).join('') + '</div>' +
+    SHL.map(function (q, i) { return '<div class="sh">' + (sSel ? '' : '<button type="button" class="shsw" data-i="' + i + '">削除</button>') + '<button type="button" class="shq" data-i="' + i + '">' + I_CLOCK + '<span>' + esc(q) + '</span></button>' + (sSel ? '<button type="button" class="shdel" data-i="' + i + '" aria-label="この履歴を消す">消す</button>' : '') + '</div>'; }).join('') + '</div>' +
     (sSel ? '<button type="button" id="sAllDel">履歴をすべて消す</button>' : '');
 }
 $('sres').addEventListener('click', function (e) {
-  var h = e.target.closest('#sSelB,.shq,.shdel,#sAllDel');
+  var h = e.target.closest('#sSelB,.shq,.shdel,.shsw,#sAllDel');
   if (h) {
+    if (SHW.moved) { SHW.moved = false; return; }   // なぞったあとの「押した」は無視
+    if (SHW.open && !h.classList.contains('shsw')) { shwClose(); return; }   // 「削除」が出ているときに他を押したら、閉じるだけ
+    if (h.classList.contains('shsw')) { SHW.open = null; SHL.splice(+h.dataset.i, 1); lsSet('sqHist', SHL); sHist(); return; }
     if (h.id === 'sSelB') { sSel = !sSel; sHist(); }
     else if (h.id === 'sAllDel') { if (confirm('検索の履歴をすべて消しますか？')) { SHL = []; lsSet('sqHist', SHL); sSel = false; sHist(); } }
     else if (h.classList.contains('shdel')) { SHL.splice(+h.dataset.i, 1); lsSet('sqHist', SHL); sHist(); }
