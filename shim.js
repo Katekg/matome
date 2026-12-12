@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v313';
+  var CACHE = 'matome-v314';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '313', updOff = false, updLast = 0, updNew = false;
+  var SVER = '314', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -628,7 +628,7 @@
   var TOPCSS = '#mtTop{display:none}html:not(.pc) #mtTop{display:block;position:fixed;left:0;right:0;top:0;z-index:21;height:' + TT + ';background:#f2f2f7;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 3px) 8px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     'html.qtyping #mtTop,html.lifewide #mtTop,html.sheetOpen #mtTop,html.land #mtTop{display:none!important}' +
     // 2026-12-12 点検（本人の希望）：上に出る知らせ（更新の知らせ・小さな知らせ・送り待ちの印・試しの帯・警告の印など）は、タブにかぶらないよう、タブの下に出す
-    TQ + '#updBar' + TN + ',' + TQ + '#mtPill' + TN + ',' + TQ + '#mtHint' + TN + ',' + TQ + '#testBn' + TN + ',' + TQ + '#wqPill' + TN + ',' + TQ + '#dropZones' + TN + ',' + TQ + '.toast' + TN + ',' + TQ + '.sysalert' + TN + ',' + TQ + '#staleBadge' + TN + '{top:calc(env(safe-area-inset-top,0px) + 56px)!important}' +
+    TQ + '#updBar' + TN + ',' + TQ + '#mtPill' + TN + ',' + TQ + '#mtHint' + TN + ',' + TQ + '#testBn' + TN + ',' + TQ + '#wqPill' + TN + ',' + TQ + '#dropZones' + TN + ',' + (FACE === 'squat' ? '' : TQ + '.toast' + TN + ',') + '' + TQ + '.sysalert' + TN + ',' + TQ + '#staleBadge' + TN + '{top:calc(env(safe-area-inset-top,0px) + 56px)!important}' +
     // 各アプリの上の帯（#topband。もや対策）は、タブの上はしに少しかぶるので、時計の所の高さだけにする
     TQ + '#topband' + TN + '{height:env(safe-area-inset-top,0px)!important}' +
     '#mtTop nav{display:grid;grid-template-columns:repeat(8,1fr);height:43px;box-sizing:border-box;padding:3px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
