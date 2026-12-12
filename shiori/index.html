@@ -154,7 +154,8 @@ html.editing .row.fix .hd{font-size:15px;cursor:default}
 html.editing .row.fix>.box .top b::after{content:""}
 .dvl.ed .row{flex:0 0 58px!important}.dvl.ed .row.ride{flex:0 0 46px!important}
 .dvl.ed::before,.dvl.ed::after{flex:0 0 0}
-html.dragging .leg{display:none}
+/* 2026-12-12：押した瞬間に移動の行（徒歩4分など）を消すと、押さえた予定が上へ跳んだので、消さずにうすくするだけにする（本人） */
+html.dragging .leg{opacity:.25}
 html.dragging .row{transition:transform .15s}
 html.dragging .row.lift:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){transition:none;z-index:5;opacity:.92;box-shadow:0 8px 20px rgba(0,0,0,.22)!important}
 .edh{flex:none;font-size:12.5px;line-height:1.5;color:#8a8a8e;padding:2px 2px 6px}
@@ -1359,7 +1360,7 @@ $('list').addEventListener('pointerdown', function (ev) {
   ev.preventDefault();
   document.documentElement.classList.add('dragging');
   var box = row.parentElement, rows = [].slice.call(box.querySelectorAll('.row')), rs = rows.map(function (x) { return x.getBoundingClientRect(); });
-  var from = rows.indexOf(row), gap = rows.length > 1 ? Math.max(0, rs[1].top - rs[0].bottom) : 0;
+  var from = rows.indexOf(row), gap = rows.length > 1 ? Math.max(0, from < rows.length - 1 ? rs[from + 1].top - rs[from].bottom : rs[from].top - rs[from - 1].bottom) : 0;
   drag = { row: row, box: box, rows: rows, rs: rs, from: from, to: from, y0: ev.clientY, y: ev.clientY, st0: box.scrollTop, step: rs[from].height + gap };
   try { h.setPointerCapture(ev.pointerId); } catch (x) {}
   row.classList.add('lift');
