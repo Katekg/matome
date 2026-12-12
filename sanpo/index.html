@@ -3,13 +3,13 @@
 <head><script src="../shim.js" data-app="sanpo"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>さんぽっどキャスト</title>
+<title>ニュースとレーニング</title>
 <link rel="manifest" href="../manifest.json?v=2">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="さんぽっどキャスト">
+<meta name="apple-mobile-web-app-title" content="ニュースとレーニング">
 <meta name="theme-color" content="#f2f2f7">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" href="icon-192.png?v=2">
@@ -211,7 +211,7 @@ html.pc #fab{right:24px;bottom:20px}
 <div id="scr">
   <header>
     <button class="ib" id="back" aria-label="もどる" hidden>‹</button>
-    <h1 id="ttl">さんぽっどキャスト</h1>
+    <h1 id="ttl">ニュースとレーニング</h1>
     <button class="ib" id="gear" aria-label="設定">⚙︎</button>
     <span class="lay" id="lay">
       <button class="layb" data-lay="sp" title="スマホ版" aria-label="スマホ版"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button>
@@ -227,6 +227,10 @@ html.pc #fab{right:24px;bottom:20px}
         <button data-go="pod"><i data-ic="phones"></i><span>Apple Podcast</span><em id="nPod"></em></button>
         <button data-go="yt"><i data-ic="film"></i><span>YouTube</span><em id="nYt"></em></button>
         <button data-go="shows"><i data-ic="bookmark"></i><span>次も聞く番組</span><em id="subSub"></em></button>
+      </div>
+      <!-- 2026-12-12：スクワットニュースをこの中に入れた（押すと今のスクワットニュースが開く。上のタブからは外した） -->
+      <div class="lrows">
+        <button id="goSquat"><i data-ic="news"></i><span>スクワットニュース</span><em id="nSq"></em></button>
       </div>
       <div class="lrows">
         <button data-go="route"><i data-ic="walk"></i><span>散歩のルート</span><em></em></button>
@@ -391,16 +395,17 @@ function go(v) {
   if (v === 'route') openRoute(); else stopPos();
   if (v === 'pod') aplFind();
   $('back').hidden = v === 'box';
-  $('ttl').textContent = TITLES[v] || 'さんぽっどキャスト';
+  $('ttl').textContent = TITLES[v] || 'ニュースとレーニング';
   $('scr').scrollTop = 0;
 }
 window.addEventListener('mt:home', function () { if (!SW) go('box'); });   // 上のタブで、このアプリをもう一度押すと最初の画面に戻る
+var I_NEWS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.2"/><path d="M7.5 7.5h9M7.5 11h3.5M7.5 14h3.5M7.5 17h3.5"/><rect x="13.5" y="10.5" width="3" height="7" rx=".6"/></svg>';
 var I_ARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="4.5" rx="1.4"/><path d="M5 8.500v9.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.500M9.500 12.500h5"/></svg>';
 var I_EAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>', I_DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>';
 var I_BAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8"/></g></svg>';
 var I_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/></svg>';
 var I_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/></svg>', I_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
-[].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'archive' ? I_ARCH : i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
+[].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'archive' ? I_ARCH : i.dataset.ic === 'news' ? I_NEWS : i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
 function stampText(t) {   // 2026-12-12: 表から読むと「Sat Dec 12 2026 13:05:00 GMT+0900」の形で来ることがあり、「2026」とだけ出ていた。どの形でも日付と時刻にする
   if (!t) return ''; t = String(t);
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(t)) { var d = new Date(t); if (isNaN(d)) return ''; var p = function (v) { return ('0' + v).slice(-2); }; t = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
@@ -760,7 +765,7 @@ function stopPos() {
 }
 function posErr(e) {
   // 長い説明は重ねて出す（1画面の並びを押し広げないため）
-  if (e && e.code === 1) { var sh = openOv('<h2>位置情報が許可されていません</h2><p class="lead" id="posWhy">iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」を開き、「Safari Webサイト」（または「さんぽっどキャスト」）を「このAppの使用中」にしてから、このアプリを開き直してください。<br>許可しなくても、地図を指で動かして出発点を決められます。<br><span style="font-size:11px">調べる用：' + esc((e.message || '') + '／' + (navigator.standalone ? 'ホーム画面' : 'ブラウザ') + '／' + ((navigator.userAgent.match(/CriOS|FxiOS|EdgiOS|Version\/[\d.]+|OS [\d_]+/g) || []).join(' '))) + '</span></p><div class="foot"><button class="btn" data-x="close">閉じる</button></div>'); sh.querySelector('[data-x]').onclick = function () { closeOv(true); }; if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function (r) { if ($('posWhy')) $('posWhy').insertAdjacentHTML('beforeend', '<span style="font-size:11px">／状態：' + esc(r.state) + '</span>'); }, function () { }); }
+  if (e && e.code === 1) { var sh = openOv('<h2>位置情報が許可されていません</h2><p class="lead" id="posWhy">iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」を開き、「Safari Webサイト」（または「生活改善帳」）を「このAppの使用中」にしてから、このアプリを開き直してください。<br>許可しなくても、地図を指で動かして出発点を決められます。<br><span style="font-size:11px">調べる用：' + esc((e.message || '') + '／' + (navigator.standalone ? 'ホーム画面' : 'ブラウザ') + '／' + ((navigator.userAgent.match(/CriOS|FxiOS|EdgiOS|Version\/[\d.]+|OS [\d_]+/g) || []).join(' '))) + '</span></p><div class="foot"><button class="btn" data-x="close">閉じる</button></div>'); sh.querySelector('[data-x]').onclick = function () { closeOv(true); }; if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function (r) { if ($('posWhy')) $('posWhy').insertAdjacentHTML('beforeend', '<span style="font-size:11px">／状態：' + esc(r.state) + '</span>'); }, function () { }); }
   else toast('今いる場所が分かりませんでした');
 }
 $('rtKm').addEventListener('click', function (e) { var b = e.target.closest('[data-km]'); if (!b) return; RT.km = Number(b.dataset.km); lsSet('rtKm', RT.km); paintKm(); paintRoute(); });
@@ -909,7 +914,7 @@ $('plSeek').addEventListener('change', function () { if (isFinite(A.duration)) A
 // ロック画面・Apple Watch の「再生中」から操作できるようにする
 function meta(ep) {
   if (!('mediaSession' in navigator)) return;
-  try { navigator.mediaSession.metadata = new MediaMetadata({ title: ep.title, artist: ep.show, album: 'さんぽっどキャスト', artwork: ep.art ? [{ src: ep.art, sizes: '512x512' }] : [] }); } catch (e) { }
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: ep.title, artist: ep.show, album: 'ニュースとレーニング', artwork: ep.art ? [{ src: ep.art, sizes: '512x512' }] : [] }); } catch (e) { }
 }
 function state() {
   if (!('mediaSession' in navigator)) return;
@@ -996,6 +1001,14 @@ function editFields(ans, style) {
 $('fabFind').onclick = function () { go('find'); };
 $('fabGear').onclick = function () { $('gear').onclick(); };
 // 散歩の記録：日々記録帳を「散歩」でしぼった形で開く
+$('goSquat').onclick = function () { location.replace('../squat/'); };
+// スクワットニュースのまだ開いていない記事の数：同じ端末に残っている記事の情報から数える（通信はしない）
+function paintSq() {
+  var d = lsGet('sn_cache', null), u = lsGet('snUnread', {}), n = 0;
+  if (d && Array.isArray(d.articles)) d.articles.forEach(function (a) { if (!a.read || u[a.id]) n++; });
+  $('nSq').textContent = d ? n || '' : '';
+}
+paintSq(); window.addEventListener('pageshow', paintSq); document.addEventListener('visibilitychange', function () { if (!document.hidden) paintSq(); });
 $('walkLog').onclick = function () { location.replace('../hibi/?kind=' + encodeURIComponent('散歩')); };   // アプリを移るときは、ほかと同じく履歴に残さない
 
 // ===== Apple Watch にまとめて送る（今日の一覧を、自分専用の番組としてフォローする）=====

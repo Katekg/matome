@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v383';
+  var CACHE = 'matome-v384';
   try {
     var rc = window.caches;
     if (rc) {
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '383', updOff = false, updLast = 0, updNew = false;
+  var SVER = '384', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -615,7 +615,7 @@
     a.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 7px;margin-right:6px;border-radius:9px;corner-shape:squircle;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font:600 13px/1 -apple-system,sans-serif;vertical-align:middle;-webkit-tap-highlight-color:transparent';
     return a;
   }
-  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり'], ['sanpo', 'さんぽっどキャスト'], ['shomo', '消耗品帳']];
+  var APPS = [['hibi', '日々記録帳'], ['kondate', '献立買物帳'], ['kakeibo', '家計予算帳'], ['sakuhin', '作品鑑賞帳'], ['squat', 'スクワットニュース'], ['shiori', '旅のしおり'], ['sanpo', 'ニュースとレーニング'], ['shomo', '消耗品帳']];
   function narrow() { return window.innerWidth < 600; }
   // スマホ幅では場所を取らないよう、顔の印だけの小さいボタンにする（誰かまだ分からない間は四角4つの絵）
   function paint() {
@@ -630,11 +630,15 @@
   // ---- アプリの切り替え：上の8つのタブ（スマホ版・全アプリ共通。2026-12-12 本人が、お試しのあと「上のタブにする」と決めた） ----
   //   アプリの名前が出ていた段に重ねて出すので、画面はせまくならない。絵は icons/make.py と同じ。親指の届きやすい右側に、よく使うアプリを置く。
   //   並びは指が覚えるので変えないこと。長押しで「使い方」「合言葉」。前の、右下のボタン（長押しで扇形に広がる形）は版302まで。
-  var TOPORDER = ["shomo", "sakuhin", "squat", "sanpo", "shiori", "kondate", "kakeibo", "hibi"];
+  // 2026-12-12（本人の希望）：スクワットニュースは「ニュースとレーニング」（もと さんぽっどキャスト）の中に入れた。上のタブ・切り替えの一覧には出さず、
+  //   スクワットニュースを開いている間は ニュースとレーニング のタブが光る。そのタブを押すと ニュースとレーニング の最初の画面へ
+  var TOPORDER = ["shomo", "sakuhin", "sanpo", "shiori", "kondate", "kakeibo", "hibi"];
+  var INSIDE = { squat: 'sanpo' }, CUR = INSIDE[FACE] || FACE;
+  function shownApps() { return APPS.filter(function (a) { return !INSIDE[a[0]]; }); }
   var TOPPIC = { shomo: "<path d='M12 6.6V3.6M8.2 3.6H13.6' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><rect x='9.3' y='5.8' width='5.4' height='2.6' rx='.8' fill='currentColor'/><path d='M9.6 9.1h4.8a3.2 3.2 0 0 1 3.2 3.2v6.5a2.7 2.7 0 0 1-2.7 2.7H9.1a2.7 2.7 0 0 1-2.7-2.7v-6.5a3.2 3.2 0 0 1 3.2-3.2z' fill='currentColor'/><rect x='8.9' y='13.2' width='6.2' height='4.6' rx='1.2' fill='var(--b)'/>",
     sakuhin: "<rect x='2.4' y='4.6' width='19.2' height='14.8' rx='3.8' fill='currentColor'/><path d='M10 9.1v5.8a.6.6 0 0 0 .9.5l4.9-2.9a.6.6 0 0 0 0-1l-4.9-2.9a.6.6 0 0 0-.9.5z' fill='var(--b)'/>",
     squat: "<rect x='5' y='5.6' width='3.6' height='12.8' rx='1.5' fill='currentColor'/><rect x='15.4' y='5.6' width='3.6' height='12.8' rx='1.5' fill='currentColor'/><rect x='1.8' y='8.4' width='2.5' height='7.2' rx='1.2' fill='currentColor'/><rect x='19.7' y='8.4' width='2.5' height='7.2' rx='1.2' fill='currentColor'/><rect x='8' y='10.8' width='8' height='2.4' fill='currentColor'/>",
-    sanpo: "<path d='M4.2 14.5v-2.3a7.8 7.8 0 0 1 15.6 0v2.3' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round'/><rect x='2.8' y='13' width='5' height='8' rx='2.3' fill='currentColor'/><rect x='16.2' y='13' width='5' height='8' rx='2.3' fill='currentColor'/>",
+    sanpo: "<path d='M4.200 12.500v-1.300a7.800 7.8 0 0 1 15.600 0v1.300' fill='none' stroke='currentColor' stroke-width='2.200' stroke-linecap='round'/><rect x='2.400' y='11.500' width='4.400' height='7.500' rx='2' fill='currentColor'/><rect x='17.200' y='11.500' width='4.400' height='7.500' rx='2' fill='currentColor'/><rect x='7.800' y='8.400' width='8.400' height='12.600' rx='1.300' fill='currentColor'/><path d='M9.300 11.200h5.400' stroke='var(--b)' stroke-width='1.700' stroke-linecap='round'/><path d='M9.300 14.300h2.100M9.300 16.500h2.100M9.300 18.700h2.100' stroke='var(--b)' stroke-width='1.100' stroke-linecap='round'/><rect x='12.500' y='13.600' width='2.200' height='5.700' rx='.5' fill='var(--b)'/>",
     shiori: "<path d='M8.6 7.5V5.6A1.9 1.9 0 0 1 10.5 3.7h3a1.9 1.9 0 0 1 1.9 1.9v1.9' fill='none' stroke='currentColor' stroke-width='1.9'/><rect x='2.6' y='7' width='18.8' height='13.4' rx='3.2' fill='currentColor'/><path d='M8 7v13.4M16 7v13.4' stroke='var(--b)' stroke-width='1.3'/>",
     kondate: "<path d='M5 3v4.6a3 3 0 0 0 6 0V3M8 3v18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M17.6 2.4c-2.6 1.2-4 4.4-4 8.4 0 1.5.8 2.4 2.2 2.4h.8V20a1.1 1.1 0 0 0 2.2 0V3.2c0-.7-.6-1.1-1.2-.8z' fill='currentColor'/>",
     kakeibo: "<path d='M5.8 4.6H16a1.6 1.6 0 0 1 1.6 1.6V7H6a1 1 0 0 0 0 1.6h12.4A2.6 2.6 0 0 1 21 11.2v6.4a2.6 2.6 0 0 1-2.6 2.6H5.8A2.8 2.8 0 0 1 3 17.4V7.4A2.8 2.8 0 0 1 5.8 4.6z' fill='currentColor'/><path d='M21 12.2h-4.2a2.1 2.1 0 0 0 0 4.2H21' fill='var(--b)'/><circle cx='17.1' cy='14.3' r='.95' fill='currentColor'/>",
@@ -675,7 +679,7 @@
     var st = document.createElement('style'); st.id = 'mtTopCss'; st.textContent = TOPCSS + (TOPROOM[FACE] || ''); document.head.appendChild(st);
     topW = document.createElement('div'); topW.id = 'mtTop';
     var nm = {}; APPS.forEach(function (a) { nm[a[0]] = a[1]; });
-    topW.innerHTML = '<nav aria-label="アプリの切り替え">' + TOPORDER.map(function (k) { return '<button type="button" data-k="' + k + '" aria-label="' + (nm[k] || k) + '"' + (k === FACE ? ' class="cur" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + TOPPIC[k] + '</svg></button>'; }).join('') + '</nav>';
+    topW.innerHTML = '<nav aria-label="アプリの切り替え">' + TOPORDER.map(function (k) { return '<button type="button" data-k="' + k + '" aria-label="' + (nm[k] || k) + '"' + (k === CUR ? ' class="cur" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + TOPPIC[k] + '</svg></button>'; }).join('') + '</nav>';
     document.body.appendChild(topW);
     var tm = null, held = false;
     topW.addEventListener('pointerdown', function () { held = false; clearTimeout(tm); tm = setTimeout(function () { held = true; topMenu(); }, 550); });
@@ -684,7 +688,8 @@
     topW.addEventListener('click', function (e) {
       e.stopPropagation(); if (held) { held = false; return; }
       var b = e.target.closest('button'); if (!b) return; if (b.dataset.k === FACE) { window.dispatchEvent(new CustomEvent('mt:home')); return; }   // 今のアプリのタブは、そのアプリの最初の画面に戻る合図（使うアプリだけが受け取る）
-      b.classList.add('tap'); bkSave(); location.replace(ROOT + b.dataset.k + '/');
+      b.classList.add('tap'); bkSave(); if (b.dataset.k === CUR) { try { sessionStorage.removeItem('mtBack:' + CUR); } catch (x) { } }   // 中に入れたアプリからは、入れ物の最初の画面へ
+      location.replace(ROOT + b.dataset.k + '/');
     });
     window.addEventListener('pageshow', function (e) { if (e.persisted) topW.querySelectorAll('.tap').forEach(function (x) { x.classList.remove('tap'); }); });
   }
@@ -761,8 +766,8 @@
     var h = '<div role="dialog" aria-label="アプリを切り替える" style="background:' + lk('#a8a8ae') + ';color:#1c1c1e;width:100%;max-width:' + (pc ? '380px' : '480px') + ';box-sizing:border-box;border-radius:' + (pc ? '24px' : '24px 24px 0 0') + ';corner-shape:squircle;padding:16px 14px calc(env(safe-area-inset-bottom, 0px) + 16px);box-shadow:0 8px 40px rgba(0,0,0,.25)">';
     h += '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px"><b style="font-size:15px">アプリを切り替える</b><span style="font-size:12px;color:#38383c">' + (core.who() ? core.who() + ' として開いています' : '') + '</span></div>';
     h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
-    APPS.forEach(function (a) {
-      var on = a[0] === FACE;
+    shownApps().forEach(function (a) {
+      var on = a[0] === CUR;
       h += '<a href="' + ROOT + a[0] + '/" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:16px;corner-shape:squircle;text-decoration:none;color:#222;font-size:11px;font-weight:600;text-align:center;background:' + (on ? lk('#94949b') : 'transparent') + '"><img src="' + ROOT + a[0] + '/icon-192.png?i=2" alt="" width="52" height="52" style="border-radius:13px;corner-shape:squircle;display:block"><span>' + a[1] + '</span></a>';
     });
     h += '</div>';
@@ -783,7 +788,7 @@
     sakuhin: ['下の検索窓に作品名を入れて「＋」を押すと、ネットで探して足せます', '「新しく追いかける候補」から「これにする」を選ぶと、毎週見る作品になります', '見たら「見た」を押します。新しい話は毎朝、自動で確かめます', '左下の歯車で、契約している配信サイトと好みを入れられます'],
     kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「ライフ」は、これから先のお金の見通しです', '消耗品は、別のアプリ「消耗品帳」に分かれました（トップの一番下から行けます）'],
     shomo: ['洗剤や電球など、なくなったら買う物を並べておくアプリです', '左下の3本線でしぼれます（品目はだれの分・カテゴリー・金額が未入力、使い道はカテゴリー。青い時に押すと全部に戻ります）。右下の＋で品目や使い道を足し、虫めがねを押すとキーボードのすぐ上に検索の窓が出ます', '買ったら「買った」で記録します。次になくなる日の目安が出ます', '予算の数字は、家計予算帳とつながっています', '「使い道」は、こんなときに何を使ってどうするかの一覧です。札を押すと、使うものと手順が開きます。🛒の付いた札は、まだ買っていない物の代わりの方法を出しています'],
-    sanpo: ['最初の画面の「Apple Podcast」と「YouTube」を押すと、今日の一覧が出ます。右の数字は、まだ聞いていない数です。番組をさがす・設定（好み診断も）は右下の丸からです', '散歩のルートで「Appleマップに登録する」を押すと、日々記録帳のその日に「散歩」の記録が入ります。「散歩の記録」を押すと、日々記録帳を散歩だけにしぼって開きます', '一覧の青い点は、まだ聞いていない印です。左から右へ大きくなぞると「聞いた」になります。途中で止めると「聞いた」と「次も聞く」（YouTube は「いいね」）のボタンが出ます', '右から左になぞると、聞いた印といっしょに、右に赤いバッドの印が付きます（いまいち）。もう一度なぞると外れます', '1つ押すと、その回の説明が出ます。一覧の中で、左の端から右へなぞると最初の画面に戻ります', '印を変えると、上のボタンが「更新する」に変わります。押すと、聞いた回といまいちの回が一覧とプレイリストから外れ（いまいちの番組・似た動画は出る回数が減ります）、その分だけ新しいものが入って「聞く」に戻ります。押すまでは何も変わりません', '「散歩のルート」は、歩く距離を選ぶと、出発点から行って帰る道（または、ぐるっと1周する道）を作ります。最初に1回だけ、出発点を決めます'],
+    sanpo: ['最初の画面の「Apple Podcast」と「YouTube」を押すと、今日の一覧が出ます。右の数字は、まだ聞いていない数です。番組をさがす・設定（好み診断も）は右下の丸からです', '「スクワットニュース」を押すと、スクワットニュースが開きます（右の数字は、まだ開いていない記事の数）。上のタブのこのアプリを押すと、ここに戻ります', '散歩のルートで「Appleマップに登録する」を押すと、日々記録帳のその日に「散歩」の記録が入ります。「散歩の記録」を押すと、日々記録帳を散歩だけにしぼって開きます', '一覧の青い点は、まだ聞いていない印です。左から右へ大きくなぞると「聞いた」になります。途中で止めると「聞いた」と「次も聞く」（YouTube は「いいね」）のボタンが出ます', '右から左になぞると、聞いた印といっしょに、右に赤いバッドの印が付きます（いまいち）。もう一度なぞると外れます', '1つ押すと、その回の説明が出ます。一覧の中で、左の端から右へなぞると最初の画面に戻ります', '印を変えると、上のボタンが「更新する」に変わります。押すと、聞いた回といまいちの回が一覧とプレイリストから外れ（いまいちの番組・似た動画は出る回数が減ります）、その分だけ新しいものが入って「聞く」に戻ります。押すまでは何も変わりません', '「散歩のルート」は、歩く距離を選ぶと、出発点から行って帰る道（または、ぐるっと1周する道）を作ります。最初に1回だけ、出発点を決めます'],
     kondate: ['「献立」の 1〜5 を上から順に押すと、1週間の献立と買い物リストができます', '買い物リストは「在庫」に出ます', '上の日にちを押すと、その日の朝・昼・夜が見られます', '「レシピ」で作り方を探せます', '買い物リストは、買った物に印を付けると、置き場所と期限が出ます。量・置き場所・期限が違えば直してから「在庫へ」を押すと、まとめて在庫に入ります', '食費の記録・予算、献立のルール、在庫の確認は、在庫の右上の「…」から開けます', 'レシピ帳は、料理名・材料で探せます。「、」で区切ると、両方を含むレシピだけ出ます']
   };
   function closeHelp() { var x = document.getElementById('mtHelp'); if (x) x.remove(); }
@@ -857,7 +862,7 @@
       });
     }
     var h = '<div class="mtTop">生活改善帳</div>';
-    APPS.forEach(function (a) { h += '<a href="' + ROOT + a[0] + '/"' + (a[0] === FACE ? ' class="on" aria-current="page"' : '') + '><img src="' + ROOT + a[0] + '/icon-192.png?i=2" alt=""><span>' + a[1] + '</span></a>'; });
+    shownApps().forEach(function (a) { h += '<a href="' + ROOT + a[0] + '/"' + (a[0] === CUR ? ' class="on" aria-current="page"' : '') + '><img src="' + ROOT + a[0] + '/icon-192.png?i=2" alt=""><span>' + a[1] + '</span></a>'; });
     h += '<div class="mtSp"></div>';
     if (w) h += '<div class="mtWho">' + w + ' として開いています</div>';
     if (HELP[FACE]) h += '<button type="button" data-mt="help"><span class="mtIc">？</span><span>このアプリの使い方</span></button>';
