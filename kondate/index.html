@@ -4217,14 +4217,15 @@ function useupFix(l) {
       const soup = S.plans.find(p => p.date === d && p.meal === "夜" && !isLo(p) && p.status !== "作った" && kindOf(recipeOf(p.recipeId) || {}) === "汁物");
       const rows = soup ? S.plans.filter(q => q.recipeId === soup.recipeId && q.date >= d && (q.id === soup.id || isLo(q))) : [];
       const sv = Math.max(2, Math.round(rows.reduce((a, q) => a + (+q.people || 2), 0)) || 2);
-      const items = [...xs], g0 = items.reduce((a, x) => a + (gramsOf(x.s.name, x.left) || 50), 0); if (g0 > u.max * sv) continue;
+      // 同じ日に、ほかの料理でも使う食材は入れない（同じ食材の料理が2品になる）
+      const dayUse = new Set(S.plans.filter(q => q.date === d && !rows.includes(q)).flatMap(q => (r => r ? ingsOf(r).map(i => (matchStock(i.name) || {}).id) : [])(recipeOf(q.recipeId))));
+      const items = xs.filter(x => !dayUse.has(x.s.id)); if (!items.length) continue; const g0 = items.reduce((a, x) => a + (gramsOf(x.s.name, x.left) || 50), 0); if (g0 > u.max * sv) continue;
       // 期限が近い余りも、入る分だけ足す
-      let g = g0; leftovers(soup ? S.plans.filter(q => !rows.includes(q)) : S.plans, lim).filter(y => !items.some(x => x.s.id === y.s.id) && useupOk(u, y.s) && y.s.exp && y.s.exp <= shiftDay(d, 3)).forEach(y => { const gy = gramsOf(y.s.name, y.left) || 0; if (gy > 0 && g + gy <= u.max * sv) { items.push(y); g += gy; } });
+      let g = g0; leftovers(soup ? S.plans.filter(q => !rows.includes(q)) : S.plans, lim).filter(y => !items.some(x => x.s.id === y.s.id) && !dayUse.has(y.s.id) && useupOk(u, y.s) && y.s.exp && y.s.exp <= shiftDay(d, 3)).forEach(y => { const gy = gramsOf(y.s.name, y.left) || 0; if (gy > 0 && g + gy <= u.max * sv) { items.push(y); g += gy; } });
       const r = useupRecipe(u, items, sv); if (!r) break;
       const nw = soup ? null : { id: newId(), date: d, meal: "夜", recipeId: r.id, title: r.title, status: "予定", leftover: "", people: "2" };
       const trial = soup ? S.plans.map(q => rows.includes(q) ? { ...q, recipeId: r.id, title: r.title } : q) : [...S.plans, nw];
       out.push({ u, r, rows: soup ? rows : [nw], trial, soup, d, x: { s: items[0].s }, p: soup || nw, items });
-      break;
     }
   }
   return out;
