@@ -236,6 +236,28 @@ html.skhome #fbtn:not(#_), html.skhome #flab:not(#_) { visibility: hidden; }
 .bhead .btt h2 { font-size: 1.3rem; margin: 0; line-height: 1.25; }
 .bhead .btt small { display: block; font-size: 12.5px; color: #8a8a8e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* 2026-12-12: 見出しは、スクロールしても上に残す（メールと同じ）。右に「選択」 */
+.bhead:not([hidden]) { position: sticky; top: 0; z-index: 15; margin-inline: -16px; padding: 8px 16px; background: rgba(243, 244, 251, .86); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); }
+html.pc .bhead:not([hidden]) { top: var(--qh, 64px); }
+.bhead .bpill { flex: none; height: 44px; padding: 0 18px; border-radius: 22px; background: var(--surface); box-shadow: 0 1px 6px rgba(0,0,0,.12); color: #1c1c1e; font: inherit; font-size: 16px; font-weight: 600; border: 0; }
+.bhead .bpill.bx { width: 44px; padding: 0; display: grid; place-items: center; }
+.bhead .bpill.bx svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* 選ぶとき: 左に丸。選んだ行は灰色 */
+.mmf .selc { display: none; }
+html.selm .mmf { padding-left: 50px; }
+html.selm .mmf .sdot, html.selm .mmf .badm { left: 33px; }
+html.selm .mmf .selc { display: block; position: absolute; left: 10px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; border: 1.5px solid #c7c7cc; box-sizing: border-box; }
+html.selm .swr.on .mmf .selc { border: 0; background: #007aff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 12.5 3.2 3.3L17 8.8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat; }
+html.selm .swr.on .swf, html.selm .swr.on .mmf { background: #e5e5ea; }
+html.selm .mmf::after { display: none; }
+html.selm #fbtn svg circle { fill: currentColor; }
+#selMenu .smbk { position: fixed; inset: 0; z-index: 40; }
+#selMenu .smp { position: fixed; left: 16px; bottom: calc(var(--qb, 12px) + 64px); z-index: 41; min-width: 250px; background: rgba(255, 255, 255, .96); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 22px; box-shadow: 0 8px 30px rgba(0,0,0,.2); padding: 8px 6px; }
+#selMenu p { margin: 6px 14px 4px; font-size: 13px; color: #8a8a8e; }
+#selMenu button { display: block; width: 100%; text-align: left; padding: 12px 14px; font: inherit; font-size: 16.5px; color: #1c1c1e; background: none; border: 0; border-radius: 12px; }
+#selMenu button.red { color: #ff3b30; }
+#selMenu button:active { background: #e5e5ea; }
+
 html.csopen #netBtn svg { transform: rotate(45deg); transition: transform .15s; }
 html.csopen .qbar.hasq #netBtn svg { transform: none; }
 html.qtyping:not(.pc) #netBtn svg:not(#_) { transform: rotate(45deg); transition: transform .15s; }   /* キーボードが出ている間は×（押すとキーボードを下げる） */

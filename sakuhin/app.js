@@ -223,7 +223,7 @@ const loadingHtml = () => dbState === "off"
 let view = "follow", detailId = null, detailBuilt = false, chatId = null;
 // 2026-12-12: 最初の画面は、さんぽっどキャストのような4つの一覧の表（ユーザー決定）。BOX=開いている一覧（""=表）
 const BOXES = ["follow", "cand", "queue", "rec"], BOXL = { follow: "追いかけ", cand: "追いかけ候補", queue: "観たい", rec: "おすすめ" };
-let BOX = "";
+let BOX = "", SELM = false; const SEL = new Set();   // SELM=「選択」で選んでいるあいだ、SEL=選んだ行（"f|mon:0" の形）
 function parseHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith("w-")) { view = "detail"; detailId = h.slice(2); }
@@ -504,7 +504,7 @@ const ffOn = () => FF.kinds.length > 0 || FF.svcs.length > 0 || FF.now || (BOX =
 // 2026-12-12: フィルタは一覧ごとに別々（ユーザー決定）。表示（最新まで見た・いまいち）は一覧ごとに覚える。いまいちは、ふだんは出さない
 const FFS = {}, VISS = store.get("sk-viss") || {}, visDef = () => ({ seen: false, cand: false, bad: false });
 let VIS = visDef(), visN = { seen: 0, cand: 0, bad: 0 };
-function swapBox(b) { FFS[BOX] = FF; VISS[BOX] = VIS; BOX = b; FF = FFS[b] || { kinds: [], svcs: [], now: false }; VIS = Object.assign(visDef(), VISS[b] || {}); }
+function swapBox(b) { if (typeof selOff === "function") selOff(); FFS[BOX] = FF; VISS[BOX] = VIS; BOX = b; FF = FFS[b] || { kinds: [], svcs: [], now: false }; VIS = Object.assign(visDef(), VISS[b] || {}); }
 const QST = [["queue", "観たい", "♡"], ["waiting", "リリース待ち", "⏳"], ["dropped", "中断", "⏸"]];
 const QSORT = [["aff", "好みに近い順"], ["score", "平均スコア順"], ["new", "新しい順"], ["title", "五十音順"]];
 const canWork = w => w.kind !== "book" && w.kind !== "manga" && paidSvcs(w).length > 0;
@@ -520,9 +520,10 @@ const ffWork = (w, f = FF) => (!f.kinds.length || f.kinds.includes(w.kind)) && (
 const ffItem = (s, f = FF) => { const kd = s.kind || (works.find(x => x.id === s.workId) || {}).kind || "other"; return (!f.kinds.length || f.kinds.includes(kd)) && (!f.svcs.length || f.svcs.some(n => svcOfItem(s, n))); };
 function ffApply() { shown = 60; scTo(0); firstDraw = true; drawDaily(); drawList(); }
 function drawBar() {
-  const b = $("#qForm"); if (!b) return; const on = ffOn();
+  const b = $("#qForm"); if (!b) return; const on = ffOn() && !SELM;
+  const fb = $("#fbtn"); if (fb && fb.dataset.m !== String(SELM)) { fb.dataset.m = String(SELM); fb.innerHTML = SELM ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M6.5 12h11M9.5 17h5"/></svg>'; }
   b.classList.toggle("on", on); b.classList.toggle("qopen", !!F.q || document.activeElement === $("#q"));
-  $("#fbtn").setAttribute("aria-label", on ? "しぼるのをやめる" : "しぼる");
+  $("#fbtn").setAttribute("aria-label", SELM ? "選んだ作品を動かす" : on ? "しぼるのをやめる" : "しぼる");
   const stl = BOX === "queue" && (F.qstatus || "queue") !== "queue" ? [QST.find(x => x[0] === F.qstatus)[1]] : [];
   $("#flab span").textContent = stl.concat(FF.kinds.map(k => KL[k]), FF.svcs, FF.now ? ["今すぐ見られる"] : []).join("、") + " ⌄";
 }
@@ -581,7 +582,7 @@ function renderList(st) {
     drawList(); };
   if (isW) $("#sort").onchange = e => { if (isW) F.sort = e.target.value; else F.qsort = e.target.value; store.set("filt", { ...F, q: "" }); drawList(); };
   $("#qx").onclick = () => { F.q = $("#q").value = ""; $("#qx").hidden = true; $("#q").blur(); shown = 60; drawList(); };
-  $("#fbtn").onclick = () => { if (ffOn()) { FF = { kinds: [], svcs: [], now: false }; F.qstatus = "queue"; store.set("filt", { ...F, q: "" }); ffApply(); } else openFl(); };   // 青いとき（しぼっているとき）は、押すと元に戻る（日々記録帳と同じ）
+  $("#fbtn").onclick = () => { if (SELM) return openSelMenu(); if (ffOn()) { FF = { kinds: [], svcs: [], now: false }; F.qstatus = "queue"; store.set("filt", { ...F, q: "" }); ffApply(); } else openFl(); };   // 青いとき（しぼっているとき）は、押すと元に戻る（日々記録帳と同じ）
   $("#flab").onclick = openFl;
   $("#qbtn").onclick = () => { $("#qForm").classList.add("qopen"); $("#q").focus(); };
   $("#q").addEventListener("focus", drawBar); $("#q").addEventListener("blur", () => setTimeout(drawBar, 80));
@@ -1766,9 +1767,9 @@ const KEMO = { anime: "🌸", drama: "📺", movie: "🎬", manga: "💬", book:
 function swWrap(sk, sid, o, dot, bad, lab) {
   const R = lab || { f: "見た", c: "追いかける", q: "見た", r: "観たいに入れる" }[sk];
   const img = o.img ? `<img class="mmimg" src="${esc(o.img)}" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">` : `<span class="mmimg nopic">${o.emo || ""}</span>`;
-  return `<div class="swr mm ${dot ? "new" : ""} ${bad ? "bad" : ""} ${o.open ? "open" : ""}" data-sk="${sk}" data-sid="${esc(sid)}"><div class="swu" aria-hidden="true"><span class="swa">${esc(R)}</span><span class="swb">${bad ? "いまいちを外す" : "いまいち"}</span></div>` +
-    `<div class="swf"><button class="mmf" type="button" data-mt="${esc(o.key)}"><i class="sdot"></i>${bad ? `<i class="badm" aria-label="いまいち">${BAD_I}</i>` : ""}${img}<span class="mmtx"><span class="mt1"><b>${o.t1}</b><time>${o.right || ""}</time></span><span class="mt2"><span>${o.t2 || ""}</span>${o.flag ? `<i class="mflag" aria-label="${esc(o.flag)}">${FLAG_I}</i>` : ""}</span>${o.t3 ? `<span class="mt3">${o.t3}</span>` : ""}</span></button></div>` +
-    (o.open && o.more ? `<div class="mmx">${o.more}</div>` : "") + `</div>`;
+  return `<div class="swr mm ${dot ? "new" : ""} ${bad ? "bad" : ""} ${o.open && !SELM ? "open" : ""} ${SEL.has(sk + "|" + sid) ? "on" : ""}" data-sk="${sk}" data-sid="${esc(sid)}"><div class="swu" aria-hidden="true"><span class="swa">${esc(R)}</span><span class="swb">${bad ? "いまいちを外す" : "いまいち"}</span></div>` +
+    `<div class="swf"><button class="mmf" type="button" data-mt="${esc(o.key)}"><i class="selc" aria-hidden="true"></i><i class="sdot"></i>${bad ? `<i class="badm" aria-label="いまいち">${BAD_I}</i>` : ""}${img}<span class="mmtx"><span class="mt1"><b>${o.t1}</b><time>${o.right || ""}</time></span><span class="mt2"><span>${o.t2 || ""}</span>${o.flag ? `<i class="mflag" aria-label="${esc(o.flag)}">${FLAG_I}</i>` : ""}</span>${o.t3 ? `<span class="mt3">${o.t3}</span>` : ""}</span></button></div>` +
+    (o.open && o.more && !SELM ? `<div class="mmx">${o.more}</div>` : "") + `</div>`;
 }
 function qRow(w, st, badges) {
   const bad = isBadW(w), vod = w.kind !== "book" && w.kind !== "manga" ? paidSvcs(w) : [], bd = badges && badges.get(w.id);
@@ -1804,7 +1805,10 @@ function drawBhead() {
   el.hidden = false;
   const un = { follow: "未視聴", cand: "新着", queue: "今すぐ見られる" }[BOX], u = BOX === "queue" && lst !== "queue" ? 0 : c[1];
   const sub = [`${n || 0}作品`, un && u ? `${un} ${u}` : "", srt].filter(Boolean).join(" ・ ");
-  el.innerHTML = `<a class="bback" href="#" aria-label="一覧の表へ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></a><div class="btt"><h2>${esc(lab)}</h2><small>${esc(sub)}</small></div>`;
+  el.innerHTML = SELM ? `<div class="btt"><h2>${SEL.size}件選択</h2><small>${esc(lab)} ・ 行を押して選び、左下の「…」で動かします</small></div><button class="bpill bx" type="button" id="bsx" aria-label="選ぶのをやめる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`
+    : `<a class="bback" href="#" aria-label="一覧の表へ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></a><div class="btt"><h2>${esc(lab)}</h2><small>${esc(sub)}</small></div><button class="bpill" type="button" id="bsel">選択</button>`;
+  const bs = el.querySelector("#bsel"); if (bs) bs.onclick = () => selMode(true);
+  const bx = el.querySelector("#bsx"); if (bx) bx.onclick = () => selMode(false);
 }
 function showBoxVis() {
   app.dataset.box = BOX; document.documentElement.classList.toggle("skhome", view === "queue" && !BOX);
@@ -1874,6 +1878,7 @@ async function swAct(sk, sid, dir) {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-mt]"); if (!b || Date.now() - swClickAt < 400) return;
+  if (SELM) { const r = b.closest(".swr"), k = r.dataset.sk + "|" + r.dataset.sid; if (SEL.has(k)) SEL.delete(k); else SEL.add(k); r.classList.toggle("on", SEL.has(k)); drawBhead(); return; }
   const key = b.dataset.mt, top0 = b.getBoundingClientRect().top, find = () => Array.from(document.querySelectorAll("[data-mt]")).find(x => x.dataset.mt === key);
   if (key.startsWith("q:")) { const id = key.slice(2); openCard = openCard === id ? null : id; formDirty = false; drawList(); }
   else { if (openRows.has(key)) openRows.delete(key); else openRows.add(key); userScrolled = true; if (key.startsWith("r:")) drawList(); else drawDaily(); }
@@ -1883,7 +1888,7 @@ document.addEventListener("click", e => {
 let SWG = null, swClickAt = 0;
 const swPaint = (r, x) => { const f = r.querySelector(".swf"); if (f) f.style.transform = x ? `translateX(${x}px)` : ""; r.classList.toggle("gr", x > 0); r.classList.toggle("gl", x < 0); r.classList.toggle("full", Math.abs(x) > Math.min(110, r.offsetWidth * .3)); };
 document.addEventListener("pointerdown", e => {
-  const r = e.target.closest && e.target.closest(".swr"); if (!r || SWG || (e.pointerType === "mouse" && e.button)) return;
+  const r = e.target.closest && e.target.closest(".swr"); if (!r || SWG || SELM || (e.pointerType === "mouse" && e.button)) return;
   if (e.target.closest("input, textarea, select, .mmx")) return;
   SWG = { r, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, on: false };
 }, true);
@@ -1905,6 +1910,51 @@ const swEnd = (e, cancel) => {
 document.addEventListener("pointerup", e => swEnd(e, false), true);
 document.addEventListener("pointercancel", e => swEnd(e, true), true);
 document.addEventListener("click", e => { if (Date.now() - swClickAt < 400 && e.target.closest && e.target.closest(".swr")) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+
+// ===== 2026-12-12: 「選択」（メールと同じ。ユーザー決定）。行を押して選び、左下の「…」で、まとめて見た・いまいちなどにする =====
+function selOff() { SELM = false; SEL.clear(); document.documentElement.classList.remove("selm"); const m = document.getElementById("selMenu"); if (m) m.remove(); }
+function selMode(on) { if (on) { SELM = true; SEL.clear(); document.documentElement.classList.add("selm"); } else selOff(); drawDaily(); drawList(); drawBar(); }
+const SELACT = {
+  follow: [["seen", "最新まで見たにする"], ["bad", "いまいちにする"], ["unbad", "いまいちを外す"]],
+  cand: [["follow", "追いかけに入れる"], ["bad", "いまいちにする"], ["unbad", "いまいちを外す"]],
+  queue: [["watched", "見たにする"], ["bad", "いまいちにする"], ["unbad", "いまいちを外す"]],
+  rec: [["add", "観たいに入れる"], ["bad", "いまいちにする"], ["unbad", "いまいちを外す"]]
+};
+function openSelMenu() {
+  let m = document.getElementById("selMenu"); if (m) { m.remove(); return; }
+  m = document.createElement("div"); m.id = "selMenu";
+  const n = SEL.size, acts = SELACT[BOX] || [];
+  m.innerHTML = `<div class="smbk"></div><div class="smp" role="menu"><p>${n ? `${n}件の作品` : "まだ選んでいません。行を押して選んでください。"}</p>${n ? acts.map(([k, l]) => `<button type="button" role="menuitem" data-sa="${k}" class="${k === "bad" ? "red" : ""}">${l}</button>`).join("") : ""}</div>`;
+  document.body.appendChild(m);
+  m.onclick = e => { const b = e.target.closest("[data-sa]"); m.remove(); if (b) runSel(b.dataset.sa); };
+}
+async function runSel(act) {
+  const keys = [...SEL].map(k => k.split("|")), n = keys.length, lab = ((SELACT[BOX] || []).find(x => x[0] === act) || [])[1] || "";
+  selMode(false); if (!n || !db) return;
+  noteMsg(`${n}件を処理しています…`);
+  try {
+    for (const [sk, sid] of keys) {
+      if (sk === "f") {
+        const [d, i0] = sid.split(":"), i = +i0, s0 = itemsOf(daily[d])[i]; if (!s0) continue;
+        if (act === "bad" || act === "unbad") { if (isBadItem(s0) !== (act === "bad")) await setBadItem(d, i, act === "bad"); }
+        else if (act === "seen") { const lt = Number(s0.latest) || 0; if (lt) { if (seenEpOf(s0) < lt) await setSeenEp(d, i, lt); } else if (!isSeen(d, s0)) await toggleSeen(d, i); }
+      } else if (sk === "c") {
+        if (act === "follow") await followCand(sid);
+        else if (candBad.has(sid) !== (act === "bad")) flipStore(candBad, "cand-bad", sid);
+      } else if (sk === "q") {
+        const w = works.find(x => x.id === sid); if (!w) continue;
+        if (act === "watched") { if (w.status !== "watched") await db.doc("works/" + w.id).update({ status: "watched", progress: "", finishedAt: now(), period: today().slice(0, 7), updatedAt: now() }); }
+        else { const tags = (w.tags || []).slice(), has = tags.includes(BAD_TAG); if (has !== (act === "bad")) await db.doc("works/" + w.id).update({ tags: act === "bad" ? tags.concat(BAD_TAG) : tags.filter(t => t !== BAD_TAG), updatedAt: now() }); }
+      } else if (sk === "r") {
+        if (act === "add") { const x = recs.items.find(y => y.title === sid); if (!x) continue; if (!works.some(w => sameTitle(w.title, x.title))) await db.collection("works").add(newWork({ title: x.title, kind: x.kind, status: "queue", source: "おすすめ" })); recs.items = recs.items.filter(y => y.title !== x.title); saveRecs(); }
+        else if (recBad.has(sid) !== (act === "bad")) flipStore(recBad, "rec-bad", sid);
+      }
+    }
+    noteMsg(`${n}件を${{ seen: "最新まで見たに", bad: "いまいちに", unbad: "いまいちから外", follow: "追いかけに入れ", watched: "見たに", add: "観たいに入れ" }[act] || lab}しました`);
+  } catch (e) { noteMsg("途中で保存できませんでした。もう一度試してください"); }
+  drawDaily(); drawList();
+}
 
 parseHash(); renderView();
 }
