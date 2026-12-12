@@ -124,6 +124,11 @@ body.test #topband { background: #f59e0b; }
 .hubt { display: flex; align-items: center; gap: 10px; min-width: 0; } .hubt h2 { margin: 0; }
 .hub { list-style: none; margin: 0; padding: 0; } .hub li + li { border-top: 1px solid var(--line); }
 .hub button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 4px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.hub .hbadge { flex: none; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 999px; background: #ff3b30; color: #fff; font-size: .85rem; font-weight: 700; display: grid; place-items: center; }
+.hub .hico { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.wcard b small { margin-left: 8px; font-weight: 400; color: var(--muted); font-size: .8rem; }
+.wcard .note { margin: 6px 0 10px; }
+.linkbtn { display: block; margin: 14px auto 4px; border: 0; background: none; font: inherit; color: #007aff; font-size: 1rem; cursor: pointer; padding: 8px 16px; }
 .hub .hi { font-size: 1.35rem; width: 30px; text-align: center; flex: none; } .hub .hn { flex: 1; min-width: 0; font-weight: 700; } .hub .hc { color: var(--muted); font-size: .82rem; flex: none; } .hub .hv { color: var(--muted); font-size: 1.2rem; flex: none; }
 /* 2026-12-12: 下の段は iPhone 純正カレンダーと同じ寸法にする（本人の希望。純正の画面から測った値）。
    丸い枠は高さ49px・左右と下の余白28px。献立の画面は左下に「今日」、右下に「献立・台所」。台所の画面は左下に検索・追加 */
@@ -4158,9 +4163,29 @@ const wasteCard = () => (l => { if (!l.length) return ""; const xs = new Set([..
   const fx = S.wasteFx, fxIds = new Set(fx.map(f => f.x.s.id)), rest = l.filter(x => !fxIds.has(x.s.id)); S.wasteL = rest;
   return `<section class="card jobbn stack wrap"><div><b>🥕 期限までに使い切れない食材</b>${fx.map((f, i) => `<small>${nm(f.x)}: ${fmtDay(f.p.date)}${MEAL_LABEL[f.p.meal]}の「${esc(f.p.title)}」を「${esc(f.r.title)}」にすると使い切れます <button type="button" class="chip" data-wfix="${i}">入れ替える</button></small>`).join("")}${rest.map(x => `<small>${nm(x)}: 本のレシピで、今の在庫だけで作れて使い切れる料理がありません。料理に足して使うか、そのまま食べてください <button type="button" class="chip" data-wused="${esc(x.s.id)}">使った</button></small>`).join("")}</div>${rest.length ? `<span class="jbtn"><button type="button" class="chip" id="wasteOk">このまま</button></span>` : ""}</section>`; })(wasteRaw().filter(x => !wasteOkd(x)));
 document.addEventListener("click", async e => { const b = e.target.closest("[data-wused]"); if (!b) return; const st = S.stock.find(x => x.id === b.dataset.wused); if (!st) return;
-  busy(true, "在庫から消しています…"); try { const { _row, ...o } = st; await run("saveStock", [{ ...o, qty: OUT }]); await load(); draw(); } catch (x) { alert(x.message); } busy(false); });
+  busy(true, "在庫から消しています…"); try { const { _row, ...o } = st; await run("saveStock", [{ ...o, qty: OUT }]); await load(); draw(); if (!$("sheet").hidden && $("wsClose")) S.wastePaint(); } catch (x) { alert(x.message); } busy(false); });
 document.addEventListener("click", async e => { const b = e.target.closest("[data-wfix]"); if (!b) return; const f = (S.wasteFx || [])[+b.dataset.wfix]; if (!f) return;
-  busy(true, "入れ替えています…"); try { await run("savePlans", f.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: f.r.id, title: f.r.title }; })); await load(); draw(); } catch (x) { alert(x.message); } busy(false); });
+  busy(true, "入れ替えています…"); try { await run("savePlans", f.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: f.r.id, title: f.r.title }; })); await load(); draw(); if (!$("sheet").hidden && $("wsClose")) S.wastePaint(); } catch (x) { alert(x.message); } busy(false); });
+// 2026-12-12: 期限までに使い切れない食材を、1件ずつ説明して、どうするかをボタンで聞く画面
+function wasteSheet() {
+  const paint = () => {
+    const l = wasteRaw().filter(x => !wasteOkd(x)); if (!l.length) { closeSheet(); draw(); return; }
+    const key = JSON.stringify([S.plans.map(p => p.id + p.recipeId + p.status).join(), S.stock.map(x => x.id + x.qty).join(), l.map(x => x.s.id + x.left).join()]);
+    if (S.wasteFxKey !== key) { S.wasteFx = wasteFixes(l); S.wasteFxKey = key; }
+    const fx = S.wasteFx, fxOf = id => fx.findIndex(f => f.x.s.id === id);
+    openSheet(`<h2>期限までに使い切れない食材</h2>${l.map(x => { const i = fxOf(x.s.id), f = fx[i];
+      return `<div class="card wcard"><b>${esc(x.s.name)}<small>${esc(x.left)}・${fmtDay(x.s.exp)}まで</small></b>
+        <p class="note">${f ? `${fmtDay(f.p.date)}の${MEAL_LABEL[f.p.meal]}「${esc(f.p.title)}」を「${esc(f.r.title)}」に替えると、期限までに使い切れます。` : "本のレシピに、今の在庫だけで作れて使い切れる料理がありません。料理に足して使うか、そのまま食べてください。"}</p>
+        ${f ? `<button type="button" class="btn wide" data-wfix="${i}">入れ替える</button>` : `<button type="button" class="btn wide" data-wused="${esc(x.s.id)}">使った（在庫から消す）</button>`}
+        <button type="button" class="btn ghost wide" data-wok="${esc(x.s.id)}" style="margin-top:6px">このまま</button></div>`; }).join("")}
+      <button type="button" class="linkbtn" id="wsClose">閉じる</button>`);
+    $("wsClose").onclick = closeSheet;
+    $("sheetBody").querySelectorAll("[data-wok]").forEach(b => b.onclick = async () => { const x = l.find(z => z.s.id === b.dataset.wok); if (!x) return; b.disabled = true;
+      const m = wasteOkMap(); m[x.s.id] = x.s.exp + "|" + x.left; const v = JSON.stringify(m); S.settings["使い切れない了承"] = v; paint(); draw();
+      try { await run("saveSetting", "使い切れない了承", v); } catch (er) { alert(er.message); } });
+  };
+  S.wastePaint = paint; paint();
+}
 function drawStock() {
   const cats = String(S.settings["カテゴリ"] || "冷蔵室,瞬冷凍,野菜室,冷凍庫,コンロ下").split(",").map(s => s.trim()).filter(Boolean);
   // 2026-12-11: 買い物リスト・今週使う在庫は、今の区切り（次の買い物の日の昼まで）の献立だけで出す。「残る」は、先の週まで組んだ献立を全部食べたあとに残る物（本人の決定）
@@ -4209,12 +4234,14 @@ function drawStock() {
     const g = guessExp(i.name, ""), c = cats.includes(g.cat) ? g.cat : ""; return { cat: c, exp: guessExp(i.name, c).exp }; };
   const sub = S.stockSub || "hub";
   const SUBT = { buy: "買い物リスト", use: "今週使う物", rest: "残る物" };
+  // 2026-12-12: 確認が要る物は、長い文を出さずに一覧の上に1行ずつ（件数を赤い丸で）。押すと1件ずつの説明とボタン（本人の希望。iPhone の設定と同じ形）
+  const hubWarn = () => { const nw = wasteRaw().filter(x => !wasteOkd(x)).length, ne = expiredList().length + soonList().length;
+    return nw || ne ? `<section class="card"><ul class="hub">${ne ? `<li><button type="button" data-warn="exp"><span class="hn">期限の確認が必要な食材</span><span class="hbadge">${ne}</span><span class="hv">›</span></button></li>` : ""}${nw ? `<li><button type="button" data-warn="waste"><span class="hn">期限までに使い切れない食材</span><span class="hbadge">${nw}</span><span class="hv">›</span></button></li>` : ""}</ul></section>` : ""; };
   const hubRow = (k, ic, nm, n) => `<li><button type="button" data-go="${k}"><span class="hi">${ic}</span><span class="hn">${nm}</span><span class="hc">${n}</span><span class="hv">›</span></button></li>`;
-  const hubHtml = () => `<section class="card"><ul class="hub">${hubRow("buy", "🛒", "買い物リスト", items.length)}${hubRow("use", "📌", "今週使う物", used.length)}${hubRow("rest", "🧺", "残る物", restList.length)}${hubRow("recipes", "📖", "レシピ一覧", recipeBook().length)}${hubRow("tools", "🍳", "器具一覧", (S.equipment || []).length)}</ul></section>`;
+  const hubHtml = () => `<section class="card"><ul class="hub">${hubRow("buy", "🛒", "買い物リスト", items.length)}${hubRow("use", "📌", "今週使う物", used.length)}${hubRow("rest", `<svg viewBox="0 0 24 24" aria-hidden="true" class="hico"><path d="M3 10h18l-2 9.2a1.6 1.6 0 0 1-1.6 1.3H6.6A1.6 1.6 0 0 1 5 19.2L3 10z"/><path d="M7.5 10 11 3.5M16.5 10 13 3.5M9 14v3M12 14v3M15 14v3"/></svg>`, "残る物", restList.length)}${hubRow("recipes", "📖", "レシピ一覧", recipeBook().length)}${hubRow("tools", "🍳", "器具一覧", (S.equipment || []).length)}</ul></section>`;
   $("app").innerHTML = `<div class="stkTop"><div class="h2row">${sub === "hub" ? `<h2>台所</h2>` : `<span class="hubt"><button type="button" class="backb" data-hub aria-label="一覧に戻る">‹</button><h2>${SUBT[sub]}</h2></span>`}<div class="btns"><span data-mt-face></span><button class="btn ghost" id="moreBtn" aria-label="そのほか（食費・ルール・確認）">…</button></div></div></div>
-    <div id="stkBody">${wasteCard()}
-    ${expiredCard(sub === "buy" && items.length > 0)}
-    ${sub === "hub" ? hubHtml() : ""}
+    <div id="stkBody">
+    ${sub === "hub" ? hubWarn() + hubHtml() : ""}
     ${sub === "buy" ? (items.length ? items.length ? `<section class="card"><div class="secthead"><h3>🛒 買い物リスト<small class="shopsum">目安 約${Math.round(items.reduce((t, x) => t + (isRice(x.name) ? 0 : isSeasN(normName(x.name)) ? 200 : ingYen(x.name, (x.buy || [])[0] || "")), 0) / 10) * 10}円</small></h3><button class="chip" id="copy">コピー</button></div><button class="btn ghost wide" id="nbBtn" style="margin:2px 0 6px">🚫 売ってない物がある</button><ul class="list" id="sbList">${items.map((i, n) => { const s = matchStock(i.name), e = (S.buyEd || {})[i.name] || {}, ah = n === 0 || aisleOf(items[n - 1].name) !== aisleOf(i.name) ? `<li class="aisle">${AISLES[aisleOf(i.name)]}</li>` : ""; return ah + `<li class="qrow"><label class="bcck"><input type="checkbox" data-i="${n}" ${e.ck ? "checked" : ""}></label><button type="button" class="nmt sbinfo" data-i="${n}">${(lsGet("laterBuy") || {})[i.name] ? `<span class="tag">後で買う</span> ` : ""}${esc(i.name)}</button>${qtyBox(e.q || buyText(i), "q sbq", n, i.name)}${(d => { const c = e.cat != null ? e.cat : d.cat, x = e.exp != null ? e.exp : d.exp; return `<div class="exl sbex"><select class="sbCat">${[...cats, ...(c && !cats.includes(c) ? [c] : [])].map(o => `<option${o === c ? " selected" : ""}>${esc(o)}</option>`).join("")}${c ? "" : `<option selected value="">（置き場所）</option>`}</select>期限<input type="date" class="sbExp" value="${esc(x || "")}"></div>`; })(putDef(i))}</li>`; }).join("")}</ul><div class="grid2" style="margin-top:8px"><button class="btn ghost" id="sbAll">全部選ぶ</button><button class="btn" id="sbGo">在庫へ</button></div></section>` : "" : `<section class="card"><p class="note">買う物はありません</p></section>`) + (() => { const sk = smallShort(gs), l = S.stock.filter(s => sk[s.id] && !sk[s.id].meat), lm = S.stock.filter(s => sk[s.id] && sk[s.id].meat); return (lm.length ? `<p class="note">⚖ 買った量に合わせて、使う料理に均等に分けます: ${lm.map(s => `${esc(s.name)} ${sk[s.id].n}品で1品あたり約${Math.round(sk[s.id].f * 100)}%`).join("、")}</p>` : "") + (l.length ? `<p class="note">🤏 少しだけ足りない物（買わずに、${l.length > 1 ? "それぞれ" : ""}使う料理の量を少しずつ減らします）: ${l.map(s => `${esc(s.name)} ${Math.round(sk[s.id].short)}${sk[s.id].u}不足・${sk[s.id].n}品で約${Math.round((1 - sk[s.id].f) * 100)}%減`).join("、")}</p>` : ""); })() : ""}
     ${sub === "use" ? `    <section class="card"><div class="secthead"><h3>📌 今週使う在庫（${used.length}品）</h3>${period ? `<small>${period}</small>` : ""}</div>
       ${used.length ? byCatUse(used) : `<p class="note">献立で使う在庫はありません</p>`}
@@ -4225,6 +4252,7 @@ function drawStock() {
   // 2026-12-12: 台所の一覧は画面に収まるので、動かないように固定する（上下に揺れていた。本人の希望）。収まらないときは固定しない
   document.documentElement.classList.remove("lock");
   if (sub === "hub" && !isPc()) requestAnimationFrame(() => { if (S.tab !== "stock" || (S.stockSub || "hub") !== "hub") return; const fit = document.documentElement.scrollHeight <= innerHeight + 1; document.documentElement.classList.toggle("lock", fit); if (fit) window.scrollTo(0, 0); });
+  $("app").querySelectorAll(".hub [data-warn]").forEach(b => b.onclick = () => b.dataset.warn === "exp" ? expirySheet() : wasteSheet());
   $("app").querySelectorAll(".hub [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; S.stockSort = false; if (/^(recipes|tools)$/.test(k)) { S.tab = k; draw(); } else { S.stockSub = k; drawStock(); } window.scrollTo(0, 0); });
   $("app").querySelectorAll(".tilebtn").forEach(b => b.onclick = () => { if (S.stockSort || S.lpFired) { S.lpFired = false; return; } openStockItem(b.dataset.id); });
   expiredBind($("app"), () => drawStock());
