@@ -4271,7 +4271,9 @@ function useupFix(l, force) {
 // 自動の入れ替え（検査を通る案だけ。1回に1つずつ入れ替えて、計算し直す）
 let AW_ = { key: "", busy: false };
 async function autoWaste() {
-  if (SRV || AW_.busy || !S.plans || !S.stock) return; const key = S.plans.map(p => p.id + p.recipeId + p.status + p.date).join() + "|" + S.stock.map(x => x.id + x.qty).join(); if (AW_.key === key) return; AW_.key = key; AW_.busy = true;
+  if (SRV || AW_.busy || !S.plans || !S.stock) return; const key = S.plans.map(p => p.id + p.recipeId + p.status + p.date).join() + "|" + S.stock.map(x => x.id + x.qty).join(); if (AW_.key === key) return; AW_.key = key;
+  // 2026-12-12：開くたびに、前に点検し終えたときと同じデータ・同じ日なら点検しない（点検は重く、開いた直後に画面が何度か止まっていた）
+  if (localStorage.getItem("kdAwDone") === awHash(key)) return; AW_.busy = true;
   const nap = () => new Promise(r => setTimeout(r, 30));   // 検査は重いので、1つずつ間をあけて画面を止めない
   try { for (let n = 0; n < 5; n++) { const l = wasteRaw().filter(x => !wasteOkd(x)); if (!l.length) break; await nap(); const base = {}; let f = null;
       for (const z of wasteFixes(l)) { for (const c of z.cands) { await nap(); if (wasteSafe(c.trial, c.rows, base)) { f = c; break; } } if (f) break; }
@@ -4291,9 +4293,10 @@ async function autoWaste() {
       if (!f) break;
       await run("savePlans", f.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: f.r.id, title: f.r.title }; })); await load();
       toast(`${f.x.s.name}を使い切るため、${+f.p.date.slice(5, 7)}/${+f.p.date.slice(8)}の${MEAL_LABEL[f.p.meal]}「${f.p.title}」を「${f.r.title}」にしました`); }
-    AW_.key = S.plans.map(p => p.id + p.recipeId + p.status + p.date).join() + "|" + S.stock.map(x => x.id + x.qty).join(); draw();
+    AW_.key = S.plans.map(p => p.id + p.recipeId + p.status + p.date).join() + "|" + S.stock.map(x => x.id + x.qty).join(); try { localStorage.setItem("kdAwDone", awHash(AW_.key)); } catch (e) { } draw();
   } catch (e) { console.warn("autoWaste", e); } AW_.busy = false;
 }
+function awHash(k) { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return today() + "|" + k.length + "|" + (h >>> 0); }
 function wasteFixes(l) {
   const t = today(), used = new Set(S.plans.filter(p => p.date >= t).map(p => p.recipeId)), out = [];
   const allStock = r => ingsOf(r).every(i => /^(水|湯|お湯)$/.test(normName(i.name)) || isOptIng(i.name, String(i.amount || ""), isSeasN(normName(i.name))) || (m => m && hasQty(m))(matchStock(i.name)));
