@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v372';
+  var CACHE = 'matome-v373';
   try {
     var rc = window.caches;
     if (rc) {
@@ -194,7 +194,7 @@
       '--butter-ink:#7a5200;--miso:#a3431a;--sky-ink:#0062d6;--free-ink:#0062d6;--b-ink:#0062d6;--b-strong:#007aff;--fill-ink:#0062d6;--iv-ink:#1f7a36;--r-ink:#b3261e;--faint:#aeaeb2;--mut2:#8a8a8e;--ink2:#000;--sep:#d8d8dc;--leg:#8a8a8e;--frame-line:#d8d8dc;--k-fg-l:30%;';
     TOK_SCOPE = TOK_ROOT;
   }
-  // ---- 色の決まり（お試し・2026-12-12 本人の希望。まず家計予算帳だけ） ----
+  // ---- 色の決まり（2026-12-12 本人の希望。家計予算帳で試して、全アプリに広げた） ----
   //   強調は2色だけ：青 #007aff（押す所・選んでいる所）、赤 #ff3b30（今すぐ注意：オーバー・マイナス・期限切れ）。ほかは、背景との明るさの差が小さい「くすみ色」。
   //   からし（#efe9d3 の地・#a99c68 の印）だけは「そろそろ注意」（予定より少なめ・期限が近いなど）専用。ぬるときだけ使い、字は黒。分類には使わない。
   //   字の色：予算より多く稼げた＝緑 #2f8a4e（セージの仲間）、積立・副収入などのプラス＝茶色 #b0651d（ベージュの仲間）。小さな字はくすみ色だと灰色に見えて見分けられないので、
@@ -203,11 +203,11 @@
   //   くすみ色（大きな面／小さな点や線）：ローズ #e3c6c8/#b58e92、ベージュ #e6d0bc/#b89878、からし #e2d8b4/#a99c68、セージ #c9d8c5/#8fa88a、
   //   あおみどり #c2d6d6/#7fa3a3、はいあお #c9d1de/#8c9ab3、ふじねず #d2cbdd/#9a8dae、グレージュ #d9d4cc/#a39c90
   //   元の色で見たいときは、アドレスの最後に ?pal=0（その端末だけ。?pal=1 で戻す）
-  var PAL = LOOK && FACE === 'kakeibo';
+  var PAL = !!LOOK;
   try { var pq = /[?&]pal=([01])/.exec(location.search); if (pq) { if (pq[1] === '0') RS.setItem(NS + 'pal', '0'); else RS.removeItem(NS + 'pal'); } if (RS.getItem(NS + 'pal') === '0') PAL = false; } catch (e) { }
   if (PAL) {
-    TOK_ROOT += '--alert:#ff3b30;--bad:#ff3b30;--neg:#ff3b30;--r-ink:#ff3b30;--ok:#2f8a4e;--iv-ink:#3a3a3c;--warn:#6e6236;--butter-ink:#6b5640;--miso:#7a5a5e;--sky-ink:#007aff;--free-ink:#007aff;--b-ink:#007aff;--fill-ink:#007aff;';
-    TOK_FILL += '--soft:#eceef3;--fill:#eceef3;--blue2:#eceef3;--sky:#eceef3;--free:#eceef3;--b-fill:#eceef3;--butter:#f0e6dc;--sp-fill:#f0e6dc;--warn2:#efe9d3;--miso-bg:#f0e4da;--iv-fill:#e7eee5;--ok2:#e7eee5;--alert-fill:#ffe5e3;--r-fill:#ffe5e3;--bad2:#ffe5e3;';
+    TOK_ROOT += '--alert:#ff3b30;--bad:#ff3b30;--neg:#ff3b30;--r-ink:#ff3b30;--ok:#2f8a4e;--iv-ink:#3a3a3c;--warn:#6e6236;' + (FACE === 'kakeibo' ? '--butter-ink:#6b5640;' : '--butter-ink:#4a4228;') + '--miso:#7a5a5e;--sky-ink:#007aff;--free-ink:#007aff;--b-ink:#007aff;--fill-ink:#007aff;';
+    TOK_FILL += '--soft:#eceef3;--fill:#eceef3;--blue2:#eceef3;--sky:#eceef3;--free:#eceef3;--b-fill:#eceef3;' + (FACE === 'kakeibo' ? '--butter:#f0e6dc;--sp-fill:#f0e6dc;' : '--butter:#efe9d3;--sp-fill:#efe9d3;') + '--warn2:#efe9d3;--k-sat:22%;--miso-bg:#f0e4da;--iv-fill:#e7eee5;--ok2:#e7eee5;--alert-fill:#ffe5e3;--r-fill:#ffe5e3;--bad2:#ffe5e3;';
     TOK_SCOPE = TOK_ROOT;
   }
   if (FACE === 'hibi') { TOK_ROOT += LOOK ? '--sat:#007aff;' : '--sat:#6aa5e8;'; TOK_SCOPE += LOOK ? '--sat:#007aff;' : '--sat:#1f4f80;'; }   // 日々記録帳の --sat は土曜の青（スクワットの --sat は別物なので、ここだけ）
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '372', updOff = false, updLast = 0, updNew = false;
+  var SVER = '373', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1382,14 +1382,14 @@
   }
   // 色の決まり（お試し）：グラフや印の色（各アプリの中の色の表）を、くすみ色に入れかえる
   function palJs() {
-    if (!PAL) return;
+    if (!PAL || APP !== 'kakeibo') return;
     var M = { '#4f9a7c': '#7fa3a3', '#cf8a3c': '#9a8dae', '#2a9d8f': '#a39c90', '#de819d': '#b58e92', '#5b8dd0': '#8c9ab3', '#b38f22': '#c4bfb7', '#9a97a8': '#c7c7cc', '#2f7a5f': '#5f8585', '#c49a2c': '#b0b8c8', '#8a80b0': '#b9b2c8', '#6fbf98': '#a9c4c4' };   // 分類の色。セージ・ベージュ・からしは使わない
     var swap = function (v) { return typeof v === 'string' && M[v.toLowerCase()] || v; };
     var G = g('GCOL'); if (G) Object.keys(G).forEach(function (k) { G[k] = swap(G[k]); });
     var T = g('TAXCOL'); if (T) Object.keys(T).forEach(function (k) { T[k] = swap(T[k]); });
     var I = g('INC_PAL'); if (I) for (var i = 0; i < I.length; i++) I[i] = swap(I[i]);
     var C = g('CWHO'); if (C) C.forEach(function (x) { x[2] = swap(x[2]); });
-    var S = g('S'), R = g('render'); if (S && S.ready >= 2 && R) try { R(); } catch (e) { }
+    var S = g('S'), R = g('render'); if (APP === 'kakeibo' && S && S.ready >= 2 && R) try { R(); } catch (e) { }
   }
   function start() {
     try { palJs(); } catch (e) { }
@@ -1430,6 +1430,14 @@
     // 家計予算帳のトップ：字の大きさは2種類だけ（2026-12-12 本人の希望）。大＝収入・支出・貯蓄・証券の金額と、その中の金額（20px・太字）。小＝説明・予算・プラスマイナス（12px）
     if (FACE === 'kakeibo') css += '.ios .iht' + N + ',.ios .ihv' + N + ',.ios .ipc b' + N + ',.ios .mjc b' + N + '{font-size:20px!important;font-weight:700!important}' +
       '.ios .ihd small' + N + ',.ios .iht small' + N + ',.ios .ipc small' + N + ',.ios .ipc em' + N + ',.ios .mjc small' + N + ',.ios .mjn' + N + ',.ios .mjm' + N + ',.ios .mjm span' + N + ',.ios .xfbtn' + N + ',.ios .xfh' + N + ',.ios .topmsg' + N + '{font-size:12px!important}';
+    // 色の決まり：ほかのアプリ（分類はくすみ色、そろそろ注意はからし、強い色は青と赤だけ）
+    if (PAL && FACE === 'hibi') css += '.day .rel small.sun' + N + ',.ln>.dt small.sun' + N + '{color:#a0646b!important}.day .rel small.sat' + N + ',.ln>.dt small.sat' + N + '{color:#5f6f8f!important}';
+    if (PAL && FACE === 'kondate') css += '.s-朝 .slabel' + N + '{background:#dce7e7!important;color:#3f5f5f!important}.s-昼 .slabel' + N + '{background:#dfe3eb!important;color:#46526b!important}.s-おやつ .slabel' + N + '{background:#e4e0eb!important;color:#4f4566!important}.s-夜 .slabel' + N + '{background:#e8e5e0!important;color:#57514a!important}';
+    if (PAL && FACE === 'shomo') css += 'html.shomo' + N + ':not(#_):not(#_) .pt-miho{background:linear-gradient(150deg,#c9a3a8,#a3777d)!important}html.shomo' + N + ':not(#_):not(#_) .pt-kazu{background:linear-gradient(150deg,#a9b4c8,#7c8ba6)!important}';
+    if (PAL && FACE === 'squat') {
+      css += '#gLike' + N + '{background:linear-gradient(180deg,#c49ea3,#a3777d)!important}.goal.ok' + N + '{background:linear-gradient(180deg,#9fb59a,#6f8a6a)!important}';
+      [['#d93025', '#b58e92'], ['#1e8e3e', '#8fa88a'], ['#f29900', '#b89878'], ['#1a73e8', '#8c9ab3'], ['#a142f4', '#9a8dae'], ['#e8710a', '#a39c90'], ['#12b5cb', '#7fa3a3'], ['#c5221f', '#a07479']].forEach(function (p) { css += '.av[style*="' + p[0] + '"]' + N + '{background:' + p[1] + '!important}'; });
+    }
     if (FACE === 'kakeibo') css += '.ios' + N + '{--ink2:#000!important;--mut2:#8a8a8e!important;--sep:#d8d8dc!important}';
     if (FACE === 'shomo') css += 'html:not(.pc) #subnav' + N + '{background:#f2f2f7!important;border:0!important;box-shadow:none!important}html:not(.pc) #subnav .subtabs' + N + '{background:#e3e3e8!important;border-radius:999px!important;border:0!important;padding:3px!important;gap:0!important;margin:0 16px!important}#subnav .subtabs > *' + N + '{background:transparent!important;color:#000!important;border-radius:999px!important}#subnav .subtabs > [aria-current="page"]' + N + ',#subnav .subtabs > [aria-selected="true"]' + N + ',#subnav .subtabs > .on' + N + ',#subnav .subtabs > .active' + N + '{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.12)!important}';
     if (FACE === 'sakuhin') css += '.pbar i.av' + N + '{background:#e5e5ea!important}.nmore' + N + ',.setcol a.linkbtn' + N + '{box-shadow:none!important;background:transparent!important}.dline' + N + ',.dayc' + N + '{border-top:0!important;border-right:0!important;border-bottom:0!important}.dayc' + N + '{border:0!important}';
