@@ -7558,12 +7558,12 @@ const DAY_FREE = /玉ねぎ|たまねぎ|玉葱|にんじん|人参|ニンジン
 const DAY_KEEP = /ツナ|さば|缶|乾燥|干し|春雨|わかめ|ひじき|じゃがいも|かぼちゃ|さつまいも|大根|ごぼう|れんこん|冷凍/;   // 日持ちする物（続く日にも重ねず、日を空けて使う）
 const DIK_ = new WeakMap();
 const dayIngKeys = r => { const src = String(r.ingredients || ""); let c = DIK_.get(r); if (c && c.src === src) return c.s; const s = new Set();
-  ingsOf(r).forEach(i => { const n = normName(i.name) || i.name, a = String(i.amount || "").trim(); if (isSeasN(n) || isRice(i.name) || /^(水|湯)$/.test(n) || DAY_FREE.test(n) || isOptIng(i.name, a, false) || smallAmt(a)) return;
+  ingsOf(r).forEach(i0 => { const i = { ...i0, name: String(i0.name || "").split(/[・（(]/)[0] || i0.name }, n = normName(i.name) || i.name, a = String(i.amount || "").trim(); if (isSeasN(n) || isRice(i.name) || /^(水|湯)$/.test(n) || DAY_FREE.test(n) || isOptIng(i.name, a, false) || smallAmt(a)) return;
     const sp = /高野豆腐|凍り豆腐/.test(n) ? "高野豆腐" : /厚揚げ|生揚げ/.test(n) ? "厚揚げ" : /油揚げ/.test(n) ? "油揚げ" : "";   // 豆腐とは別の食材として数える
     const mw = sp ? null : MEAT_W.find(([k, re]) => !/じゃがいも|かぼちゃ/.test(k) && re.test(n)); s.add(sp || (mw ? mw[0] : (vegBase(i.name) || {}).name || kanaN(n))); });
   DIK_.set(r, { src, s }); return s; };
 const dayIngDup = (d, P) => { const seen = new Map(), m = new Map();
-  P.filter(p => p.date === d && !isSik(p) && !isOut(p)).forEach(p => { const r = recipeOf(p.recipeId); if (!r || isSingleR(r)) return; const o = seen.get(r.id); if (o) { if (!isLo(p)) o.lo = false; return; } seen.set(r.id, { r, t: p.title, lo: isLo(p) }); });
+  P.filter(p => p.date === d && !isSik(p) && !isOut(p)).forEach(p => { const r = recipeOf(p.recipeId); if (!r || (isSingleR(r) && BAL_DRINK.test(r.title))) return; const o = seen.get(r.id); if (o) { if (!isLo(p)) o.lo = false; return; } seen.set(r.id, { r, t: p.title, lo: isLo(p) }); });   /* 2026-12-13: 単品（納豆・冷ややっこなど）も数える。飲み物は除く */
   seen.forEach(o => dayIngKeys(o.r).forEach(k => m.set(k, (m.get(k) || []).concat(o))));
   return [...m].filter(([, v]) => v.length >= 2 && v.some(o => !o.lo)).map(([k, v]) => [k, v.map(o => o.t), v]); };
 const balRows = (d, P) => { const seen = new Set(), L = []; P.filter(p => p.date === d && !isSik(p) && !isOut(p)).forEach(p => { const k = p.meal + "|" + p.title; if (seen.has(k)) return; seen.add(k); const r = recipeOf(p.recipeId); if (r) L.push({ p, r }); }); return L; };
