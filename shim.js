@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v351';
+  var CACHE = 'matome-v352';
   try {
     var rc = window.caches;
     if (rc) {
@@ -192,6 +192,19 @@
       '--butter:#fff0c2;--alert-fill:#ffe1de;--miso-bg:#ffe6d6;--sky:#dcebff;--free:#dcebff;--b-fill:#dcebff;--sp-fill:#fff0c2;--iv-fill:#dcf3e3;--r-fill:#ffe1de;--warn2:#ffe9b8;--ok2:#d3f0db;--bad2:#ffd9d6;--k-bg-l:93%;';
     TOK_ROOT = '--bg:#f2f2f7;--ink:#000;--sub:#8a8a8e;--muted:#8a8a8e;--line:#d8d8dc;--acc:#007aff;--accent:#007aff;--blue:#007aff;--star:#007aff;--alert:#d70015;--bad:#d70015;--neg:#d70015;--ok:#1f7a36;--warn:#a85b00;' +
       '--butter-ink:#7a5200;--miso:#a3431a;--sky-ink:#0062d6;--free-ink:#0062d6;--b-ink:#0062d6;--b-strong:#007aff;--fill-ink:#0062d6;--iv-ink:#1f7a36;--r-ink:#b3261e;--faint:#aeaeb2;--mut2:#8a8a8e;--ink2:#000;--sep:#d8d8dc;--leg:#8a8a8e;--frame-line:#d8d8dc;--k-fg-l:30%;';
+    TOK_SCOPE = TOK_ROOT;
+  }
+  // ---- 色の決まり（お試し・2026-12-12 本人の希望。まず家計予算帳だけ） ----
+  //   強調は2色だけ：青 #007aff（押す所・選んでいる所）、赤 #ff3b30（オーバー・マイナスなどの注意）。ほかは、背景との明るさの差が小さい「くすみ色」。
+  //   くすみ色には意味を持たせない（分けるためだけ）。色をぬる所は少なく、大きな面は白と灰色。プラスの数字は緑にせず、ふつうの字の色にする。
+  //   くすみ色（大きな面／小さな点や線）：ローズ #e3c6c8/#b58e92、ベージュ #e6d0bc/#b89878、からし #e2d8b4/#a99c68、セージ #c9d8c5/#8fa88a、
+  //   あおみどり #c2d6d6/#7fa3a3、はいあお #c9d1de/#8c9ab3、ふじねず #d2cbdd/#9a8dae、グレージュ #d9d4cc/#a39c90
+  //   元の色で見たいときは、アドレスの最後に ?pal=0（その端末だけ。?pal=1 で戻す）
+  var PAL = LOOK && FACE === 'kakeibo';
+  try { var pq = /[?&]pal=([01])/.exec(location.search); if (pq) { if (pq[1] === '0') RS.setItem(NS + 'pal', '0'); else RS.removeItem(NS + 'pal'); } if (RS.getItem(NS + 'pal') === '0') PAL = false; } catch (e) { }
+  if (PAL) {
+    TOK_ROOT += '--alert:#ff3b30;--bad:#ff3b30;--neg:#ff3b30;--r-ink:#ff3b30;--ok:#3a3a3c;--iv-ink:#3a3a3c;--warn:#7d6f3b;--butter-ink:#6e6236;--miso:#7a5a5e;--sky-ink:#007aff;--free-ink:#007aff;--b-ink:#007aff;--fill-ink:#007aff;';
+    TOK_FILL += '--soft:#eceef3;--fill:#eceef3;--blue2:#eceef3;--sky:#eceef3;--free:#eceef3;--b-fill:#eceef3;--butter:#efe9d3;--sp-fill:#efe9d3;--warn2:#efe9d3;--miso-bg:#f0e4da;--iv-fill:#e7eee5;--ok2:#e7eee5;--alert-fill:#ffe5e3;--r-fill:#ffe5e3;--bad2:#ffe5e3;';
     TOK_SCOPE = TOK_ROOT;
   }
   if (FACE === 'hibi') { TOK_ROOT += LOOK ? '--sat:#007aff;' : '--sat:#6aa5e8;'; TOK_SCOPE += LOOK ? '--sat:#007aff;' : '--sat:#1f4f80;'; }   // 日々記録帳の --sat は土曜の青（スクワットの --sat は別物なので、ここだけ）
@@ -526,7 +539,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '351', updOff = false, updLast = 0, updNew = false;
+  var SVER = '352', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1362,7 +1375,19 @@
       document.addEventListener('touchmove', mv, { passive: false }); document.addEventListener('touchend', up, true); document.addEventListener('touchcancel', up, true);
     }, { passive: true, capture: true });
   }
+  // 色の決まり（お試し）：グラフや印の色（各アプリの中の色の表）を、くすみ色に入れかえる
+  function palJs() {
+    if (!PAL) return;
+    var M = { '#4f9a7c': '#8fa88a', '#cf8a3c': '#a99c68', '#2a9d8f': '#7fa3a3', '#de819d': '#b58e92', '#5b8dd0': '#8c9ab3', '#b38f22': '#b89878', '#9a97a8': '#a39c90', '#2f7a5f': '#6f8a6a', '#c49a2c': '#c2a878', '#8a80b0': '#9a8dae', '#6fbf98': '#b5c9b0' };
+    var swap = function (v) { return typeof v === 'string' && M[v.toLowerCase()] || v; };
+    var G = g('GCOL'); if (G) Object.keys(G).forEach(function (k) { G[k] = swap(G[k]); });
+    var T = g('TAXCOL'); if (T) Object.keys(T).forEach(function (k) { T[k] = swap(T[k]); });
+    var I = g('INC_PAL'); if (I) for (var i = 0; i < I.length; i++) I[i] = swap(I[i]);
+    var C = g('CWHO'); if (C) C.forEach(function (x) { x[2] = swap(x[2]); });
+    var S = g('S'), R = g('render'); if (S && S.ready >= 2 && R) try { R(); } catch (e) { }
+  }
   function start() {
+    try { palJs(); } catch (e) { }
     var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = lk(UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR + DLGFIX + titleCss() + (FACE === 'hibi' ? MONCSS : '')); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
@@ -1386,10 +1411,16 @@
     if (NAV) css += 'html:not(.pc) ' + NAV + N + '{border-top:0!important;padding-left:16px!important;padding-right:16px!important}html:not(.pc) ' + NAV + N + ' button:not(#add)' + N + '{border-radius:999px!important}' +
       'html:not(.pc) ' + NAV + N + '::before{content:"";position:absolute;z-index:-1;left:10px;right:10px;top:1px;height:52px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.10)}';
     if (FACE === 'hibi') css += '.mon' + N + '{box-shadow:none!important;border:0!important;color:#000!important;font-size:17px!important;padding:0 2px!important}';
+    if (PAL) css += '.lifet td.ev' + N + ',.shopl li.now' + N + '{background:#efe9d3!important}.schip' + N + '{background:#efe9d3!important;color:#6e6236!important}' +
+      '.pgnav.bud .pgtag' + N + '{background:#e5e5ea!important;color:#3a3a3c!important}.pgnav.act .pgtag' + N + '{background:#ecdcdd!important;color:#6b4a4e!important}' +
+      '.ios .mjm' + N + '{color:#7d6f3b!important}.ios .mjm .neg' + N + '{color:#ff3b30!important}.ios .imsg i' + N + '{background:#ff3b30!important}' +
+      '.rvp.new' + N + '{border-color:#8fa88a!important;background:#eef2ec!important;color:#4a5f45!important}.rvnote' + N + '{border-color:#8fa88a!important;background:#eef2ec!important;color:#4a5f45!important}';
     if (FACE === 'kakeibo') css += '.ios' + N + '{--ink2:#000!important;--mut2:#8a8a8e!important;--sep:#d8d8dc!important}';
     if (FACE === 'shomo') css += 'html:not(.pc) #subnav' + N + '{background:#f2f2f7!important;border:0!important;box-shadow:none!important}html:not(.pc) #subnav .subtabs' + N + '{background:#e3e3e8!important;border-radius:999px!important;border:0!important;padding:3px!important;gap:0!important;margin:0 16px!important}#subnav .subtabs > *' + N + '{background:transparent!important;color:#000!important;border-radius:999px!important}#subnav .subtabs > [aria-current="page"]' + N + ',#subnav .subtabs > [aria-selected="true"]' + N + ',#subnav .subtabs > .on' + N + ',#subnav .subtabs > .active' + N + '{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.12)!important}';
     if (FACE === 'sakuhin') css += '.pbar i.av' + N + '{background:#e5e5ea!important}.nmore' + N + ',.setcol a.linkbtn' + N + '{box-shadow:none!important;background:transparent!important}.dline' + N + ',.dayc' + N + '{border-top:0!important;border-right:0!important;border-bottom:0!important}.dayc' + N + '{border:0!important}';
     if (FACE === 'sanpo') css += '.pick i .mt-e' + N + '{color:#007aff!important;width:26px!important;height:26px!important;margin:0!important}.pick i' + N + '{color:#007aff!important;background:#e3efff!important}';
+    // 2026-12-12 色の決まり（本人の希望）：在庫の材料の色は、材料そのものの色みを残したまま、くすんだ色にする（あざやかさを半分ほどに）
+    if (FACE === 'kondate') css += '.tilebtn' + N + '{background:hsl(var(--h) calc(var(--s) * .45) 87%)!important;color:hsl(var(--h) calc(var(--s) * .5) 27%)!important}.tuse' + N + '{color:hsl(var(--h) calc(var(--s) * .5) 32%)!important}';
     if (FACE === 'kondate') css += '.tilebtn' + N + '{background-image:none!important}.tilebtn .tuse' + N + ',.tilebtn .tname' + N + '{filter:none!important}';
     if (FACE === 'home') css += '#grid .app img' + N + '{flex:0 1 66px!important;max-height:66px!important;border-radius:15px!important}';
     css += '#mtSheet img' + N + '{border-radius:12px!important}';
