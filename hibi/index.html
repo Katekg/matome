@@ -362,7 +362,7 @@ function line(r) {
 function drawDays() {
   var m = byDate(), t = today(), h = '', first = Object.keys(m).sort()[0] || t, span = Math.max(14, diff(t, first)), lim = Math.min(span, nDays);
   var srt = function (a, b) { return isDia(b) - isDia(a); }, rs0 = (m[t] || []).slice().sort(srt), has = rs0.some(isDia);
-  h += dhOf(t, t) + '<div class="grp">' + (has ? '' : '<div class="ln"><span class="ic">' + EMO['日記'] + '</span><form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"><button class="btn">書く</button></form></div>') + rs0.map(line).join('') + '</div>';   // 今日の日記がまだ無いときは、一言の欄を出す（書いたかどうかがひと目で分かるように。2026-12-12 本人の希望で戻した）
+  h += dhOf(t, t) + '<div class="grp">' + (has ? '' : '<div class="ln"><span class="ic">' + EMO['日記'] + '</span><form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"></form></div>') + rs0.map(line).join('') + '</div>';   // 今日の日記がまだ無いときは、一言の欄を出す（書いたかどうかがひと目で分かるように。2026-12-12 本人の希望で戻した）
   // 何も書いていない日は見出しだけ。3日以上続く所は「12月9日〜12月1日　記録なし（9日）」の1行にまとめる（押すと1日ずつ出る）
   var gap = [], flush = function () {
     if (gap.length >= 3) { var a = dOf(gap[0].s), b = dOf(gap[gap.length - 1].s); h += '<details class="dgap"' + (OPENGAP[gap[0].s] ? ' open' : '') + ' data-gap="' + gap[0].s + '"><summary class="dh no">' + (b.getMonth() + 1) + '月' + b.getDate() + '日〜' + (a.getMonth() === b.getMonth() ? '' : (a.getMonth() + 1) + '月') + a.getDate() + '日　記録なし（' + gap.length + '日）<span class="cv">›</span></summary>' + gap.map(function (g) { return g.h; }).join('') + '</details>'; }
