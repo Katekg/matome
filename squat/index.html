@@ -51,7 +51,7 @@ html.sa .top{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 .chips{display:flex;gap:6px;padding:8px 12px 8px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:10;background:var(--bg)}
 .chip{border:1px solid #c4c7c5;border-radius:10px;padding:5px 12px;font-size:13px;white-space:nowrap;background:var(--card)}
 .chip.on{background:var(--blue2);border-color:var(--blue2);color:#041e49;font-weight:600}
-.note{margin:6px 12px;padding:10px 12px;background:#fff8e1;border-radius:14px;font-size:12px;color:#5d4200}
+.note{margin:6px 12px;padding:10px 12px;background:#efe9d3;border-radius:14px;font-size:12px;color:#000}
 .secttl{font-size:12px;color:var(--sub);margin:8px 16px 6px}
 .list{background:var(--card);margin:0 8px;border-radius:24px;overflow:hidden}
 .row{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
@@ -105,9 +105,9 @@ html,body{height:100%;overflow:hidden}
 .why .wk.p{background:var(--blue2);color:#041e49}.why .wk.n{background:var(--bad2);color:var(--bad)}
 .why small{display:block;margin-top:6px;font-size:11px}
 .ab h2{font-size:20px;line-height:1.45;margin:6px 0 12px}
-.sec h3{font-size:15px;margin:16px 0 4px;color:#0b3d91}
+.sec h3{font-size:15px;margin:16px 0 4px;color:var(--ink)}
 .sec p{font-size:16px;line-height:1.85;margin:0}
-mark{background:#fff3a0;border-radius:3px;padding:0 1px}
+mark{background:#efe3b0;border-radius:3px;padding:0 1px}
 .orig{display:block;margin-top:18px;padding:12px 14px;background:#eef3fd;color:var(--blue);border-radius:16px;font-size:14px;font-weight:600;text-decoration:none}
 .acts{display:flex;justify-content:center;align-items:center;gap:12px;margin:16px 0 4px}
 .pill{display:flex;background:var(--pill);border-radius:40px;padding:6px 10px;gap:4px}
@@ -116,7 +116,7 @@ mark{background:#fff3a0;border-radius:3px;padding:0 1px}
 .pill svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .bigstar{width:52px;height:52px;border-radius:50%;background:#e9eef6;font-size:26px;color:#9aa0a6}
 .bigstar.on{color:var(--star)}
-.mkbtn{position:fixed;left:50%;bottom:calc(var(--toph,140px) + 4px);transform:translateX(-50%);background:#fbbc04;color:#1f1f1f;font-weight:700;padding:12px 18px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;z-index:40;font-size:14px;white-space:nowrap}
+.mkbtn{position:fixed;left:50%;bottom:calc(var(--toph,140px) + 4px);transform:translateX(-50%);background:var(--acc,#007aff);color:#fff;font-weight:700;padding:12px 18px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;z-index:40;font-size:14px;white-space:nowrap}
 .mkbtn.on{display:block}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(var(--toph,140px));background:#303030;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;z-index:50;font-size:14px}
 .toast.on{display:flex}
@@ -238,7 +238,7 @@ html.pc .top:not(#_){padding-top:10px!important;border-radius:0 0 24px 24px}
 .glb{min-width:0;font-size:14px;font-weight:700;line-height:1.25;white-space:nowrap}
 .glb small{display:block;font-size:11.5px;font-weight:600;min-height:14px}
 .top .adj:not(#_){background:rgba(255,255,255,.24)!important;color:#fff!important;border-radius:50%;corner-shape:round;flex:none}
-.top .sqbtn:not(#_){background:#fff!important;color:#0057c2!important;border-radius:99px!important;min-height:34px;padding:0 14px;font-size:14px;font-weight:700;flex:none}
+.top .sqbtn:not(#_){background:#fff!important;color:#007aff!important;border-radius:99px!important;min-height:34px;padding:0 14px;font-size:14px;font-weight:700;flex:none}
 .goal .pb:not(#_){position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:0;margin:0;background:rgba(255,255,255,.28)!important}
 .goal .pb i:not(#_){background:#fff!important}
 .fold:not(#_){color:#fff;margin:0 -4px 0 0;flex:none}
@@ -277,21 +277,21 @@ html.mt-rail.pc #dbar{left:calc(50% + 98px)}
 #dbar.qopen .dpill,#dbar.qopen #dGear,#dbar.qopen #dqbtn{display:none}
 #dqend{display:none!important}#dbar.qopen #dqend{display:grid!important}
 html.qtyping:not(.pc) #dbar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px)}
-mark.fm{background:#ffe36b;border-radius:3px}mark.fm.cur{background:#ff9f0a;color:#000}
+mark.fm{background:#dceaff;border-radius:3px}mark.fm.cur{background:#007aff;color:#fff}
 .det:not(#_){padding-bottom:calc(var(--qb) + 72px)}
 .mkbtn:not(#_){bottom:calc(var(--qb) + 64px)}
 /* 2026-12-12（4回目）：メールと同じスワイプ。左から右＝開封／未開封、右から左＝フラグ。☆はフラグに（残しておく印。好みも少し上がる）。一覧の右上に時刻・昨日・曜日 */
-.rbg:not(#_){background:#007aff;color:#fff;padding:0 22px}.rbg.fl:not(#_){background:#ff9500;justify-content:flex-end}
+.rbg:not(#_){background:#007aff;color:#fff;padding:0 22px}.rbg.fl:not(#_){background:#b58e92;justify-content:flex-end}
 .rbg svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rbg .ff{fill:#fff}
 .l2:not(#_){display:flex;align-items:center;gap:6px}.l2 .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.rfl{flex:none;width:17px;height:17px}.rfl svg{width:17px;height:17px;fill:none;stroke:#ff9500;stroke-width:2;stroke-linejoin:round}.rfl .ff,#dStar2.on .ff{fill:#ff9500}
-#dbar #dStar2.on:not(#_){background:#ffedd6;color:#ff9500}#dbar #dStar2.on svg{fill:none}
+.rfl{flex:none;width:17px;height:17px}.rfl svg{width:17px;height:17px;fill:none;stroke:#9a6f74;stroke-width:2;stroke-linejoin:round}.rfl .ff{fill:#9a6f74}#dStar2.on .ff{fill:#7a5a5e}
+#dbar #dStar2.on:not(#_){background:#f2e8e9;color:#7a5a5e}#dbar #dStar2.on svg{fill:none}
 .unread .tm:not(#_){color:var(--sub);font-weight:400}
-.flr svg.flagc:first-child{color:#ff9500}
+.flr svg.flagc:first-child{color:#b58e92}
 #dsw .sw{position:fixed;top:50%;z-index:15;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;pointer-events:none;transition:opacity .1s}
 #dsw .l{left:14px}#dsw .r{right:14px}
 #dsw b{width:92px;height:52px;border-radius:99px;display:grid;place-items:center;background:#e5e5ea;color:#8a8a8e;transition:background .12s,color .12s}
-#dsw .go b{background:#007aff;color:#fff}#dsw .r.go b{background:#ff9500}
+#dsw .go b{background:#007aff;color:#fff}#dsw .r.go b{background:#b58e92}
 #dsw svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#dsw .ff{fill:currentColor}
 #dsw span{font-size:13px;color:#8a8a8e}
 html:not(.pc) .list:not(.days){margin-top:4px}
@@ -449,7 +449,7 @@ document.addEventListener('DOMContentLoaded',drawLay);if(document.readyState!=='
 (function(){
 var $=function(id){return document.getElementById(id)};
 var LEVELS=[[10,2,90,[2,0,2]],[15,2,90,[2,0,2]],[10,3,60,[2,0,2]],[15,3,60,[2,1,2]],[20,3,60,[2,1,2]],[20,3,45,[2,1,2]],[25,3,45,[2,1,2]],[25,3,30,[3,1,2]],[30,3,45,[3,1,2]],[30,3,30,[3,1,2]]];
-var COLORS=['#d93025','#1e8e3e','#f29900','#1a73e8','#a142f4','#e8710a','#12b5cb','#c5221f'];
+var COLORS=['#d93025','#1e8e3e','#f29900','#1a73e8','#a142f4','#e8710a','#12b5cb','#c5221f'];   /* 色は shim.js の「色の決まり」がくすみ色に置きかえる */
 var D={articles:[],prefs:{},settings:{level:1,likeGoal:5,threshold:1.6,gap:1.0,sound:true,volume:0.5},markers:[],today:'',workout:null,hasKey:true};
 var saved=null, filter='all', curId=null, listScroll=0;
 var W=null;
@@ -623,7 +623,7 @@ function avatar(a){
   return '<div class="av" style="background:'+c+'">'+letter+'</div>';
 }
 function rowHtml(a){
-  var tag=a.kind==='共有'?'<span class="tag" style="background:#e6f4ea;color:#146c2e">共有</span>':(FS.rec&&revisit[a.id])?'<span class="tag" style="background:#fde7d9;color:#9a4a12">久しぶり</span>':a.kind==='おすすめ'?'<span class="tag">おすすめ</span>':a.kind==='関連'?'<span class="tag">関連</span>':'';
+  var tag=a.kind==='共有'?'<span class="tag" style="background:#e3eded;color:#3f5f5f">共有</span>':(FS.rec&&revisit[a.id])?'<span class="tag" style="background:#ecE9e4;color:#5b554b">久しぶり</span>':a.kind==='おすすめ'?'<span class="tag">おすすめ</span>':a.kind==='関連'?'<span class="tag">関連</span>':'';
   return '<div class="row'+(isRead(a)?'':' unread')+'" data-id="'+esc(a.id)+'"><div class="rbg"></div><div class="fg">'+avatar(a)+
     '<div class="mn"><div class="l1"><span class="src">'+esc(a.source)+'</span><span class="tm">'+fmtTime(a.added)+'</span><span class="dot"></span></div>'+
     '<div class="l2"><span class="tt">'+tag+esc(a.title)+'</span>'+(a.star?'<span class="rfl" aria-label="フラグ付き">'+FLAG+'</span>':'')+'</div><div class="l3"><span class="ld">'+esc(a.lead)+'</span></div></div></div></div>';
@@ -724,7 +724,7 @@ function renderDetail(){
     '<div class="pg" id="pg"><div class="art">'+
     (a.image?'<img class="hero" src="'+esc(a.image)+'" referrerpolicy="no-referrer" onerror="this.remove()">':'')+
     '<div class="ab"><div class="meta">'+esc(a.source)+'・'+fmtTime(a.added)+(a.rel?'・「'+esc(a.rel)+'」から':'')+'<button class="whyb" id="whyB">なぜ？</button></div><div class="why" id="whyBox" hidden>'+whyHtml(a)+'</div><h2>'+highlight(a.title,marks)+'</h2><div id="body">'+secs+'</div>'+
-    '<a class="orig" id="orig">詳しくは元の記事へ（'+esc(a.source)+'）›</a><a class="orig" id="more" style="margin-top:8px;background:#fff4e5;color:#8a4b00">🔎 これに関連するニュースをもっと見る ›</a></div></div>'+
+    '<a class="orig" id="orig">詳しくは元の記事へ（'+esc(a.source)+'）›</a><a class="orig" id="more" style="margin-top:8px">🔎 これに関連するニュースをもっと見る ›</a></div></div>'+
     '<div class="secttl">関連する記事</div><div id="relBox"></div><div class="list" id="relList">'+(rel.length?rel.map(rowHtml).join(''):'<div class="empty" style="padding:18px">文中をなぞって「マーカー」すると、関連する記事を探します</div>')+'</div></div>';
   $('back').onclick=function(){if(backStack.length)goBackToOrigin();else history.back()};
   $('dUp').onclick=function(){if(pos>0)openDetail(navIds[pos-1])};
