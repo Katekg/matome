@@ -4184,7 +4184,7 @@ const USEUP = [
     ok: /大根|白菜|キャベツ|玉ねぎ|たまねぎ|長ねぎ|にんじん|人参|じゃがいも|さつまいも|かぼちゃ|小松菜|ほうれん草|青梗菜|チンゲン|豆苗|もやし|なす|しめじ|えのき|まいたけ|舞茸|しいたけ|エリンギ|なめこ|豆腐|厚揚げ|油揚げ|わかめ|ごぼう|里芋|ニラ|にら|水菜|豚こま|豚バラ|卵|オクラ|かぶ|れんこん/ },
   { key: "中華スープ", base: "aj00709416", need: ["鶏ガラ顆粒"], per: 75, max: 150,
     ok: /青梗菜|チンゲン|白菜|キャベツ|長ねぎ|玉ねぎ|たまねぎ|にんじん|人参|もやし|ニラ|にら|豆苗|トマト|しめじ|えのき|まいたけ|舞茸|しいたけ|豆腐|卵|春雨|わかめ|コーン|小松菜|ほうれん草|大根|ピーマン|豚こま|ひき肉|鶏むね|ハム|ツナ|かぶ/ }];
-let USEUP_AUTO = false;
+let USEUP_AUTO = true;
 const USEUP_HARD = /大根|にんじん|人参|じゃがいも|さつまいも|かぼちゃ|ごぼう|里芋|れんこん|玉ねぎ|たまねぎ|かぶ|豚|鶏|キャベツ|白菜/;
 const useupOk = (u, s) => u.ok.test(s.name) && !isDryOrSeas(s);
 function useupRecipe(u, items, sv) {
@@ -4237,7 +4237,7 @@ async function autoWaste() {
   const nap = () => new Promise(r => setTimeout(r, 30));   // 検査は重いので、1つずつ間をあけて画面を止めない
   try { for (let n = 0; n < 5; n++) { const l = wasteRaw().filter(x => !wasteOkd(x)); if (!l.length) break; await nap(); const base = {}; let f = null;
       for (const z of wasteFixes(l)) { for (const c of z.cands) { await nap(); if (wasteSafe(c.trial, c.rows, base)) { f = c; break; } } if (f) break; }
-      if (!f && USEUP_AUTO) { for (const c of useupFix(l)) { await nap(); S.tmpRecipes = [...(S.tmpRecipes || []), c.r]; const ok = wasteRaw(c.trial).length < wasteRaw().length && wasteSafe(c.trial, c.rows, base); S.tmpRecipes = S.tmpRecipes.filter(r => r.id !== c.r.id);
+      if (!f && USEUP_AUTO) { for (const c of useupFix(l).sort((a, b) => b.items.filter(y => l.some(x => x.s.id === y.s.id)).length - a.items.filter(y => l.some(x => x.s.id === y.s.id)).length || a.d.localeCompare(b.d))) { await nap(); S.tmpRecipes = [...(S.tmpRecipes || []), c.r]; const ok = wasteRaw(c.trial).length < wasteRaw().length && wasteSafe(c.trial, c.rows, base); S.tmpRecipes = S.tmpRecipes.filter(r => r.id !== c.r.id);
           if (ok) { await run("saveRecipes", [c.r]); await run("savePlans", c.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: c.r.id, title: c.r.title }; })); await load();
             toast(`${c.items.map(x => x.s.name).join("・")}を使い切るため、${+c.d.slice(5, 7)}/${+c.d.slice(8)}の夜ごはんに「${c.r.title}」を${c.soup ? `「${c.soup.title}」の代わりに` : ""}入れました`); f = "useup"; break; } } if (f === "useup") continue; }
       if (!f) break;
