@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v478';
+  var CACHE = 'matome-v479';
   try {
     var rc = window.caches;
     if (rc) {
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '478', updOff = false, updLast = 0, updNew = false;
+  var SVER = '479', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -657,7 +657,7 @@
     '#mtTop button' + TN + '{--b:#fff;position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:auto;height:37px;margin:0;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;color:#1c1c1e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
     '#mtTop button' + TN + '::after{content:"";position:absolute;inset:-6px 0}#mtTop button.cur' + TN + '{background:#e3e3e8;--b:#e3e3e8;color:#007aff}#mtTop button.tap' + TN + '{background:#e3e3e8;--b:#e3e3e8}' +
     '#mtTop svg{width:23px;height:23px;pointer-events:none}#mtTop.mt-ld button.cur svg{animation:mtpulse .8s ease-in-out infinite alternate}@keyframes mtpulse{to{opacity:.25}}' +
-    '#mtTopM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.35)}#mtTopM div{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);width:230px;background:#fff;border-radius:18px;overflow:hidden}#mtTopM a{display:block;padding:14px 18px;font-size:16px;color:#000;text-decoration:none;cursor:pointer}#mtTopM a + a{border-top:1px solid #e5e5ea}';
+    '#mtTopM .ver{margin:0;padding:10px 18px 12px;font-size:12px;color:#8e8e93;border-top:.5px solid #e5e5ea;text-align:center}#mtTopM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.35)}#mtTopM div{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);width:230px;background:#fff;border-radius:18px;overflow:hidden}#mtTopM a{display:block;padding:14px 18px;font-size:16px;color:#000;text-decoration:none;cursor:pointer}#mtTopM a + a{border-top:1px solid #e5e5ea}';
   var TOPROOM = {
     hibi: 'html:not(.pc):not(.qtyping) #app' + TN + '{top:' + TT + '!important}' + TQ + '#app>header h1' + TN + '{display:none!important}' + TQ + '#app>header' + TN + '{min-height:0!important;padding:2px 0!important}' +
       TQ + '#bar' + TN + '{right:var(--qx)!important}html.qtyping:not(.pc) #bar' + TN + '{right:10px!important}' + TQ + '#map' + TN + '{height:calc(100dvh - env(safe-area-inset-top,0px) - var(--hh,20px) - var(--qb) - 116px)!important}',
@@ -670,7 +670,7 @@
     shomo: TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel,#view > .isearch') + TQ + '#cdock' + TN + '{right:14px!important}'
   };
   function topMenu() {
-    var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a></div>';
+    var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';   // 2026-12-12: 今の版の番号（本人の希望）
     var born = Date.now();
     m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') location.href = ROOT + '?key'; });
     document.body.appendChild(m);
