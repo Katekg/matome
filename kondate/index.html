@@ -98,6 +98,7 @@ body.test #topband { background: #f59e0b; }
 .caldate:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 0 4px; border-top: 1px solid #d1d1d6; font-size: 1rem; color: #1c1c1e; flex-wrap: wrap; }
 .caldate b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-weight: 700; }
 .caldate .tchips:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { position: static !important; display: flex; gap: 4px; }
+.caldate .shoptag:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: .78rem; font-weight: 700; color: #ff9500; background: #fff3e3; border-radius: 999px; padding: 2px 10px; }
 .calhd .shopline:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 0 !important; color: #8e8e93 !important; font-size: .72rem !important; text-align: center; }
 /* 食事の札: うすい色の地に、左はしの細い縦線（朝=オレンジ・昼=緑・おやつ=紫・夜=青） */
 .daycard .mcard .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { border: 0 !important; border-radius: 4px 10px 10px 4px !important; background: linear-gradient(90deg, var(--mc) 0 3px, var(--mb) 3px) !important; box-shadow: none !important; padding-left: 12px !important; }
@@ -3246,8 +3247,8 @@ function drawMenu() {
   const dObj = new Date(S.day + "T00:00:00"), WJ = "日月火水木金土";
   const head = `<section class="calhd"><div class="calbar"><button type="button" class="calpill calmon" id="mCal" aria-label="月のカレンダー">${IC_L}<span>${mon}月</span></button><span class="calpill calacts">${!future && we >= today() ? `<button type="button" id="reb" aria-label="献立を変更">${IC_LIST}</button>` : ""}<button type="button" id="mSrch" aria-label="これまでの献立を材料で探す">${IC_S}</button><button type="button" id="mAdd" aria-label="料理を追加">${IC_P}</button></span></div>
     <div class="daystrip" style="grid-template-columns:auto repeat(${daysS.length}, minmax(0, 1fr)) auto"><button class="nav" id="wPrev" aria-label="前の区切り">‹</button>${daysS.map((d, i) => { const w = new Date(d + "T00:00:00").getDay(); return `<button class="dbtn${d === today() ? " today" : ""}${w === 0 ? " sun" : w === 6 ? " sat" : ""}${i === 0 ? " shop" : ""}" data-d="${d}" ${d === S.day ? "aria-current" : ""}${i === 0 ? ` title="買い物の日${shopDayTag(d) ? "（" + shopDayTag(d) + "）" : ""}"` : ""}><small>${WJ[w]}</small><b>${+d.slice(8)}</b>${i === 0 ? `<em class="dhalf">夜から</em>` : i === daysS.length - 1 ? `<em class="dhalf">昼まで</em>` : `<em class="dhalf"> </em>`}<i class="${S.plans.some(p => p.date === d) ? "" : "none"}"></i></button>`; }).join("")}<button class="nav" id="wNext" aria-label="次の区切り">›</button></div>
-    <div class="caldate"><b>${dObj.getFullYear()}年${dObj.getMonth() + 1}月${dObj.getDate()}日・${WJ[dObj.getDay()]}曜日</b>${!future ? topChips(ws) : ""}</div>
-    <p class="shopline">🛒 買い物の日 ${+ws.slice(5, 7)}/${+ws.slice(8)}（${WJ[new Date(ws + "T00:00:00").getDay()]}）${shopDayTag(ws) ? `・${shopDayTag(ws)}` : ""} の夜 〜 ${+nws.slice(5, 7)}/${+nws.slice(8)}の昼</p></section>`;
+    <div class="caldate"><b>${dObj.getFullYear()}年${dObj.getMonth() + 1}月${dObj.getDate()}日・${WJ[dObj.getDay()]}曜日</b>${shopDayTag(ws) ? `<span class="shoptag" title="この区切りの買い物の日（${+ws.slice(5, 7)}/${+ws.slice(8)}）">🛒 ${shopDayTag(ws)}</span>` : ""}${!future ? topChips(ws) : ""}</div>
+</section>`;
   const dd = S.draft && S.draft.meals ? [...new Set(S.draft.meals.map(m => m.date))].sort() : [], showDraft = dd.some(d => d >= ws && d <= we);
   const bindHead = () => {
     $("app").querySelectorAll(".dbtn").forEach(b => b.onclick = () => { S.day = b.dataset.d; S.pg = ws; drawMenu(); });
@@ -3332,7 +3333,7 @@ function openToday(d) {
 function topChips(ws) {
   const t = today(), ts = todayTasks(t), dn = (lsGet("todayDone") || {})[t] || [], left = ts.filter(x => !dn.includes(x.k)).length;
   const nws = nextWeekOf(ws), nw = ws === weekStartOf(t) && t >= shiftDay(weekEndOf(ws), -2) && !hasWeekPlans(nws);
-  const cs = [S.autoDraft ? `<button class="tchip hot" id="tcSug" aria-label="AIからの提案">✨提案</button>` : "", left ? `<button class="tchip" id="tcDo" aria-label="料理のほかにやること">📋やること ${left}</button>` : "", nw ? `<button class="tchip" id="tcNw" aria-label="次の買い物の週の献立を作る">🗓次の週</button>` : ""].join("");
+  const cs = [S.autoDraft ? `<button class="tchip hot" id="tcSug" aria-label="AIからの提案">✨提案</button>` : "", /* 2026-12-12: 「やること」は献立の画面に出さない（本人の希望） */ nw ? `<button class="tchip" id="tcNw" aria-label="次の買い物の週の献立を作る">🗓次の週</button>` : ""].join("");
   return cs ? `<span class="tchips">${cs}</span>` : "";
 }
 function bindTopChips(ws) {
@@ -4202,6 +4203,8 @@ function drawStock() {
       <p class="note">タイルをタップすると、使う量の確認と、量の修正ができます。</p>
       ${gs.length ? (lackSet.size ? `<div class="fixbox ng"><b>このままだと献立に足りない材料があります: ${esc([...lackSet].join("、"))}</b></div>` : `<div class="fixbox okk"><b>今の在庫で、予定の献立は全部作れます</b></div>`) : ""}</section>` : ""}
     ${sub === "rest" ? `<section class="card${sorting ? " sorting" : ""}" id="restSec"><div class="secthead"><h3>🧺 残る食材（${restList.length}品）</h3><span class="row" style="gap:6px;flex:none"><button class="chip" id="vegSet">📏 単位・買う単位</button><button class="chip" id="catEdit">✎ カテゴリ</button></span></div><details class="qhelp"><summary>？ この画面の見かた</summary><p class="note">今週の献立で使ったあとに残る物です。今週使わない物は今ある量、今週使う物は使ったあとに残る量（「今週使った残り」）を出します。使い切る物は出ません。カテゴリの中は色の順に並びます。タイルを長押しすると、ほかのカテゴリへ移せます。</p></details>${byCat(restList) || `<p class="note">ありません</p>`}</section>${(us => us.length ? `<section class="card"><h3>🔄 自分で決めた代用（${us.length}）</h3><p class="note">買い物リストの「代用」で決めた物です。レシピのこの材料は、在庫の物を代わりに使います。</p><ul class="list">${us.map(([k, u]) => `<li><span class="nm">${esc(k)} → <b>${esc(u.use)}</b><small>${u.ru && u.su ? `${esc(u.rn)}${esc(u.ru)}＝${esc(u.sn)}${esc(u.su)}` : "同量"}</small></span><button class="chip" data-usdel="${esc(k)}">やめる</button></li>`).join("")}</ul></section>` : "")(Object.entries(userSubs()).filter(([, u]) => u && u.use))}` : ""}</div>`;
+  // 2026-12-12: 台所の一覧は画面に収まるので、動かないように固定する（上下に揺れていた。本人の希望）。収まらないときは固定しない
+  if (sub === "hub" && !isPc()) requestAnimationFrame(() => { const fit = document.documentElement.scrollHeight <= innerHeight + 1; document.documentElement.classList.toggle("lock", fit); if (fit) window.scrollTo(0, 0); });
   $("app").querySelectorAll(".hub [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; S.stockSort = false; if (/^(recipes|tools)$/.test(k)) { S.tab = k; draw(); } else { S.stockSub = k; drawStock(); } window.scrollTo(0, 0); });
   $("app").querySelectorAll(".tilebtn").forEach(b => b.onclick = () => { if (S.stockSort || S.lpFired) { S.lpFired = false; return; } openStockItem(b.dataset.id); });
   expiredBind($("app"), () => drawStock());
