@@ -1472,7 +1472,7 @@ const fmtUnitNum = (n, u) => /^(g|mL|ml|cc)$/i.test(u) ? String(Math.round(n)) :
 const exactNum = n => String(+(+n).toFixed(3));
 // 2026-12-02: 半端に切り分けられない物（にんにく・しょうがの「かけ・片」、魚の「切れ・尾」、卵の「個」）は、1つ単位に切り上げる（「3/4かけ」と出ていた）
 const WHOLE_U = /^\s*(かけ|片|切れ|尾|粒)/;
-function scaleAmount(text, k, name) {
+function scaleAmount(text, k, name) { text = zen2han(text);   // 2026-12-12: 全角の量（大さじ１）も倍にする
   if (k === 1) return toFrac(text);
   const egg = /卵|たまご|玉子/.test(String(name || "")) && !/黄|白|うずら/.test(String(name || ""));
   return String(text).replace(/(\d+)と(\d+)\/(\d+)|(\d+(?:\.\d+)?)(?:\/(\d+))?/g, (m, w, fn, fd, n, d, off, str) => { const v = (w !== undefined ? +w + fn / fd : (d ? n / d : +n)) * k, rest = str.slice(off + m.length);
