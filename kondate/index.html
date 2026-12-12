@@ -1867,7 +1867,11 @@ const ingsOf0 = r => String(r && r.ingredients || "").replace(/ロリエ/g, "ロ
   .map(g => { const m = g.name.match(/^([^：（(]+)：((?:大|中|小)?\d.*)$/); if (!m) return g; const t = m[2].trim().replace(/[（(]([^）)]*)[）)]\s*/g, "・$1・").replace(/[\s　]+/g, "・").replace(/・+$/, ""), u = m[2].match(/^((?:大|中|小)?\d+(?:\.\d+)?(?:\/\d+)?(?:本|個|枚|株|玉|束|袋|切れ|かけ|片))/); if (!u) return { name: m[1], amount: `${g.amount}（${t}）` }; const r = t.slice(u[1].length).replace(/^・/, ""); return { name: m[1], amount: `${u[1]}（${[r, g.amount].filter(Boolean).join("・")}）` }; })
   .flatMap(g => { const n = normName(g.name); if (!/^長ねぎ/.test(n)) return [g]; const a = String(g.amount).replace(/本分/g, "本"); return n === "長ねぎ白" ? [{ name: NEGI_W, amount: a }] : n === "長ねぎ青" ? [{ name: NEGI_G, amount: a }] : [{ name: NEGI_W, amount: a }]; });
 const ingsOf = r => { if (!IGC_) return ingsOf0(r); const k = String(r && r.ingredients || ""); let v = IGC_.get(k); if (!v) { v = ingsOf0(r); IGC_.set(k, v); } return v; };
-const stepsOf = r => String(r && r.steps || "").replace(/ロリエ/g, "ローリエ").split("\n").map(l => l.trim()).filter(Boolean);
+const stepsOf0 = r => String(r && r.steps || "").replace(/ロリエ/g, "ローリエ").split("\n").map(l => l.trim()).filter(Boolean);
+// 2026-12-12: 袋入りのカット野菜を家の丸ごとの野菜で作るときは、最初に「切る」手順を足す（カット野菜のレシピには切る手順が無いため。本人の希望）
+const stepsOf = r => { const l = stepsOf0(r); if (!r || !/カット|千切り|ミックス/.test(String(r.ingredients || "")) || typeof homeAs !== "function") return l;
+  const cut = ingsOf(r).filter(g => /カット|千切り|ミックス/.test(g.name)).map(g => homeAs(g.name, g.amount)).filter(Boolean);
+  return cut.length ? [`${cut.map(h => h.name).join("・")}は食べやすい大きさに切る。`, ...l] : l; };
 // 2026-12-03: 献立を組んでいる間（同期で動くのでレシピは変わらない）は、idの索引から引く（4,500品を毎回端から探していた）
 let RIX_ = null;
 const recipeOf = id => (RIX_ ? RIX_.get(id) : S.recipes.find(r => r.id === id)) || (S.tmpRecipes || []).find(r => r.id === id) || null;
