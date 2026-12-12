@@ -83,7 +83,7 @@ html.pc body.playing main{padding-bottom:96px}
 .ml .t1 b{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ml .t1 time{flex:none;font-size:14px;color:var(--sub)}
 .ml .t1::after{content:"";flex:none;width:8px;height:8px;margin:0 2px 0 -1px;border-top:2px solid #c7c7cc;border-right:2px solid #c7c7cc;transform:rotate(45deg)}
-.ml .t2{display:flex;align-items:center;gap:6px;font-size:14.5px;line-height:1.4}.ml .t2 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ml .badm{flex:none;display:grid;place-items:center;color:#ff3b30}.ml .badm svg{width:17px;height:17px}
+.ml .t2{display:flex;align-items:center;gap:6px;font-size:14.5px;line-height:1.4}.ml .t2 span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ml .badm{position:absolute;left:5px;top:16px;display:grid;place-items:center;color:var(--alert,#ff3b30)}.ml .badm svg{width:17px;height:17px}
 .ml .t3{font-size:14px;line-height:1.42;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .ml+.ml .fr::before{content:"";position:absolute;left:87px;right:0;top:0;border-top:.5px solid var(--line)}
 .ml:not(.new) .t1 b{font-weight:600}
@@ -439,8 +439,8 @@ function rowHtml(k, x) {
   var info = [mins(x.sec), x.other ? 'いつもと違う分野（' + fieldName(x.field) + '）' : '', x.about || ''].filter(Boolean).join('・');
   return '<div class="ml' + (un && !ar ? ' new' : '') + '" data-k="' + k + '" data-id="' + esc(x.id) + '">' +
     '<div class="un">' + (ar ? '' : '<button class="r" data-sw="r">' + (un ? I_EAR + '聞いた' : I_DOT + 'まだ') + '</button><button class="s" data-sw="s">' + I_STAR + (yt ? (x.rate > 0 ? 'いいね済み' : 'いいね') : isSub(x) ? '次も聞く済み' : '次も聞く') + '</button>') + '<button class="l" data-sw="l">' + (ar ? I_BACK + '戻す' : x.st === 'bad' ? I_BAD + '取り消す' : I_BAD + 'いまいち') + '</button></div>' +
-    '<div class="fr" role="button" tabindex="0"><i class="dot"' + (un && !ar ? ' aria-label="まだ聞いていない"' : '') + '></i><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">' +
-    '<div class="tx"><div class="t1"><b>' + esc(yt ? x.ch : x.show) + '</b><time>' + esc(whenText((x.at || x.date || '').slice(0, 10))) + '</time></div><div class="t2"><span>' + esc(x.title) + '</span>' + (x.st === 'bad' ? '<i class="badm" aria-label="いまいち">' + I_BAD + '</i>' : '') + '</div><div class="t3">' + esc(info) + '</div></div></div></div>';
+    '<div class="fr" role="button" tabindex="0"><i class="dot"' + (un && !ar ? ' aria-label="まだ聞いていない"' : '') + '>' + (x.st === 'bad' ? '<i class="badm" aria-label="いまいち">' + I_BAD + '</i>' : '') + '</i><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">' +
+    '<div class="tx"><div class="t1"><b>' + esc(yt ? x.ch : x.show) + '</b><time>' + esc(whenText((x.at || x.date || '').slice(0, 10))) + '</time></div><div class="t2"><span>' + esc(x.title) + '</span>' + '' + '</div><div class="t3">' + esc(info) + '</div></div></div></div>';
 }
 // 「Apple Podcast で聞く」はアプリを開くだけ（2026-12-12: URLでフォローした番組へ直接飛ぶと「接続できません」になったため）
 // iPhone の「ショートカット」で番組を流すものを作ったら、ボタンからそれを動かす（作ったかはこの端末にだけ覚える）

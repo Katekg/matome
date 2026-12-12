@@ -191,7 +191,7 @@ html.skhome #fbtn:not(#_), html.skhome #flab:not(#_) { visibility: hidden; }
 .swr.bk .swf { transition: transform .26s cubic-bezier(.25, .9, .3, 1); }
 .swr .sdot { position: absolute; left: 2px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--acc); transform: scale(0); transition: transform .2s; }
 .swr.new .sdot { transform: scale(1); }
-.swr .badm { position: absolute; left: 0; top: 50%; width: 14px; height: 14px; margin-top: -7px; color: #8a8a8e; display: grid; }
+.swr .badm { position: absolute; left: 0; top: 50%; width: 14px; height: 14px; margin-top: -7px; color: var(--alert, #ff3b30); display: grid; }   /* 2026-12-12: いまいちは赤で目立たせる（ユーザー決定） */
 .swr .badm svg { width: 14px; height: 14px; }
 .swr.bad .swf > :not(.badm) { opacity: .6; }
 .rrow { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; }
@@ -206,9 +206,10 @@ html.skhome #fbtn:not(#_), html.skhome #flab:not(#_) { visibility: hidden; }
 .mmf { display: flex; gap: 11px; width: 100%; text-align: left; padding: 11px 12px 11px 26px; position: relative; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
 .swr.mm + .swr.mm .mmf::before { content: ""; position: absolute; left: 87px; right: 0; top: 0; border-top: .5px solid var(--line); }
 .swr.mm .sdot { left: 9px; top: 31px; margin-top: 0; width: 10px; height: 10px; }
-.swr.mm .badm { left: 7px; top: 29px; margin-top: 0; }
+.swr.mm .badm { left: 5px; top: 28px; margin-top: 0; width: 16px; height: 16px; }
+.swr.mm .badm svg { width: 16px; height: 16px; }
 .swr.mm.bad .swf > :not(.badm) { opacity: 1; }
-.swr.mm.bad .mmf > :not(.badm) { opacity: .55; }
+
 .mmimg { flex: none; width: 50px; height: 50px; border-radius: 11px; object-fit: cover; object-position: center top; background: #e9e9ee; display: grid; place-items: center; font-size: 22px; pointer-events: none; }
 .mmtx { flex: 1; min-width: 0; display: block; }
 .mt1 { display: flex; align-items: center; gap: 6px; }
