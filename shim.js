@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v356';
+  var CACHE = 'matome-v357';
   try {
     var rc = window.caches;
     if (rc) {
@@ -195,16 +195,17 @@
     TOK_SCOPE = TOK_ROOT;
   }
   // ---- 色の決まり（お試し・2026-12-12 本人の希望。まず家計予算帳だけ） ----
-  //   強調は2色だけ：青 #007aff（押す所・選んでいる所）、赤 #ff3b30（オーバー・マイナスなどの注意）。ほかは、背景との明るさの差が小さい「くすみ色」。
-  //   くすみ色には意味を持たせない（分けるためだけ）。色をぬる所は少なく、大きな面は白と灰色。プラスの数字は緑にせず、ふつうの字の色にする。
+  //   強調は2色だけ：青 #007aff（押す所・選んでいる所）、赤 #ff3b30（今すぐ注意：オーバー・マイナス・期限切れ）。ほかは、背景との明るさの差が小さい「くすみ色」。
+  //   からし（#efe9d3 の地・#a99c68 の印）だけは「そろそろ注意」（予定より少なめ・期限が近いなど）専用。ぬるときだけ使い、字は黒。分類には使わない。
+  //   ほかのくすみ色には意味を持たせない（分けるためだけ）。色をぬる所は少なく、大きな面は白と灰色。プラスの数字は緑にせず、ふつうの字の色にする。
   //   くすみ色（大きな面／小さな点や線）：ローズ #e3c6c8/#b58e92、ベージュ #e6d0bc/#b89878、からし #e2d8b4/#a99c68、セージ #c9d8c5/#8fa88a、
   //   あおみどり #c2d6d6/#7fa3a3、はいあお #c9d1de/#8c9ab3、ふじねず #d2cbdd/#9a8dae、グレージュ #d9d4cc/#a39c90
   //   元の色で見たいときは、アドレスの最後に ?pal=0（その端末だけ。?pal=1 で戻す）
   var PAL = LOOK && FACE === 'kakeibo';
   try { var pq = /[?&]pal=([01])/.exec(location.search); if (pq) { if (pq[1] === '0') RS.setItem(NS + 'pal', '0'); else RS.removeItem(NS + 'pal'); } if (RS.getItem(NS + 'pal') === '0') PAL = false; } catch (e) { }
   if (PAL) {
-    TOK_ROOT += '--alert:#ff3b30;--bad:#ff3b30;--neg:#ff3b30;--r-ink:#ff3b30;--ok:#3a3a3c;--iv-ink:#3a3a3c;--warn:#7d6f3b;--butter-ink:#6e6236;--miso:#7a5a5e;--sky-ink:#007aff;--free-ink:#007aff;--b-ink:#007aff;--fill-ink:#007aff;';
-    TOK_FILL += '--soft:#eceef3;--fill:#eceef3;--blue2:#eceef3;--sky:#eceef3;--free:#eceef3;--b-fill:#eceef3;--butter:#efe9d3;--sp-fill:#efe9d3;--warn2:#efe9d3;--miso-bg:#f0e4da;--iv-fill:#e7eee5;--ok2:#e7eee5;--alert-fill:#ffe5e3;--r-fill:#ffe5e3;--bad2:#ffe5e3;';
+    TOK_ROOT += '--alert:#ff3b30;--bad:#ff3b30;--neg:#ff3b30;--r-ink:#ff3b30;--ok:#3a3a3c;--iv-ink:#3a3a3c;--warn:#6e6236;--butter-ink:#6b5640;--miso:#7a5a5e;--sky-ink:#007aff;--free-ink:#007aff;--b-ink:#007aff;--fill-ink:#007aff;';
+    TOK_FILL += '--soft:#eceef3;--fill:#eceef3;--blue2:#eceef3;--sky:#eceef3;--free:#eceef3;--b-fill:#eceef3;--butter:#f0e6dc;--sp-fill:#f0e6dc;--warn2:#efe9d3;--miso-bg:#f0e4da;--iv-fill:#e7eee5;--ok2:#e7eee5;--alert-fill:#ffe5e3;--r-fill:#ffe5e3;--bad2:#ffe5e3;';
     TOK_SCOPE = TOK_ROOT;
   }
   if (FACE === 'hibi') { TOK_ROOT += LOOK ? '--sat:#007aff;' : '--sat:#6aa5e8;'; TOK_SCOPE += LOOK ? '--sat:#007aff;' : '--sat:#1f4f80;'; }   // 日々記録帳の --sat は土曜の青（スクワットの --sat は別物なので、ここだけ）
@@ -539,7 +540,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '356', updOff = false, updLast = 0, updNew = false;
+  var SVER = '357', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1378,7 +1379,7 @@
   // 色の決まり（お試し）：グラフや印の色（各アプリの中の色の表）を、くすみ色に入れかえる
   function palJs() {
     if (!PAL) return;
-    var M = { '#4f9a7c': '#8fa88a', '#cf8a3c': '#a99c68', '#2a9d8f': '#7fa3a3', '#de819d': '#b58e92', '#5b8dd0': '#8c9ab3', '#b38f22': '#b89878', '#9a97a8': '#a39c90', '#2f7a5f': '#6f8a6a', '#c49a2c': '#c2a878', '#8a80b0': '#9a8dae', '#6fbf98': '#b5c9b0' };
+    var M = { '#4f9a7c': '#8fa88a', '#cf8a3c': '#b89878', '#2a9d8f': '#7fa3a3', '#de819d': '#b58e92', '#5b8dd0': '#8c9ab3', '#b38f22': '#a39c90', '#9a97a8': '#a39c90', '#2f7a5f': '#6f8a6a', '#c49a2c': '#c9b49c', '#8a80b0': '#9a8dae', '#6fbf98': '#b5c9b0' };
     var swap = function (v) { return typeof v === 'string' && M[v.toLowerCase()] || v; };
     var G = g('GCOL'); if (G) Object.keys(G).forEach(function (k) { G[k] = swap(G[k]); });
     var T = g('TAXCOL'); if (T) Object.keys(T).forEach(function (k) { T[k] = swap(T[k]); });
@@ -1411,12 +1412,14 @@
     if (NAV) css += 'html:not(.pc) ' + NAV + N + '{border-top:0!important;padding-left:16px!important;padding-right:16px!important}html:not(.pc) ' + NAV + N + ' button:not(#add)' + N + '{border-radius:999px!important}' +
       'html:not(.pc) ' + NAV + N + '::before{content:"";position:absolute;z-index:-1;left:10px;right:10px;top:1px;height:52px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.10)}';
     if (FACE === 'hibi') css += '.mon' + N + '{box-shadow:none!important;border:0!important;color:#000!important;font-size:17px!important;padding:0 2px!important}';
-    if (PAL) css += '.lifet td.ev' + N + ',.shopl li.now' + N + '{background:#efe9d3!important}.schip' + N + '{background:#efe9d3!important;color:#6e6236!important}' +
+    if (PAL) css += '.lifet td.ev' + N + ',.shopl li.now' + N + '{background:#f0e6dc!important}.schip' + N + '{background:#f0e6dc!important;color:#6b5640!important}' +
+      '.notice' + N + '{background:#efe9d3!important;color:#1c1c1e!important}.mstate.now' + N + '{background:#e5e9f2!important;color:#007aff!important}' +
+      '.ios .yl' + N + ',.ios .gr' + N + '{color:#3a3a3c!important}' +
       '.pgnav.bud .pgtag' + N + '{background:#e5e5ea!important;color:#3a3a3c!important}.pgnav.act .pgtag' + N + '{background:#ecdcdd!important;color:#6b4a4e!important}' +
-      '.ios .mjm' + N + '{color:#7d6f3b!important}.ios .mjm .neg' + N + '{color:#ff3b30!important}.ios .imsg i' + N + '{background:#ff3b30!important}' +
-      // ライフ表：入るお金＝セージ、出るお金＝ローズ、次へ回す＝からし（どれも、くすみ色。赤は「注意」だけに使うので、出るお金には使わない）
-      '.lifet tr.lsec.in th' + N + ',.lifet tr.lsec.in td' + N + '{background:#e7eee5!important;color:#4a5f45!important}.lifet tr.lsec.out th' + N + ',.lifet tr.lsec.out td' + N + '{background:#f0e3e4!important;color:#6b4a4e!important}.lifet tr.lsec.nx th' + N + ',.lifet tr.lsec.nx td' + N + '{background:#efe9d3!important;color:#6e6236!important}' +
-      'tr.rin > th.lh' + N + '{box-shadow:inset 4px 0 0 #8fa88a!important}tr.rout > th.lh' + N + '{box-shadow:inset 4px 0 0 #b58e92!important}.lifet tr.rnx th.lh' + N + '{border-left-color:#a99c68!important}' +
+      '.ios .mjm' + N + '{color:#3a3a3c!important}.ios .mjm .neg' + N + '{color:#ff3b30!important}.ios .imsg i' + N + '{background:#ff3b30!important}' +
+      // ライフ表：入るお金＝セージ、出るお金＝ローズ、貯蓄とNISA＝ベージュ。NISAの「積立を減らす・止める」だけ、そろそろ注意のからし（どれも、くすみ色。赤は「注意」だけに使うので、出るお金には使わない）
+      '.lifet tr.lsec.in th' + N + ',.lifet tr.lsec.in td' + N + '{background:#e7eee5!important;color:#4a5f45!important}.lifet tr.lsec.out th' + N + ',.lifet tr.lsec.out td' + N + '{background:#f0e3e4!important;color:#6b4a4e!important}.lifet tr.lsec.nx th' + N + ',.lifet tr.lsec.nx td' + N + '{background:#f0e6dc!important;color:#6b5640!important}' +
+      'tr.rin > th.lh' + N + '{box-shadow:inset 4px 0 0 #8fa88a!important}tr.rout > th.lh' + N + '{box-shadow:inset 4px 0 0 #b58e92!important}.lifet tr.rnx th.lh' + N + '{border-left-color:#b89878!important}' +
       '.lifet td.nmk-up' + N + ',.nmkl i.nmk-up' + N + '{background:#d5e1d2!important}.lifet td.nmk-down' + N + ',.nmkl i.nmk-down' + N + '{background:#e6dfc3!important}.lifet td.nmk-sell' + N + ',.nmkl i.nmk-sell' + N + '{background:#ead6d8!important}' +
       '.lifet td.actm' + N + ',.lifet th.mo.actm' + N + '{background:#f0e3e4!important}.lifet td.drop' + N + '{background:#e7eee5!important}' +
       '.rvp.new' + N + '{border-color:#8fa88a!important;background:#eef2ec!important;color:#4a5f45!important}.rvnote' + N + '{border-color:#8fa88a!important;background:#eef2ec!important;color:#4a5f45!important}';
