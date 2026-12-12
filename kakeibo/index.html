@@ -3995,11 +3995,13 @@ let TMSG = {k: null, v: null};
 /* 2026-12-12：上の一言は計算が重い（将来の計算を何度も回す）。開いた直後はデータが次々に届いて、そのたびに計算し直していたので、届き終わって0.5秒たってから1回だけ計算する */
 let TMT = 0;
 function topMsgSoon(ym){ clearTimeout(TMT); TMT = setTimeout(() => fillTopMsg(ym), 500); }
-function fillTopMsg(ym){ const el = document.querySelector(`.topmsg[data-ym="${ym}"]`); if (!el || S.ready < 2) return; const r = GCACHE["__msg" + ym] = topMsg(ym); el.className = "topmsg " + r[0]; el.textContent = r[1] || "\u00a0"; const card = el.closest(".imsg"); if (card){ card.style.display = r[1] ? "" : "none"; card.className = "icard imsg " + r[0]; } fitIOS(); }
+/* 2026-12-12：将来の計算は1回で0.1〜0.2秒かかり、一言を出すのに5回ほど回すので、続けてやると画面が固まっていた。1回ずつ間をあけて計算し、その間も画面を触れるようにする */
+let TM_STEP = -1; const TM_NEED = {};
+function fillTopMsg(ym){ const el = document.querySelector(`.topmsg[data-ym="${ym}"]`); if (!el || S.ready < 2) return; let r; TM_STEP = 1; try { r = topMsg(ym); } catch (e) { if (e === TM_NEED){ TM_STEP = -1; TMT = setTimeout(() => fillTopMsg(ym), 30); return; } throw e; } finally { TM_STEP = -1; } GCACHE["__msg" + ym] = r; el.className = "topmsg " + r[0]; el.textContent = r[1] || "\u00a0"; const card = el.closest(".imsg"); if (card){ card.style.display = r[1] ? "" : "none"; card.className = "icard imsg " + r[0]; } fitIOS(); }
 function topMsg(ym){ if (S.ready < 2) return ["", ""];
   // 2026-11-21：焦らせる一言（短く）。①このままで赤字になる年齢 ②実績の月で予算オーバー → その額を毎月使い続けたら何歳で赤字か
   // ③どちらもない時は、毎月いくら多く使うと何歳で赤字になるか（1〜5万円で探す）。計算はデータが変わるまで覚えておく（GCACHE）
-  const negAge = add => { const k = "__neg" + add; if (GCACHE[k] !== undefined) return GCACHE[k]; let v = null;
+  const negAge = add => { const k = "__neg" + add; if (GCACHE[k] !== undefined) return GCACHE[k]; if (TM_STEP === 0) throw TM_NEED; if (TM_STEP > 0) TM_STEP--; let v = null;
     try { const k0 = UI.lifeBr; UI.lifeBr = ""; try { const M0 = add ? lifeModel({}) : null, M = add ? lifeModel({living: M0.living + add}) : lifeModel(), j = M.bal.findIndex(b => b < -1), kb = M.L.people.kazu.birth; v = j >= 0 ? (kb ? Math.floor(ymDiff(kb, M.yms[j]) / 12) + "歳" : M.yms[j].slice(0, 4) + "年") : null; } finally { UI.lifeBr = k0; } } catch (e) { v = null; }
     return GCACHE[k] = v; };
   const now = negAge(0); if (now) return ["neg", `このままだと${now}で全財産ゼロ`];
