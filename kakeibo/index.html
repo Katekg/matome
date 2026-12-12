@@ -1463,7 +1463,9 @@ html:not(.pc).shomo #cdock{--db:calc(max(5px,env(safe-area-inset-bottom,0px) - 1
 #cdock nav{display:flex;flex:1 1 0;min-width:0;padding:4px;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.14);pointer-events:auto}#cdock button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #cdock nav button{flex:1 1 0;min-width:0;border-radius:999px;display:grid;place-items:center;align-content:center;gap:1px;color:#000;font-size:10.500px;font-weight:600;white-space:nowrap;line-height:1.2}#cdock nav button svg{width:21px;height:21px}#cdock svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.shomo #cdock nav button[aria-current="page"]{background:#e9e9ec!important;color:#007aff!important}#cdock .cds,#cdock .cda{flex:none;width:48px;height:48px;align-self:center;border-radius:50%;background:#fff;color:#000;box-shadow:0 1px 8px rgba(0,0,0,.16);display:grid;place-items:center;pointer-events:auto}#cdock .cds svg,#cdock .cda svg{width:23px;height:23px;stroke-width:2.300}#cdock .cda svg{width:26px;height:26px}#cdock{gap:7px!important}#cdock nav button span{font-size:10px;letter-spacing:-.02em}#cdock button:active{opacity:.55}
-.linkbtn.idel:not(#_):not(#_){color:#d70015!important}.delbtn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;padding:8px 0;color:#d70015;font-size:15px;font-weight:600;cursor:pointer}.delbtn:active{opacity:.55}.btn.delok:not(#_):not(#_){background:#d70015!important;color:#fff!important;border-color:#d70015!important}
+.linkbtn.idel:not(#_):not(#_){color:#d70015!important}.cform{display:grid;gap:8px}.fg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}.fg3 .s2{grid-column:span 2}.fg3 .s3{grid-column:1 / -1}
+.sheet .cform .field{gap:2px}.sheet .cform .field label{font-size:12px}.sheet .cform .field input{height:38px;line-height:38px;padding:0 8px;font-size:16px}
+.sheet .cform .check{font-size:14px;margin:0}.sheet .cform .cnote{margin:0;font-size:12px}.sheet .cform .delbtn{padding:2px 0}.sheet .cform .cnote:empty{display:none}.sheet .cform .bprev{font-size:12.5px;padding:6px 10px!important;margin:0!important}.sheet .cform .cpred{justify-self:start;font-size:14px;padding:0}.sheet details.cmph{margin:8px 0!important}.sheet details.cmph > summary{cursor:pointer;color:#007aff;font-weight:600;font-size:14px;padding:4px 0}.sheet .aibox{margin-top:8px!important;padding:10px!important}.delbtn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;padding:8px 0;color:#d70015;font-size:15px;font-weight:600;cursor:pointer}.delbtn:active{opacity:.55}.btn.delok:not(#_):not(#_){background:#d70015!important;color:#fff!important;border-color:#d70015!important}
 html:not(.pc).shomo #cdock .cdw{flex:none;align-self:center;display:flex;gap:2px;padding:3px;height:48px;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.16);pointer-events:auto}
 html.shomo #cdock .cdw button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:24px;line-height:1;transition:opacity .15s,background .15s}
 html.shomo #cdock .cdw button[aria-pressed="true"]{background:#dbeafe!important;box-shadow:inset 0 0 0 2px #007aff}html.shomo #cdock .cdw button.dim{opacity:.35}html.shomo #cdock.dkht .cdw,html.shomo:not(.inbox) #cdock .cdw{visibility:hidden}
@@ -2682,22 +2684,22 @@ function buySheet(it, pre = {}){
   const vAvg = v => { const a2 = segs.filter(x => x.done && x.days > 0 && x.p?.variant === v); return a2.length ? Math.round(a2.reduce((t, x) => t + x.days, 0) / a2.length) : null; }, v0 = vs.length ? (histOf(it.id).find(p => p.variant)?.variant || vs[0]) : "";
   const a = avgDays(it), d0 = (v0 && vAvg(v0)) || (a.n ? a.d : (Number(it.days) || segs[segs.length - 1]?.planDays || mo2d(it.months) || ""));
   openSheet(`<h3>${esc(it.name)}を買った</h3>
-  <form data-form="buy" data-id="${it.id}" style="display:grid;gap:12px">
-    <div class="fgrid">
-      ${vs.length ? `<div class="field"><label for="bv">種類</label><select id="bv" onchange="const d=this.selectedOptions[0].dataset.d; if (d) document.getElementById('bm').value=d">${vs.map(v => `<option ${v === v0 ? "selected" : ""} data-d="${vAvg(v) || ""}">${esc(v)}</option>`).join("")}</select></div>` : ""}
-      <div class="field"><label for="bd">購入日</label><input id="bd" type="date" value="${TODAY}"></div>
+  <form data-form="buy" data-id="${it.id}" class="cform">
+    <div class="fg3">
+      ${vs.length ? `<div class="field s3"><label for="bv">種類</label><select id="bv" onchange="const d=this.selectedOptions[0].dataset.d; if (d) document.getElementById('bm').value=d">${vs.map(v => `<option ${v === v0 ? "selected" : ""} data-d="${vAvg(v) || ""}">${esc(v)}</option>`).join("")}</select></div>` : ""}
+      <div class="field s2"><label for="bd">購入日</label><input id="bd" type="date" value="${TODAY}"></div>
       <div class="field"><label for="bp">金額（円）</label><input id="bp" inputmode="numeric" value="${pre.price ?? it.price ?? ""}"></div>
-      <div class="field"><label for="bq">数量（1個あたり）</label><input id="bq" data-calc="tot" value="${esc(q)}" placeholder="例 100m・400ml"></div>
-      <div class="field"><label for="bk">個数</label><input id="bk" data-calc="tot" inputmode="numeric" value="${k}"></div>
-      <div class="field"><label for="bn">製品名</label><input id="bn" value="${esc(it.product || "")}"></div>
+      <div class="field s2"><label for="bn">製品名</label><input id="bn" value="${esc(it.product || "")}"></div>
       <div class="field"><label for="bs">販売店</label><input id="bs" value="${esc(it.shop || "")}"></div>
-      <div class="field"><label for="bm">もつ日数（買った分ぜんぶで）</label><input id="bm" inputmode="numeric" value="${d0}" placeholder="例 30"></div>
+      <div class="field"><label for="bq">数量（1個）</label><input id="bq" data-calc="tot" value="${esc(q)}" placeholder="400ml"></div>
+      <div class="field"><label for="bk">個数</label><input id="bk" data-calc="tot" inputmode="numeric" value="${k}"></div>
+      <div class="field"><label for="bm">もつ日数（全部で）</label><input id="bm" inputmode="numeric" value="${d0}" placeholder="30"></div>
     </div>
-    <p class="note" id="btot">${totTxt(q, k)}</p>
+    <p class="note cnote" id="btot">${totTxt(q, k)}</p>
     <div class="bprev" id="bprev"></div>
-    <label class="check"><input id="bu" type="checkbox"> 前の分はもう使い切った（この購入日から使う）</label>
-    <button type="button" class="btn ghost" data-act="predict" data-id="${it.id}">もつ日数を量から予想する</button>
-    <p class="note" id="bpred">${a.n ? `これまでの平均（${a.n}回分）の${a.d}日を入れてあります。` : "前回と同じなら、そのまま「記録する」でOKです。"}10枚入りなら10枚ぜんぶで何日もつかを入れます。</p>
+    <label class="check"><input id="bu" type="checkbox"> 前の分はもう使い切った（この日から使う）</label>
+    <p class="note cnote" id="bpred">${a.n ? `平均（${a.n}回分）の${a.d}日を入れてあります。` : "前回と同じなら、そのまま「記録する」でOKです。"}</p>
+    <button type="button" class="linkbtn cpred" data-act="predict" data-id="${it.id}">もつ日数を量から予想する</button>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">記録する</button></div>
   </form>`);
   buyPrev();
@@ -2750,19 +2752,18 @@ function histListHtml(it){
 function purchaseSheet(p){
   if (!p) return;
   openSheet(`<h3>${esc(p.name || "")}の購入記録を直す</h3>
-  <form data-form="purchase" data-id="${p._id}" style="display:grid;gap:12px">
-    <div class="fgrid">
-      <div class="field"><label for="pd">購入日</label><input id="pd" type="date" value="${esc(p.date || "")}"></div>
+  <form data-form="purchase" data-id="${p._id}" class="cform">
+    <div class="fg3">
+      <div class="field s2"><label for="pd">購入日</label><input id="pd" type="date" value="${esc(p.date || "")}"></div>
       <div class="field"><label for="pp">金額（円）</label><input id="pp" inputmode="numeric" value="${p.price ?? ""}"></div>
-      <div class="field"><label for="pn">製品名</label><input id="pn" value="${esc(p.product || "")}"></div>
+      <div class="field s2"><label for="pn">製品名</label><input id="pn" value="${esc(p.product || "")}"></div>
       <div class="field"><label for="ps">販売店</label><input id="ps" value="${esc(p.shop || "")}"></div>
-      <div class="field"><label for="pq">数量（1個あたり）</label><input id="pq" value="${esc(p.qty || "")}"></div>
+      <div class="field"><label for="pq">数量（1個）</label><input id="pq" value="${esc(p.qty || "")}"></div>
       <div class="field"><label for="pk">個数</label><input id="pk" inputmode="numeric" value="${p.packs ?? 1}"></div>
-      <div class="field"><label for="pm">もつ日数（買った分ぜんぶで）</label><input id="pm" inputmode="numeric" value="${p.days ?? ((S.items[p.itemId] && chainOf(S.items[p.itemId]).find(x => x.p === p)?.planDays) || "")}"></div>
+      <div class="field"><label for="pm">もつ日数</label><input id="pm" inputmode="numeric" value="${p.days ?? ((S.items[p.itemId] && chainOf(S.items[p.itemId]).find(x => x.p === p)?.planDays) || "")}"></div>
+      <div class="field s3"><label for="pu">使い始めた日（空なら、前の分がなくなる日から）</label><input id="pu" type="date" value="${esc(p.inUseAt || "")}"></div>
     </div>
-    <div class="field"><label for="pu">使い始めた日（空なら、前の分がなくなる予定の日から）</label><input id="pu" type="date" value="${esc(p.inUseAt || "")}"></div>
     <label class="check"><input id="pf" type="checkbox" ${p.fresh ? "checked" : ""}> 買ったとき、前の分はもう使い切っていた</label>
-    <p class="note">いちばん新しい記録を直したときは、品目の金額・もつ期間なども一緒に更新します。シートとの同期のときに、この直しも反映されます。</p>
     <button type="button" class="delbtn" data-act="purdel" data-id="${p._id}">この購入記録を消す</button>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="back-item" data-id="${p.itemId}">戻る</button><button class="btn" type="submit">保存</button></div>
   </form>`);
@@ -2788,17 +2789,17 @@ const aiErr = e => { const m = String(e?.message || e || ""); return /GEMINI_KEY
 function compareSheet(it){
   const h = histOf(it.id);
   openSheet(`<h3>${esc(it.name)}の値段を比べる</h3>
-  <form data-form="cmp" data-id="${it.id}" style="display:grid;gap:12px">
-    <div class="fgrid">
-      <div class="field"><label for="cq">買う予定の量（1個あたり）</label><input id="cq" data-calc="cmp" value="${esc(it.qty || "")}" placeholder="例 400ml・2個"></div>
+  <form data-form="cmp" data-id="${it.id}" class="cform">
+    <div class="fg3">
+      <div class="field"><label for="cq">量（1個）</label><input id="cq" data-calc="cmp" value="${esc(it.qty || "")}" placeholder="例 400ml・2個"></div>
       <div class="field"><label for="cp">金額（円）</label><input id="cp" data-calc="cmp" inputmode="numeric" placeholder="例 398"></div>
       <div class="field"><label for="cpk">個数</label><input id="cpk" data-calc="cmp" inputmode="numeric" value="${it.packs ?? 1}"></div>
-      ${/トイレット/.test(it.name) ? `<div class="field"><label for="cply">巻き</label><select id="cply" data-calc="cmp"><option value="1">シングル</option><option value="${PLY}" ${plyOf(it.product) !== 1 ? "selected" : ""}>ダブル</option></select></div>` : ""}
+      ${/トイレット/.test(it.name) ? `<div class="field s3"><label for="cply">巻き</label><select id="cply" data-calc="cmp"><option value="1">シングル</option><option value="${PLY}" ${plyOf(it.product) !== 1 ? "selected" : ""}>ダブル</option></select></div>` : ""}
     </div>
     ${/トイレット/.test(it.name) ? `<p class="note">ダブルは1mをシングル${PLY}m分として、シングル換算の単価で比べます（ダブルでも使う長さは半分にはならないため）。製品名に「ダブル」と入っている記録はダブルとして計算します。</p>` : ""}
     <div class="mf-preview" id="cmpout"><span class="note">量と金額を入れると、これまでの単価と比べます。</span></div>
   </form>
-  ${h.length ? `<div class="group"><h3><span>これまでの単価</span></h3><ul class="hist">${h.map(p => `<li><button type="button" class="hrow" data-act="editp" data-id="${p._id}"><span class="d">${p.date ? p.date.replace(/-/g, "/") : "日付不明"}</span><span class="p">${esc([p.product, p.qty, p.shop].filter(Boolean).join(" ・ "))}</span><span class="num">${unitTxt(unitOf(p)) || (p.price ? yen(p.price) : "—")}</span></button></li>`).join("")}</ul></div>` : `<p class="note">まだ購入の記録がありません。</p>`}
+  ${h.length ? `<details class="group cmph"><summary>これまでの単価（${h.length}件）</summary><ul class="hist">${h.map(p => `<li><button type="button" class="hrow" data-act="editp" data-id="${p._id}"><span class="d">${p.date ? p.date.replace(/-/g, "/") : "日付不明"}</span><span class="p">${esc([p.product, p.qty, p.shop].filter(Boolean).join(" ・ "))}</span><span class="num">${unitTxt(unitOf(p)) || (p.price ? yen(p.price) : "—")}</span></button></li>`).join("")}</ul></details>` : `<p class="note">まだ購入の記録がありません。</p>`}
   <section class="aibox"><div class="card-head"><b>最安値の提案</b><button type="button" class="btn" data-act="aiprice" data-id="${it.id}">Geminiで探す</button></div><div id="aiout">${aiPriceHtml(it)}</div>
     <div class="shoplinks">${shopsOf().filter(x => x.url).map(x => `<a class="sbtn ghost2" target="_blank" rel="noopener" href="${esc(x.url.replace("{q}", encodeURIComponent([it.product || it.name, it.qty].filter(Boolean).join(" "))))}">${esc(x.name)}で探す</a>`).join("")}</div></section>
   <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">閉じる</button><button type="button" class="btn" data-act="buy" data-id="${it.id}">この値段で買った</button></div>`);
@@ -2818,20 +2819,20 @@ function itemSheet(it){
   const v = k => esc(it?.[k] ?? "");
   const cats = [...new Set([...itemsArr().map(i => i.cat).filter(Boolean), ...(S.settings.cats || [])])];
   openSheet(`<h3>${it ? esc(it.name) + "を編集" : "品目を追加"}</h3>
-  <form data-form="item" data-id="${it ? it.id : "new"}" style="display:grid;gap:12px">
-    <div class="fgrid">
-      <div class="field"><label for="ic">カテゴリ</label><input id="ic" list="catlist" value="${v("cat")}" placeholder="例 お風呂・食材"><datalist id="catlist">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist></div>
-      <div class="field"><label for="in">品目</label><input id="in" value="${v("name")}" placeholder="例 シャンプー・米"></div>
-      <div class="field"><label for="ip">製品名</label><input id="ip" value="${v("product")}"></div>
+  <form data-form="item" data-id="${it ? it.id : "new"}" class="cform">
+    <div class="fg3">
+      <div class="field s2"><label for="in">品目</label><input id="in" value="${v("name")}" placeholder="例 シャンプー"></div>
+      <div class="field"><label for="ic">カテゴリ</label><input id="ic" list="catlist" value="${v("cat")}" placeholder="例 お風呂"><datalist id="catlist">${cats.map(c => `<option value="${esc(c)}">`).join("")}</datalist></div>
+      <div class="field s2"><label for="ip">製品名</label><input id="ip" value="${v("product")}"></div>
       <div class="field"><label for="is">販売店</label><input id="is" value="${v("shop")}"></div>
-      <div class="field"><label for="iq">数量（1個あたり）</label><input id="iq" value="${v("qty")}" placeholder="例 400ml・100m"></div>
-      <div class="field"><label for="iy">金額（1回の購入）</label><input id="iy" inputmode="numeric" value="${it?.price ?? ""}"></div>
-      <div class="field"><label for="im">もつ日数（1回の購入分）</label><input id="im" inputmode="numeric" value="${it ? (Number(it.days) || chainOf(it).slice(-1)[0]?.planDays || mo2d(it.months) || "") : ""}" placeholder="例 30"></div>
-      ${it ? "" : `<div class="field"><label for="ik">個数（1回の購入）</label><input id="ik" inputmode="numeric" value="1"></div>`}
-      ${it && histOf(it.id).some(p => p.date) ? "" : `<div class="field"><label for="iu">${it ? "使い始めた日" : "買った日"}</label><input id="iu" type="date" value="${it ? esc(inUseOf(it) || "") : ""}"></div>`}
+      <div class="field"><label for="iq">数量（1個）</label><input id="iq" value="${v("qty")}" placeholder="400ml"></div>
+      <div class="field"><label for="iy">金額（1回）</label><input id="iy" inputmode="numeric" value="${it?.price ?? ""}"></div>
+      <div class="field"><label for="im">もつ日数</label><input id="im" inputmode="numeric" value="${it ? (Number(it.days) || chainOf(it).slice(-1)[0]?.planDays || mo2d(it.months) || "") : ""}" placeholder="30"></div>
+      ${it ? "" : `<div class="field"><label for="ik">個数</label><input id="ik" inputmode="numeric" value="1"></div>`}
+      ${it && histOf(it.id).some(p => p.date) ? "" : `<div class="field s2"><label for="iu">${it ? "使い始めた日" : "買った日"}</label><input id="iu" type="date" value="${it ? esc(inUseOf(it) || "") : ""}"></div>`}
     </div>
     <label class="check"><input id="ie" type="checkbox" ${it?.essential === false ? "" : "checked"}>決まって買うもの（月平均に入れる）</label>
-    <p class="note">月あたりの金額 ＝ 金額 ÷ もつ日数 × 30.44日。例：1,056円の化粧水が60日もつなら月536円。もつ日数を変えると、いちばん新しい購入の分も同じ日数になります。${it ? "" : "<br>金額か買った日を入れると、購入の記録も一緒に作ります（買った日が空なら今日）。"}</p>
+    <p class="note cnote">月あたり＝金額÷もつ日数×30.44日${it ? "" : "。金額か買った日を入れると購入の記録も作ります"}</p>
     ${it ? `<button type="button" class="delbtn" data-act="itemdel" data-id="${it.id}">この品目を消す</button>` : ""}
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">${it ? "保存" : "追加"}</button></div>
   </form>`);
