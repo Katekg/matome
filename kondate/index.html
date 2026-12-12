@@ -73,6 +73,8 @@ body.test #topband { background: #f59e0b; }
 /* 2026-12-12: 上のアプリ切り替えに重なるので、下のタブのすぐ上（計算中のお知らせの上）に出す */
 #wqPill { position: fixed; bottom: calc(102px + env(safe-area-inset-bottom)); right: 10px; z-index: 35; background: var(--ink); color: var(--surface); font-size: .72rem; border-radius: 999px; padding: 3px 10px; opacity: .88; pointer-events: none; }
 #wqPill[hidden] { display: none; }
+/* 2026-12-12: 共通の部品（shim.js）が上の位置を強く指定するので、打ち消す（上と下の両方が効くと、縦に長い黒い枠になる） */
+html:not(.pc) #wqPill:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { top: auto !important; }
 .qf { display: flex; align-items: flex-end; gap: 4px; font-size: .85rem; color: var(--muted); }
 .qfl { display: grid; gap: 1px; flex: none; min-width: 0; }
 .qf input, .qf select { box-sizing: border-box; height: 2.6em; }
