@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v392';
+  var CACHE = 'matome-v393';
   try {
     var rc = window.caches;
     if (rc) {
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '392', updOff = false, updLast = 0, updNew = false;
+  var SVER = '393', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -712,23 +712,34 @@
   //   ・ほかのアプリから入った画面（スクワットニュース、「散歩の記録」の日々記録帳）なら、その入口（ニュースとレーニングの最初の画面）へ
   //   ・それ以外は、そのアプリの最初の画面へ（mt:home の合図。受け取るアプリだけが動く）
   function parentOf() { var p = ''; try { p = sessionStorage.getItem('mtParent:' + FACE) || ''; } catch (e) { } return p || INSIDE[FACE] || ''; }
-  function guardPush() { try { history.pushState({ mtTop: 1 }, '', location.href); } catch (e) { } }
+  //   2026-12-12 直し：戻ったあとに積み直すと、押した手ごたえのない段になり、iPhone の「戻る」がその段と下の段をまとめて飛ばして、前のアプリへ出ていた。
+  //   押したとき（手ごたえのあるとき）に、同じ場所を3段まとめて積んでおき、押すたびに3段まで足す。戻ったときは積み直さない。
+  var GMAX = 3, gArmed = false;
+  function gLevel(st) { return !st ? -1 : st.mtBase ? 0 : st.mtG ? st.mtG : st.mtTop ? 1 : -1; }
   function guardArm() {
     if (window !== window.top || APP === 'home') return;
-    var st = history.state;
-    if (st && st.mtTop) return;                                  // 読み直したときなど、もう積んである
-    try { history.replaceState(Object.assign({}, st || {}, { mtBase: 1 }), '', location.href); } catch (e) { return; }
-    guardPush();
+    var st = history.state, lv = gLevel(st);
+    if (lv < 0) {
+      if (gArmed) return;                                        // アプリ自身の行き来（作品鑑賞帳の画面の切り替えなど）の上では積まない
+      try { history.replaceState(Object.assign({}, st || {}, { mtBase: 1 }), '', location.href); } catch (e) { return; }
+      lv = 0;
+    }
+    gArmed = true;
+    for (var i = lv + 1; i <= GMAX; i++) try { history.pushState({ mtG: i }, '', location.href); } catch (e) { }
   }
-  // 押したとき（指でなぞっただけ・スクロールでなく）に積む。押した手ごたえなしに積むと、iPhone の「戻る」がこの段を飛ばして、前のアプリへ出てしまう
-  function armTry() { var ua = navigator.userActivation; if (ua && !ua.isActive) return; guardArm(); if (history.state && history.state.mtTop) ['click', 'keydown'].forEach(function (t) { document.removeEventListener(t, armTry, true); }); }
+  function armTry() { var ua = navigator.userActivation; if (ua && !ua.isActive) return; guardArm(); }
   ['click', 'keydown'].forEach(function (t) { document.addEventListener(t, armTry, true); });
   window.addEventListener('popstate', function (e) {
-    if (!e.state || !e.state.mtBase) return;
-    guardPush();
+    if (gLevel(e.state) < 0) return;
     var p = parentOf();
     if (p) { try { sessionStorage.removeItem('mtBack:' + p); } catch (x) { } location.replace(ROOT + p + '/'); }
     else window.dispatchEvent(new CustomEvent('mt:home'));
+  });
+  // 家計予算帳・消耗品帳には「最初の画面へ」の受け口がないので、ここで受ける（左上の「‹」を押す・開いた中の画面を閉じる）
+  if (APP === 'kakeibo') window.addEventListener('mt:home', function () {
+    var UI = g('UI'), R = g('render'), b = document.querySelector('#view .bback');
+    if (UI && UI.nav && UI.nav.length && R) { UI.nav = []; R(); return; }
+    if (b && b.getBoundingClientRect().width) b.click();
   });
   core.enter = function (to) { try { sessionStorage.setItem('mtParent:' + to, FACE); } catch (e) { } location.replace(ROOT + to + '/'); };   // 別のアプリを「この中の1つ」として開く（戻ると、ここへ戻る）
   // ---- 戻ったら、途中の画面から始める（2026-12-12 本人の希望・全アプリ共通） ----
