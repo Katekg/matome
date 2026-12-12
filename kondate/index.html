@@ -1056,6 +1056,8 @@ function layEnsure() { const a = document.getElementById("app"); if (a && !a.que
 new MutationObserver(layEnsure).observe(document.getElementById("app"), { childList: true });
 // ===== テスト版（URLに ?test を付けて開く・2026-11-25）=====
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
+// 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 1;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -1087,7 +1089,7 @@ const QW = new Set(["saveStock", "deleteStock", "savePlans", "deletePlans", "sav
 const QKEY = "writeQ1", QIDS = ["saveStock", "savePlans", "saveRecipes", "saveEquipment"];
 let WQ = (() => { try { return JSON.parse(localStorage.getItem(QKEY) || "[]") || []; } catch (e) { return []; } })(), wqRun = false, wqFail = 0;
 const wqSave = () => { try { localStorage.setItem(QKEY, JSON.stringify(WQ)); } catch (e) {} };
-const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
+const newId = () => SRV ? SRV.id() : Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
 const clean = o => { const { _row, ...c } = o || {}; return c; };
 const upIn = (arr, list) => list.forEach(o => { const i = arr.findIndex(x => x.id === o.id); if (i >= 0) arr[i] = { ...arr[i], ...o }; else arr.push({ ...o }); });
 function wqApply(D, fn, a) {
@@ -1101,10 +1103,12 @@ const cacheS = () => saveCache({ stock: S.stock, recipes: S.recipes, plans: S.pl
 function wq(fn, a) {
   if (QIDS.includes(fn)) a[0] = (a[0] || []).map(o => ({ ...clean(o), id: o.id || newId() }));
   if (fn === "markCooked") a[1] = (a[1] || []).map(o => ({ ...clean(o), id: o.id || newId() }));
+  if (SRV) { wqApply(S, fn, a); SRV.op(fn, a); return Promise.resolve(QIDS.includes(fn) ? a[0].map(o => o.id) : null); }   // Google側では、保存はまとめて最後に書く
   wqApply(S, fn, a); WQ.push({ fn, a }); wqSave(); cacheS(); wqPill(); setTimeout(wqFlush, 0);
   return Promise.resolve(QIDS.includes(fn) ? a[0].map(o => o.id) : null);
 }
 async function wqFlush() {
+  if (SRV) return;
   if (wqRun || !WQ.length) { wqPill(); return; }
   wqRun = true; wqPill();
   let stop = false;
@@ -1121,7 +1125,7 @@ async function wqFlush() {
   if (!WQ.length && S.needLoad) { S.needLoad = false; load(); }
 }
 // 送っていない保存を送り終えるまで待つ（献立の確定など、シートの今の状態が必要なとき）
-async function wqDrain() { for (let i = 0; i < 60 && WQ.length; i++) { await wqFlush(); if (WQ.length) await new Promise(r => setTimeout(r, 500)); } }
+async function wqDrain() { if (SRV) return; for (let i = 0; i < 60 && WQ.length; i++) { await wqFlush(); if (WQ.length) await new Promise(r => setTimeout(r, 500)); } }
 function wqPill() {
   let b = $("wqPill"); if (!b) { b = document.createElement("div"); b.id = "wqPill"; document.body.appendChild(b); }
   b.hidden = !WQ.length; b.textContent = wqFail ? `☁️ 電波を待って保存します（${WQ.length}件）` : `☁️ 保存中（${WQ.length}件）…`;
@@ -1159,7 +1163,7 @@ const runSrv = (fn, ...a) => (inGAS
     : fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn, key: KEY(), args: a, z: CAN_GZ ? 1 : 0 }) }).then(r => r.json()).then(unGz).then(j => { if (!j.ok) throw new Error(j.error); return j.r; }))
 ).catch(e => { throw keyErr(e); });
 // 本番の画面では、テスト版のAIの作業を拾わない（テスト版では、本番の作業を拾わない）
-const run0 = (fn, ...a) => TEST ? testRun(fn, ...a)
+const run0 = (fn, ...a) => SRV ? Promise.resolve().then(() => SRV.call(fn, a)) : TEST ? testRun(fn, ...a)
   : fn === "aiJobGet" ? runSrv(fn, ...a).then(j => isTestJob(j) ? null : j)
   : fn === "getData" ? runSrv(fn, ...a).then(d => { if (d && isTestJob(d.job)) d.job = null; return d; })
   : runSrv(fn, ...a);
@@ -1236,6 +1240,7 @@ function saveCache(d) {
 }
 function showStale(on) { const b = $("staleBn"); if (b) b.hidden = !on; }
 async function load() {
+  if (SRV) return;
   // 送っていない保存があるときは、送り終わってから読み直す（それまでは画面のデータで表示）
   if (WQ.length) { S.needLoad = true; draw(); wqFlush(); return; }
   const d = await run0("getData");
@@ -1254,6 +1259,7 @@ const busy = (on, text, sub) => { $("busy").hidden = !on; if (text) $("busyText"
 // 画面を消さない（Wake Lock が使えないときは、音なしの小さな動画を流し続ける）
 const awake = new Set(); let wakeLock = null, wakeVid = null;
 async function keepAwake(who, on) {
+  if (SRV) return;
   on ? awake.add(who) : awake.delete(who);
   if (awake.size) {
     if (!wakeLock) try { if (navigator.wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) { wakeLock = null; }
@@ -7774,6 +7780,7 @@ D("document",P);D("localStorage",ls);D("sessionStorage",ls);["MutationObserver",
 const PJ_POST = `\n;self.onmessage=e=>{const m=e.data;try{Object.assign(S,m.S);const r=m.J?tidyCalc(m.J):rulePlanBest(m.tg,m.keep,m.opt||{});self.postMessage({ok:true,res:JSON.parse(JSON.stringify(r))})}catch(x){self.postMessage({ok:false,err:String(x&&x.message||x)})}};`;
 function planWorker(tg, keep, opt, J) {
   return new Promise((ok, ng) => {
+    if (SRV) { try { ok(JSON.parse(JSON.stringify(J ? tidyCalc(J) : rulePlanBest(tg, keep, opt || {})))); } catch (e) { ng(e); } return; }
     if (!MAIN_SRC || typeof Worker === "undefined") { ng(new Error("noworker")); return; }
     let w, u; try { u = URL.createObjectURL(new Blob([PJ_PRE, MAIN_SRC, PJ_POST], { type: "text/javascript" })); w = new Worker(u); } catch (e) { ng(e); return; }
     const end = () => { try { w.terminate(); URL.revokeObjectURL(u); } catch (e) {} };
@@ -7784,6 +7791,7 @@ function planWorker(tg, keep, opt, J) {
   });
 }
 function planBar(text, done) {
+  if (SRV) { SRV.msg = text || ""; return; }
   let b = $("planBar"); if (!text) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement("div"); b.id = "planBar"; b.setAttribute("role", "status"); document.body.appendChild(b); }
   b.className = done ? "done" : ""; b.innerHTML = `<span class="spin"></span><span>${esc(text)}</span>`;
@@ -8674,7 +8682,7 @@ const chainYen = P => chainLeft(P).reduce((t, x) => t + 20 + (ingYen(x.name, x.q
 // 小さいほどよい点: 今月の予算をこえる額（2倍）＋ 買う額 ＋ 余る物の額
   // 組んだ区切りの料理を1品ずつ替えて、余りを減らす（裏の計算）。栄養・買う額などの決まりが今より悪くなる替え方は採らない（決まりに合わない所の数・買う額で見る）
 function chainFit(J) {
-  const orig = S.plans, t0 = Date.now(), TL = J.tl || 200000, W = []; for (let w = weekStartOf(today()), i = 0; i < 8 && w <= J.ws; w = nextWeekOf(w), i++) if (w >= (J.ws0 || J.ws)) W.push(w);
+  let nIt = 0; const orig = S.plans, t0 = Date.now(), TL = J.tl || 200000, W = []; for (let w = weekStartOf(today()), i = 0; i < 8 && w <= J.ws; w = nextWeekOf(w), i++) if (w >= (J.ws0 || J.ws)) W.push(w);
   const inR = p => p.meal !== "おやつ" && W.some(w => inWeek(w, p));
   try {
     let P = S.plans.slice(); const byId = new Map(P.map(p => [p.id, p])), G = {};
@@ -8682,7 +8690,7 @@ function chainFit(J) {
     const ks = Object.keys(G); ks.forEach(k => G[k].sort((x, y) => x.y - y.y));
     const E = Q => planScore(Q, W); let cy = shopYen(P), cur = E(P); const e0 = cur, cap = cy + monthForecast(null, P).diff - 100; let best = { P, cur };
     // 1〜3品をでたらめに選んで替え、点が下がれば採る（はじめのうちは、少し上がる替え方も採って、行き止まりを抜ける）
-    while (ks.length && Date.now() - t0 < TL) {
+    while (ks.length && Date.now() - t0 < TL) { nIt++;
       const T = 220 * (1 - (Date.now() - t0) / TL), ch = new Map();
       for (let i = 1 + Math.floor(Math.random() * 2.3); i > 0; i--) { const l = G[ks[Math.floor(Math.random() * ks.length)]], c = l[Math.floor(Math.pow(Math.random(), 1.4) * l.length)]; c.ids.forEach(id => ch.set(id, c)); }
       let Q = P.map(p => ch.has(p.id) ? { ...p, recipeId: ch.get(p.id).rid, title: ch.get(p.id).t } : p);
@@ -8692,17 +8700,17 @@ function chainFit(J) {
       const f = E(Q); if (f < cur || Math.random() < Math.exp((cur - f) / Math.max(8, T * .35))) { P = Q; cur = f; cy = y; if (cur < best.cur) best = { P, cur }; }
     }
     const rows = best.P.filter(p => { const q = byId.get(p.id); return q && (q.recipeId !== p.recipeId || q.people !== p.people); });
-    return { rm: rows.map(p => p.id), rows, e: best.cur, e0 };
+    return { rm: rows.map(p => p.id), rows, e: best.cur, e0, n: nIt };
   } finally { S.plans = orig; }
 }
 // 仕上げを裏でいくつか同時に走らせて、いちばん点のよい物を採る。よくなる間は3回まで続ける
 async function chainFitRun(ws) {
-  const cur = weekStartOf(today()), n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); let any = false;
+  const cur = weekStartOf(today()), n = SRV ? 1 : Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); let any = false;
   planBar("予算・栄養・余りを見て、献立を仕上げています"); keepAwake("plan", true);
-  try { for (let round = 0; round < 3; round++) {
-    const sig = pjSig(), J = { chain: true, ws, ws0: ws > cur ? nextWeekOf(cur) : ws, at: Date.now(), ids: [], end: nextWeekOf(ws), tl: 200000 };
+  try { for (let round = 0; round < (SRV ? 1 : 3); round++) {
+    const sig = pjSig(), J = { chain: true, ws, ws0: ws > cur ? nextWeekOf(cur) : ws, at: Date.now(), ids: [], end: nextWeekOf(ws), tl: SRV ? SRV.tl : 200000 };
     const rs = (await Promise.all(Array.from({ length: n }, () => planWorker(null, null, null, J).catch(() => null)))).filter(r => r && r.rows); if (!rs.length) break;
-    const r = rs.sort((x, y) => x.e - y.e)[0]; if (pjSig() !== sig) continue; if (!r.rows.length || r.e > r.e0 - 30) break;
+    const r = rs.sort((x, y) => x.e - y.e)[0]; if (SRV) SRV.last = { e: r.e, e0: r.e0, n: r.n }; if (pjSig() !== sig) continue; if (!r.rows.length || r.e > r.e0 - 30) break;
     const meals = r.rows.map(p => ({ date: p.date, meal: p.meal, dish: p.title, recipe_id: p.recipeId, people: +p.people || 2, leftover: isLo(p), ...(+p.who ? { who: +p.who } : {}) }));
     if (await applyAi({ meals }, { mode: "fix", kind: "lo", loItems: [], picked: [], removeIds: r.rm, slotKeys: [...new Set(r.rows.map(p => p.date + "|" + p.meal))], retried: true, rule: true, bg: true, ctx: {} }, "", "c" + Date.now()) === false) break;
     any = true; if (r.e0 - r.e < 300) break;
@@ -8710,6 +8718,24 @@ async function chainFitRun(ws) {
   keepAwake("plan", false); planBar("献立を仕上げました", true); return any;
 }
 const chainNext = () => { let ws = weekStartOf(today()); if (!hasWeekPlans(ws)) return ""; for (let i = 0; i < 8 && hasWeekPlans(ws); i++) ws = nextWeekOf(ws); return ws; };
+// ===== Google側で1回に進める分（サーバーが数分おきに呼ぶ。1回で「1つの区切りを組む」か「仕上げを1回」だけ）=====
+function srvLoad(d) { (d.stock || []).forEach(s => { s.qty = toFrac(s.qty); }); Object.assign(S, d); S.job = null; S.draft = null; S.slotSel = null; return pjSig(); }
+async function srvStep(st) {
+  CHAIN = true; SRV.last = null;
+  if (!st.used) { st.used = 1; const u = useOpen(); if (u.length && usePeriod(u[0]) === weekStartOf(today())) { await fillUseSlots(); return true; } }
+  if (st.fit) {
+    const ok = hasWeekPlans(st.fit) && await chainFitRun(st.fit), g = SRV.last ? SRV.last.e0 - SRV.last.e : 0;
+    if (ok && g >= 300 && (st.round || 0) < 2) st.round = (st.round || 0) + 1; else { st.fit = ""; st.round = 0; }
+    return true;
+  }
+  if ((st.n || 0) >= CHAIN_MAX) return false;
+  const ws = chainNext(); if (!ws || ws > shiftDay(today(), 35)) return false;
+  const L = chainLeft().filter(x => x.exp >= ws); if (!L.length) return false;
+  weekSel(ws);
+  const ok = await startWeek("", "", { quiet: true, mustUse: L.map(x => x.id).filter(id => S.stock.some(s => s.id === id)) });
+  if (!ok || !hasWeekPlans(ws)) return false;
+  st.n = (st.n || 0) + 1; st.fit = ws; st.round = 0; return true;
+}
 async function chainPlan() {
   if (CHAIN || PJ || TEST) return; CHAIN = true; lsSet("chainGo", Date.now());
   try {
@@ -8729,7 +8755,7 @@ async function chainPlan() {
 }
 // 在庫に入れたあと、画面を閉じてから裏で始める
 let chainT = 0;
-function chainLater() { clearTimeout(chainT); lsSet("chainGo", Date.now()); chainT = setTimeout(() => { if (!$("sheet").hidden || PJ || CK || WQ.length) { chainLater(); return; } chainPlan(); }, 4000); }
+function chainLater() { if (SRV) return; clearTimeout(chainT); lsSet("chainGo", Date.now()); chainT = setTimeout(() => { if (!$("sheet").hidden || PJ || CK || WQ.length) { chainLater(); return; } chainPlan(); }, 4000); }
 // 買った量が多かった食材: これからの料理の分量を同じ割合で増やし、在庫の量をちょうど使い切る（その週の料理だけ、レシピの写しを作って直す）
 // 2026-12-10: 買い物リストの一部だけを在庫に入れたとき、買わなかった物を使う料理を、在庫で作れる料理に自動で入れ替える（本人の決定）。
 //   決まりのチェック（weekCheck）が今より悪くならず、買い物リストが減るときだけ入れ替える。だめなら何も変えない（買い物リストはそのまま出す）。
@@ -8839,7 +8865,7 @@ const bootCache = (async () => {
 { const k0 = lsGet("draftKeep"), t0 = k0 && k0.draft ? +String(k0.draft.jobId || "").replace(/^\D+/, "") : 0; if (k0 && (!t0 || Date.now() - t0 > 12 * 3600e3)) { try { localStorage.removeItem("draftKeep"); } catch (e) {} } }
 { const k = lsGet("draftKeep"); if (k && k.draft && !S.draft) { S.draft = k.draft; S.applied = k.draft.jobId; const c = k.ctx || {}; S.slotSel = S.slotSel || c.slotSel; S.rbWish = S.rbWish || c.rbWish || ""; S.dealText = S.dealText || c.dealText || ""; S.tab = "menu"; } }
 { const f = lsGet("jobFail"); if (f) S.jobFail = f; }
-bootCache.then(load).then(planResume).catch(e => { if (S.stale) { const b = $("staleBn"); b.textContent = "最新の内容を読み込めませんでした（前回の内容を表示中）: " + String(e && e.message || e).slice(0, 120); return; } $("app").innerHTML = `<div class="msg">読み込めませんでした: ${esc(e.message)}<br>スプレッドシートで setup() を実行したか確かめてください。</div>`; });
+if (!SRV) bootCache.then(load).then(planResume).catch(e => { if (S.stale) { const b = $("staleBn"); b.textContent = "最新の内容を読み込めませんでした（前回の内容を表示中）: " + String(e && e.message || e).slice(0, 120); return; } $("app").innerHTML = `<div class="msg">読み込めませんでした: ${esc(e.message)}<br>スプレッドシートで setup() を実行したか確かめてください。</div>`; });
 </script>
 <datalist id="qUnits"><option value="個"><option value="本"><option value="枚"><option value="パック"><option value="袋"><option value="束"><option value="株"><option value="切れ"><option value="玉"><option value="丁"><option value="節"><option value="尾"><option value="g"><option value="ml"><option value="あり"></datalist>
 </body>
