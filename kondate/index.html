@@ -291,6 +291,12 @@ ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
 .qf.vq .vplus { font-weight: 700; color: var(--muted); padding-bottom: .55em; }
 .qf.vq select.vnum { height: 2.6em; width: 4.6em; text-align: center; }
 .qf.vq .vden { font-weight: 700; color: var(--ink); font-size: 1rem; padding-bottom: .5em; white-space: nowrap; }
+/* 2026-12-13: 数の入力欄は、ヘルスケアの入力のように枠線なしのグレーの塗りにする（本人の希望）。「＋」と単位は欄の高さの真ん中にそろえる */
+.qf input:not([type=hidden]), .qf select { border: 0; background-color: #ececf0; color: var(--ink); border-radius: 999px; font-weight: 500; }
+.qf input:not([type=hidden]):focus { outline: 2px solid var(--accent); outline-offset: 0; background-color: #e4e4ea; }
+.qf select { -webkit-appearance: none; appearance: none; padding-right: 1.5em !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3' fill='none' stroke='%2366637a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .55em center; background-size: .6em auto; }
+.qf.vq .vplus, .qf.vq .vden { height: 2.6em; display: inline-flex; align-items: center; padding-bottom: 0; line-height: 1; }
+.qf.vq .vplus { padding: 0 1px; }
 .tilebtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .tile.drag { opacity: .25; }
@@ -851,7 +857,7 @@ dl.kv dd { margin: 0; font-weight: 600; }
 #sbList .qf .qg { width: 2.7em; }
 #sbList li.aisle { padding: 6px 0 0; }
 #sbList .qf input, #sbList .qf select { padding: 0 3px; line-height: 1.9em; }
-#sbList .qf:not(.vq) .qn { width: 5.1em; padding-right: 18px; }   /* 「2と1/2」「4000」が／ボタンに隠れないように */
+#sbList .qf:not(.vq) .qn { width: 4.6em; }
 #sbList .qf .qu { width: 2.9em; }
 #sbList .qf .qgu { width: 2.7em; }
 #sbList .qf .qslash { width: 16px; padding: 0; }
@@ -1663,7 +1669,7 @@ function vegBox(q, cls, i, name, v) {
 function qtyBox(q, cls, i, name) {
   if (name && vegOf(name)) return vegBox(q, cls, i, name);
   const rice = name && isRice(name), t = String(q || "").trim(), m = t.match(QF_RE), n = m ? m[1] : "", u = m ? m[2] : (rice && !t ? "kg" : t), g = m && m[3] || "", gu = m && m[4] || "g";
-  return `<div class="qf${cls ? " " + cls : ""}${QF_W.test(u) && !(rice && /^k?g$/.test(u)) ? " nog" : ""}${rice ? " rice" : ""}"${i != null ? ` data-i="${i}"` : ""}><span class="qfl"><small>${rice ? "量" : `<span class="ql-n">個数</span><span class="ql-a">量</span>`}</small><input class="qn" inputmode="decimal" value="${esc(n)}" data-prev="${esc(n)}" aria-label="${rice ? "量" : "個数"}">${rice ? "" : `<button type="button" class="qslash" tabindex="-1" aria-label="分数の／を入れる">／</button>`}</span><span class="qfl"><small>単位</small><input class="qu" list="qUnits" value="${esc(u)}" placeholder="個" aria-label="単位"></span><span class="qsub"><span class="qfl"><small>${rice ? "約" : "総量（約）"}</small><input class="qg" inputmode="decimal" value="${esc(g)}" placeholder="総量" aria-label="総量"></span><span class="qfl"><small>&nbsp;</small><select class="qgu">${(rice ? ["合分"] : ["g", "ml"]).map(x => `<option ${x === gu.toLowerCase() || (x === "ml" && gu === "cc") ? "selected" : ""}>${x}</option>`).join("")}</select></span></span></div>`;
+  return `<div class="qf${cls ? " " + cls : ""}${QF_W.test(u) && !(rice && /^k?g$/.test(u)) ? " nog" : ""}${rice ? " rice" : ""}"${i != null ? ` data-i="${i}"` : ""}><span class="qfl"><small>${rice ? "量" : `<span class="ql-n">個数</span><span class="ql-a">量</span>`}</small><input class="qn" inputmode="decimal" value="${esc(n)}" data-prev="${esc(n)}" aria-label="${rice ? "量" : "個数"}"></span><span class="qfl"><small>単位</small><input class="qu" list="qUnits" value="${esc(u)}" placeholder="個" aria-label="単位"></span><span class="qsub"><span class="qfl"><small>${rice ? "約" : "総量（約）"}</small><input class="qg" inputmode="decimal" value="${esc(g)}" placeholder="総量" aria-label="総量"></span><span class="qfl"><small>&nbsp;</small><select class="qgu">${(rice ? ["合分"] : ["g", "ml"]).map(x => `<option ${x === gu.toLowerCase() || (x === "ml" && gu === "cc") ? "selected" : ""}>${x}</option>`).join("")}</select></span></span></div>`;
 }
 const QTY_HINT = `<p class="note qhint">総量 ÷ 個数 ＝ 1個あたりの重さ</p>`;
 function qtyVal(box) {
@@ -1720,6 +1726,14 @@ document.addEventListener("click", e => {
   const pre = st === 0 && en === v.length && v ? v : v.slice(0, st);   // 全部選ばれている時は、選ぶ前の数のうしろに付ける
   inp.value = pre + "/" + (st === 0 && en === v.length ? "" : v.slice(en)); inp.dataset.skipSel = "1"; inp.focus();
   const c = pre.length + 1; try { inp.setSelectionRange(c, c); } catch (er) {}
+});
+// 2026-12-13: 数字キーボードの「.」を「/」として使う（「／」ボタンはやめた。本人の希望）。個数の欄だけで、g・mlの欄は小数のまま。
+//   2 . 1 . 2 と打つと「2と1/2」（分数のあとにもう一度「.」で、前の数を整数にする）
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.matches || !t.matches(".qf:not(.vq):not(.rice):not(.nog) .qn")) return;
+  if (!(e.data && /[.．・。]/.test(e.data))) return; const v = String(t.value).normalize("NFKC").replace(/。/g, ".");
+  let o = ""; for (const ch of v) { if (/[.．・]/.test(ch)) { if (/と\d*\/?\d*$/.test(o) && o.includes("/")) continue; const m = o.match(/^(\d+)\/(\d+)$/); if (m) o = m[1] + "と" + m[2] + "/"; else if (!o.includes("/") && o) o += "/"; } else o += ch; }
+  t.value = o; try { t.setSelectionRange(o.length, o.length); } catch (er) {}
 });
 // 数字の欄と単位の欄（「あり」など）をタップしたら、中身を選んだ状態にする（すぐ打ち替えられるように。2026-11-30 単位の欄も）
 document.addEventListener("focusin", e => {
