@@ -149,7 +149,8 @@ html.v-trips .plus{visibility:hidden}
 .row.past:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:grayscale(1);opacity:.6!important}
 .row.past:not(.ride):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#e9e9ee!important;border-radius:18px!important}
 .row.past>.box.card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important}
-.row .m .wn,.row.wn .em{color:#ff3b30}
+/* 注意は⚠の絵だけ赤（文字は赤くしない。2026-12-12 本人） */
+.mt-e-warn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#ff3b30!important}.row.wn .em{color:#ff3b30}
 .row .lk{font-style:normal;font-weight:400;font-size:.85em;margin-left:4px}html.editing .row .lk{display:none}
 .hd{display:none}
 html.editing .seg.row:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){position:relative!important}
@@ -166,7 +167,7 @@ html.dragging .row.lift:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):
 .addrow{flex:none;width:100%;margin:8px 0 2px;padding:13px;border-radius:16px;background:#fff;color:#007aff;font-weight:700;font-size:15px}
 /* 2026-12-12：移動の行は細い（11〜19px）ので、となりの予定を押してしまい、予定全体の直す画面が出ていた。押せる所を上下に広げる（本人） */
 .leg[data-leg]{cursor:pointer;position:relative;z-index:3;overflow:visible}.leg[data-leg]::after{content:'';position:absolute;left:0;right:0;top:-9px;bottom:-9px}
-html.dragging .leg[data-leg]::after{display:none}.leg .ai{color:#007aff;font-weight:700}.leg .chk{color:#ff3b30;font-weight:700}
+html.dragging .leg[data-leg]::after{display:none}.leg .ai{color:#007aff;font-weight:700}.leg .chk{font-weight:700}
 .plus.on{background:#007aff;color:#fff}
 .nbar .xbtn{width:52px;height:52px;margin-left:auto;margin-right:-4px;color:#d70015;display:none}html.editing .nbar .xbtn{display:grid}
 /* ポケットと旅を選ぶ画面。どちらかを出している間は、しおりの画面（上の段と日ごとの予定）を隠す */
@@ -649,7 +650,7 @@ function dayHtml(day, today, nm, only) {
     out += '<button class="seg row' + (ride ? ' ride' : '') + (past ? ' past' : '') + (on ? ' now' : '') + (isFixed(e) ? ' fix' : '') + (t.icon === '⚠️' ? ' wn' : '') + '" data-id="' + esc(e.id) + '"' +
       (ride ? '' : ' style="flex-grow:' + len + '"') + '>' + st + '<div class="em"><span>' + t.icon + '</span></div>' + et +
       '<div class="box' + (ride ? '' : ' card sq') + '"><div class="in"><div class="top"><b>' + (stamped(e) ? '<i class="seal">💮</i>' : '') + esc(t.name) + lk + '</b><small>' + (ride ? esc(time) : time.replace('・', '<br>')) + '</small></div>' +
-      (!ride && memo ? '<div class="m">' + esc(memo).replace(/⚠️?[^・]*/, function (w) { return '<span class="wn">' + w + '</span>'; }) + '</div>' : '') + '</div></div>' + (editMode ? '<span class="hd" aria-label="' + (isFixed(e) ? '固定' : '上下に動かす') + '">' + (isFixed(e) ? '🔒' : '≡') + '</span>' : '') + '</button>';
+      (!ride && memo ? '<div class="m">' + esc(memo) + '</div>' : '') + '</div></div>' + (editMode ? '<span class="hd" aria-label="' + (isFixed(e) ? '固定' : '上下に動かす') + '">' + (isFixed(e) ? '🔒' : '≡') + '</span>' : '') + '</button>';
     shown = en;
   });
   return out;
