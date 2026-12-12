@@ -83,6 +83,15 @@ html,body{height:100%;overflow:hidden}
 #scr{position:fixed;top:calc(var(--sat) + 6px);left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .det .pg{will-change:transform}
 .navpos{margin-left:auto;font-size:12px;color:var(--sub);font-weight:500}
+/* 2026-12-12：記事の上の段（iPhoneのメールと同じ）。左上に戻る、右上に前の記事・次の記事 */
+.dnav{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;padding:6px 10px 8px;background:var(--bg)}
+.dnav button{height:44px;display:grid;place-items:center;color:#1c1c1e;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12);border-radius:99px;corner-shape:round}
+.dnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.dnav .dbk{width:44px}.dnav .dbk.org{width:auto;padding:0 14px 0 10px;grid-auto-flow:column;gap:2px;font-size:14px;font-weight:600}
+.dnav .dpos{flex:1;text-align:center;font-size:12px;color:var(--sub)}
+.dnav .dud{display:flex;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12);border-radius:99px;corner-shape:round;padding:0 4px}
+.dnav .dud button{width:46px;box-shadow:none;background:none}
+.dnav .dud button:disabled{color:#c7c7cc}
 .det.on{display:block}
 .back{display:flex;align-items:center;gap:4px;padding:10px 16px 6px;color:var(--blue);font-size:15px;font-weight:600;width:100%}
 .art{background:var(--card);margin:4px 8px;border-radius:24px;overflow:hidden}
@@ -251,13 +260,16 @@ html.indet #qbar{display:none}
 #qbar #q{flex:1 1 0;min-width:0;width:auto;height:44px;font:inherit;font-size:16px;color:#1c1c1e;border:0!important;outline:0;background:none!important;box-shadow:none!important;margin:0!important;padding:0!important;-webkit-appearance:none;appearance:none}
 #q::-webkit-search-cancel-button{display:none}
 #qx{width:36px;height:44px;display:grid;place-items:center;color:#8a8a8e}#qx[hidden]{display:none}
-#qbar .fw{display:contents}#flab,#qbtn{display:none!important}
+#qbar .fw{display:contents}#flab{display:none!important}
+/* 2026-12-12（2回目）：検索はあまり使わないので、ふだんは右下に 歯車・虫眼鏡 の丸だけ。虫眼鏡を押すと、キーボードの上に検索窓が出る */
+html:not(.pc) #qbar:not(.qopen) .qp,html:not(.pc) #qbar.qopen #qbtn,html.pc #qbtn{display:none!important}
+#gearBtn{margin-left:auto}
+#qend{display:none!important}html.qtyping:not(.pc) #qbar #qend{display:grid!important}
 html:not(.pc) #qbar.on:not(.qopen) .fw{flex:1 1 0;min-width:0;display:flex;align-items:center;height:48px;border-radius:99px;padding:0 10px 0 4px;gap:7px}
 html:not(.pc) #qbar.on:not(.qopen) #fbtn{width:40px;height:40px;box-shadow:none}
 #qbar.on #fbtn:not(#_):not(#_){background:#007aff!important;color:#fff!important}
 html:not(.pc) #qbar.on:not(.qopen) #flab{display:block!important;flex:1;min-width:0;text-align:left;line-height:1.25;height:48px;padding:0}
 #flab b{display:block;font-size:12.5px;font-weight:700;color:#1c1c1e}#flab span{display:block;font-size:12.5px;font-weight:700;color:#007aff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html:not(.pc) #qbar.on:not(.qopen) #qbtn{display:grid!important}html:not(.pc) #qbar.on:not(.qopen) .qp{display:none}
 html.qtyping:not(.pc) #qbar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px)}
 html.qtyping:not(.pc) #qbar .cir,html.qtyping:not(.pc) #top{display:none!important}
 html.qtyping:not(.pc) #scr:not(#_){top:max(calc(var(--sat) + 6px),var(--vt,0px));bottom:var(--kb,0px)}
@@ -318,8 +330,9 @@ html.pc .chiprow .chips{top:calc(var(--sat) + var(--toph,60px) + 18px)}
 <div id="qbar">
   <div class="fw"><button type="button" class="cir" id="fbtn" aria-label="しぼる"><svg viewBox="0 0 24 24"><path d="M4 7h16M6.5 12h11M9.5 17h5"/></svg></button><button type="button" id="flab"><b>フィルタ</b><span></span></button></div>
   <div class="qp"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="検索" aria-label="記事を探す" autocomplete="off"><button type="button" id="qx" aria-label="検索をやめる" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <button type="button" class="cir" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+  <button type="button" class="cir" id="qend" aria-label="検索をやめる"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <button type="button" class="cir" id="gearBtn" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button type="button" class="cir" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
 </div>
 <button class="mkbtn" id="mkBtn">🖍 マーカーして関連記事を探す</button>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn"></button></div>
@@ -491,6 +504,10 @@ $('fbtn').onclick=function(){if(filter!=='all')setFilter('all');else openFilter(
 $('flab').onclick=openFilter;
 $('qbtn').onclick=function(){$('qbar').classList.add('qopen');$('q').focus()};
 $('qx').onclick=function(){query=$('q').value='';$('q').blur();renderList();drawBar()};
+/* キーボードの上の×の丸：押した瞬間にキーボードが下がると押せないので、指を離したときに動かす（日々記録帳と同じ） */
+$('qend').addEventListener('touchend',function(e){e.preventDefault();$('qx').onclick()},{passive:false});
+$('qend').addEventListener('mousedown',function(e){e.preventDefault()});
+$('qend').onclick=function(){$('qx').onclick()};
 var qT=0;
 $('q').addEventListener('input',function(){query=$('q').value;if(query&&filter==='all'&&!saved)loadSaved();$('scr').scrollTop=0;drawBar();clearTimeout(qT);qT=setTimeout(renderList,120)});
 $('q').addEventListener('focus',drawBar);
@@ -626,7 +643,10 @@ function renderDetail(){
   var secs=sectionsOf(a).map(function(s){return '<div class="sec">'+(s.h?'<h3>'+highlight(s.h,marks)+'</h3>':'')+'<p>'+highlight(s.body,marks)+'</p></div>'}).join('');
   var rel=relatedOf(a);
   var pos=navIds.indexOf(a.id);
-  $('detView').innerHTML='<div class="pg" id="pg"><button class="back" id="back">'+(backStack.length?'‹ 元の記事に戻る':'‹ 一覧に戻る')+(navIds.length>1?'<span class="navpos">← '+(pos+1)+' / '+navIds.length+' →</span>':'')+'</button><div class="art">'+
+  var CHV=function(d){return '<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'};
+  $('detView').innerHTML='<div class="dnav"><button type="button" class="dbk'+(backStack.length?' org':'')+'" id="back" aria-label="'+(backStack.length?'元の記事に戻る':'一覧に戻る')+'">'+CHV('M15 5l-7 7 7 7')+(backStack.length?'元の記事':'')+'</button>'+
+    '<span class="dpos">'+(navIds.length>1?(pos+1)+' / '+navIds.length:'')+'</span><span class="dud"><button type="button" id="dUp" aria-label="前の記事"'+(pos>0?'':' disabled')+'>'+CHV('M5 15l7-7 7 7')+'</button><button type="button" id="dDn" aria-label="次の記事"'+(pos>=0&&pos<navIds.length-1?'':' disabled')+'>'+CHV('M5 9l7 7 7-7')+'</button></span></div>'+
+    '<div class="pg" id="pg"><div class="art">'+
     (a.image?'<img class="hero" src="'+esc(a.image)+'" referrerpolicy="no-referrer" onerror="this.remove()">':'')+
     '<div class="ab"><div class="meta">'+esc(a.source)+'・'+fmtTime(a.added)+(a.rel?'・「'+esc(a.rel)+'」から':'')+'<button class="whyb" id="whyB">なぜ？</button></div><div class="why" id="whyBox" hidden>'+whyHtml(a)+'</div><h2>'+highlight(a.title,marks)+'</h2><div id="body">'+secs+'</div>'+
     '<div class="acts"><div class="pill"><button data-r="-1" class="'+(a.rating<0?'on':'')+'">'+ICON_DOWN+'</button><button data-r="1" class="'+(a.rating===1?'on':'')+'">'+ICON_UP+'</button><button data-r="2" class="'+(a.rating===2?'on':'')+'">'+ICON_UP2+'</button></div>'+
@@ -634,6 +654,8 @@ function renderDetail(){
     '<a class="orig" id="orig">詳しくは元の記事へ（'+esc(a.source)+'）›</a><a class="orig" id="more" style="margin-top:8px;background:#fff4e5;color:#8a4b00">🔎 これに関連するニュースをもっと見る ›</a></div></div>'+
     '<div class="secttl">関連する記事</div><div id="relBox"></div><div class="list" id="relList">'+(rel.length?rel.map(rowHtml).join(''):'<div class="empty" style="padding:18px">文中をなぞって「マーカー」すると、関連する記事を探します</div>')+'</div></div>';
   $('back').onclick=function(){if(backStack.length)goBackToOrigin();else history.back()};
+  $('dUp').onclick=function(){if(pos>0)openDetail(navIds[pos-1])};
+  $('dDn').onclick=function(){if(pos<navIds.length-1)openDetail(navIds[pos+1])};
   $('more').onclick=function(){var q=marks.length?marks[marks.length-1]:String(a.keywords||a.title).split(',').filter(Boolean).slice(0,2).join(' ');/* 既定ブラウザのChromeで開く（Chrome用の開き方） */window.open('googlechromes:\/\/www.google.com/search?tbm=nws&q='+encodeURIComponent(q),'_blank')};
   $('dStar').onclick=function(){toggleStar(a.id)};
   $('whyB').onclick=function(){var b=$('whyBox');b.hidden=!b.hidden};
