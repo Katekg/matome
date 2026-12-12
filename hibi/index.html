@@ -132,6 +132,7 @@ html.pc #bar{position:sticky;top:calc(var(--hh,50px) - 1px);background:var(--bg)
 #bar.on:not(.qopen) #qbtn{display:grid!important}#bar.on:not(.qopen) .qp{display:none}
 html.qtyping:not(.pc) #bar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px)}
 html.qtyping:not(.pc) #bar .cir,html.qtyping:not(.pc) #mtFanB:not(#_):not(#_){display:none!important}
+#qend{display:none!important}html.qtyping:not(.pc) #bar #qend{display:grid!important}   /* 2026-12-12 キーボードが出ている間だけ、検索窓の右に×の丸（押すと検索をやめてキーボードを下げる。作品鑑賞帳・メールと同じ） */
 html.qtyping:not(.pc) #app{top:max(calc(env(safe-area-inset-top,0px) + 6px),var(--vt,0px));bottom:var(--kb,0px)}
 /* しぼる画面（メールの「フィルタ」と同じ形） */
 #fl{background:#f2f2f7!important;padding:12px 16px calc(env(safe-area-inset-bottom) + 20px);height:88dvh}
@@ -198,6 +199,7 @@ html.pc #updBar{max-width:640px}
     <div class="qp"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="検索" aria-label="記録を探す" autocomplete="off"><button type="button" id="qx" aria-label="検索をやめる" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button type="button" class="cir" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
     <button type="button" class="cir" id="add" aria-label="記録を追加"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" class="cir" id="qend" aria-label="検索をやめる"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   </div>
   <main id="main"></main>
 </div>
@@ -528,6 +530,11 @@ $('fl').addEventListener('click', function (ev) {
 });
 $('qbtn').onclick = function () { $('bar').classList.add('qopen'); $('q').focus(); };
 $('qx').onclick = function () { F.q = $('q').value = ''; F.n = 80; $('q').blur(); render(); };
+function qEnd() { F.q = $('q').value = ''; F.n = 80; $('q').blur(); render(); }
+// 押した瞬間にキーボードが下がって×が消えると押せないので、指を離したときに動かす（作品鑑賞帳と同じ）
+$('qend').addEventListener('touchend', function (e) { e.preventDefault(); qEnd(); }, { passive: false });
+$('qend').addEventListener('mousedown', function (e) { e.preventDefault(); });
+$('qend').onclick = qEnd;
 var qT = 0;
 $('q').addEventListener('input', function () {
   F.q = $('q').value; F.n = 80; $('app').scrollTop = 0; $('qx').hidden = !F.q;
