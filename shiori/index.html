@@ -70,7 +70,7 @@ dialog:focus{outline:none}
 .leg{flex:0 0 11px;height:11px;align-items:center;color:var(--leg);font-size:10.5px;white-space:nowrap}
 .leg .em{font-size:11px;background:var(--bg);height:11px;width:20px;margin:0 auto}
 .leg .txt{padding:0 9px}
-.row.past,.leg.past{opacity:.4}
+.row.past{opacity:.6;filter:grayscale(1)}.leg.past{opacity:.4;filter:grayscale(1)}
 /* 2026-12-11（本人の案）：スマホ版を2段階にする。1枚目＝その日を大まかな「まとまり」に分けた全体の画面、2枚目＝まとまりの中の詳しい予定。
    1日ぶんを1画面に詰めると字が小さすぎたため。まとまりは、予定のメモの「まとまり：名前｜説明」の行で始まる（旅を作るときにAIが区切る）。印の無い日は、今までの1枚の画面のまま。
    どちらの画面も、決まった大きさの枠を画面の中央に寄せ、数が増えると上下に広がる。入りきらなくなったら行が細くなり、それでも入らなければ縦に動く */
@@ -143,10 +143,14 @@ html:not(.pc) .dcol{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:0 12
 .plus{flex:none;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#007aff}
 html.v-trips .plus{visibility:hidden}
 /* 2026-12-12（本人の希望）：動かせない予定（固定）は枠に色を塗る。下の✏️で編集にすると、予定の右に ≡ が出て、上下に動かすと並び替えと時刻のつめ直しができる */
-/* 2026-12-12：オレンジはやめて、ごく薄い灰色の地と🔒の絵にする（全アプリの色の決まり：強い色は青と赤だけ。固定は注意ではないので目立たせない） */
-.row.fix:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#efeff2!important;box-shadow:inset 0 0 0 1px #d8d8dc!important;border-radius:18px!important}
-.row.fix>.box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important}
-.row .lk{font-style:normal;font-weight:400;font-size:.85em;color:#6e6e73;margin-left:4px}html.editing .row .lk{display:none}
+/* 2026-12-12：固定は地を白のまま、名前の横の青い🔒だけで分かるようにする（本人）。
+   終わった予定は灰色の地にして、色（赤の注意・青の🔒・絵の色）もなくす */
+.row .lk{color:#007aff}
+.row.past:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:grayscale(1);opacity:.6!important}
+.row.past:not(.ride):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#e9e9ee!important;border-radius:18px!important}
+.row.past>.box.card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important}
+.row .m .wn,.row.wn .em{color:#ff3b30}
+.row .lk{font-style:normal;font-weight:400;font-size:.85em;margin-left:4px}html.editing .row .lk{display:none}
 .hd{display:none}
 html.editing .seg.row:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){position:relative!important}
 html.editing .seg.row>.box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){margin-right:40px!important}
@@ -162,7 +166,7 @@ html.dragging .row.lift:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):
 .addrow{flex:none;width:100%;margin:8px 0 2px;padding:13px;border-radius:16px;background:#fff;color:#007aff;font-weight:700;font-size:15px}
 /* 2026-12-12：移動の行は細い（11〜19px）ので、となりの予定を押してしまい、予定全体の直す画面が出ていた。押せる所を上下に広げる（本人） */
 .leg[data-leg]{cursor:pointer;position:relative;z-index:3;overflow:visible}.leg[data-leg]::after{content:'';position:absolute;left:0;right:0;top:-9px;bottom:-9px}
-html.dragging .leg[data-leg]::after{display:none}.leg .ai{color:#007aff;font-weight:700}.leg .chk{color:#d70015;font-weight:700}
+html.dragging .leg[data-leg]::after{display:none}.leg .ai{color:#007aff;font-weight:700}.leg .chk{color:#ff3b30;font-weight:700}
 .plus.on{background:#007aff;color:#fff}
 .nbar .xbtn{width:52px;height:52px;margin-left:auto;margin-right:-4px;color:#d70015;display:none}html.editing .nbar .xbtn{display:grid}
 /* ポケットと旅を選ぶ画面。どちらかを出している間は、しおりの画面（上の段と日ごとの予定）を隠す */
@@ -642,10 +646,10 @@ function dayHtml(day, today, nm, only) {
     // 移動も、時刻を帯の中に入れる。最後の「家に帰宅」は着いた時刻だけ
     var lk = isFixed(e) ? '<i class="lk" aria-label="時間を変えられない">🔒</i>' : '';   // 名前の横に🔒（時間を変えられない予定。時刻の列はせまくて重なるので、すぐ右の名前の横に）
     var st = '<div class="at s">' + clock(s) + '</div>', et = home && !list[i + 1] ? '' : '<div class="at f">' + clock(en) + '</div>';
-    out += '<button class="seg row' + (ride ? ' ride' : '') + (past ? ' past' : '') + (on ? ' now' : '') + (isFixed(e) ? ' fix' : '') + '" data-id="' + esc(e.id) + '"' +
+    out += '<button class="seg row' + (ride ? ' ride' : '') + (past ? ' past' : '') + (on ? ' now' : '') + (isFixed(e) ? ' fix' : '') + (t.icon === '⚠️' ? ' wn' : '') + '" data-id="' + esc(e.id) + '"' +
       (ride ? '' : ' style="flex-grow:' + len + '"') + '>' + st + '<div class="em"><span>' + t.icon + '</span></div>' + et +
       '<div class="box' + (ride ? '' : ' card sq') + '"><div class="in"><div class="top"><b>' + (stamped(e) ? '<i class="seal">💮</i>' : '') + esc(t.name) + lk + '</b><small>' + (ride ? esc(time) : time.replace('・', '<br>')) + '</small></div>' +
-      (!ride && memo ? '<div class="m">' + esc(memo) + '</div>' : '') + '</div></div>' + (editMode ? '<span class="hd" aria-label="' + (isFixed(e) ? '固定' : '上下に動かす') + '">' + (isFixed(e) ? '🔒' : '≡') + '</span>' : '') + '</button>';
+      (!ride && memo ? '<div class="m">' + esc(memo).replace(/⚠️?[^・]*/, function (w) { return '<span class="wn">' + w + '</span>'; }) + '</div>' : '') + '</div></div>' + (editMode ? '<span class="hd" aria-label="' + (isFixed(e) ? '固定' : '上下に動かす') + '">' + (isFixed(e) ? '🔒' : '≡') + '</span>' : '') + '</button>';
     shown = en;
   });
   return out;
