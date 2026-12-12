@@ -401,7 +401,7 @@ function groups(d) {
   });
   return out.length ? out : null;
 }
-var deep = null, autoDone = false, hiddenAt = 0;   // deep = { day, i }：中身の画面を開いているまとまり（スマホ版だけ）
+var deep = null, autoDone = false, hiddenAt = 0, scrolledNow = false;   // deep = { day, i }：中身の画面を開いているまとまり（スマホ版だけ）
 function nowInfo() { var n = new Date(); return { today: n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()), nm: n.getHours() * 60 + n.getMinutes() }; }
 // 旅の当日は、「いま」のまとまり（間の時間なら、つぎのまとまり）の中身を最初から開く
 function autoDeep() {
@@ -578,7 +578,7 @@ function render() {
   var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
   var nm = now.getHours() * 60 + now.getMinutes();
   if (!autoDone) { autoDone = true; autoDeep(); }
-  if (deep && (isPc() || all.indexOf(deep.day) < 0 || !(groups(deep.day) || [])[deep.i])) deep = null;
+  deep = null;   // 2026-12-12：まとまりに分けず、その日の予定を最初から全部出す（全体の流れを見たい。本人）
   if (deep) day = deep.day;
   document.documentElement.classList.toggle('roomy', !isPc() && all.some(function (d) { return groups(d); }));
   if (all.indexOf(day) < 0) day = all.indexOf(today) >= 0 ? today : all[0];
@@ -597,10 +597,15 @@ function render() {
     // スマホ：全部の日を横に並べる。今の日の所まで横にずらす（指で動かしている間は、位置をさわらない）
     var L = $('list');
     L.innerHTML = all.map(function (d) {
-      var g = groups(d), h = editMode ? editHtml(d, today, nm) : !g ? dayHtml(d, today, nm) : deep && deep.day === d ? deepHtml(g[deep.i], d, today, nm) : overHtml(g, d, today, nm);
+      var h = editMode ? editHtml(d, today, nm) : '<div class="dv"><div class="dvl ed">' + dayHtml(d, today, nm) + '</div></div>';
       return '<div class="dcol" data-day="' + d + '">' + (h || '<div class="empty">この日の予定はありません</div>') + '</div>'; }).join('');
-    L.classList.toggle('deep', !!deep || editMode);
-    if (!swiping || deep) pageTo(false);
+    L.classList.toggle('deep', editMode);
+    if (!swiping) pageTo(false);
+    if (!scrolledNow) {   // 開いたとき、今日なら今の予定（なければ次の予定）が上に来るようにする
+      scrolledNow = true;
+      var c = L.querySelector('.dcol[data-day="' + today + '"]'), t = c && (c.querySelector('.row.now') || c.querySelector('.row:not(.past)'));
+      if (t && t.previousElementSibling) { var v = t.closest('.dvl'); v.scrollTop = t.offsetTop - v.offsetTop - 24; }
+    }
   }
   paneDraw();
 }
@@ -967,7 +972,7 @@ function addEvent(d) {
   eventSheet({ id: '', day: day, start: hm(from), end: hm(from + 30), title: '', place: '', memo: '' });
 };
 function helpSheet() {
-  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・まとまりを押すと、中の詳しい予定が出ます。右へなぞるか ‹ で戻ります\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の「しおり」を、しおりの画面でもう一度押すと、旅を選ぶ画面に戻ります\n・下の「ポケット」から、予約・メモ、持ち物、料金、写真でふりかえる、気になるリストなどが開けます\n・直した内容はカレンダーにも反映されます\n・右下の✏️で編集になります。予定の右の ≡ を上下に動かすと、並び替えと時刻のつめ直しができます（🔒固定の予定は動きません）\n・編集の中で予定を押すと「固定」の印を付けたり外したりできます。いちばん下の「＋ 予定を足す」で予定を足せます\n・並び替えで前後が変わった移動は、AI が分の目安を入れます（🤖目安）。移動の行を押すと確かめて直せます\n・足した予定は、相手も招待されます\n・カレンダー側で直したら、いちばん上のカバンの印を押すと読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
+  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・その日の予定が上から全部並びます。上下になぞると先が見られます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の「しおり」を、しおりの画面でもう一度押すと、旅を選ぶ画面に戻ります\n・下の「ポケット」から、予約・メモ、持ち物、料金、写真でふりかえる、気になるリストなどが開けます\n・直した内容はカレンダーにも反映されます\n・右下の✏️で編集になります。予定の右の ≡ を上下に動かすと、並び替えと時刻のつめ直しができます（🔒固定の予定は動きません）\n・編集の中で予定を押すと「固定」の印を付けたり外したりできます。いちばん下の「＋ 予定を足す」で予定を足せます\n・並び替えで前後が変わった移動は、AI が分の目安を入れます（🤖目安）。移動の行を押すと確かめて直せます\n・足した予定は、相手も招待されます\n・カレンダー側で直したら、いちばん上のカバンの印を押すと読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 }
 $('dlg').addEventListener('cancel', function (ev) { ev.preventDefault(); leave_(); });
 $('dlg').onclick = function (ev) {
