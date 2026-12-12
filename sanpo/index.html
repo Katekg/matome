@@ -336,19 +336,11 @@ function setSt(k, x, st) {
   if ((x.st || '') === st) return;
   place(k, x, st); PQ[k + ':' + x.id] = st; lsSet('marks', PQ); lsSet('data', D); paint();
   clearTimeout(pqT); pqT = setTimeout(sendMarks, 1500);
-  if (st) fillSoon(k);
+  DIRTY[k] = 1; lsSet('dirty', DIRTY); paintHeads();
 }
-// 「聞いた」や「いまいち」で、まだ聞いていない回が減ったら、少し待ってから（続けて印を付けている間は待つ）足りない分を新しく集める
-var fillT = {};
-function fillSoon(k) {
-  clearTimeout(fillT[k]);
-  fillT[k] = setTimeout(function () {
-    if (SW || document.hidden) return fillSoon(k);
-    var y = D && D.yt || {};
-    if (k === 'yt') { if (y.ready && y.mine !== false && y.url) ytBuild(false, true); }
-    else refresh(true, false, true);
-  }, 20000);
-}
+// 印を1つでも変えたら、一覧の上のボタンが「更新する」になる。押すと、聞いた・いまいちの分だけ新しいものを足し、「聞く」に戻る（勝手には入れ替えない）
+var DIRTY = lsGet('dirty', {});
+function cleanUp(k) { delete DIRTY[k]; lsSet('dirty', DIRTY); }
 function sendMarks() {
   clearTimeout(pqT); var ks = Object.keys(PQ).slice(0, 100); if (!ks.length || pqBusy || !M.key()) return Promise.resolve(); pqBusy = true;
   var sent = {}, list = ks.map(function (q) { sent[q] = PQ[q]; return { k: q.slice(0, 2), id: q.slice(3), s: PQ[q] }; });
@@ -363,18 +355,17 @@ function load() {
   if (!M.key()) { $('homeMsg').innerHTML = 'まだ合言葉が入っていません。<a href="../?key">ここ</a>から入れてください。'; return; }
   sendMarks().then(function () { return api('getData'); }).then(function (d) {
     $('homeMsg').textContent = ''; setData(d);
-    if (d.stale) refresh(true);
   }, function (e) { $('homeMsg').textContent = e.message; $('homeMsg').className = 'msg err'; });
 }
-function refresh(auto, all, say) {   // まだ聞いていない回は残し、足りない分だけ集める。all なら全部入れ替える。say なら、裏で集めても入ったときだけ知らせる
+function refresh(auto, all) {   // まだ聞いていない回は残し、足りない分だけ集める。all なら全部入れ替える
   if (busyRefresh) return Promise.resolve(); busyRefresh = true; paintHeads(); var n0 = fresh('ep').length;
-  return sendMarks().then(function () { return api('refresh', [all === true]); }).then(function (d) { busyRefresh = false; setData(d); var n = fresh('ep').length - n0; if (say && n > 0) toast(n + '本、新しい回が入りました'); if (!auto) toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい回はありませんでした'); },
+  return sendMarks().then(function () { return api('refresh', [all === true]); }).then(function (d) { busyRefresh = false; cleanUp('ep'); setData(d); var n = fresh('ep').length - n0; if (!auto) toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい回はありませんでした'); },
     function (e) { busyRefresh = false; paintHeads(); if (!auto) toast('集められませんでした：' + e.message); });
 }
-function ytBuild(all, auto) {
+function ytBuild(all) {
   if (busyYt) return Promise.resolve(); busyYt = true; paintHeads(); var n0 = fresh('yt').length;
-  return sendMarks().then(function () { return api('ytBuild', [all === true]); }).then(function (y) { busyYt = false; D.yt = y; overlay(); lsSet('data', D); paint(); var n = fresh('yt').length - n0; if (!auto || n > 0) toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しい動画が入りました' : '新しい動画はありませんでした'); },
-    function (x) { busyYt = false; paintHeads(); if (!auto) toast(x.message); });
+  return sendMarks().then(function () { return api('ytBuild', [all === true]); }).then(function (y) { busyYt = false; cleanUp('yt'); D.yt = y; overlay(); lsSet('data', D); paint(); var n = fresh('yt').length - n0; toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい動画はありませんでした'); },
+    function (x) { busyYt = false; paintHeads(); toast(x.message); });
 }
 
 // ===== 画面 =====
@@ -430,6 +421,10 @@ function openSc() {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(nm).then(function () { b.textContent = '✓ コピーしました'; }, ng); else ng();
   });
 }
+function updBtn(k, busy) {
+  if (busy) return '<button class="btn" disabled>更新しています…</button>';
+  return DIRTY[k] ? '<button class="btn" data-h="fill">' + M.icon('redo', 18) + ' 更新する</button>' : '';
+}
 function paintHeads() {
   if (!D) return;
   var y = D.yt || {}, np = fresh('ep').length, ny = fresh('yt').length, upd = function (t) { return t ? 'アップデート：' + stampText(t) : ''; };
@@ -440,8 +435,8 @@ function paintHeads() {
       '<div class="ibtn">' + btn + '<button class="more" data-h="more" aria-label="メニュー">' + I_MORE + '</button></div>' +
       (n || busy ? '' : '<div class="allok">全部聞きました。<button class="btn" data-h="fill">新しい' + what + 'を集める</button></div>');
   };
-  head('pod', np, busyRefresh, D.settings && D.settings.refreshedAt, D.feedOn === false ? '<button class="btn" data-h="watch">Apple Podcast とつなぐ</button>' : podBtn(), '回');
-  if (y.ready) head('yt', ny, busyYt, y.builtAt, y.url ? '<a class="btn" href="' + esc(y.url) + '" target="_blank" rel="noopener">YouTube で聞く</a>' : '<button class="btn" data-h="fill">再生リストを作る</button>', '動画');
+  head('pod', np, busyRefresh, D.settings && D.settings.refreshedAt, D.feedOn === false ? '<button class="btn" data-h="watch">Apple Podcast とつなぐ</button>' : updBtn('ep', busyRefresh) || podBtn(), '回');
+  if (y.ready) head('yt', ny, busyYt, y.builtAt, y.url ? updBtn('yt', busyYt) || '<a class="btn" href="' + esc(y.url) + '" target="_blank" rel="noopener">YouTube で聞く</a>' : '<button class="btn" data-h="fill">再生リストを作る</button>', '動画');
   else document.querySelector('#yt .ihead').innerHTML = y.mine === false ? '<div class="card sq"><h2>YouTubeは、いまは 🧑🏻 の分だけです</h2><p>サーバーが 🧑🏻 のYouTubeアカウントとして動いているためです。ポッドキャストと好み診断は、同じように使えます。</p></div>' : takeoutCard(y, true);
   document.querySelector('#arch .ihead').innerHTML = '<p class="upd">アーカイブしたものです。右から左になぞると、一覧に戻ります。</p>';
 }
