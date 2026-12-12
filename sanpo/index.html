@@ -70,8 +70,8 @@ html.pc body.playing main{padding-bottom:96px}
 .ml{position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ml .un{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;font-weight:700}
 .ml .un button{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:88px;color:#fff;font-size:12.5px;font-weight:700}
-.ml .un .r{left:0}.ml .un .l{right:0}.ml .un svg{width:25px;height:25px}
-.ml.gr .un{background:var(--acc)}.ml.gl .un{background:#ff3b30}#arch .ml.gl .un{background:#5856d6}.ml.gr .un .l,.ml.gl .un .r{visibility:hidden}.ml:not(.gr):not(.gl) .un{display:none}
+.ml .un .r{left:0}.ml .un .s{left:88px;background:#5856d6}.ml .un .l{right:0}.ml .un svg{width:25px;height:25px}
+.ml.gr .un{background:var(--acc)}.ml.gl .un{background:#ff3b30}#arch .ml.gl .un{background:#5856d6}.ml.gr .un .l,.ml.gl .un .r,.ml.gl .un .s{visibility:hidden}.ml:not(.gr):not(.gl) .un{display:none}.ml.full .un .s{display:none}
 .ml .fr{position:relative;display:flex;gap:11px;background:var(--surface,#fff);padding:11px 12px 11px 0;width:100%;text-align:left;cursor:pointer}
 .ml.bk .fr{transition:transform .26s cubic-bezier(.25,.9,.3,1)}
 .ml.out{transition:height .22s ease,opacity .22s ease}
@@ -390,6 +390,7 @@ window.addEventListener('mt:home', function () { if (!SW) go('box'); });   // �
 var I_ARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="4.5" rx="1.4"/><path d="M5 8.500v9.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.500M9.500 12.500h5"/></svg>';
 var I_EAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>', I_DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>';
 var I_BAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8"/></g></svg>';
+var I_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/></svg>';
 var I_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/></svg>', I_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 [].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'archive' ? I_ARCH : i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
 function stampText(t) {   // 2026-12-12: 表から読むと「Sat Dec 12 2026 13:05:00 GMT+0900」の形で来ることがあり、「2026」とだけ出ていた。どの形でも日付と時刻にする
@@ -402,7 +403,7 @@ function rowHtml(k, x) {
   var yt = k === 'yt', un = !isHeard(x), ar = isArch(x);
   var info = [mins(x.sec), x.other ? 'いつもと違う分野（' + fieldName(x.field) + '）' : '', x.about || ''].filter(Boolean).join('・');
   return '<div class="ml' + (un && !ar ? ' new' : '') + '" data-k="' + k + '" data-id="' + esc(x.id) + '">' +
-    '<div class="un">' + (ar ? '' : '<button class="r" data-sw="r">' + (un ? I_EAR + '聞いた' : I_DOT + 'まだ') + '</button>') + '<button class="l" data-sw="l">' + (ar ? I_BACK + '戻す' : x.st === 'bad' ? I_BAD + '取り消す' : I_BAD + 'いまいち') + '</button></div>' +
+    '<div class="un">' + (ar ? '' : '<button class="r" data-sw="r">' + (un ? I_EAR + '聞いた' : I_DOT + 'まだ') + '</button><button class="s" data-sw="s">' + I_STAR + (yt ? (x.rate > 0 ? 'いいね済み' : 'いいね') : isSub(x) ? '次も聞く済み' : '次も聞く') + '</button>') + '<button class="l" data-sw="l">' + (ar ? I_BACK + '戻す' : x.st === 'bad' ? I_BAD + '取り消す' : I_BAD + 'いまいち') + '</button></div>' +
     '<div class="fr" role="button" tabindex="0"><i class="dot"' + (un && !ar ? ' aria-label="まだ聞いていない"' : '') + '></i><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">' +
     '<div class="tx"><div class="t1"><b>' + esc(yt ? x.ch : x.show) + '</b><time>' + esc(whenText((x.at || x.date || '').slice(0, 10))) + '</time></div><div class="t2"><span>' + esc(x.title) + '</span>' + (x.st === 'bad' ? '<i class="badm" aria-label="いまいち">' + I_BAD + '</i>' : '') + '</div><div class="t3">' + esc(info) + '</div></div></div></div>';
 }
@@ -469,12 +470,19 @@ function paint() {
 // ===== 左右になぞる（メールと同じ）=====
 // 左→右：聞いた／まだ、の切り替え（一覧には残る）。右→左：いまいち（アーカイブへしまい、出る回数を下げる）。途中で止めるとボタンが残り、大きくなぞるとその場でしまう
 var SW = null, swAgain = false, swOpen = null, swClick = 0;
-function swX(m, x) { m.querySelector('.fr').style.transform = x ? 'translateX(' + x + 'px)' : ''; m.classList.toggle('gr', x > 0); m.classList.toggle('gl', x < 0); }
+function swX(m, x) { m.querySelector('.fr').style.transform = x ? 'translateX(' + x + 'px)' : ''; m.classList.toggle('gr', x > 0); m.classList.toggle('gl', x < 0); m.classList.toggle('full', x > m.offsetWidth * .55); }
 function swClose(m) { if (swOpen === m) swOpen = null; if (!m.isConnected) return; m.classList.add('bk'); m.querySelector('.fr').style.transform = ''; setTimeout(function () { if (swOpen !== m && (!SW || SW.m !== m)) { m.classList.remove('bk', 'gr', 'gl'); } }, 270); }
 function rowObj(m) { var b = boxes(m.dataset.k), r = null; if (b) b.live.concat(b.arch).forEach(function (x) { if (String(x.id) === m.dataset.id) r = x; }); return r; }
 function swRight(m) {
   var x = rowObj(m), k = m.dataset.k; if (!x) return; var st = isHeard(x) ? '' : 'heard';
   m.classList.toggle('new', !st); swClose(m); setTimeout(function () { setSt(k, x, st); }, 280);
+}
+function swSub(m) {   // 「次も聞く」：ポッドキャストは番組を登録（もう一度で外す）。YouTube は「いいね」（似た動画を多めに）
+  var x = rowObj(m), k = m.dataset.k; if (!x) return; swClose(m);
+  setTimeout(function () {
+    if (k !== 'yt') return epSub(x);
+    x.rate = x.rate > 0 ? 0 : 1; lsSet('data', D); paint(); api('ytRate', [x.id, x.rate]).catch(function () { toast('保存できませんでした'); }); toast(x.rate ? 'こういう動画を多めに出します' : '「いいね」を外しました');
+  }, 280);
 }
 function swLeft(m) {
   var x = rowObj(m), k = m.dataset.k; if (!x) return;
@@ -519,7 +527,7 @@ var EB = null;
   el.addEventListener('pointerdown', function (e) {
     var m = e.target.closest('.ml'); if (!m || SW || EB || (e.pointerType === 'mouse' && e.button) || e.target.closest('[data-sw]')) return;
     if (swOpen && swOpen !== m) { swClose(swOpen); swClick = Date.now(); }
-    SW = { m: m, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, base: swOpen === m ? -88 : 0, on: false, arch: id === 'arch', el: el };
+    SW = { m: m, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, base: swOpen === m ? (m._o || 0) : 0, on: false, arch: id === 'arch', el: el };
   });
   el.addEventListener('pointermove', function (e) {
     if (!SW || e.pointerId !== SW.id) return; var dx = e.clientX - SW.x0, dy = e.clientY - SW.y0;
@@ -529,14 +537,13 @@ var EB = null;
       SW.on = true; SW.m.classList.remove('bk'); SW.x0 = e.clientX; dx = 0; try { el.setPointerCapture(e.pointerId); } catch (z) { }
     }
     var x = SW.base + dx; if (SW.arch && x > 0) x = x / 6;
-    if (x > 130) x = 130 + (x - 130) / 4;
     SW.x = x; swX(SW.m, x);
   });
   el.addEventListener('pointerup', function (e) { if (SW && e.pointerId === SW.id) swEnd(false); });
   el.addEventListener('pointercancel', function (e) { if (SW && e.pointerId === SW.id) swEnd(true); });
   el.addEventListener('click', function (e) {
     var m = e.target.closest('.ml'); if (!m || Date.now() - swClick < 350) return;
-    var b = e.target.closest('[data-sw]'); if (b) return b.dataset.sw === 'l' ? swLeft(m) : swRight(m);
+    var b = e.target.closest('[data-sw]'); if (b) return b.dataset.sw === 'l' ? swLeft(m) : b.dataset.sw === 's' ? swSub(m) : swRight(m);
     if (swOpen) return swClose(swOpen);
     var x = rowObj(m); if (x) openItem(m.dataset.k, x);
   });
@@ -546,9 +553,11 @@ function swEnd(cancel) {
   var t = SW; SW = null; if (!t) return;
   if (t.on) {
     swClick = Date.now(); t.m.classList.add('bk'); var w = t.m.offsetWidth;
-    if (!cancel && !t.arch && t.x > 64) swRight(t.m);
+    // 右へ：大きく引くと「聞いた」。途中で止めると「聞いた」と「次も聞く」のボタンが並んで止まる（メールと同じ）
+    if (!cancel && !t.arch && t.x > w * .55) swRight(t.m);
+    else if (!cancel && !t.arch && t.x > 40) { swOpen = t.m; t.m._o = 176; t.m.querySelector('.fr').style.transform = 'translateX(176px)'; }
     else if (!cancel && t.x < -w * .5) swLeft(t.m);
-    else if (!cancel && t.x < -40) { swOpen = t.m; t.m.querySelector('.fr').style.transform = 'translateX(-88px)'; }
+    else if (!cancel && t.x < -40) { swOpen = t.m; t.m._o = -88; t.m.querySelector('.fr').style.transform = 'translateX(-88px)'; }
     else swClose(t.m);
   }
   if (swAgain) { swAgain = false; setTimeout(function () { if (!SW) paint(); else swAgain = true; }, 450); }
