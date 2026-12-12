@@ -1871,7 +1871,7 @@ const stepsOf0 = r => String(r && r.steps || "").replace(/ロリエ/g, "ロー�
 // 2026-12-12: 袋入りのカット野菜を家の丸ごとの野菜で作るときは、最初に「切る」手順を足す（カット野菜のレシピには切る手順が無いため。本人の希望）
 const stepsOf = r => { const l = stepsOf0(r); if (!r || !/カット|千切り|ミックス/.test(String(r.ingredients || "")) || typeof homeAs !== "function") return l;
   const cut = ingsOf(r).filter(g => /カット|千切り|ミックス/.test(g.name)).map(g => homeAs(g.name, g.amount)).filter(Boolean);
-  return cut.length ? [`${cut.map(h => h.name).join("・")}は食べやすい大きさに切る。`, ...l] : l; };
+  return cut.length && l.length ? [`${cut.map(h => h.name).join("・")}は食べやすい大きさに切る。${l[0]}`, ...l.slice(1)] : l; };   // 1つ目の手順の頭に足す（「（1）の厚揚げ」などの番号をずらさない）
 // 2026-12-03: 献立を組んでいる間（同期で動くのでレシピは変わらない）は、idの索引から引く（4,500品を毎回端から探していた）
 let RIX_ = null;
 const recipeOf = id => (RIX_ ? RIX_.get(id) : S.recipes.find(r => r.id === id)) || (S.tmpRecipes || []).find(r => r.id === id) || null;
