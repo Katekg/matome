@@ -980,7 +980,7 @@ function drawDaily() {
     rows.forEach((r, i) => { if (!ffItem(its[i])) return; const s = its[i], bad = isBadItem(s), lt = Number(s.latest) || 0, se = seenEpOf(s);
       const lab = lt ? (se >= lt ? "最新まで見ています" : `第${se + 1}話を見た`) : r.seen ? "見たを取り消す" : "見た";
       const key = normT(s.title), wk = (s.workId && works.find(x => x.id === s.workId)) || works.find(x => normT(x.title) === key), is = itemState(s), sk0 = pickSvc(s);
-      const t2 = lt ? `${se >= lt ? `第${lt}話まで見た` : `次は第${se + 1}話`}（${se}／${lt}話${s.total ? `・全${esc(s.total)}話` : ""}）` : `最新話は未確認${s.total ? `（全${esc(s.total)}話）` : ""}`;
+      const t2 = lt ? `${se}／${lt}話を見た${s.total ? `・全${esc(s.total)}話` : ""}` : `最新話は未確認${s.total ? `（全${esc(s.total)}話）` : ""}`;   // 2026-12-12: 「次は第N話」は、見た数から分かるので出さない（ユーザー指摘）
       const t3 = [sk0 ? SVC[sk0].label : esc(s.service || ""), r.miss ? `見逃し配信は${missText(k)}` : "", is === "ok" ? "" : STATE_LABEL[is], whenText(s) ? `配信 ${whenText(s)}` : ""].filter(Boolean).join(" ・ ");
       const o = { key, img: picOf(wk) ? wk.img : "", emo: KEMO[s.kind] || "", t1: esc(s.title), right: k === tk ? "今日" : DL[k] + "曜", t2, t3, flag: r.miss && missUrgent(k) ? missText(k) : "", open: r.open, more: r.html };
       (r.seen ? S : U).push({ un: !r.seen && !bad, bad, html: swWrap("f", k + ":" + i, o, !r.seen && !bad, bad, lab), open: r.open, end: r.miss ? missEnd(k) : Infinity, back, fwd }); });
