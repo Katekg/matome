@@ -1788,6 +1788,7 @@ function matchStock(name, stock, noSub) {
 }
 function matchStock0(name, stock, noSub) {
   stock = stock || S.stock; const n = normName(name); if (!n || n === "長ねぎ") return null;
+  if (/^(厚揚げ|生揚げ|あつあげ)(豆腐)?$/.test(n)) { const a = stock.find(s => /^(厚揚げ|生揚げ)/.test(normName(s.name))); if (a) return a; }   // 2026-12-12: 厚揚げ豆腐 は 在庫の厚揚げ（豆腐とは数えない）
   if (canKind(n)) stock = stock.filter(s => !canDiff(n, normName(s.name)));
   // 名前が違っても、数えかたの一覧で同じ物（トマト水煮 と カットトマト缶、とき卵 と 卵 など）は同じ在庫
   const vb = vegBase(name), same = vb && stock.find(s => { const b = vegBase(s.name); return b && b.name === vb.name && !/^長ねぎ/.test(normName(s.name)); });
@@ -1810,8 +1811,8 @@ const subPlain = x => x && x.st === "sub" && x.sub && (!x.sub.amount || /^同量
 // 2026-12-12: レシピの材料名と家の在庫の名前が違うとき（袋入りカット野菜→キャベツ など）は、家の物の名前と量で出す。元の名前は出さない（本人の希望）
 const ingCore = n => String(n || "").replace(/^〔[^〕]*〕/, "").replace(/[（(][^）)]*[）)]/g, "").trim();
 // 代用（ごま油→キャノーラ油 など）はここでは扱わない（量の直し方が違うので「〇〇で代用」の表示のまま）。袋入りカット野菜・冷凍の物を、家の丸ごとの野菜で作るときは家の野菜の名前に
-const PRE_RE = /カット|千切り|せん切り|ミックス|冷凍/, preOf = (b, s) => PRE_RE.test(b) && !PRE_RE.test(s.name) ? (/冷凍/.test(b) ? "boil" : "cut") : "";
-const homeAs = (name, amt) => { const s = matchStock(name, null, true), b = ingCore(name); if (!s || !b) return null; const sn = normName(s.name), bn = normName(b);
+const PRE_RE = /カット|千切り|せん切り|ミックス|冷凍|絞り汁|しぼり汁/, preOf = (b, s) => PRE_RE.test(b) && !PRE_RE.test(s.name) ? (/冷凍/.test(b) ? "boil" : /絞り汁|しぼり汁/.test(b) ? "sq" : "cut") : "";
+const homeAs = (name, amt) => { const s = matchStock(name, null, true), b = ingCore(name); if (!s || !b || /、/.test(b)) return null;   // 「ニンニク、ショウガ」のような2つ書きは替えない const sn = normName(s.name), bn = normName(b);
   if (!sn || sn.includes(bn) || (bn.includes(sn) && !preOf(b, s))) return null;
   let a = String(amt || ""); if (/袋|パック/.test(a)) { const g = gramsOf(name, a); if (g > 0) a = withGram(s.name, Math.round(g) + "g"); }
   return { name: s.name, amount: a }; };
@@ -1871,9 +1872,9 @@ const ingsOf0 = r => String(r && r.ingredients || "").replace(/ロリエ/g, "ロ
 const ingsOf = r => { if (!IGC_) return ingsOf0(r); const k = String(r && r.ingredients || ""); let v = IGC_.get(k); if (!v) { v = ingsOf0(r); IGC_.set(k, v); } return v; };
 const stepsOf0 = r => String(r && r.steps || "").replace(/ロリエ/g, "ローリエ").split("\n").map(l => l.trim()).filter(Boolean);
 // 2026-12-12: 袋入りのカット野菜を家の丸ごとの野菜で作るときは、最初に「切る」手順を足す（カット野菜のレシピには切る手順が無いため。本人の希望）
-const stepsOf = r => { const l = stepsOf0(r); if (!r || !/カット|千切り|せん切り|ミックス|冷凍/.test(String(r.ingredients || "")) || typeof homeAs !== "function") return l;
+const stepsOf = r => { const l = stepsOf0(r); if (!r || !/カット|千切り|せん切り|ミックス|冷凍|絞り汁|しぼり汁/.test(String(r.ingredients || "")) || typeof homeAs !== "function") return l;
   const ps = ingsOf(r).map(g => { const s = matchStock(g.name, null, true); return s && homeAs(g.name, g.amount) ? { n: s.name, k: preOf(ingCore(g.name), s) } : null; }).filter(x => x && x.k);
-  const t = ps.map(x => x.k === "boil" ? `${x.n}は食べやすく切り、さっとゆでる。` : `${x.n}は食べやすい大きさに切る。`).join("");
+  const t = ps.map(x => x.k === "boil" ? `${x.n}は食べやすく切り、さっとゆでる。` : x.k === "sq" ? `${x.n}は半分に切って汁を絞る。` : `${x.n}は食べやすい大きさに切る。`).join("");
   return t && l.length ? [t + l[0], ...l.slice(1)] : l; };   // 1つ目の手順の頭に足す（「（1）の厚揚げ」などの番号をずらさない）
 // 2026-12-03: 献立を組んでいる間（同期で動くのでレシピは変わらない）は、idの索引から引く（4,500品を毎回端から探していた）
 let RIX_ = null;
