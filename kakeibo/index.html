@@ -985,6 +985,9 @@ html.mjon .monthnav .navbtn, html.mjon .monthnav .ssbtn { width: 38px !important
 .ios .icl[style*="--n:1;"]::after, .ios .icl[style$="--n:1"]::after { display: none; }
 section.ios > .icard.grow { flex: 1 1 auto; min-height: min-content; } section.ios { overflow-y: auto !important; } .ios .imv { margin-top: 8px; } .ios .mjc small:empty { display: none; }
 .ios.cmp .icard { margin-bottom: 6px; } .ios.cmp .ihd { margin: 2px 6px 3px; } .ios.cmp .ip, .ios.cmp .grow { padding-top: 6px; padding-bottom: 6px; } .ios.cmp .imv { margin-top: 2px; } .ios.cmp > .imsg { margin-bottom: 4px; }
+/* 2026-12-12：iPhone 13 mini のホーム画面アプリで、副収入や「先月」の行がある月（11月など）は証券が下で切れていたので、もう1段詰める */
+.ios.cmp3 .ihd { margin-top: 4px !important; margin-bottom: 3px !important; } .ios.cmp3 > .imsg { padding-top: 5px !important; padding-bottom: 5px !important; margin-bottom: 2px !important; } .ios.cmp3 > .irow2 { margin-top: 4px !important; } .ios.cmp3 .irow2 .ihd { margin-top: 0 !important; } .ios.cmp3 .ip, .ios.cmp3 .grow { padding-top: 3px !important; padding-bottom: 3px !important; }
+.ios.cmp3 .mjc small { white-space: nowrap; font-size: .5rem !important; letter-spacing: -.03em; } .ios.cmp3 .mjc small wbr { display: none; } .ios.cmp3 .ipc > small { line-height: 1.1 !important; font-size: .7rem; } .ios.cmp3 .ipc em { line-height: 1.2 !important; } .ios.cmp3 .mjm .mpl { margin-top: 0 !important; line-height: 1.15 !important; } .ios.cmp3 .mjm { line-height: 1.2; }
 .ios.cmp2 .ipc b { font-size: 1.12rem; } .ios.cmp2 .mjc b { font-size: 1.05rem !important; } .ios.cmp2 .ihd { font-size: 1rem; } .ios.cmp2 .ihv { font-size: 1rem; } .ios.cmp2 .mjn { padding-bottom: 0; }   /* 2026-11-23：画面が低い時は、枠の余白から縮める（中身は切らない） */ .ios .mjm .mpl { white-space: nowrap; } .ios .mjm .mpl { font-size: .52rem; color: var(--mut2); font-weight: 400; letter-spacing: 0; }   /* iPhoneで数字が枠の端に近すぎたので内側の余白を広げる */
 
 /* 2026-11-23：もしもの計画のポップアップと計算中の印 */
@@ -5056,7 +5059,7 @@ function placeTabs(){ const t = document.querySelector(".tabs"); if (!t || !matc
   const r = document.documentElement.style; r.setProperty("--fabTop", `${top - 70}px`); r.setProperty("--hidB", `${innerHeight - visH()}px`); r.setProperty("--visH", `${visH()}px`); } else { t.style.top = ""; t.style.bottom = ""; ["--fabTop", "--hidB", "--visH"].forEach(k => document.documentElement.style.removeProperty(k)); } }
 /* 2026-11-23：iPhone風のトップは、下のタブの上までの高さにして、支出と貯蓄のカードで余白を分け合う */
 function fitIOS(){ const el = document.querySelector("section.ios"); if (!el) return false; const tb = document.querySelector(".tabs")?.getBoundingClientRect().top || visH(), h = Math.floor(tb - el.getBoundingClientRect().top - 10); if (h > 200) el.style.height = h + "px";
-  el.classList.remove("cmp", "cmp2"); if (!el.dataset.fx){ el.dataset.fx = 1; setTimeout(fitIOS, 350); } if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp"); if (el.scrollHeight > el.clientHeight + 1) el.classList.add("cmp2"); } return true; }   /* 2026-11-23：入りきらない時は、余白→文字の順に詰める */
+  el.classList.remove("cmp", "cmp2", "cmp3"); if (!el.dataset.fx){ el.dataset.fx = 1; setTimeout(fitIOS, 350); } if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp"); if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp2"); if (el.scrollHeight > el.clientHeight + 1) el.classList.add("cmp3"); } } return true; }   /* 2026-11-23：入りきらない時は、余白→文字の順に詰める */
 function fitTop(){ if (fitIOS()) return;
   const fg = document.querySelector(".fg.f5"); if (!fg) return;
   const H = visH();
