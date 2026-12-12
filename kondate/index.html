@@ -1882,7 +1882,7 @@ const stepsOf = r => { const l = stepsOf0(r); if (!r || !/カット|千切り|�
   const t = ps.map(x => x.k === "boil" ? `${x.n}は食べやすく切り、さっとゆでる。` : x.k === "sq" ? `${x.n}は半分に切って汁を絞る。` : `${x.n}は食べやすい大きさに切る。`).join("");
   return t && l.length ? [t + l[0], ...l.slice(1)] : l; };   // 1つ目の手順の頭に足す（「（1）の厚揚げ」などの番号をずらさない）
 // 2026-12-03: 献立を組んでいる間（同期で動くのでレシピは変わらない）は、idの索引から引く（4,500品を毎回端から探していた）
-let RIX_ = null;
+let RIX_ = null, OLC_ = null;
 const recipeOf = id => (RIX_ ? RIX_.get(id) : S.recipes.find(r => r.id === id)) || (S.tmpRecipes || []).find(r => r.id === id) || null;
 
 // ===== 献立と在庫の押さえ =====
@@ -1894,6 +1894,11 @@ const sameDish = (a, b) => { if (a.recipeId === b.recipeId) return true; if (!a.
 // 前後6日のうちに、もう仕込みがあるか（仕込みは週1回まで）
 const sikNear = (d, P) => (P || S.plans).some(p => isSik(p) && Math.abs(new Date(p.date) - new Date(d)) <= 6 * 864e5);
 function orphanLo(p, depth) {
+  // 2026-12-12: 画面を描く間は、同じ予定の答えを覚えておく（台所を開くだけで1万回呼ばれていた）
+  if (OLC_ && p && p.id != null) { const k = p.id + "|" + (depth || 0); if (OLC_.has(k)) return OLC_.get(k); const v = orphanLo0(p, depth); OLC_.set(k, v); return v; }
+  return orphanLo0(p, depth);
+}
+function orphanLo0(p, depth) {
   if (!isLo(p) || !p.recipeId || isOut(p) || (depth || 0) > 6) return false;
   if (madeOut(recipeOf(p.recipeId))) return false;   // 2026-11-30: もう作って在庫にある物（仕込みの漬物など）は、作らずに在庫から食べる
   const r = recipeOf(p.recipeId), from = shiftDay(p.date, -Math.max(2, +(r && r.keepDays) || 7));
@@ -2312,7 +2317,13 @@ const OUT_EST = { 朝: { kcal: 500, p: 18, f: 15, c: 70 }, 昼: { kcal: 800, p: 
 const isOut = p => p.recipeId === "OUT";
 // 2026-12-08: 「適当に食べた」（家で在庫などから適当に食べた・レシピどおりには作らない）。外食と同じく標準的な1食分の栄養として数え、材料費・買い物には入れない
 const FREE_T = "適当に食べた", isFree = p => isOut(p) && String(p.title || "").startsWith(FREE_T);
-function draw() { if (!SRV) setTimeout(() => autoWaste(), 1500);
+// 2026-12-12: 画面を描く間（在庫・献立は変わらない）は、計算の答えを覚えておく。台所を開くのに1秒以上かかっていた（レシピ4700件を何千回も最初から探していた）
+function calcScope(f) {
+  const outer = !MSC_; if (outer) { MSC_ = new Map(); RSC_ = new Map(); GIC_ = new Map(); IFC_ = new Map(); SLC_ = new Map(); BSC_ = new Map(); PGC_ = new WeakMap(); IGC_ = new Map(); PLC_ = {}; RIX_ = new Map(); OLC_ = new Map(); S.recipes.forEach(r => { if (!RIX_.has(r.id)) RIX_.set(r.id, r); }); }
+  try { return f(); } finally { if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = OLC_ = null; }
+}
+function draw() { return calcScope(draw0); }
+function draw0() { if (!SRV) setTimeout(() => autoWaste(), 1500);
   const n = shopItems(nowPlans()).length;
   $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k || (k === "stock" && inHub()) ? "aria-current" : ""}>${l}${k === "stock" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; if (S.tab === "stock") S.stockSub = ""; S.stockSort = false; draw(); window.scrollTo(0, 0); });
@@ -7280,7 +7291,8 @@ function rulePlanBest(tg, keepPlans, opt) {
   // 2026-12-09: 在庫だけで組むとき（noBuyBefore = 次の買い物の日）は、次の買い物の日の夜からあとの予定を、在庫の取り合いに入れない
   //   （その分は次の買い物で買う。入れると、来週の料理が在庫を先に押さえていて、今日・明日の料理が「在庫だけでは作れない」になっていた）
   if (opt && opt.noBuyBefore) { const nb = opt.noBuyBefore; keepPlans = keepPlans.filter(p => p.date < nb || (p.date === nb && /^(朝|昼|おやつ)$/.test(p.meal))); }
-  try { return rulePlanBest0(tg, keepPlans, opt); } finally { if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; if (ns) { NOSEAS_ = null; NB_ = null; } }
+  const olc_ = OLC_; OLC_ = null;   // 予定を入れかえて試すので、画面を描く間の覚えは使わない
+  try { return rulePlanBest0(tg, keepPlans, opt); } finally { OLC_ = olc_; if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; if (ns) { NOSEAS_ = null; NB_ = null; } }
 }
 function rulePlanBest0(tg, keepPlans, opt) {
   keepPlans = edgePlans(keepPlans, tg);   // 2026-12-08: 区切りの切れ目（買い物の日）の、献立が無い食事は標準的な1食として見る
@@ -8301,7 +8313,8 @@ function tidyCalc(J) {
   if (J.chain) return chainFit(J);
   // 2026-12-12: 見直しの間も、献立を組むときと同じ早見表を使う（計算の間、在庫もレシピも変わらない。結果は同じで、速い）
   const outer = !MSC_; if (outer) { MSC_ = new Map(); RSC_ = new Map(); GIC_ = new Map(); IFC_ = new Map(); SLC_ = new Map(); BSC_ = new Map(); PGC_ = new WeakMap(); IGC_ = new Map(); PLC_ = {}; RIX_ = new Map(); S.recipes.forEach(r => { if (!RIX_.has(r.id)) RIX_.set(r.id, r); }); }
-  try { return tidyCalc0(J); } finally { if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; }
+  const olc_ = OLC_; OLC_ = null;   // 予定を入れかえて試すので、画面を描く間の覚えは使わない
+  try { return tidyCalc0(J); } finally { OLC_ = olc_; if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; }
 }
 function tidyCalc0(J) {
   const orig = S.plans, st0 = slotTypes(), stOf = x => x.m === "朝" || st0[x.d + "|" + x.m] === "easy" ? "easy" : "new", fewer = (A, B) => lackGs(B).length < gmemo(A, "l", () => lackGs(A).length);
@@ -9083,7 +9096,8 @@ const chainYen = P => chainLeft(P).reduce((t, x) => t + 20 + (ingYen(x.name, x.q
 function chainFit(J) {
   const outer = !MSC_; if (outer) { MSC_ = new Map(); RSC_ = new Map(); GIC_ = new Map(); IFC_ = new Map(); SLC_ = new Map(); BSC_ = new Map(); PGC_ = new WeakMap(); IGC_ = new Map(); PLC_ = {}; RIX_ = new Map(); S.recipes.forEach(r => { if (!RIX_.has(r.id)) RIX_.set(r.id, r); }); }
   SHC_ = new Map();
-  try { return chainFit0(J); } finally { SHC_ = null; if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; }
+  const olc_ = OLC_; OLC_ = null;   // 予定を入れかえて試すので、画面を描く間の覚えは使わない
+  try { return chainFit0(J); } finally { OLC_ = olc_; SHC_ = null; if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; }
 }
 function chainFit0(J) {
   let nIt = 0; const orig = S.plans, t0 = Date.now(), TL = J.tl || 200000, W = []; for (let w = weekStartOf(today()), i = 0; i < 8 && w <= J.ws; w = nextWeekOf(w), i++) if (w >= (J.ws0 || J.ws)) W.push(w);

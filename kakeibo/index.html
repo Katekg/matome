@@ -4043,14 +4043,14 @@ function fitLife(){ const w = document.querySelector(".lifewrap"), t = document.
   const n = t.querySelectorAll("tr").length || 1;
   if (lifeWide()){ w.style.maxHeight = avail + "px"; let h = Math.min(90, Math.floor(avail / (n + .6)));
     const set = () => { const fs = Math.max(9, Math.min(15, Math.round(h * .55))); t.style.setProperty("--lrh", h + "px"); t.style.setProperty("--lhd", Math.max(Math.round(h * 1.6), fs * 2 + 4) + "px"); t.style.setProperty("--lfs", fs + "px"); t.style.setProperty("--lcw", Math.round(fs * 3) + "px"); };
-    set(); while (t.offsetHeight > avail && h > 12){ h--; set(); } return; }
+    set(); { const oh = t.offsetHeight; if (oh > avail){ h = Math.max(12, Math.floor(h * avail / oh)); set(); } } while (t.offsetHeight > avail && h > 12){ h--; set(); } return; }   /* 2026-12-12：1行ずつ縮めて測り直すと重いので、測った割合で一気に近づけてから合わせる */
   ["--lhd", "--lfs", "--lcw"].forEach(k => t.style.removeProperty(k)); const R = document.documentElement.classList; R.remove("lifefit");
   let h = Math.min(64, Math.floor(avail / n)); w.style.maxHeight = Math.max(160, avail) + "px";
   if (h >= 36){ t.style.setProperty("--lrh", h + "px"); return; }
   // 2026-11-21：縦にスクロールしなくても表の全体が見えるように、行と文字を小さくする
   R.add("lifefit"); h = Math.max(16, Math.floor(avail / (n + .5)));
   const set = () => { const fs = Math.max(9, Math.min(14, Math.round(h * .56))); t.style.setProperty("--lrh", h + "px"); t.style.setProperty("--lhd", Math.max(Math.round(h * 1.5), fs * 2 + 4) + "px"); t.style.setProperty("--lfs", fs + "px"); t.style.setProperty("--lcw", Math.round(fs * 3.4) + "px"); };
-  set(); while (t.offsetHeight > avail && h > 14){ h--; set(); } }
+  set(); { const oh = t.offsetHeight; if (oh > avail){ h = Math.max(14, Math.floor(h * avail / oh)); set(); } } while (t.offsetHeight > avail && h > 14){ h--; set(); } }
 /* 2026-12-09：パソコン版はタブが左上にあるので、表の高さを「タブの上まで」で測ると表がつぶれて文字が小さくなっていた。パソコン版は画面の下まで使う（スマホ版と同じ見た目）
    横向き（タブレット・スマホを横にしたとき）。向きが変わったら描き直す */
 const lifeWide = () => innerWidth > innerHeight && innerWidth >= 560;

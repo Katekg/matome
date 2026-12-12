@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v470';
+  var CACHE = 'matome-v471';
   try {
     var rc = window.caches;
     if (rc) {
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '470', updOff = false, updLast = 0, updNew = false;
+  var SVER = '471', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -906,6 +906,8 @@
     rail.innerHTML = h; rail.dataset.sig = sig;
     if (!rail.isConnected) document.body.appendChild(rail);
   }
+  var plQ = 0;
+  function placeSoon() { if (plQ) return; plQ = requestAnimationFrame(function () { plQ = 0; place(); }); }
   function place() {
     pcBar(); paintRail();
     if (APP === 'home' || !document.body) return;
@@ -1094,7 +1096,8 @@
       for (var i = 0; i < recs.length; i++) { var r = recs[i]; if (r.type === 'characterData') emQ.push(r.target.parentNode); else for (var j = 0; j < r.addedNodes.length; j++) { var a = r.addedNodes[j]; if (a.nodeType === 3) emQ.push(a.parentNode); else if (a.nodeType === 1 && !(a.classList && a.classList.contains('mt-e'))) emQ.push(a); } }
       // 2026-12-11: 30ms 待ってから置きかえていたので、描き直しのたびに元の絵文字が一瞬見えて、ちらついた。
       //   この関数は画面に描かれる前に呼ばれるので、待たずにその場で置きかえる
-      if (emQ.length) { var q = emQ; emQ = []; if (q.length > 60) emojiIn(document.body); else for (var k = 0; k < q.length; k++) if (q[k] && q[k].isConnected) emojiIn(q[k]); }
+      // 2026-12-12: 足された物が多いとき、画面全体を調べ直していて重かった（描き直しのたびに数十ms）。足された所だけを、重ならないように調べる
+      if (emQ.length) { var q = emQ; emQ = []; var seen = new Set(); for (var k = 0; k < q.length; k++) { var el = q[k]; if (!el || !el.isConnected || seen.has(el)) continue; seen.add(el); var up = el.parentNode, dup = false; while (up && up !== document.body) { if (seen.has(up)) { dup = true; break; } up = up.parentNode; } if (!dup) emojiIn(el); } }
     }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { }
   }
   // アプリごとの絵。core.icon('hibi') のように、アプリの名前でも絵の名前でも引ける
@@ -1440,9 +1443,10 @@
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:' + (LOOK ? '#f2f2f7' : '#000') + ';z-index:40;pointer-events:none'; document.body.appendChild(bd); }
     place(); markLoading(); emojiWatch(); sheetSwipe();
     lookA();
-    try { new MutationObserver(function () { place(); clearTimeout(loadT); loadT = setTimeout(markLoading, 120); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
+    // 2026-12-12: 画面が少し変わるたびに place()（位置を測る＝描き直しを待たせる）をその場で呼んでいて重かった。1こまに1回にまとめる
+    try { new MutationObserver(function () { placeSoon(); clearTimeout(loadT); loadT = setTimeout(markLoading, 120); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
     setTimeout(place, 2600);
-    window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { setTimeout(place, 0); }, true);
+    window.addEventListener('resize', function () { paint(); place(); }); document.addEventListener('click', function () { placeSoon(); }, true);
     askWho(); checkUpd();
     setTimeout(firstHelp, 900);
   }
@@ -1485,6 +1489,8 @@
     if (PAL && (FACE === 'kakeibo' || FACE === 'shomo')) css += '.sbtn.ghost2' + N + '{color:#3a3a3c!important;box-shadow:inset 0 0 0 1px #c7c7cc!important}';
     if (PAL && FACE === 'kondate') css += '.kcalrow b.kok' + N + '{color:#1c1c1e!important}';
     if (PAL && FACE === 'shiori') css += '#stamp' + N + '{color:#8e8e93!important;border-color:#c7c7cc!important}';
+    // 2026-12-12: スクワットニュースは記事が800件近く並ぶ。画面の外の記事は描かずにおく（スクロールのカクつき対策。高さは覚えておくので、位置はずれない）
+    if (FACE === 'squat') css += '#list > .row' + N + '{content-visibility:auto;contain-intrinsic-size:auto 69px}';
     // スクワットニュースのフラグ：小さな印なので、くすみ色でなく、はっきりした茶色（家計の「積立などのプラス」と同じ #b0651d。純正メールのオレンジに近い。2026-12-12 本人の希望）
     if (PAL && FACE === 'squat') css += '.st.on' + N + ',.bigstar.on' + N + ',.flr svg.flagc:first-child' + N + '{color:#b0651d!important}.rbg.fl' + N + ',#dsw .r.go b' + N + '{background:#b0651d!important}';
     if (PAL && FACE === 'squat') css += '.dot' + N + '{background:#8c9ab3!important}.tag' + N + '{color:#6c6c70!important;background:#ececf0!important}';
