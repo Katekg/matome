@@ -196,9 +196,18 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
 .wp{width:24px;height:24px;border-radius:50%;background:#2f7d4f;color:#fff;border:2px solid #fff;font-size:13px;font-weight:700;text-align:center;line-height:20px;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lnk{font-size:13px;color:var(--sub);text-decoration:underline;padding:6px 4px}
 .leaflet-container{font:inherit}
+/* 右下の丸（スクワットニュースと同じ）：番組をさがす・設定。上の歯車は出さない */
+header #gear:not(#_):not(#_):not(#_){display:none!important}
+#fab{position:fixed;right:var(--qx,8.4vw);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:19;display:flex;gap:8px}
+#fab .cir{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;border:0;background:#fff;color:#1c1c1e;box-shadow:0 1px 8px rgba(0,0,0,.14);cursor:pointer}
+#fab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#fabGear svg{width:25px;height:25px;stroke-width:1.7}
+body.rt #fab,body.playing #fab{display:none}
+#scr main{padding-bottom:84px}
+html.pc #fab{right:24px;bottom:20px}
 </style>
 </head>
 <body>
+<div id="fab"><button type="button" class="cir" id="fabFind" aria-label="番組をさがす"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button type="button" class="cir" id="fabGear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.830 2.830l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 <div id="scr">
   <header>
     <button class="ib" id="back" aria-label="もどる" hidden>‹</button>
@@ -213,16 +222,15 @@ details.rtSc{font-size:12.5px;color:var(--sub);margin:8px 2px}details.rtSc summa
     <section id="box">
       <p class="msg" id="homeMsg"></p>
       <p class="upd" id="boxUpd"></p>
+      <!-- 2026-12-12: ポッドキャストの塊と散歩の塊に分けた。アーカイブは出さない。番組をさがす・設定（好み診断も）は右下の丸から -->
       <div class="lrows">
         <button data-go="pod"><i data-ic="phones"></i><span>Apple Podcast</span><em id="nPod"></em></button>
         <button data-go="yt"><i data-ic="film"></i><span>YouTube</span><em id="nYt"></em></button>
-        <button data-go="arch"><i data-ic="archive"></i><span>アーカイブ</span><em id="nArch"></em></button>
-        <button data-go="route"><i data-ic="walk"></i><span>散歩のルート</span><em></em></button>
+        <button data-go="shows"><i data-ic="bookmark"></i><span>次も聞く番組</span><em id="subSub"></em></button>
       </div>
       <div class="lrows">
-        <button data-go="shows"><i data-ic="bookmark"></i><span>次も聞く番組</span><em id="subSub"></em></button>
-        <button data-go="find"><i data-ic="search"></i><span>番組をさがす</span><em></em></button>
-        <button id="diagBtn"><i data-ic="compass"></i><span>好み診断</span><em id="diagSub"></em></button>
+        <button data-go="route"><i data-ic="walk"></i><span>散歩のルート</span><em></em></button>
+        <button id="walkLog"><i data-ic="cal"></i><span>散歩の記録</span><em>日々記録帳</em></button>
       </div>
     </section>
 
@@ -456,7 +464,6 @@ function paint() {
   if (!D) return;
   if (SW) { swAgain = true; return; }   // なぞっている途中は、描き直さない
   paintHeads();
-  $('diagSub').textContent = D.settings && D.settings.diagAt ? '診断ずみ' : 'まだ';
   var ls = function (id, html, none) { document.querySelector('#' + id + ' .mls').innerHTML = html || (none ? '<p class="msg">' + none + '</p>' : ''); };
   ls('pod', sorted(D.eps).map(function (e) { return rowHtml('ep', e); }).join(''), '');
   ls('yt', sorted((D.yt && D.yt.videos) || []).map(function (v) { return rowHtml('yt', v); }).join(''), '');
@@ -723,6 +730,15 @@ function paintRoute() {
     $('rtSc').href = turn ? dr[0] : 'shortcuts://run-shortcut?name=' + encodeURIComponent('散歩の経路登録') + '&input=text&text=' + encodeURIComponent(dr.slice().reverse().join('\n'));
   } else if (RT.home) RT.map.setView(RT.home, 15);
 }
+// 「Appleマップに登録する」を押したら、日々記録帳のその日に「散歩」の記録を足す（同じルートなら1つだけ。押した直後にマップへ移るので、送るのは送りっぱなしの形）
+$('rtSc').addEventListener('click', function () {
+  var c = RT.cur; if (!c || !M.key()) return;
+  var d = new Date(), p = function (v) { return ('0' + v).slice(-2); };
+  var r = { id: 'sanpo-' + (c.at || Date.now()), date: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), kind: '散歩', title: '散歩 ' + (c.m / 1000).toFixed(1) + 'km（' + (c.shape === 'turn' ? '行って帰る' : 'ぐるっと1周') + '）', memo: p(d.getHours()) + ':' + p(d.getMinutes()) + ' に出発' };
+  var body = JSON.stringify({ app: 'hibi', fn: 'save', key: M.key(), args: [r] }), sent = false;
+  try { sent = navigator.sendBeacon && navigator.sendBeacon(M.api, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e) { }
+  if (!sent) M.post('hibi', 'save', [r]).catch(function () { });
+});
 function openRoute() {
   paintKm(); paintRoute(); $('rtMsg').textContent = '地図を読み込んでいます…';
   Promise.all([loadLeaflet(), RT.home ? null : api('getHome')]).then(function (r) {
@@ -792,7 +808,7 @@ $('rtPos').onclick = function () {
 $('box').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 $('back').onclick = function () { go('box'); };
 // 「いまいち」と「次も聞く」。一覧と、下の再生の帯の両方から使う
-function isSub(ep) { var id = String(ep.showId); return !!D && D.shows.some(function (x) { return String(x.id) === id; }); }
+function isSub(ep) { var id = String(ep.showId); return !!D && Array.isArray(D.shows) && D.shows.some(function (x) { return String(x.id) === id; }); }
 function epDown(ep) {
   var wasCur = cur && cur.id === ep.id, at = D.eps.indexOf(epById(ep.id)), sub = isSub(ep);
   if (wasCur) {
@@ -977,7 +993,10 @@ function editFields(ans, style) {
     }, function (x) { toast('保存できませんでした：' + x.message); });
   });
 }
-$('diagBtn').onclick = startDiag;
+$('fabFind').onclick = function () { go('find'); };
+$('fabGear').onclick = function () { $('gear').onclick(); };
+// 散歩の記録：日々記録帳を「散歩」でしぼった形で開く
+$('walkLog').onclick = function () { location.href = '../hibi/?kind=' + encodeURIComponent('散歩'); };
 
 // ===== Apple Watch にまとめて送る（今日の一覧を、自分専用の番組としてフォローする）=====
 // 番組の URL は、知っている人ならだれでも読めるので、画面には出さずにコピーだけさせる
@@ -1007,13 +1026,15 @@ $('gear').onclick = function () {
     '<div class="setrow"><span>短い回は出さない</span>' + sel('sMin', [[0, '気にしない'], [10, '10分より短い'], [20, '20分より短い'], [30, '30分より短い'], [45, '45分より短い']], s0.minMin) + '</div>' +
     '<div class="setrow"><span>長い回は出さない</span>' + sel('sMax', [[0, '気にしない'], [45, '45分より長い'], [75, '1時間15分より長い'], [120, '2時間より長い']], s0.maxMin) + '</div>' +
     '<div class="setrow"><span>一覧の本数</span>' + sel('sSize', [[5, '5本'], [10, '10本'], [15, '15本'], [20, '20本']], s0.size) + '</div>' +
-    '<button class="opt soft" data-x="fields" style="margin-top:12px">分野ごとの出し方を直す</button>' +
+    '<button class="opt soft" data-x="diag" style="margin-top:12px">好み診断<small>' + (s0.diagAt ? '診断ずみ。もう一度できます' : 'まだです') + '</small></button>' +
+    '<button class="opt soft" data-x="fields">分野ごとの出し方を直す</button>' +
     '<button class="opt soft" data-x="watch" data-busy="用意しています…">Apple Watch にまとめて送る</button>' +
     '<div class="foot"><button class="btn sub" data-x="cancel">やめる</button><button class="btn" data-x="save" data-busy="保存中…">保存</button></div>');
   var dirty = false; s.addEventListener('change', function () { dirty = true; }); ovDirty = function () { return dirty; };
   s.addEventListener('click', function (e) {
     var b = e.target.closest('[data-x]'); if (!b) return;
     if (b.dataset.x === 'cancel') closeOv();
+    else if (b.dataset.x === 'diag') { if (dirty && !confirm('変えた設定は、まだ保存していません。このまま進みますか？')) return; closeOv(true); startDiag(); }
     else if (b.dataset.x === 'fields') { if (closeOv()) editFields({}, {}); }
     else if (b.dataset.x === 'watch') { if (dirty && !confirm('変えた設定は、まだ保存していません。このまま進みますか？')) return; openWatch(); }
     else api('saveSettings', [{ explore: $('sEx').value, minMin: Number($('sMin').value), maxMin: Number($('sMax').value), size: Number($('sSize').value) }]).then(function (r) {

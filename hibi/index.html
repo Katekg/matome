@@ -219,7 +219,7 @@ function layoutMode() { var v = null; try { v = localStorage.getItem(LAYOUT_KEY)
 function applyLayout() { var m = layoutMode(); document.documentElement.classList.toggle('pc', m === 'pc'); document.querySelectorAll('.layb').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lay === m)); }); }
 applyLayout(); window.addEventListener('resize', applyLayout);
 document.querySelectorAll('.layb').forEach(function (b) { b.onclick = function () { try { localStorage.setItem(LAYOUT_KEY, b.dataset.lay); } catch (e) {} applyLayout(); }; });
-var KINDS = [['日記', '📓'], ['映像', '🎬'], ['本', '📗'], ['店', '🍴'], ['場所', '📍'], ['家のもの', '🏠'], ['服', '👕'], ['珈琲豆', '☕'], ['からだ', '💪'], ['マインド', '💭']];
+var KINDS = [['日記', '📓'], ['映像', '🎬'], ['本', '📗'], ['店', '🍴'], ['場所', '📍'], ['家のもの', '🏠'], ['服', '👕'], ['珈琲豆', '☕'], ['からだ', '💪'], ['マインド', '💭'], ['散歩', '🚶']];   // 散歩：さんぽっどキャストで「Appleマップに登録する」を押すと自動で入る（2026-12-12）
 var EMO = {}; KINDS.forEach(function (k) { EMO[k[0]] = k[1]; });
 // 種類ごとの本文のひな形（Notionのテンプレートを引き継いだもの）
 var TPL = {
@@ -556,6 +556,8 @@ $('add').onclick = function () { var k = F.kinds.length === 1 ? F.kinds[0] : '';
 
 // ---- 始める ----
 S = ls.get('hibi1', { list: [] }); Q = ls.get('hibiQ', []);
+// ?kind=散歩 のように開かれたら、その分類でしぼった一覧から始める（さんぽっどキャストの「散歩の記録」から）
+(function () { try { var k = new URLSearchParams(location.search).get('kind'); if (k && EMO[k]) { F.kinds = [k]; F.n = 80; } } catch (e) { } })();
 render(); sync();
 document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (!$('ed').open) render(); sync(); checkVer(); } });
 // 新しい版の確認：開いたとき・裏から戻ったとき・窓に戻ったとき・画面に出ている間は5分ごと（1分に1回まで）。違えば上に帯を出す
