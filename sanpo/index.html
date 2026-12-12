@@ -390,6 +390,15 @@ function rowHtml(k, x) {
     '<div class="fr" role="button" tabindex="0"><i class="dot"' + (un && !ar ? ' aria-label="まだ聞いていない"' : '') + '></i><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">' +
     '<div class="tx"><div class="t1"><b>' + esc(yt ? x.ch : x.show) + '</b><time>' + esc(whenText((x.at || x.date || '').slice(0, 10))) + '</time></div><div class="t2">' + esc(x.title) + '</div><div class="t3">' + esc(info) + '</div></div></div></div>';
 }
+// 「Apple Podcast で聞く」は、フォローしてある自分専用の番組のページを開く（番組の URL は画面に出さない）
+var FEED = '', feedAsk = false;
+function podLink() {
+  if (!FEED && !feedAsk && D && D.feedOn !== false) {
+    feedAsk = true;
+    api('getFeed', []).then(function (r) { if (r && r.token) { FEED = M.api + '?feed=' + r.token; paintHeads(); } }, function () { feedAsk = false; });
+  }
+  return FEED ? 'podcasts://' + FEED.replace(/^https?:\/\//, '') : 'podcasts://';
+}
 function paintHeads() {
   if (!D) return;
   var y = D.yt || {}, np = fresh('ep').length, ny = fresh('yt').length, upd = function (t) { return t ? 'アップデート：' + stampText(t) : ''; };
@@ -400,7 +409,7 @@ function paintHeads() {
       '<div class="ibtn">' + btn + '<button class="more" data-h="more" aria-label="メニュー">' + I_MORE + '</button></div>' +
       (n || busy ? '' : '<div class="allok">全部聞きました。<button class="btn" data-h="fill">新しい' + what + 'を集める</button></div>');
   };
-  head('pod', np, busyRefresh, D.settings && D.settings.refreshedAt, D.feedOn === false ? '<button class="btn" data-h="watch">Apple Podcast とつなぐ</button>' : '<a class="btn" href="podcasts://">Apple Podcast で聞く</a>', '回');
+  head('pod', np, busyRefresh, D.settings && D.settings.refreshedAt, D.feedOn === false ? '<button class="btn" data-h="watch">Apple Podcast とつなぐ</button>' : '<a class="btn" href="' + podLink() + '">Apple Podcast で聞く</a>', '回');
   if (y.ready) head('yt', ny, busyYt, y.builtAt, y.url ? '<a class="btn" href="' + esc(y.url) + '" target="_blank" rel="noopener">YouTube で聞く</a>' : '<button class="btn" data-h="fill">再生リストを作る</button>', '動画');
   else document.querySelector('#yt .ihead').innerHTML = y.mine === false ? '<div class="card sq"><h2>YouTubeは、いまは 🧑🏻 の分だけです</h2><p>サーバーが 🧑🏻 のYouTubeアカウントとして動いているためです。ポッドキャストと好み診断は、同じように使えます。</p></div>' : takeoutCard(y, true);
   document.querySelector('#arch .ihead').innerHTML = '<p class="upd">アーカイブしたものです。右から左になぞると、一覧に戻ります。</p>';
