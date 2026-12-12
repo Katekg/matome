@@ -2999,7 +2999,10 @@ function lumpsOf(L, y0){ const inf = ym => L.infl ? Math.pow(1 + L.infl / 100, N
     if (a.length) out["child-" + i] = a; });
   return out; }
 /* その月に積み立てる額：この先の予定それぞれについて「そこまでの合計−今の残高」÷「そこまでの月数」の一番大きい額 */
-function fundNeed(ls, ym, b){ let cum = 0, m = 0; const run = ls.filter(x => x.run && x.ym === ym).reduce((t, x) => t + x.amt, 0);   // 2026-11-21：ガソリン・駐車場などは前もって貯めず、かかる月にその分だけ足す
+/* 2026-12-12：月ごとの合計を、一覧ごとに1回だけ数えて覚えておく（ライフの計算で同じ一覧を何万回も数え直していて、開くのが重かった） */
+const FIDX = new WeakMap();
+function fundIdx(ls){ let v = FIDX.get(ls); if (v) return v; v = {run: new Map(), out: new Map()}; for (const x of ls){ v.out.set(x.ym, (v.out.get(x.ym) || 0) + x.amt); if (x.run) v.run.set(x.ym, (v.run.get(x.ym) || 0) + x.amt); } FIDX.set(ls, v); return v; }
+function fundNeed(ls, ym, b){ let cum = 0, m = 0; const run = fundIdx(ls).run.get(ym) || 0;   // 2026-11-21：ガソリン・駐車場などは前もって貯めず、かかる月にその分だけ足す
   for (const x of ls){ if (x.ym < ym || x.run) continue; cum += x.amt; m = Math.max(m, (cum - b) / (ymDiff(ym, x.ym) + 1)); if (x.stop) break; } return Math.max(0, Math.ceil(m / 1000) * 1000) + run; }
 function autoInfo(){ if (AUTOC.l === S.life && AUTOC.t === S.tax && AUTOC.d === TODAY && AUTOC.v) return AUTOC.v; if (AUTOC.busy) return {goals: [], lumps: {}}; let v = {goals: [], lumps: {}};
   AUTOC.busy = true; try { const k = UI.lifeBr; UI.lifeBr = ""; let L; try { L = lifeDoc(); } finally { UI.lifeBr = k; } const lp = lumpsOf(L, Number(TODAY.slice(0, 4)));
@@ -3784,7 +3787,7 @@ function lifeModel0(ov){
   const house = reps("house").map(repKid);   // 2026-11-20：固定資産税は税・社会保険料の行へ
   if (house.length) rows.push(grp("house", "住居関連費", -1, house));
   // 2026-11-22：車・子どものまとまったお金（購入・車検・税・保険・出産・大学の入学金）は、使う月までの毎月の積立を「出ていくお金」にする（使う月は印だけ）
-  const LP0 = lumpsOf(L, y0), contrib = {}, fundCC = yms.map(() => 0); Object.entries(LP0).forEach(([k, ls]) => { let b = 0; contrib[k] = yms.map((ym, j) => { if (j < i0) return 0; const need = fundNeed(ls, ym, b); b += need; const out = ls.filter(x => x.ym === ym).reduce((t, x) => t + x.amt, 0); b = Math.max(0, b - out); fundCC[j] += b; return need; }); });   // fundCC＝車・子どもの積立の残り
+  const LP0 = lumpsOf(L, y0), contrib = {}, fundCC = yms.map(() => 0); Object.entries(LP0).forEach(([k, ls]) => { let b = 0; contrib[k] = yms.map((ym, j) => { if (j < i0) return 0; const need = fundNeed(ls, ym, b); b += need; const out = fundIdx(ls).out.get(ym) || 0; b = Math.max(0, b - out); fundCC[j] += b; return need; }); });   // fundCC＝車・子どもの積立の残り
   const cAt = (k, ym) => num0(contrib[k]?.[yms.indexOf(ym)]), runAt = (k, ym) => (LP0[k] || []).filter(x => x.run && x.ym === ym).reduce((t, x) => t + x.amt, 0);
   // 2026-11-20：車（今の車・次の車）は1つの行にまとめる
   { const carsE = L.events.map((e, i) => [e, i]).filter(([e]) => e.type === "car"), buyMk = ym => { for (const [e, i] of carsE) if (carIsBuy(e, ym)) return i; return null; };
@@ -3819,7 +3822,7 @@ function lifeModel0(ov){
   // ③貯蓄（積立の分を除く）が線（決まった支払いの savKeep か月分）を超えた分は、毎月NISAへ（2026-11-21：年1回から変更） ④貯蓄全体（積立の分も含む）が「売り始める線」を割った時だけ、積立を止める・売る
   const taxLumps = Object.fromEntries(TAXP.map(([k]) => [k, yms.filter(ym => ym >= m0).map(ym => ({ym, amt: Math.round(handBy(k, ym)), what: "税保険等"})).filter(x => x.amt > 0)]));   // 2026-11-21：トップの税保険等の積立にも使う
   { const base = netOf(), nisaIn0 = nisaIn.slice(), LP = Object.fromEntries(TAXP.map(([k]) => ["tax-" + k, taxLumps[k]]).filter(([, a]) => a.length)), fundB = yms.map(() => 0), lumpAt = yms.map(() => 0);
-    Object.values(LP).forEach(ls => { let b = 0; yms.forEach((ym, j) => { if (j < i0) return; b += fundNeed(ls, ym, b); const out = ls.filter(x => x.ym === ym).reduce((t, x) => t + x.amt, 0); lumpAt[j] += out; b = Math.max(0, b - out); fundB[j] += b; }); });
+    Object.values(LP).forEach(ls => { let b = 0; yms.forEach((ym, j) => { if (j < i0) return; b += fundNeed(ls, ym, b); const out = fundIdx(ls).out.get(ym) || 0; lumpAt[j] += out; b = Math.max(0, b - out); fundB[j] += b; }); });
     const livAll = j => ["living", "lvg-irregular", "lvg-koz", "lvg-miho", "lvg-kazu"].reduce((t, k) => t + num0(V[k]?.[j]), 0) - num0(V["irr-tax"]?.[j]);   // イベントの積立は生活費に入れない
     // 2026-11-21：貯蓄に残す線は、生活費・特別費・住居・保険・奨学金などの決まった支払い（こづかい＝イベントの普段の分・👩🏼・🧑🏻は入れない）
     const repOut = j => rows.filter(r => r.ev != null && /^rep-/.test(r.id) && r.sign < 0).reduce((t, r) => t + num0(V[r.id]?.[j]), 0);
@@ -3989,6 +3992,9 @@ function taxSelfSheet(){ let M; { const k = UI.lifeBr; UI.lifeBr = ""; try { M =
 /* 2026-11-21：トップの貯蓄と計のあいだの一言。①ライフプランで赤字になる年齢 ②実績の月で予算オーバーの枠 ③生活費の貯蓄が目標に足りない */
 let TMSG = {k: null, v: null};
 /* 計算は少し重いので、画面を出したあとで入れる */
+/* 2026-12-12：上の一言は計算が重い（将来の計算を何度も回す）。開いた直後はデータが次々に届いて、そのたびに計算し直していたので、届き終わって0.5秒たってから1回だけ計算する */
+let TMT = 0;
+function topMsgSoon(ym){ clearTimeout(TMT); TMT = setTimeout(() => fillTopMsg(ym), 500); }
 function fillTopMsg(ym){ const el = document.querySelector(`.topmsg[data-ym="${ym}"]`); if (!el || S.ready < 2) return; const r = GCACHE["__msg" + ym] = topMsg(ym); el.className = "topmsg " + r[0]; el.textContent = r[1] || "\u00a0"; const card = el.closest(".imsg"); if (card){ card.style.display = r[1] ? "" : "none"; card.className = "icard imsg " + r[0]; } fitIOS(); }
 function topMsg(ym){ if (S.ready < 2) return ["", ""];
   // 2026-11-21：焦らせる一言（短く）。①このままで赤字になる年齢 ②実績の月で予算オーバー → その額を毎月使い続けたら何歳で赤字か
@@ -4166,7 +4172,7 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     return `<button class="mjm" data-act="allocrule" data-id="${c.k}">${t}</button>`; }).join("");
   const save = cols.map(c => { const v = svBal(c), behind = isG(c) && goalBehind(ym, c.k, v);
     return `<button class="mjc" ${""}data-act="${c.inv ? "invlist" : c.k === "adv" ? "balset" : c.k === "event" ? "goals" : c.k === "irregular" ? "goals" : "balset"}" data-id="${c.inv ? "" : c.k === "adv" ? "adv" : c.k === "living" ? "__liv" : c.k === "irregular" ? "irregular" : c.k === "event" ? "event" : c.b}" aria-label="${esc(c.n)}の貯蓄"><b class="num${v <= -500 || behind ? " neg" : ""}">${kY(v)}</b><small>${c.k === "living" && keep ? `目標 ${kY(keep)}` : behind ? "予定より<wbr>少ない" : ""}</small></button>`; }).join("");   /* 2026-12-04：500円未満のマイナスは0と同じ色。赤の理由（予定の積立より少ない）を下に */
-  const msg = GCACHE["__msg" + ym] || (setTimeout(() => fillTopMsg(ym), 60), ["", ""]), adv = null;   /* 2026-11-23：建替中の枠はやめて、支出・貯蓄の「建替」の列に */
+  const msg = GCACHE["__msg" + ym] || (topMsgSoon(ym), ["", ""]), adv = null;   /* 2026-11-23：建替中の枠はやめて、支出・貯蓄の「建替」の列に */
   /* 2026-11-23：見出しの右に合計、枠の中は内訳（🧑🏻・👩🏼）。合計の枠はやめて、貯蓄の増減は貯蓄の枠の下に（「増減」の文字なし） */
   const hv = (t, v) => `<span class="iht">${t}<b class="ihv num">${kY(v)}</b><small>万円</small></span>`;
   const pc = (e, v, sub = "") => `<span class="ipc"><small>${e}</small><b class="num">${v == null ? "—" : kY(v)}</b>${sub}</span>`, sg = (d, cls) => `<em class="${cls}">${kS(d)}</em>`;
@@ -4233,7 +4239,7 @@ function topView0(){
     <button class="cb mrg" data-col="3" data-row="6" style="grid-column:3;grid-row:6" data-act="goals" data-id="irregular" aria-label="特別費の貯蓄（目標ごとの積立）"><span class="ct">特別費</span><span class="cn2 num${irr < 0 || goalBehind(ym, "irregular", irr) ? " neg" : ""}">${kY(irr)}</span><span class="cu">万円</span>${(() => { const cap = goalsOn().filter(g => goalGrp(g) === "irregular").reduce((t, g) => t + num0(g.target), 0); return cap ? `<span class="keep"><span>上限${kY(cap)}万</span></span>` : ""; })()}</button>`; })()}
     ${cols.map((c, j) => c.inv ? (() => { const g = invGain(ym); return `<button class="cb inv" ${tAt(j, 6)} data-act="invlist" aria-label="証券の評価額と投資先の一覧"><span class="ct">証券</span><span class="cn2 num">${kY(c.bal)}</span><span class="cu">万円</span>${g ? `<span class="gain ${g.g < 0 ? "neg" : "pos"}">損益<br>${kS(g.g)}万<br>(${g.g >= 0 ? "+" : "−"}${Math.abs(g.pct).toFixed(1)}%)</span>` : ""}</button>`; })() : j >= 2 ? balC(c, j) : "").join("")}
   </section>
-  ${(([c, t]) => `<p class="topmsg ${c}" data-ym="${ym}">${t ? esc(t) : "&nbsp;"}</p>`)(GCACHE["__msg" + ym] || (setTimeout(() => fillTopMsg(ym), 60), ["", ""]))}
+  ${(([c, t]) => `<p class="topmsg ${c}" data-ym="${ym}">${t ? esc(t) : "&nbsp;"}</p>`)(GCACHE["__msg" + ym] || (topMsgSoon(ym), ["", ""]))}
   <div class="totwrap tg${advBox(ym, 1) ? " hasadv" : ""}"><span class="rl" style="grid-column:1">計</span>${advBox(ym, 1)}<span class="tfr" style="grid-column:2 / 5"></span><span class="tfr tfr2" style="grid-column:5 / 7"><span class="asof">${Number(ym.slice(5))}月末時点</span></span>
     <button class="tb" style="grid-column:2" data-act="incact"><span class="tl">収入</span><b class="num">${kY(a.inc)}</b><small class="tu">万円</small></button>
     <button class="tb" style="grid-column:3" data-act="mval" data-id="spend"><span class="tl">支出</span><b class="num">${kY(a.spend)}</b><small class="tu">万円</small></button>
