@@ -991,6 +991,14 @@ html.sheetOpen #mtFanB { display: none !important; }
 /* 献立を見直し中の印（ほかの操作はそのままできる） */
 /* 2026-12-12: 上に出すと画面の上のバーに重なるので、下（タブの上。トーストのさらに上）に出す */
 #planBar { position: fixed; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); max-width: 92vw; transform: translateX(-50%); z-index: 38; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 14px; background: #77777d; color: #fff; font-size: .8rem; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+/* 2026-12-12: 下に出るお知らせ同士が重ならないように、出ている物に合わせて上へずらす（下から: 計算中 → 新しい版の帯 → 保存中 → トースト） */
+body:has(#mtUpd) #planBar { bottom: calc(134px + env(safe-area-inset-bottom, 0px)); }
+body:has(#mtUpd) #wqPill { bottom: calc(134px + env(safe-area-inset-bottom)); }
+body:has(#mtUpd):has(#planBar) #wqPill { bottom: calc(172px + env(safe-area-inset-bottom)); }
+body:has(#planBar) #toast, body:has(#wqPill:not([hidden])) #toast { bottom: calc(134px + env(safe-area-inset-bottom)); }
+body:has(#mtUpd) #toast { bottom: calc(172px + env(safe-area-inset-bottom)); }
+body:has(#mtUpd):has(#planBar) #toast { bottom: calc(204px + env(safe-area-inset-bottom)); }
+html.pc body:has(#mtUpd) #planBar { bottom: 72px; }
 #planBar .spin { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; }
 #planBar.done .spin { display: none; }
 </style>
