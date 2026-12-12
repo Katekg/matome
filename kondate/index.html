@@ -1052,6 +1052,8 @@ html.sheetOpen #mtFanB { display: none !important; }
 /* 2026-12-12: 日を替えても上の段（お知らせの帯・すき間・週の並び）の高さが変わらないように、詰めた形（品数の多い日の形）を常に使う（本人の希望）。
    食事の札の中だけは、今までどおり日ごとに詰め方を変える */
 html:not(.pc) #app.fill { gap: 8px; }
+html:not(.pc) #app.fill .daycard .kcalrow.kc2 { grid-template-columns: 1fr 1fr; justify-items: start; font-size: .72rem; padding-bottom: 0; }   /* 2人のカロリーはいつも1行に */
+html:not(.pc) #app.fill .daycard .kcalrow.kc2 .pm:empty { display: none; }
 html:not(.pc) #app.fill .jobbn.stack { padding-top: 3px; padding-bottom: 3px; }
 html:not(.pc) #app.fill .jobbn.stack small { display: none; }
 html:not(.pc) #app.fill .jobbn.stack .chip { padding: 3px 12px; }
