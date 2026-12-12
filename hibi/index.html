@@ -97,6 +97,7 @@ main{flex:1 0 auto;padding-bottom:calc(var(--qb) + 66px)}
 /* 記録の一覧 */
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+dialog .chips.kd,dialog .chips.kpick{flex-wrap:wrap;overflow:visible}dialog .chips.kpick{padding-top:0}.chip .kx{opacity:.6;margin-left:2px}.chip.kadd{border-style:dashed!important;color:var(--acc)!important;background:none!important}
 .chip{flex:0 0 auto;padding:5px 11px;border:1px solid var(--line);border-radius:99px;font-size:13px;background:var(--card);color:var(--sub);white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .search{width:100%;background:var(--card);border:1px solid var(--line);padding:8px 12px;font-size:16px;margin-bottom:6px}
@@ -148,7 +149,8 @@ html.pc #fl:not(#_){height:auto;max-width:480px}
 #fl .box button>span{flex:1;align-self:stretch;display:flex;align-items:center;gap:8px;border-bottom:1px solid #e5e5ea}
 #fl .box button:last-child>span{border-bottom:0}
 #fl .box em{font-style:normal;color:#8a8a8e;font-size:13px;flex:1}
-#fl .box button svg{color:#007aff;visibility:hidden;margin-right:2px}#fl .box button[aria-pressed=true] svg{visibility:visible}
+#fl .box button svg{color:#007aff;visibility:hidden;margin-right:2px}#fl .box button[aria-pressed=true] svg,#fl .box button[data-st='1'] svg:not(.lk),#fl .box button[data-st='2'] svg{visibility:visible}#fl .box button svg.lk{display:none;margin-right:6px}#fl .box button[data-st='2'] svg.lk{display:block}
+#fl .fnote{font-size:12px;color:#8a8a8e;margin:-12px 16px 18px;line-height:1.5}
 #fl .sw{flex:none;width:50px;height:30px;border-radius:99px;background:#c7c7cc;position:relative;transition:background .15s;margin-left:auto}
 #fl .sw::after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 #fl button[aria-pressed=true] .sw{background:#007aff}#fl button[aria-pressed=true] .sw::after{left:22px}
@@ -230,9 +232,16 @@ var TPL = {
   '家のもの': 'メーカー・商品名（型番）：\nサイズ：\n買った日・店：\n値段：\n良かった点・不満な点：\n',
   '服': 'ブランド：\nサイズ：\n買った日・店：\n値段：\n'
 };
+// 2026-12-12: 1つの記録に種類を複数付けられる（本人の決定）。シートの kind には「日記、映像」のように、KINDS の並びで、、でつないで入れる
+function kindsOf(r) { return String((r && r.kind) || '').split('、').map(function (x) { return x.trim(); }).filter(Boolean); }
+function joinKinds(a) { return KINDS.map(function (k) { return k[0]; }).filter(function (k) { return a.indexOf(k) >= 0; }).concat(a.filter(function (k) { return !EMO[k]; })).join('、'); }
+function isDia(r) { return kindsOf(r).indexOf('日記') >= 0; }
+function onlyDia(r) { var k = kindsOf(r); return k.length === 1 && k[0] === '日記'; }
+function emoOf(r) { return kindsOf(r).filter(function (k) { return k !== '日記'; }).map(function (k) { return EMO[k] || '・'; }).join(''); }
+function tplOf(a) { return a.map(function (k) { return TPL[k] || ''; }).filter(Boolean).join('\n'); }
 var TAGS = { '映像': ['アニメ', '映画', 'ドラマ'], '本': ['漫画'] };
 var WD = ['日', '月', '火', '水', '木', '金', '土'];
-var S = { list: [] }, Q = [], tab = 'days', nDays = 45, F = { kinds: [], map: false, q: '', n: 80 };
+var S = { list: [] }, Q = [], tab = 'days', nDays = 45, F = { kinds: [], lock: [], map: false, q: '', n: 80 };
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 var ls = { get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -306,31 +315,32 @@ function shrink(file, max, q) {
 // ---- 画面 ----
 function render() {
   // 2026-12-11: タブをやめた。何も選ばず探してもいなければ日々の一覧、分類か検索があれば記録の一覧、「地図」なら地図
-  tab = F.map ? 'map' : F.kinds.length || F.q.trim() ? 'recs' : 'days';
+  tab = F.map ? 'map' : F.kinds.length || F.lock.length || F.q.trim() ? 'recs' : 'days';
   drawBar(); fitTop();
-  var last = S.list.filter(function (r) { return r.kind === '日記' && r.date; }).map(function (r) { return r.date; }).sort().pop();
+  var last = S.list.filter(function (r) { return isDia(r) && r.date; }).map(function (r) { return r.date; }).sort().pop();
   var g = last ? diff(today(), last) : -1;
   $('main').dataset.tab = tab;
   // 日記が続いている日数（今日か昨日まで続いている分。2日以上のときだけ）も、ここに小さく出す
-  var dd = {}, run = 0, t0 = today(); S.list.forEach(function (r) { if (r.kind === '日記') dd[r.date] = 1; });
+  var dd = {}, run = 0, t0 = today(); S.list.forEach(function (r) { if (isDia(r)) dd[r.date] = 1; });
   for (var k = dd[t0] ? 0 : 1; dd[addDays(t0, -k)]; k++) run++;
   $('gap').innerHTML = g >= 2 ? '最後の日記から <b>' + g + '日</b>' : run >= 2 ? run + '日つづいています' : '';
   if (tab === 'days') drawDays(); else if (tab === 'recs') drawRecs(); else drawMap();
 }
-function hit(r) { var q = F.q.trim().toLowerCase(); return (!F.kinds.length || F.kinds.indexOf(r.kind) >= 0) && (!q || [r.title, r.tags, r.memo, r.body, r.place].join(' ').toLowerCase().indexOf(q) >= 0); }   // しぼった分類は、どれか1つに当てはまれば出す
+function hit(r) { var q = F.q.trim().toLowerCase(); var ks = kindsOf(r), has = function (k) { return ks.indexOf(k) >= 0; }; return F.lock.every(has) && (!F.kinds.length || F.kinds.some(has)) && (!q || [r.title, r.tags, r.memo, r.body, r.place].join(' ').toLowerCase().indexOf(q) >= 0); }   // しぼった分類：チェックはどれか1つに当てはまれば出す。鍵の付いた分類は、必ず付いている物だけ（2026-12-12）
 function drawBar() {
-  var on = F.kinds.length > 0 || F.map;
+  var on = F.kinds.length > 0 || F.lock.length > 0 || F.map;
   $('bar').classList.toggle('on', on); $('bar').classList.toggle('qopen', !!F.q || document.activeElement === $('q'));
   $('qx').hidden = !F.q; $('fbtn').setAttribute('aria-label', on ? 'しぼるのをやめる' : 'しぼる');
-  $('flab').querySelector('span').textContent = F.kinds.concat(F.map ? ['地図'] : []).join('、') + ' ⌄';
+  $('flab').querySelector('span').textContent = F.lock.map(function (k) { return '🔒' + k; }).concat(F.kinds, F.map ? ['地図'] : []).join('、') + ' ⌄';
 }
 var FD = null;   // しぼる画面で選んでいる途中の内容（チェックを押すまで効かない）
-function openFl() { FD = { kinds: F.kinds.slice(), map: F.map }; drawFl(); $('fl').showModal(); $('fl').scrollTop = 0; }
+function openFl() { FD = { kinds: F.kinds.slice(), lock: F.lock.slice(), map: F.map }; drawFl(); $('fl').showModal(); $('fl').scrollTop = 0; }
 function drawFl() {
-  var cnt = {}, ck = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 5L19 6.5"/></svg>'; S.list.forEach(function (r) { cnt[r.kind] = (cnt[r.kind] || 0) + 1; });
+  var cnt = {}, ck = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 5L19 6.5"/></svg>'; S.list.forEach(function (r) { kindsOf(r).forEach(function (k) { cnt[k] = (cnt[k] || 0) + 1; }); });
+  var lk = '<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
   $('fl').innerHTML = '<div class="hd"><h2 style="grid-column:2">フィルタ</h2><button type="button" id="fok" aria-label="決める">' + ck + '</button></div><div class="cap">含める</div><div class="box">' +
-    KINDS.map(function (k) { return '<button type="button" data-fk="' + k[0] + '" aria-pressed="' + (FD.kinds.indexOf(k[0]) >= 0) + '"><i>' + k[1] + '</i><span>' + k[0] + '<em>' + (cnt[k[0]] || '') + '</em>' + ck + '</span></button>'; }).join('') +
-    '</div><div class="box"><button type="button" data-fm aria-pressed="' + FD.map + '"><i>📍</i><span>地図で見る<b class="sw"></b></span></button></div>';
+    KINDS.map(function (k) { return '<button type="button" data-fk="' + k[0] + '" data-st="' + (FD.lock.indexOf(k[0]) >= 0 ? 2 : FD.kinds.indexOf(k[0]) >= 0 ? 1 : 0) + '"><i>' + k[1] + '</i><span>' + k[0] + '<em>' + (cnt[k[0]] || '') + '</em>' + lk + ck + '</span></button>'; }).join('') +
+    '</div><p class="fnote">1回押すと ✓（どれか1つに当てはまれば出す）、2回で 🔒（必ず付いている物だけ）、3回で外れます</p><div class="box"><button type="button" data-fm aria-pressed="' + FD.map + '"><i>📍</i><span>地図で見る<b class="sw"></b></span></button></div>';
 }
 function fitTop() { document.documentElement.style.setProperty('--hh', document.querySelector('#app>header').offsetHeight + 'px'); }
 window.addEventListener('resize', fitTop);
@@ -348,12 +358,12 @@ function dtOf(s, first, t) {
 function line(r, first, t) {
   var p = photosOf(r)[0], body = (r.body || '').split('\n').filter(function (x) { return x.trim() && !/^[^：:]{1,24}[：:]\s*$/.test(x); }).join(' ');   // ひな形の「著者：」だけの行は出さない
   var pv = [r.tags, r.memo, r.place, body].filter(Boolean).join('・').slice(0, 160);
-  return '<div class="ln">' + dtOf(r.date, first, t) + '<button class="bd" data-id="' + r.id + '"><span class="tx"><span class="tt">' + (r.kind === '日記' ? '' : (EMO[r.kind] || '・') + ' ') + esc(r.title || '（名前なし）') + '</span>' +
+  return '<div class="ln">' + dtOf(r.date, first, t) + '<button class="bd" data-id="' + r.id + '"><span class="tx"><span class="tt">' + (emoOf(r) ? emoOf(r) + ' ' : '') + esc(r.title || '（名前なし）') + '</span>' +
     (r.rating || pv ? '<span class="pv">' + (r.rating ? '<b>' + stars(r.rating) + '</b> ' : '') + esc(pv) + '</span>' : '') + '</span>' + (p ? '<img data-ph="' + p.t + '" alt="">' : '') + '<span class="cv">›</span></button></div>';
 }
 function drawDays() {
   var m = byDate(), t = today(), h = '<div class="grp">', first = Object.keys(m).sort()[0] || t, span = Math.max(14, diff(t, first)), lim = Math.min(span, nDays), mon = dOf(t).getMonth();
-  var rs0 = (m[t] || []).slice().sort(function (a, b) { return (b.kind === '日記') - (a.kind === '日記'); }), has = rs0.some(function (r) { return r.kind === '日記'; });
+  var rs0 = (m[t] || []).slice().sort(function (a, b) { return isDia(b) - isDia(a); }), has = rs0.some(isDia);
   if (!has) h += '<div class="ln">' + dtOf(t, true, t) + '<div class="bd"><form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"><button class="btn">書く</button></form></div></div>';
   h += rs0.map(function (r, i) { return line(r, has && i === 0, t); }).join('');
   // 何も書いていない日が3日以上続く所は、左に新しい日〜古い日を縦に並べて1行にまとめる（押すと1日ずつ出る）
@@ -363,7 +373,7 @@ function drawDays() {
     gap = [];
   };
   for (var i = 1; i <= lim; i++) {
-    var s = addDays(t, -i), d = dOf(s), rs = (m[s] || []).slice().sort(function (a, b) { return (b.kind === '日記') - (a.kind === '日記'); });
+    var s = addDays(t, -i), d = dOf(s), rs = (m[s] || []).slice().sort(function (a, b) { return isDia(b) - isDia(a); });
     if (d.getMonth() !== mon) { flush(); mon = d.getMonth(); h += '</div><div class="mh">' + d.getFullYear() + '年' + (mon + 1) + '月</div><div class="grp">'; }
     if (!rs.length) { gap.push({ s: s, h: '<div class="ln no">' + dtOf(s, true, t) + '<button class="bd" data-day="' + s + '">―</button></div>' }); continue; }
     flush(); h += rs.map(function (r, k) { return line(r, k === 0, t); }).join('');
@@ -378,7 +388,7 @@ function drawDays() {
 }
 function drawRecs() {
   var list = S.list.filter(hit), t = today(), mon = null, last = null, h = '';
-  list.sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.kind === '日記') - (a.kind === '日記') || (b.created || '').localeCompare(a.created || ''); });
+  list.sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || isDia(b) - isDia(a) || (b.created || '').localeCompare(a.created || ''); });
   if (!list.length) h += '<p class="empty">' + (F.q.trim() ? '見つかりませんでした。' : 'まだ記録がありません。右下の＋から追加できます。') + '</p>';
   list.slice(0, F.n).forEach(function (r) {
     var k = r.date ? r.date.slice(0, 7) : 'x';
@@ -409,28 +419,30 @@ function drawMap() {
     if (tab !== 'map' || !$('map')) return;
     var m = L.map('map', { zoomControl: false }); tiles(m);
     if (pts.length) { var b = L.latLngBounds(pts.map(function (r) { return [+r.lat, +r.lng]; })); m.fitBounds(b.pad(0.2), { maxZoom: 15 }); } else m.setView([33.88, 130.88], 11);
-    pts.forEach(function (r) { L.marker([+r.lat, +r.lng], { icon: pinIcon(EMO[r.kind] || '📍') }).addTo(m).on('click', function () { openEd(r); }); });
+    pts.forEach(function (r) { L.marker([+r.lat, +r.lng], { icon: pinIcon(emoOf(r).slice(0, 2) || '📍') }).addTo(m).on('click', function () { openEd(r); }); });
   }).catch(function () { if ($('map')) $('map').outerHTML = '<p class="empty">地図を読み込めませんでした。電波のよいところでもう一度開いてください。</p>'; });
 }
 
 // ---- 書く・直す ----
-var E = null, E0 = '', mini = null, miniPin = null;
+var KOPEN = false, E = null, E0 = '', mini = null, miniPin = null;
 function openEd(r, preset) {
-  E = r ? JSON.parse(JSON.stringify(r)) : Object.assign({ id: '', kind: '映像', date: today(), title: '', rating: '', tags: '', memo: '', body: '', photos: '', place: '', lat: '', lng: '' }, preset || {});
-  E._new = !r; if (E._new && !preset) E.body = TPL[E.kind] || '';
+  E = r ? JSON.parse(JSON.stringify(r)) : Object.assign({ id: '', kind: '', date: today(), title: '', rating: '', tags: '', memo: '', body: '', photos: '', place: '', lat: '', lng: '' }, preset || {});
+  E._new = !r; KOPEN = !kindsOf(E).length;   // 新しく書くときは、種類の一覧を開いておく
   drawEd(); readEd(); E0 = JSON.stringify(E); $('ed').showModal();   // 2026-12-11: 画面に出した後の値で比べる（改行の形のちがいだけで「入力中の内容を捨てますか」と出ていた）
   if (E._new) setTimeout(function () { var t = $('e_title'); t && t.focus(); }, 60);
 }
 function readEd() { ['title', 'date', 'memo', 'body', 'place', 'tags'].forEach(function (k) { var el = $('e_' + k); if (el) E[k] = el.value; }); }
 function drawEd() {
-  var dia = E.kind === '日記', ps = photosOf(E), h = '';
+  var dia = onlyDia(E), eks = kindsOf(E), ps = photosOf(E), h = '';
   h += '<h2><span>' + (E._new ? '新しく書く' : '直す') + '</span><button class="btn ghost" data-a="close">閉じる</button></h2>';
-  h += '<div class="chips">' + KINDS.map(function (k) { return '<button class="chip" data-kind="' + k[0] + '" aria-pressed="' + (E.kind === k[0]) + '">' + k[1] + ' ' + k[0] + '</button>'; }).join('') + '</div>';
+  // 種類：選んだ物だけを並べ（押すと外せる）、横の「＋ 種類」で残りの一覧を出す
+  h += '<div class="f"><label>種類（いくつでも）</label><div class="chips kd">' + eks.map(function (k) { return '<button class="chip" data-kdel="' + k + '" aria-pressed="true" aria-label="' + k + 'を外す">' + (EMO[k] || '') + ' ' + k + ' <span class="kx">×</span></button>'; }).join('') + '<button class="chip kadd" data-a="kadd" aria-expanded="' + KOPEN + '">＋ 種類</button></div>' +
+    (KOPEN ? '<div class="chips kpick">' + KINDS.filter(function (k) { return eks.indexOf(k[0]) < 0; }).map(function (k) { return '<button class="chip" data-kind="' + k[0] + '">' + k[1] + ' ' + k[0] + '</button>'; }).join('') + '</div>' : '') + '</div>';
   h += '<div class="f"><label>' + (dia ? 'その日の一言' : '名前') + '</label><input type="text" id="e_title" value="' + esc(E.title) + '" autocomplete="off"></div>';
   h += '<div class="f"><label>日付</label><input type="date" id="e_date" value="' + esc(E.date) + '"></div>';
   if (!dia) {
     h += '<div class="f"><label>評価（もう一度押すと消える）</label><div class="stars">' + [1, 2, 3, 4, 5].map(function (n) { return '<button data-star="' + n + '" class="' + (n <= (+E.rating || 0) ? 'on' : '') + '">★</button>'; }).join('') + '</div></div>';
-    var sug = (TAGS[E.kind] || []), cur = (E.tags || '').split(/[、,]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var sug = [].concat.apply([], eks.map(function (k) { return TAGS[k] || []; })), cur = (E.tags || '').split(/[、,]/).map(function (x) { return x.trim(); }).filter(Boolean);
     h += '<div class="f"><label>タグ（、で区切る）</label><input type="text" id="e_tags" value="' + esc(E.tags) + '" autocomplete="off">' + (sug.length ? '<div class="chips" style="padding-top:6px">' + sug.map(function (t) { return '<button class="chip" data-tag="' + t + '" aria-pressed="' + (cur.indexOf(t) >= 0) + '">' + t + '</button>'; }).join('') + '</div>' : '') + '</div>';
     h += '<div class="f"><label>ひとこと</label><input type="text" id="e_memo" value="' + esc(E.memo) + '" autocomplete="off"></div>';
   }
@@ -461,7 +473,9 @@ $('ed').addEventListener('click', function (ev) {
   var d = b.dataset;
   if (d.big && b.tagName === 'IMG') { var im = $('big').querySelector('img'); im.src = b.src; $('big').showModal(); phGet(d.big).then(function (u) { if (u) im.src = u; }).catch(function () {}); return; }
   ev.preventDefault(); readEd();
-  if (d.kind) { var old = TPL[E.kind] || ''; if (E._new && (!E.body || E.body === old)) E.body = TPL[d.kind] || ''; E.kind = d.kind; drawEd(); }
+  if (d.kind) { var ks = kindsOf(E), old = tplOf(ks); ks.push(d.kind); if (E._new && (!E.body || E.body === old)) E.body = tplOf(kindsOf({ kind: joinKinds(ks) })); E.kind = joinKinds(ks); KOPEN = false; drawEd(); }
+  else if (d.kdel) { var ks2 = kindsOf(E), old2 = tplOf(ks2); ks2 = ks2.filter(function (k) { return k !== d.kdel; }); E.kind = joinKinds(ks2); if (E._new && E.body === old2) E.body = tplOf(ks2); if (!ks2.length) KOPEN = true; drawEd(); }
+  else if (d.a === 'kadd') { KOPEN = !KOPEN; drawEd(); }
   else if (d.star) { E.rating = String(E.rating) === d.star ? '' : d.star; drawEd(); }
   else if (d.tag) { var cur = (E.tags || '').split(/[、,]/).map(function (x) { return x.trim(); }).filter(Boolean), i = cur.indexOf(d.tag); if (i >= 0) cur.splice(i, 1); else cur.push(d.tag); E.tags = cur.join('、'); drawEd(); }
   else if (d.rm) { var ps = photosOf(E); ps.splice(+d.rm, 1); E.photos = ps.length ? JSON.stringify(ps) : ''; drawEd(); }
@@ -483,9 +497,10 @@ $('ed').addEventListener('click', function (ev) {
   }
   else if (d.lat) { E.lat = (+d.lat).toFixed(6); E.lng = (+d.lng).toFixed(6); drawEd(); }
   else if (d.a === 'save') {
-    if (!E.title.trim()) return toast(E.kind === '日記' ? '一言を入れてください' : '名前を入れてください');
+    if (!kindsOf(E).length) return toast('種類を選んでください');
+    if (!E.title.trim()) return toast(onlyDia(E) ? '一言を入れてください' : '名前を入れてください');
     var r = {}; ['id', 'date', 'kind', 'title', 'rating', 'tags', 'memo', 'body', 'photos', 'place', 'lat', 'lng', 'imported', 'created'].forEach(function (k) { if (E[k] != null && E[k] !== '') r[k] = E[k]; });
-    if (r.kind === '日記') { delete r.rating; delete r.tags; delete r.memo; delete r.place; delete r.lat; delete r.lng; }
+    if (onlyDia(r)) { delete r.rating; delete r.tags; delete r.memo; delete r.place; delete r.lat; delete r.lng; }
     if (!r.id) r.id = newId(); r.title = r.title.trim();
     $('ed').close(); saveRec(r); toast('保存しました');
   }
@@ -507,7 +522,7 @@ $('main').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
   var d = b.dataset;
   if (d.id) { var r = S.list.find(function (x) { return x.id === d.id; }); if (r) openEd(r); }
-  else if (d.day) { var dr = S.list.find(function (x) { return x.kind === '日記' && x.date === d.day; }); if (dr) openEd(dr); else openEd(null, { kind: '日記', date: d.day }); }   // 日付を押すと、その日の日記
+  else if (d.day) { var dr = S.list.find(function (x) { return isDia(x) && x.date === d.day; }); if (dr) openEd(dr); else openEd(null, { kind: '日記', date: d.day }); }   // 日付を押すと、その日の日記
   else if (b.id === 'moreDays') { nDays += 60; drawDays(); }
   else if (b.id === 'moreRecs') { F.n += 100; drawRecs(); }
 });
@@ -519,13 +534,17 @@ $('main').addEventListener('submit', function (ev) {
 });
 $('main').addEventListener('input', function (ev) { if (ev.target.id === 'tin') ls.set('hibiDraft', ev.target.value ? { d: today(), v: ev.target.value } : null); });
 // 下のバー（3本線・検索窓・＋）
-$('fbtn').onclick = function () { if (F.kinds.length || F.map) { F.kinds = []; F.map = false; F.n = 80; $('app').scrollTop = 0; render(); } else openFl(); };   // 青いとき（しぼっているとき）は、押すと元に戻る（メールと同じ）
+$('fbtn').onclick = function () { if (F.kinds.length || F.lock.length || F.map) { F.kinds = []; F.lock = []; F.map = false; F.n = 80; $('app').scrollTop = 0; render(); } else openFl(); };   // 青いとき（しぼっているとき）は、押すと元に戻る（メールと同じ）
 $('flab').onclick = openFl;
 $('fl').addEventListener('click', function (ev) {
   if (outside($('fl'), ev)) return $('fl').close();
   var b = ev.target.closest('button'); if (!b) return;
-  if (b.id === 'fok') { F.kinds = FD.kinds; F.map = FD.map; F.n = 80; $('fl').close(); $('app').scrollTop = 0; return render(); }
-  if (b.dataset.fk) { var i = FD.kinds.indexOf(b.dataset.fk); if (i >= 0) FD.kinds.splice(i, 1); else FD.kinds.push(b.dataset.fk); FD.kinds = KINDS.map(function (k) { return k[0]; }).filter(function (k) { return FD.kinds.indexOf(k) >= 0; }); b.setAttribute('aria-pressed', String(i < 0)); }
+  if (b.id === 'fok') { F.kinds = FD.kinds; F.lock = FD.lock; F.map = FD.map; F.n = 80; $('fl').close(); $('app').scrollTop = 0; return render(); }
+  if (b.dataset.fk) {   // なし → ✓ → 🔒 → なし
+    var k = b.dataset.fk, st = (+b.dataset.st + 1) % 3, ord = function (a) { return KINDS.map(function (x) { return x[0]; }).filter(function (x) { return a.indexOf(x) >= 0; }); };
+    FD.kinds = FD.kinds.filter(function (x) { return x !== k; }); FD.lock = FD.lock.filter(function (x) { return x !== k; });
+    if (st === 1) FD.kinds.push(k); if (st === 2) FD.lock.push(k); FD.kinds = ord(FD.kinds); FD.lock = ord(FD.lock); b.dataset.st = st;
+  }
   else if ('fm' in b.dataset) { FD.map = !FD.map; b.setAttribute('aria-pressed', String(FD.map)); }
 });
 $('qbtn').onclick = function () { $('bar').classList.add('qopen'); $('q').focus(); };
@@ -552,7 +571,7 @@ $('q').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev
   };
   vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); document.addEventListener('focusin', fit); document.addEventListener('focusout', function () { setTimeout(fit, 60); });
 })();
-$('add').onclick = function () { var k = F.kinds.length === 1 ? F.kinds[0] : ''; openEd(null, k ? { kind: k, body: TPL[k] || '' } : null); };   // 分類を1つだけ選んでいるときは、その種類で書き始める
+$('add').onclick = function () { var a = F.lock.length ? F.lock : F.kinds.length === 1 ? F.kinds : []; openEd(null, a.length ? { kind: joinKinds(a), body: tplOf(a) } : null); };   // 鍵の分類（無ければ1つだけ選んだ分類）で書き始める
 
 // ---- 始める ----
 S = ls.get('hibi1', { list: [] }); Q = ls.get('hibiQ', []);
