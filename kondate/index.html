@@ -73,6 +73,50 @@ body.test #topband { background: #f59e0b; }
 /* 2026-12-12: 上のアプリ切り替えに重なるので、下のタブのすぐ上（計算中のお知らせの上）に出す */
 #wqPill { position: fixed; bottom: calc(102px + env(safe-area-inset-bottom)); right: 10px; z-index: 35; background: var(--ink); color: var(--surface); font-size: .72rem; border-radius: 999px; padding: 3px 10px; opacity: .88; pointer-events: none; }
 #wqPill[hidden] { display: none; }
+/* 2026-12-12: 献立の画面を iPhone 純正カレンダーの見た目にする（本人の希望）。旅のしおりと同じ白い丸い枠・青・灰色 */
+.calhd:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: grid; gap: 6px; margin: 0 0 10px !important; padding: 0 !important; background: none !important; box-shadow: none !important; border: 0 !important; }
+.calbar:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.calpill:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: flex; align-items: center; height: 52px; border-radius: 999px; background: rgba(255, 255, 255, .9) !important; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 2px 14px rgba(0, 0, 0, .12) !important; border: 0 !important; color: #1c1c1e !important; font: inherit; }
+.calmon:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: 2px; padding: 0 18px 0 12px !important; font-size: 1.25rem !important; font-weight: 600 !important; cursor: pointer; margin: 0 !important; }
+.calmon svg:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: 26px; height: 26px; }
+.calacts:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 0 6px !important; gap: 2px; }
+.calacts button:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: 46px; height: 46px; border: 0 !important; background: none !important; color: #1c1c1e !important; display: grid; place-items: center; padding: 0 !important; border-radius: 999px; cursor: pointer; box-shadow: none !important; }
+.calacts svg:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: 25px; height: 25px; pointer-events: none; }
+.calhd .daystrip:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: 0 !important; margin-top: 4px; }
+.calhd .daystrip .nav:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: none !important; color: #c7c7cc !important; width: 18px !important; font-weight: 400 !important; font-size: 1.3rem; box-shadow: none !important; }
+.calhd .dbtn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 0 2px !important; gap: 3px; color: #1c1c1e !important; border-radius: 0 !important; }
+.calhd .dbtn small:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: .68rem !important; color: #3c3c43 !important; font-weight: 600; }
+.calhd .dbtn.sun small:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_), .calhd .dbtn.sat small:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #8e8e93 !important; }
+.calhd .dbtn b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem !important; font-weight: 400 !important; text-decoration: none !important; color: #1c1c1e; }
+.calhd .dbtn.sun b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_), .calhd .dbtn.sat b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #8e8e93; }
+.calhd .dbtn.today b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #ff3b30; font-weight: 600 !important; }
+.calhd .dbtn[aria-current] b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: #1c1c1e; color: #fff; font-weight: 600 !important; }
+.calhd .dbtn.today[aria-current] b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: #ff3b30; color: #fff; }
+.calhd .dbtn .dhalf:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #8e8e93 !important; font-size: .56rem !important; min-height: .6rem; }
+.calhd .dbtn i:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: #c7c7cc !important; margin-top: 0 !important; }
+.calhd .dbtn i.none:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: transparent !important; }
+.caldate:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 0 4px; border-top: 1px solid #d1d1d6; font-size: 1rem; color: #1c1c1e; flex-wrap: wrap; }
+.caldate b:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-weight: 700; }
+.caldate .tchips:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { position: static !important; display: flex; gap: 4px; }
+.calhd .shopline:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 0 !important; color: #8e8e93 !important; font-size: .72rem !important; text-align: center; }
+/* 食事の札: うすい色の地に、左はしの細い縦線（朝=オレンジ・昼=緑・おやつ=紫・夜=青） */
+.daycard .mcard .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { border: 0 !important; border-radius: 4px 10px 10px 4px !important; background: linear-gradient(90deg, var(--mc) 0 3px, var(--mb) 3px) !important; box-shadow: none !important; padding-left: 12px !important; }
+.daycard .mcard.s-朝:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #ff9500; --mb: #fff3e3; }
+.daycard .mcard.s-昼:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #34c759; --mb: #e8f7ec; }
+.daycard .mcard.s-おやつ:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #af52de; --mb: #f5ebfb; }
+.daycard .mcard.s-夜:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #007aff; --mb: #eaf1fe; }
+.daycard .mcard.done:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #c7c7cc; --mb: #f2f2f7; }
+.daycard .mcard.empty .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: linear-gradient(90deg, #d1d1d6 0 3px, transparent 3px) !important; outline: 1px dashed #d1d1d6; outline-offset: -1px; }
+.daycard .mcard.out .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #ff3b30; --mb: #ffeceb; }
+.daycard .mcard.hasph .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: linear-gradient(90deg, var(--mc) 0 3px, transparent 3px), linear-gradient(color-mix(in srgb, var(--mb) 55%, transparent), color-mix(in srgb, var(--mb) 55%, transparent)), var(--ph) !important; background-size: auto, auto, cover !important; background-position: center !important; }
+.daycard .slabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: none !important; color: var(--mc) !important; padding: 0 !important; font-weight: 700 !important; font-size: .92rem !important; }
+.daycard .mcard.done .slabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #8e8e93 !important; }
+.daycard .mtime:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #8e8e93; font-size: .72rem; font-variant-numeric: tabular-nums; }
+/* 今の時刻: 赤い線と、左に時刻の札 */
+.nowline:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { position: relative; height: 2px; background: #ff3b30; margin: 2px 0 2px calc(var(--gut, 0px) + 22px); border-radius: 1px; }
+.nowline span:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); background: #ff3b30; color: #fff; font-size: .72rem; font-weight: 700; line-height: 1; padding: 4px 6px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+/* 下の段の「今日」 */
+#fabs .fabtoday:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: auto !important; padding: 0 26px !important; border-radius: 999px !important; color: #1c1c1e !important; font-size: 1.05rem !important; font-weight: 600 !important; }
 /* 2026-12-12: 台所の一覧・戻るボタン・右下の検索と追加のボタン */
 .backb { width: 38px; height: 38px; flex: none; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.5rem; line-height: 1; display: grid; place-items: center; padding: 0 0 3px; cursor: pointer; }
 .hubt { display: flex; align-items: center; gap: 10px; min-width: 0; } .hubt h2 { margin: 0; }
@@ -1338,6 +1382,8 @@ const shiftDay = (ds, n) => { if (typeof ds !== "string") return shiftDay0(ds, n
 const fmtDay = ds => { const d = new Date(ds + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）`; };
 // 0〜3時は前の日の続きなので「25:30」のように数える
 const nowHM = () => { const d = new Date(Date.now()), h = d.getHours(); return `${pad(h < 3 ? h + 24 : h)}:${pad(d.getMinutes())}`; };
+// 2026-12-12: 献立の画面で食事の札に添える時刻（目安）。今の時刻の赤い線も、この時刻で食事の間に入れる
+const MEAL_AT = { 朝: "7:00", 昼: "12:00", おやつ: "15:00", 夜: "19:00" };
 const MEALS = ["朝", "昼", "おやつ", "夜"], MEAL_END = { 朝: "10:30", 昼: "15:00", おやつ: "23:59", 夜: "21:30", 仕込み: "23:59" };
 const MEAL_LABEL = { 朝: "朝ごはん", 昼: "昼ごはん", おやつ: "おやつ", 夜: "夜ごはん", 仕込み: "仕込み" };
 // 仕込み（浅漬け・塩麹など）: 食べる枠とは別。その場では食べず、後の枠で作り置きとして食べる（または在庫に入れて調味料に使う）
@@ -2233,6 +2279,10 @@ function drawFabs() {
   let box = $("fabs"); if (box) box.remove();
   if (S.tab === "menu" && S.draft) return;
   box = document.createElement("div"); box.id = "fabs";
+  if (S.tab === "menu") {   // 献立の画面は、検索と追加を上の段に置き、下は「今日」（純正カレンダーと同じ）
+    box.innerHTML = `<button type="button" class="fab fabtoday" id="fabT">今日</button>`; document.body.appendChild(box);
+    $("fabT").onclick = () => { S.day = today(); S.pg = null; drawMenu(); window.scrollTo(0, 0); }; return;
+  }
   box.innerHTML = `${S.tab !== "tools" ? `<button type="button" class="fab fab2" id="fabS" aria-label="検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.4 15.4L20.5 20.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` : ""}<button type="button" class="fab" id="fabA" aria-label="追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
   document.body.appendChild(box);
   const cats = () => String(S.settings["カテゴリ"] || "冷蔵室,瞬冷凍,野菜室,冷凍庫,コンロ下").split(",").map(x => x.trim()).filter(Boolean);
@@ -2240,9 +2290,7 @@ function drawFabs() {
     if (S.tab === "stock") return openAdd(cats());
     if (S.tab === "recipes") return editRecipe(null);
     if (S.tab === "tools") return openTool("");
-    const d = S.day || today();
-    openSheet(`<h2>${fmtDay(d)}に料理を追加</h2><div style="display:grid;gap:8px">${["朝", "昼", "おやつ", "夜"].map(m => `<button class="btn ghost wide" data-am="${m}">${MEAL_LABEL[m]}</button>`).join("")}</div>`);
-    $("sheetBody").querySelectorAll("[data-am]").forEach(b => b.onclick = () => { closeSheet(); openSlot(d, b.dataset.am); });
+    addMealPick();
   };
   if ($("fabS")) $("fabS").onclick = () => {
     if (S.tab === "stock") return stockSearch();
@@ -2250,6 +2298,14 @@ function drawFabs() {
     openSearch();
   };
 }
+// 見ている日に料理を追加（朝・昼・おやつ・夜を選ぶ）
+function addMealPick() {
+  const d = S.day || today();
+  openSheet(`<h2>${fmtDay(d)}に料理を追加</h2><div style="display:grid;gap:8px">${["朝", "昼", "おやつ", "夜"].map(m => `<button class="btn ghost wide" data-am="${m}">${MEAL_LABEL[m]}</button>`).join("")}</div>`);
+  $("sheetBody").querySelectorAll("[data-am]").forEach(b => b.onclick = () => { closeSheet(); openSlot(d, b.dataset.am); });
+}
+// 今の時刻の線の時刻を、1分ごとに直す
+setInterval(() => document.querySelectorAll(".nowline span").forEach(x => { x.textContent = nowHM(); }), 30000);
 // 在庫の食材を名前で探す（タップで、その食材の画面を開く）
 function stockSearch() {
   openSheet(`<h2>🔍 食材を探す</h2><input id="skQ" type="search" placeholder="例: にんじん" autocomplete="off"><div id="skRes" style="margin-top:10px"></div>`);
@@ -3173,7 +3229,16 @@ function drawMenu() {
   $("app").classList.toggle("fill", !future && ws <= curWs);
   document.documentElement.classList.toggle("lock", !future && ws <= curWs); if (!future && ws <= curWs) window.scrollTo(0, 0);
   // 2026-11-30: 日付の行（上の帯）は、献立の案を見ている時も残す。案は、案の週を開いている時だけ出す
-  const head = `<section class="card" style="position:relative"><span class="topr">${!future && we >= today() ? `<button class="srchbtn" id="reb">🗓 変更</button>` : ""}</span>${!future ? topChips(ws) : ""}<button class="monthbtn" id="mCal">${mon}月 ▾</button><div class="daystrip" style="grid-template-columns:auto repeat(${daysS.length}, minmax(0, 1fr)) auto"><button class="nav" id="wPrev">‹</button>${daysS.map((d, i) => { const w = new Date(d + "T00:00:00").getDay(); return `<button class="dbtn${d === today() ? " today" : ""}${w === 0 ? " sun" : w === 6 ? " sat" : ""}${i === 0 ? " shop" : ""}" data-d="${d}" ${d === S.day ? "aria-current" : ""}${i === 0 ? ` title="買い物の日${shopDayTag(d) ? "（" + shopDayTag(d) + "）" : ""}"` : ""}><small>${i === 0 ? "🛒" : ""}${"日月火水木金土"[w]}</small><b>${+d.slice(8)}</b>${i === 0 ? `<em class="dhalf">夜から</em>` : i === daysS.length - 1 ? `<em class="dhalf">昼まで</em>` : ""}<i class="${S.plans.some(p => p.date === d) ? "" : "none"}"></i></button>`; }).join("")}<button class="nav" id="wNext">›</button></div><p class="shopline">🛒 買い物の日 ${+ws.slice(5, 7)}/${+ws.slice(8)}（${"日月火水木金土"[new Date(ws + "T00:00:00").getDay()]}）${shopDayTag(ws) ? `・${shopDayTag(ws)}` : ""} の夜 〜 ${+nws.slice(5, 7)}/${+nws.slice(8)}の昼</p></section>`;
+  // 2026-12-12: 上の段・週の並び・日付の行は、iPhone 純正カレンダーの見た目にする（本人の希望）
+  const IC_L = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12 15 19.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const IC_LIST = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="4.5" width="15" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5.5" y="13.5" width="15" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="2.6" cy="5" r="1" fill="currentColor"/><circle cx="2.6" cy="8" r="1" fill="currentColor"/><circle cx="2.6" cy="16" r="1" fill="currentColor"/><circle cx="2.6" cy="19" r="1" fill="currentColor"/></svg>`;
+  const IC_S = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.4 15.4L20.5 20.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  const IC_P = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  const dObj = new Date(S.day + "T00:00:00"), WJ = "日月火水木金土";
+  const head = `<section class="calhd"><div class="calbar"><button type="button" class="calpill calmon" id="mCal" aria-label="月のカレンダー">${IC_L}<span>${mon}月</span></button><span class="calpill calacts">${!future && we >= today() ? `<button type="button" id="reb" aria-label="献立を変更">${IC_LIST}</button>` : ""}<button type="button" id="mSrch" aria-label="これまでの献立を材料で探す">${IC_S}</button><button type="button" id="mAdd" aria-label="料理を追加">${IC_P}</button></span></div>
+    <div class="daystrip" style="grid-template-columns:auto repeat(${daysS.length}, minmax(0, 1fr)) auto"><button class="nav" id="wPrev" aria-label="前の区切り">‹</button>${daysS.map((d, i) => { const w = new Date(d + "T00:00:00").getDay(); return `<button class="dbtn${d === today() ? " today" : ""}${w === 0 ? " sun" : w === 6 ? " sat" : ""}${i === 0 ? " shop" : ""}" data-d="${d}" ${d === S.day ? "aria-current" : ""}${i === 0 ? ` title="買い物の日${shopDayTag(d) ? "（" + shopDayTag(d) + "）" : ""}"` : ""}><small>${WJ[w]}</small><b>${+d.slice(8)}</b>${i === 0 ? `<em class="dhalf">夜から</em>` : i === daysS.length - 1 ? `<em class="dhalf">昼まで</em>` : `<em class="dhalf"> </em>`}<i class="${S.plans.some(p => p.date === d) ? "" : "none"}"></i></button>`; }).join("")}<button class="nav" id="wNext" aria-label="次の区切り">›</button></div>
+    <div class="caldate"><b>${dObj.getFullYear()}年${dObj.getMonth() + 1}月${dObj.getDate()}日・${WJ[dObj.getDay()]}曜日</b>${!future ? topChips(ws) : ""}</div>
+    <p class="shopline">🛒 買い物の日 ${+ws.slice(5, 7)}/${+ws.slice(8)}（${WJ[new Date(ws + "T00:00:00").getDay()]}）${shopDayTag(ws) ? `・${shopDayTag(ws)}` : ""} の夜 〜 ${+nws.slice(5, 7)}/${+nws.slice(8)}の昼</p></section>`;
   const dd = S.draft && S.draft.meals ? [...new Set(S.draft.meals.map(m => m.date))].sort() : [], showDraft = dd.some(d => d >= ws && d <= we);
   const bindHead = () => {
     $("app").querySelectorAll(".dbtn").forEach(b => b.onclick = () => { S.day = b.dataset.d; S.pg = ws; drawMenu(); });
@@ -3181,6 +3246,7 @@ function drawMenu() {
     $("wNext").onclick = () => { S.day = S.pg = nws; drawMenu(); };
     $("mCal").onclick = () => openCalendar(S.day.slice(0, 7));
     if ($("mSrch")) $("mSrch").onclick = openSearch;
+    if ($("mAdd")) $("mAdd").onclick = () => addMealPick();
     const rb = $("reb"); if (rb) rb.onclick = () => openRebuild(ws);
     if ($("dfShow")) $("dfShow").onclick = () => { S.day = dd[0]; drawMenu(); window.scrollTo(0, 0); };
     bindTopChips(ws);
@@ -3197,15 +3263,16 @@ function drawMenu() {
     <section class="card daycard">
       <button type="button" class="pmq" id="pmQ" aria-label="左の印の見かた">？</button>
       <button class="kcalrow kc2" id="kcal"><span class="kr"><i class="pm">${esc(SET("人1"))}</i><span><b class="${kOk(nutP(S.day, 1).kcal, t1.kcal)}">${Math.round(nutP(S.day, 1).kcal)}</b>/${t1.kcal}<span class="kunit"> kcal</span></span></span><span class="kr"><i class="pm"></i><i class="pm">${esc(SET("人2"))}</i><span><b class="${kOk(nutP(S.day, 2).kcal, t2.kcal)}">${Math.round(nutP(S.day, 2).kcal)}</b>/${t2.kcal}<span class="kunit"> kcal</span></span></span></button>
-      <div class="mcards">${MEALS_ALL.map(m => {
+      <div class="mcards">${(() => { let nowDone = S.day !== today(); const nl = () => `<div class="nowline" aria-hidden="true"><span>${nowHM()}</span></div>`; return MEALS_ALL.map(m => {
         const list = ps.filter(p => p.meal === m), uniq = uniqPlans(list);
         if (m === SIKOMI || (!list.length && m === "おやつ")) return "";
-        if ((half === "pm" && m !== "夜") || (half === "am" && m === "夜")) return "";   // 買い出しの日は、このページの分だけ   // 2026-11-29: 仕込みは別枠にせず、夜ごはんの中に出す（夜ごはんが終わってから気づかないように）
+        if ((half === "pm" && m !== "夜") || (half === "am" && m === "夜")) return "";
+        const pre = !nowDone && MEAL_AT[m] && nowHM() < MEAL_AT[m].padStart(5, "0") ? (nowDone = true, nl()) : "";   // 買い出しの日は、このページの分だけ   // 2026-11-29: 仕込みは別枠にせず、夜ごはんの中に出す（夜ごはんが終わってから気づかないように）
         const sik = m === "夜" ? uniqPlans(ps.filter(isSik)) : [];
         const lk = uniq.some(p => { const g = gs.find(x => x.ids.includes(p.id)); return g && lacksOf(g).length; }), done = list.length && list.every(p => p.status === "作った");
         const ph = photoOf(S.day, m), kcOf = i => m === SIKOMI ? 0 : uniq.filter(p => eatsDish(p, i)).reduce((s, p) => s + (isOut(p) ? OUT_EST[m].kcal : +(recipeOf(p.recipeId) || {}).kcal || 0), 0), kc = Math.max(kcOf(1), kcOf(2));
-        return `<button class="mcard s-${m}${list.length ? "" : " empty"}${list.length && list.every(isOut) ? " out" : ""}${done ? " done" : ""}${ph ? " hasph" : ""}" data-m="${m}"${ph ? ` style="--ph:url('${ph.thumb}')"` : ""}><span class="mcbody mc2">${(R => `${R.pm}<span class="dbox"><span class="slcol dhd"><span class="slabel">${MEAL_LABEL[m]}</span>${(st => st ? `<small class="mst st-${st}">${SLT[st]}</small>` : "")(slotTypeOf(S.day, m, list))}${soloOf(S.day, m) && list.length ? `<small class="mst st-solo">${esc(soloTag(S.day, m))}</small>` : ""}</span>${R.dt || `<span class="mcempty">まだ空き</span>`}`)(mealRowsHtml(uniq, sik))}${lk ? `<span class="tag lack" style="justify-self:start">足りない材料あり</span>` : ""}${likeOnDay(S.day).some(([a, b]) => (a.date === S.day && a.meal === m) || (b.date === S.day && b.meal === m)) ? `` : ""}${(c => c ? `<span class="tag lack" style="justify-self:start">${esc(c.join("・"))}なし</span>` : "")(comboLack(S.day, m))}</span></span><span class="mcgo">›</span></button>`;
-      }).join("")}</div>
+        return pre + `<button class="mcard s-${m}${list.length ? "" : " empty"}${list.length && list.every(isOut) ? " out" : ""}${done ? " done" : ""}${ph ? " hasph" : ""}" data-m="${m}"${ph ? ` style="--ph:url('${ph.thumb}')"` : ""}><span class="mcbody mc2">${(R => `${R.pm}<span class="dbox"><span class="slcol dhd"><span class="slabel">${MEAL_LABEL[m]}</span>${MEAL_AT[m] ? `<small class="mtime">${MEAL_AT[m]}</small>` : ""}${(st => st ? `<small class="mst st-${st}">${SLT[st]}</small>` : "")(slotTypeOf(S.day, m, list))}${soloOf(S.day, m) && list.length ? `<small class="mst st-solo">${esc(soloTag(S.day, m))}</small>` : ""}</span>${R.dt || `<span class="mcempty">まだ空き</span>`}`)(mealRowsHtml(uniq, sik))}${lk ? `<span class="tag lack" style="justify-self:start">足りない材料あり</span>` : ""}${likeOnDay(S.day).some(([a, b]) => (a.date === S.day && a.meal === m) || (b.date === S.day && b.meal === m)) ? `` : ""}${(c => c ? `<span class="tag lack" style="justify-self:start">${esc(c.join("・"))}なし</span>` : "")(comboLack(S.day, m))}</span></span><span class="mcgo">›</span></button>`;
+      }).join("") + (nowDone ? "" : nl()); })()}</div>
 </section>`;
   bindHead();
   if ($("bcOpen")) $("bcOpen").onclick = openBuyCheck;
