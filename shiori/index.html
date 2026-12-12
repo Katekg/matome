@@ -151,7 +151,7 @@ html.v-trips .plus{visibility:hidden}
 .row.past>.box.card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important}
 /* 注意は⚠の絵だけ赤（文字は赤くしない。2026-12-12 本人） */
 .mt-e-warn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){color:#ff3b30!important}.row.wn .em{color:#ff3b30}
-.row .mk{display:flex;gap:3px;align-items:center;font-size:13px;flex:none;margin-left:-2px}.row .mk i{font-style:normal}.row .top small{margin-left:auto}html.editing .row .lk{display:none}
+.row .mk{display:flex;gap:3px;align-items:center;font-size:13px;flex:none;margin-left:-2px}.row .mk i{font-style:normal}.row .mk .lk.no{visibility:hidden}.row .top small{margin-left:auto}html.editing .row .lk{display:none}
 .hd{display:none}
 html.editing .seg.row:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){position:relative!important}
 html.editing .seg.row>.box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){margin-right:40px!important}
@@ -645,8 +645,8 @@ function dayHtml(day, today, nm, only) {
     // 札（移動以外）の長さは左の始まり・終わりの時刻で分かるので出さない。今いる予定の「残り」と料金だけ
     var f = fee(e), time = [on ? '残り' + span(en - nm) : (home || !ride ? '' : span(len)), f && f.v ? yen(f.v) : ''].filter(Boolean).join('・');
     // 移動も、時刻を帯の中に入れる。最後の「家に帰宅」は着いた時刻だけ
-    // 🔒（時間を変えられない）と注意（メモに ⚠️ の行がある）の印は、札の右上にまとめる。🔒が左、⚠が右（2026-12-12 本人）
-    var wn = /(^|\n)\s*⚠/.test(note(e)), mk = wn || isFixed(e) ? '<span class="mk">' + (isFixed(e) ? '<i class="lk" aria-label="時間を変えられない">🔒</i>' : '') + (wn ? '<i class="wk" aria-label="注意">⚠️</i>' : '') + '</span>' : '';
+    // 注意（メモに ⚠️ の行がある）と🔒（時間を変えられない）の印は、札の右上にまとめる。⚠が左、🔒が右。🔒がなくても🔒の場所は空けて、⚠の位置をそろえる（2026-12-12 本人）
+    var wn = /(^|\n)\s*⚠/.test(note(e)), mk = wn || isFixed(e) ? '<span class="mk">' + (wn ? '<i class="wk" aria-label="注意">⚠️</i>' : '') + (isFixed(e) ? '<i class="lk" aria-label="時間を変えられない">🔒</i>' : '<i class="lk no" aria-hidden="true">🔒</i>') + '</span>' : '';
     var st = '<div class="at s">' + clock(s) + '</div>', et = home && !list[i + 1] ? '' : '<div class="at f">' + clock(en) + '</div>';
     out += '<button class="seg row' + (ride ? ' ride' : '') + (past ? ' past' : '') + (on ? ' now' : '') + (isFixed(e) ? ' fix' : '') + (t.icon === '⚠️' ? ' wn' : '') + '" data-id="' + esc(e.id) + '"' +
       (ride ? '' : ' style="flex-grow:' + len + '"') + '>' + st + '<div class="em"><span>' + t.icon + '</span></div>' + et +
