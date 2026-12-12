@@ -5315,8 +5315,10 @@ function scaleSubText(text, a) {
   const m = String(text || "").match(/^([^＝]*?)(大さじ|小さじ|カップ)\s*(\d+(?:と\d+\/\d+|\/\d+|\.\d+)?)＝(.+)$/), q = String(a || "").match(/(大さじ|小さじ|カップ)\s*(\d+(?:と\d+\/\d+|\/\d+|\.\d+)?)/);
   if (!m || !q) return "";
   const base = numOf(m[3]) * TSP[m[2]], need = numOf(q[2]) * TSP[q[1]]; if (!base || !need) return "";
-  const r = need / base; if (Math.abs(r - 1) < 1e-6) return text;
-  return `${q[1]}${q[2]}＝` + m[4].replace(/(大さじ|小さじ|カップ)\s*(\d+(?:と\d+\/\d+|\/\d+|\.\d+)?)/g, (_, u, n) => fmtTsp(numOf(n) * TSP[u] * r));
+  const r = need / base;
+  // 2026-12-12: 代わりに使う物は、さじではなくグラムで出す（「少々」「小さじ1/4」では量れない。本人の希望）。重さが分からない物だけ、さじのまま
+  const gfmt = g => g < 1 ? `${Math.max(0.1, Math.round(g * 10) / 10)}g` : `${Math.round(g * 2) / 2}g`;
+  return `${q[1]}${q[2]}＝` + m[4].replace(/([^＋＝]*?)(大さじ|小さじ|カップ)\s*(\d+(?:と\d+\/\d+|\/\d+|\.\d+)?)/g, (_, nm, u, n) => { const t = numOf(n) * TSP[u] * r, g = nm ? gramsOf(nm, `小さじ${Math.round(t * 1000) / 1000}`) : null; return g > 0 ? `${nm} 約${gfmt(g)}` : `${nm}${fmtTsp(t)}`; });
 }
 function dashiSub(n0, sb, a) {
   { const t = scaleSubText(sb.amount, a); if (t && !(n0 === "だし" && /和風だし顆粒/.test(sb.use))) return t; }
