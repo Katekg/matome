@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v381';
+  var CACHE = 'matome-v382';
   try {
     var rc = window.caches;
     if (rc) {
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '381', updOff = false, updLast = 0, updNew = false;
+  var SVER = '382', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1438,6 +1438,13 @@
       css += '#gLike' + N + '{background:linear-gradient(180deg,#c49ea3,#a3777d)!important}.goal.ok' + N + '{background:linear-gradient(180deg,#9fb59a,#6f8a6a)!important}';
       [['#d93025', '#b58e92'], ['#1e8e3e', '#8fa88a'], ['#f29900', '#b89878'], ['#1a73e8', '#8c9ab3'], ['#a142f4', '#9a8dae'], ['#e8710a', '#a39c90'], ['#12b5cb', '#7fa3a3'], ['#c5221f', '#a07479']].forEach(function (p) { css += '.av[style*="' + p[0] + '"]' + N + '{background:' + p[1] + '!important}'; });
     }
+    // 青は「押す所・選んでいる所」だけ。押せない飾りや、2番目のボタンは灰色にする（2026-12-12 本人の希望）
+    if (PAL && FACE === 'sakuhin') css += '.dline' + N + '{border-left-color:#d1d1d6!important}.dday' + N + ',.dhead .dnm' + N + ',.panel h3' + N + ',.tonight h3' + N + ',.bubble.ai strong' + N + '{color:#1c1c1e!important}.tonight' + N + ',.netbox' + N + '{border-color:#d8d8dc!important}' +
+      '.newb' + N + '{background:#8e8e93!important}.watch' + N + '{color:#6c6c70!important;border-color:#c7c7cc!important}.numb' + N + '{color:#1c1c1e!important;border-color:#c7c7cc!important}';
+    if (PAL && (FACE === 'kakeibo' || FACE === 'shomo')) css += '.sbtn.ghost2' + N + '{color:#3a3a3c!important;box-shadow:inset 0 0 0 1px #c7c7cc!important}';
+    if (PAL && FACE === 'kondate') css += '.kcalrow b.kok' + N + '{color:#1c1c1e!important}';
+    if (PAL && FACE === 'shiori') css += '#stamp' + N + '{color:#8e8e93!important;border-color:#c7c7cc!important}';
+    if (PAL && FACE === 'squat') css += '.dot' + N + '{background:#8c9ab3!important}.tag' + N + '{color:#6c6c70!important;background:#ececf0!important}';
     if (FACE === 'kakeibo') css += '.ios' + N + '{--ink2:#000!important;--mut2:#8a8a8e!important;--sep:#d8d8dc!important}';
     if (FACE === 'shomo') css += 'html:not(.pc) #subnav' + N + '{background:#f2f2f7!important;border:0!important;box-shadow:none!important}html:not(.pc) #subnav .subtabs' + N + '{background:#e3e3e8!important;border-radius:999px!important;border:0!important;padding:3px!important;gap:0!important;margin:0 16px!important}#subnav .subtabs > *' + N + '{background:transparent!important;color:#000!important;border-radius:999px!important}#subnav .subtabs > [aria-current="page"]' + N + ',#subnav .subtabs > [aria-selected="true"]' + N + ',#subnav .subtabs > .on' + N + ',#subnav .subtabs > .active' + N + '{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.12)!important}';
     if (FACE === 'sakuhin') css += '.pbar i.av' + N + '{background:#e5e5ea!important}.nmore' + N + ',.setcol a.linkbtn' + N + '{box-shadow:none!important;background:transparent!important}.dline' + N + ',.dayc' + N + '{border-top:0!important;border-right:0!important;border-bottom:0!important}.dayc' + N + '{border:0!important}';
