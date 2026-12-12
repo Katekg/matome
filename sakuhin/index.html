@@ -161,6 +161,42 @@ html.pc.csopen .qbar { position: relative; z-index: 22; }
 #cs .hd h2:not(#_) { margin: 0; display: block; text-align: center; font-size: 17px; }
 #cs .cap { font-size: 13px; font-weight: 700; color: #8a8a8e; padding: 6px 4px; }
 #cs .cands.csin { border: 0; padding: 0; margin: 0; }
+/* 2026-12-12: 最初の画面＝4つの一覧の表、一覧＝左右になぞる行（さんぽっどキャストと同じ形）。青い点＝見られる・未視聴 */
+.hrows { background: var(--surface); border-radius: 16px; padding: 0 16px; margin: 6px 0 8px; }
+.hrow { display: flex; align-items: center; gap: 14px; height: 54px; text-decoration: none; color: var(--ink); font-size: 17px; position: relative; }
+.hrow + .hrow::before { content: ""; position: absolute; left: 40px; right: 0; top: 0; border-top: .5px solid var(--line); }
+.hrow i { flex: none; width: 26px; height: 26px; color: var(--accent); display: grid; place-items: center; }
+.hrow i svg { display: block; width: 26px; height: 26px; }
+.hrow span { flex: 1; white-space: nowrap; }
+.hrow .unb { flex: none; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: #007aff; color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.hrow em { font-style: normal; font-size: 15px; color: #8a8a8e; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hrow em::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 10px; border-top: 2px solid #c7c7cc; border-right: 2px solid #c7c7cc; transform: rotate(45deg); }
+.hnote { margin: 0 6px; font-size: 12.5px; }
+html.skhome #fbtn:not(#_), html.skhome #flab:not(#_) { visibility: hidden; }
+.bhead { display: flex; align-items: center; gap: 4px; margin: 2px 0 2px -6px; }
+.bhead .bback { flex: none; width: 38px; height: 38px; display: grid; place-items: center; color: var(--accent); border-radius: 50%; }
+.bhead .bback svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.bhead h2 { flex: 1; margin: 0; font-size: 1.45rem; line-height: 1.3; }
+.bhead h2 small { margin-left: 8px; font-size: 14px; font-weight: 600; color: #8a8a8e; }
+.bhead .bsrt { flex: none; font-size: 12.5px; font-weight: 600; color: #8a8a8e; }
+.flist { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+.swr { position: relative; overflow: hidden; touch-action: pan-y; border-radius: var(--r-md); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.swr .swu { position: absolute; inset: 0; display: none; align-items: center; justify-content: space-between; padding: 0 18px; color: #fff; font-size: 14px; font-weight: 700; border-radius: inherit; }
+.swr.gr .swu { display: flex; background: #007aff; } .swr.gl .swu { display: flex; background: #ff3b30; }
+.swr.gr .swb, .swr.gl .swa { visibility: hidden; }
+.swr.full .swu span { transform: scale(1.12); }
+.swr .swf { position: relative; padding-left: 15px; background: var(--bg); border-radius: inherit; }
+.list .swr .swf { background: var(--bg); }
+.swr.bk .swf { transition: transform .26s cubic-bezier(.25, .9, .3, 1); }
+.swr .sdot { position: absolute; left: 2px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #007aff; transform: scale(0); transition: transform .2s; }
+.swr.new .sdot { transform: scale(1); }
+.swr .badm { position: absolute; left: 0; top: 50%; width: 14px; height: 14px; margin-top: -7px; color: #ff3b30; display: grid; }
+.swr .badm svg { width: 14px; height: 14px; }
+.swr.bad .swf > :not(.badm) { opacity: .6; }
+.rrow { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; }
+.rrow b { font-size: 15.5px; line-height: 1.4; }
+#listBox > .rechead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+
 html.csopen #netBtn svg { transform: rotate(45deg); transition: transform .15s; }
 html.csopen .qbar.hasq #netBtn svg { transform: none; }
 html.qtyping:not(.pc) #netBtn svg:not(#_) { transform: rotate(45deg); transition: transform .15s; }   /* キーボードが出ている間は×（押すとキーボードを下げる） */
