@@ -4211,7 +4211,7 @@ const wasteAmt = P => wasteRaw(P).reduce((a, x) => a + (gramsOf(x.s.name, x.left
 const buyKey = P => { const nb = nextWeekOf(weekStartOf(today())); return JSON.stringify(shopItems(P.filter(p => p.date < nb || (p.date === nb && /^(朝|昼|おやつ)$/.test(p.meal)))).map(i => i.name + (i.buy || []).join("+")).sort()); };
 function forceSafe(trial, rows) { const a = wasteRaw(trial).length, b = wasteRaw().length; if (a > b || (a === b && wasteAmt(trial) >= wasteAmt() - 1e-6)) return false;   /* 余る物の数が減るか、同じ数でも量が減るとき */
   if (buyKey(trial) !== buyKey(S.plans)) return false;   /* 買い足しが要る案はだめ */
-  const wss = [...new Set(rows.map(q => weekStartOf(q.date)))], bud = P => wss.reduce((a, ws) => a + weekCheck(ws, P).list.filter(z => z.lv === "ng" && z.k === "予算").length, 0); return bud(trial) <= bud(S.plans); }
+  const over = P => Math.max(0, -mfOf(P).diff); return over(trial) <= over(S.plans) + 1; }   /* 2026-12-12: 予算は「こえる額」で見る（数で見ていて、すでにこえている額が増えるのを止められなかった） */
 // 少しだけ余る食材は、その食材を使う料理（期限までに作る物）を少し多めに作って使い切る（1.5倍まで）
 function moreFix(l) { const out = [], t = today();
   l.forEach(x => S.plans.filter(p => p.date >= t && p.date <= x.s.exp && !isLo(p) && p.status !== "作った" && !isOut(p)).forEach(p => { const r = recipeOf(p.recipeId); if (!r) return;
@@ -9134,7 +9134,7 @@ async function chainFitRun(ws) {
   const cur = weekStartOf(today()), n = SRV ? 1 : Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)); let any = false;
   planBar("予算・栄養・余りを見て、献立を仕上げています"); keepAwake("plan", true);
   try { for (let round = 0; round < (SRV ? 1 : 3); round++) {
-    const sig = pjSig(), J = { chain: true, ws, ws0: ws > cur ? nextWeekOf(cur) : ws, at: Date.now(), ids: [], end: nextWeekOf(ws), tl: SRV ? SRV.tl : 200000 };
+    const sig = pjSig(), J = { chain: true, ws, ws0: mfOf().diff < 0 ? cur : ws > cur ? nextWeekOf(cur) : ws, at: Date.now(), ids: [], end: nextWeekOf(ws), tl: SRV ? SRV.tl : 200000 };
     const rs = (await Promise.all(Array.from({ length: n }, () => planWorker(null, null, null, J).catch(() => null)))).filter(r => r && r.rows); if (!rs.length) break;
     const r = rs.sort((x, y) => x.e - y.e)[0]; if (SRV) SRV.last = { e: r.e, e0: r.e0, n: r.n }; if (pjSig() !== sig) continue; if (!r.rows.length || r.e > r.e0 - 30) break;
     const meals = r.rows.map(p => ({ date: p.date, meal: p.meal, dish: p.title, recipe_id: p.recipeId, people: +p.people || 2, leftover: isLo(p), ...(+p.who ? { who: +p.who } : {}) }));
@@ -9183,6 +9183,8 @@ async function chainPlan() {
       if (!ok || !hasWeekPlans(ws)) break;
       await chainFitRun(ws);
     }
+    /* 2026-12-12: 組み終わっても今月の食費が予算をこえるときは、今の区切りから月末の区切りまでをまとめて仕上げ直す（区切りごとの仕上げだけでは、こえたまま残っていた） */
+    if (mfOf().diff < 0) { const me = weekStartOf(today().slice(0, 8) + String(new Date(+today().slice(0, 4), +today().slice(5, 7), 0).getDate()).padStart(2, "0")); if (hasWeekPlans(me)) await chainFitRun(me); }
   } catch (e) { console.warn("chainPlan", e); }
   CHAIN = false; lsDel("chainGo"); draw();
 }
