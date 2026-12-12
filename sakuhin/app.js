@@ -1791,7 +1791,7 @@ function drawHome() {
   const c = boxCounts(), sub = { follow: "未視聴", cand: "新着", queue: "今すぐ見られる" };
   el.innerHTML = `<div class="hrows">${BOXES.map(b => `<a class="hrow" href="#box-${b}"><i>${micon(HICON[b])}</i><span>${BOXL[b]}</span>${c[b][1] ? `<b class="unb" aria-label="${sub[b]} ${c[b][1]}件">${c[b][1]}</b>` : ""}<em></em></a>`).join("")}</div>
     <div class="hrows"><a class="hrow" id="recLog" href="../hibi/?kind=${encodeURIComponent("映像,本")}"><i>${micon("cal")}</i><span>見た・読んだの記録</span><em>日々記録帳</em></a></div>
-    <p class="note hnote">青い数字は、追いかけ＝未視聴、追いかけ候補＝新着、観たい＝今すぐ見られる作品の数です。</p>`;
+    <p class="note hnote">右の数字は、追いかけ＝未視聴、追いかけ候補＝新着、観たい＝今すぐ見られる作品の数です。</p>`;
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("#recLog"); if (!a) return; e.preventDefault(); location.replace(a.getAttribute("href")); });   // アプリを移るときは、履歴に残さない
 function drawBhead() {
