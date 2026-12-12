@@ -134,7 +134,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v476';
+  var CACHE = 'matome-v477';
   try {
     var rc = window.caches;
     if (rc) {
@@ -542,7 +542,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '476', updOff = false, updLast = 0, updNew = false;
+  var SVER = '477', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1435,9 +1435,16 @@
     var C = g('CWHO'); if (C) C.forEach(function (x) { x[2] = swap(x[2]); });
     var S = g('S'), R = g('render'); if (APP === 'kakeibo' && S && S.ready >= 2 && R) try { R(); } catch (e) { }
   }
+  // 2026-12-12: 共通の見た目（字の大きさ・色など）は、ページを読み終わってから当てていたので、アプリを切り替えた直後に、元の小さめの字で一瞬描かれてから大きくなり、ぐらついて見えた。
+  //   <body> ができた瞬間（<head> の見た目を全部読んだあと＝今までと同じ順番）に当てる
+  function earlyStyle() {
+    if (document.getElementById('mtBase') || !document.head) return;
+    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = lk(UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR + DLGFIX + titleCss() + (FACE === 'hibi' ? MONCSS : '')); document.head.appendChild(stl);
+    try { lookA(); } catch (e) { }
+  }
   function start() {
     try { palJs(); } catch (e) { }
-    var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = lk(UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR + DLGFIX + titleCss() + (FACE === 'hibi' ? MONCSS : '')); document.head.appendChild(stl); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
+    earlyStyle(); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:' + (LOOK ? '#f2f2f7' : '#000') + ';z-index:40;pointer-events:none'; document.body.appendChild(bd); }
@@ -1526,6 +1533,7 @@
   }
   // 上のアプリのタブは、ページを読み始めてすぐ（中身より先に）出す。あとから出すと、移った直後に一瞬消えて見えるため
   if (APP !== 'home') { if (document.body) topPaint(); else try { var tmo = new MutationObserver(function () { if (document.body) { tmo.disconnect(); try { topPaint(); } catch (e) { } } }); tmo.observe(document.documentElement, { childList: true }); } catch (e) { } }
+  if (document.body) earlyStyle(); else try { var emo = new MutationObserver(function () { if (document.body) { emo.disconnect(); try { earlyStyle(); } catch (e) { } } }); emo.observe(document.documentElement, { childList: true }); } catch (e) { }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 
   window.MATOME = core;
