@@ -1057,7 +1057,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // ===== テスト版（URLに ?test を付けて開く・2026-11-25）=====
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 2;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 3;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -8738,11 +8738,15 @@ function chainFit(J) {
 }
 function chainFit0(J) {
   let nIt = 0; const orig = S.plans, t0 = Date.now(), TL = J.tl || 200000, W = []; for (let w = weekStartOf(today()), i = 0; i < 8 && w <= J.ws; w = nextWeekOf(w), i++) if (w >= (J.ws0 || J.ws)) W.push(w);
-  const inR = p => p.meal !== "おやつ" && W.some(w => inWeek(w, p));
+  // 2026-12-12: 今日のもう過ぎた食事は替えない。買い物のあとの今の区切り（次の買い物の日の昼まで）は、在庫だけで作れる料理にしか替えない
+  //   （Google側の仕上げが、記録していない今日の朝ごはんを替え、きなこ・ぽん酢・すりごまを買う献立にしていた）
+  const tD = today(), cw = weekStartOf(tD), nbD = nextWeekOf(cw), inCur = p => tD > cw && (p.date < nbD || (p.date === nbD && /^(朝|昼|おやつ)$/.test(p.meal)));
+  const inR = p => p.meal !== "おやつ" && W.some(w => inWeek(w, p)) && !(p.date === tD && nowHM() > MEAL_END[p.meal]);
   try {
     let P = S.plans.slice(); const byId = new Map(P.map(p => [p.id, p])), G = {};
-    dishCands(J, P, inR, r => DEAR_RE.test(r.title + ingsOf(r).map(i => i.name).join()) ? 0 : 1).forEach(c => { const r = recipeOf(c.rows[0].recipeId), old = byId.get(c.rm[0]); if (!r || !old || (loClass(r) === "one" && old.meal !== "朝") || (old.meal === "夜" && kindOf(r) === "主菜" && (+r.p || 0) < MAIN_P_MIN) || potOver(r, c.rm.reduce((t, id) => t + (+(byId.get(id) || {}).people || 2), 0))) return; (G[c.rm[0]] = G[c.rm[0]] || []).push({ rid: r.id, t: r.title, ids: c.rm, y: recipeYen(r) }); });
+    dishCands(J, P, inR, r => DEAR_RE.test(r.title + ingsOf(r).map(i => i.name).join()) ? 0 : 1).forEach(c => { const r = recipeOf(c.rows[0].recipeId), old = byId.get(c.rm[0]); if (!r || !old || (inCur(old) && !stockOnlyR(r)) || (loClass(r) === "one" && old.meal !== "朝") || (old.meal === "夜" && kindOf(r) === "主菜" && (+r.p || 0) < MAIN_P_MIN) || potOver(r, c.rm.reduce((t, id) => t + (+(byId.get(id) || {}).people || 2), 0))) return; (G[c.rm[0]] = G[c.rm[0]] || []).push({ rid: r.id, t: r.title, ids: c.rm, y: recipeYen(r) }); });
     const ks = Object.keys(G); ks.forEach(k => G[k].sort((x, y) => x.y - y.y));
+    const curBuy = Q => shopItems(Q.filter(p => p.date < nbD || (p.date === nbD && /^(朝|昼|おやつ)$/.test(p.meal)))).length, buy0 = curBuy(P);
     const E = Q => planScore(Q, W); let cy = shopYen(P), cur = E(P); const e0 = cur, cap = cy + monthForecast(null, P).diff - 100; let best = { P, cur };
     // 1〜3品をでたらめに選んで替え、点が下がれば採る（はじめのうちは、少し上がる替え方も採って、行き止まりを抜ける）
     while (ks.length && Date.now() - t0 < TL) { nIt++; SHC_.clear();   // 買い物リストの控えは、1つの案を見ている間だけ使う
@@ -8752,6 +8756,7 @@ function chainFit0(J) {
       if (Math.random() < .08) { const l = Q.filter(p => inR(p) && notYet(p) && +p.people > 2 && !isLo(p)); if (l.length) { const x = l[Math.floor(Math.random() * l.length)]; Q = Q.map(p => p === x ? { ...p, people: "2" } : p); } }
       if ([...ch.values()].some(c => { const ds = Q.filter(p => p.recipeId === c.rid), mine = new Set(c.ids); return ds.some(p => !mine.has(p.id) && ds.some(q => mine.has(q.id) && Math.abs(dayDiff(p.date, q.date)) <= REPEAT_D)); })) continue;
       const y = shopYen(Q); if (y > Math.max(cap, cy + T * .6)) continue;
+      if (tD > cw && [...ch.keys()].some(id => inCur(byId.get(id))) && curBuy(Q) > buy0) continue;   // 今の区切りで買う物は増やさない
       const f = E(Q); if (f < cur || Math.random() < Math.exp((cur - f) / Math.max(8, T * .35))) { P = Q; cur = f; cy = y; if (cur < best.cur) best = { P, cur }; }
     }
     const rows = best.P.filter(p => { const q = byId.get(p.id); return q && (q.recipeId !== p.recipeId || q.people !== p.people); });
