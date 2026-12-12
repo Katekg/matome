@@ -72,28 +72,26 @@ main{flex:1 0 auto;padding-bottom:calc(var(--qb) + 66px)}
 .gapd[open]>summary::after{content:"▴"}
 .day .ph{float:right;width:38px;height:38px;object-fit:cover;border-radius:8px;margin-left:6px;background:var(--line)}
 .morebtn{display:block;margin:12px auto;color:var(--sub);font-size:13px;padding:8px 16px;border:1px solid var(--line);border-radius:99px}
-/* 2026-12-11 一覧はiPhoneのメールのような行：左に日付の列（縦にそろえる）、右に太い題とうすい2行。月ごとに1枚の白い面に入れ、行のあいだは細い線 */
-.grp{background:var(--card);border-radius:20px;overflow:hidden;margin-bottom:4px}
-.ln{display:grid;grid-template-columns:60px minmax(0,1fr);padding-left:14px;align-items:stretch}
-.ln>.dt{font-size:13px;font-weight:700;line-height:1.3;text-align:left;padding:11px 0;align-self:start;white-space:nowrap}
-.ln>.dt small{display:block;font-weight:400;color:var(--sub);font-size:11px}
-.ln>.dt small.sun{color:#d0453e}.ln>.dt small.sat{color:var(--sat)}.ln>.dt small.now{color:var(--acc);font-weight:700}
-.ln>.bd{display:flex;align-items:center;gap:10px;text-align:left;min-width:0;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);min-height:48px}
-.grp>.ln:last-child>.bd,.grp>.lgap:last-child:not([open])>summary>.bd,.grp>.lgap[open]:last-child>.ln:last-child>.bd{border-bottom:0}
-.bd .tx{flex:1;min-width:0}
-.bd .tt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15.5px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
-.bd .pv{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.4;color:var(--sub);overflow-wrap:anywhere;margin-top:1px}
-.bd .pv b{color:#b58a00;font-weight:400;letter-spacing:-1px}
-.bd img{width:46px;height:46px;flex:none;object-fit:cover;border-radius:10px;background:var(--line)}
-.bd .cv{flex:none;color:var(--faint);font-size:20px;line-height:1}
-.ln.no>.dt{font-weight:400;color:var(--sub)}.ln.no>.dt small{display:inline;margin-left:4px}
-.ln.no>.bd{color:var(--faint);min-height:0;padding:9px 12px 9px 0;font-size:13px}.ln.no>.dt{padding:9px 0}
-.lgap>summary{list-style:none;cursor:pointer}.lgap>summary::-webkit-details-marker{display:none}
-.lgap>summary.no>.bd{color:var(--sub)}.lgap>summary>.dt i{display:block;font-style:normal;font-size:11px;line-height:.9;padding-left:10px}
-.lgap>summary .cv{transform:rotate(90deg)}.lgap[open]>summary .cv{transform:rotate(-90deg)}
+/* 2026-12-12 一覧はiPhoneのカレンダーの形（本人の希望）：日付は見出しの1行（今日だけ赤）、その下に1件1行（左に種類の絵・題・右に★と写真）。何も書いていない日は見出しだけ */
+.dh{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;font-size:15px;font-weight:700;padding:16px 4px 7px;color:var(--ink)}
+.dh small{font-size:12px;font-weight:400;color:var(--sub)}
+.dh.now{color:#ff3b30}.dh.now small{color:#ff3b30}
+.dh.no{font-size:13px;font-weight:400;color:var(--sub);padding:9px 4px 3px}.dh.no .bar{color:var(--faint)}
+.dgap>summary{list-style:none;cursor:pointer}.dgap>summary::-webkit-details-marker{display:none}
+.dgap>summary .cv{margin-left:auto;color:var(--faint);transform:rotate(90deg);font-size:18px;line-height:1}.dgap[open]>summary .cv{transform:rotate(-90deg)}
+.dgap[open]{padding-left:10px}
+.grp{background:var(--card);border-radius:16px;overflow:hidden}
+.ln{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 14px;min-height:48px}
+.grp>*+*{box-shadow:inset 48px 0 0 var(--card),inset 0 1px 0 var(--line)}
+.ln .ic{flex:none;width:24px;display:grid;place-items:center;color:var(--acc);font-size:18px;line-height:1}
+.ln .tx{flex:1;min-width:0}
+.ln .tt{display:block;font-size:16px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln.dia .tt{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.ln .pv{display:block;font-size:13px;color:var(--sub);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.ln .st{flex:none;color:#b58a00;font-size:12px;letter-spacing:-1px}
+.ln img{flex:none;width:36px;height:36px;object-fit:cover;border-radius:8px;background:var(--line)}
 .ln form{flex:1;display:flex;gap:8px;align-items:center;min-width:0}
 .ln form input{flex:1;min-width:0;font-size:16px;padding:4px 0}
-.mh{font-size:17px;font-weight:800;padding:12px 2px 6px}
 /* 記録の一覧 */
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -348,37 +346,35 @@ function byDate() { var m = {}; S.list.forEach(function (r) { if (!r.date || r.i
 function dayLabel(s) { var d = dOf(s); return md(s) + '（' + WD[d.getDay()] + '）'; }
 var OPENGAP = {};   // 開いた「記録なし」のまとまり（描き直しても開いたままにする）
 document.addEventListener('toggle', function (e) { var g = e.target && e.target.dataset && e.target.dataset.gap; if (g) OPENGAP[g] = e.target.open; }, true);
-// 一覧の1行（メールのような形）。左＝日付（その日の2つ目からは出さない）、右＝題・うすい2行・写真
-function dtOf(s, first, t) {
-  if (!first) return '<span class="dt"></span>';
-  if (!s) return '<span class="dt"><small>日付なし</small></span>';
-  var d = dOf(s), w = d.getDay(), n = diff(t, s);
-  return '<button class="dt" data-day="' + s + '" aria-label="' + md(s) + 'の一言を書く">' + md(s) + '<small class="' + (n === 0 ? 'now' : w === 0 ? 'sun' : w === 6 ? 'sat' : '') + '">' + (n === 0 ? '今日 ' : n === 1 ? '昨日 ' : '') + WD[w] + '</small></button>';
+// 一覧（iPhoneのカレンダーの形）。見出し＝「12月12日・土曜日」（今日は赤）、押すとその日の日記を書ける。その下の白い面に1件1行
+function dayName(s, t) { var d = dOf(s); return (s.slice(0, 4) !== t.slice(0, 4) ? d.getFullYear() + '年' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日・' + WD[d.getDay()] + '曜日'; }
+function dhOf(s, t) {
+  if (!s) return '<div class="dh">日付なし</div>';
+  var n = diff(t, s);
+  return '<button class="dh' + (n === 0 ? ' now' : '') + '" data-day="' + s + '">' + dayName(s, t) + (n === 0 ? '<small>今日</small>' : n === 1 ? '<small>昨日</small>' : '') + '</button>';
 }
-function line(r, first, t) {
+function line(r) {
   var p = photosOf(r)[0], body = (r.body || '').split('\n').filter(function (x) { return x.trim() && !/^[^：:]{1,24}[：:]\s*$/.test(x); }).join(' ');   // ひな形の「著者：」だけの行は出さない
-  var pv = [r.tags, r.memo, r.place, body].filter(Boolean).join('・').slice(0, 160);
-  return '<div class="ln">' + dtOf(r.date, first, t) + '<button class="bd" data-id="' + r.id + '"><span class="tx"><span class="tt">' + (emoOf(r) ? emoOf(r) + ' ' : '') + esc(r.title || '（名前なし）') + '</span>' +
-    (r.rating || pv ? '<span class="pv">' + (r.rating ? '<b>' + stars(r.rating) + '</b> ' : '') + esc(pv) + '</span>' : '') + '</span>' + (p ? '<img data-ph="' + p.t + '" alt="">' : '') + '<span class="cv">›</span></button></div>';
+  var pv = [r.tags, r.memo, r.place, body].filter(Boolean).join('・').slice(0, 120), ic = emoOf(r).slice(0, 2) || EMO['日記'];
+  return '<button class="ln' + (onlyDia(r) ? ' dia' : '') + '" data-id="' + r.id + '"><span class="ic">' + ic + '</span><span class="tx"><span class="tt">' + esc(r.title || '（名前なし）') + '</span>' + (pv ? '<span class="pv">' + esc(pv) + '</span>' : '') + '</span>' +
+    (r.rating ? '<span class="st">' + stars(r.rating) + '</span>' : '') + (p ? '<img data-ph="' + p.t + '" alt="">' : '') + '</button>';
 }
 function drawDays() {
-  var m = byDate(), t = today(), h = '<div class="grp">', first = Object.keys(m).sort()[0] || t, span = Math.max(14, diff(t, first)), lim = Math.min(span, nDays), mon = dOf(t).getMonth();
-  var rs0 = (m[t] || []).slice().sort(function (a, b) { return isDia(b) - isDia(a); }), has = rs0.some(isDia);
-  if (!has) h += '<div class="ln">' + dtOf(t, true, t) + '<div class="bd"><form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"><button class="btn">書く</button></form></div></div>';
-  h += rs0.map(function (r, i) { return line(r, has && i === 0, t); }).join('');
-  // 何も書いていない日が3日以上続く所は、左に新しい日〜古い日を縦に並べて1行にまとめる（押すと1日ずつ出る）
+  var m = byDate(), t = today(), h = '', first = Object.keys(m).sort()[0] || t, span = Math.max(14, diff(t, first)), lim = Math.min(span, nDays);
+  var srt = function (a, b) { return isDia(b) - isDia(a); }, rs0 = (m[t] || []).slice().sort(srt), has = rs0.some(isDia);
+  h += dhOf(t, t) + '<div class="grp">' + (has ? '' : '<div class="ln"><span class="ic">' + EMO['日記'] + '</span><form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"><button class="btn">書く</button></form></div>') + rs0.map(line).join('') + '</div>';
+  // 何も書いていない日は見出しだけ。3日以上続く所は「12月9日〜12月1日　記録なし（9日）」の1行にまとめる（押すと1日ずつ出る）
   var gap = [], flush = function () {
-    if (gap.length >= 3) h += '<details class="lgap"' + (OPENGAP[gap[0].s] ? ' open' : '') + ' data-gap="' + gap[0].s + '"><summary class="ln no"><span class="dt">' + md(gap[0].s) + '<i>〜</i>' + md(gap[gap.length - 1].s) + '</span><span class="bd"><span class="tx">記録なし（' + gap.length + '日）</span><span class="cv">›</span></span></summary>' + gap.map(function (g) { return g.h; }).join('') + '</details>';
+    if (gap.length >= 3) { var a = dOf(gap[0].s), b = dOf(gap[gap.length - 1].s); h += '<details class="dgap"' + (OPENGAP[gap[0].s] ? ' open' : '') + ' data-gap="' + gap[0].s + '"><summary class="dh no">' + (b.getMonth() + 1) + '月' + b.getDate() + '日〜' + (a.getMonth() === b.getMonth() ? '' : (a.getMonth() + 1) + '月') + a.getDate() + '日　記録なし（' + gap.length + '日）<span class="cv">›</span></summary>' + gap.map(function (g) { return g.h; }).join('') + '</details>'; }
     else h += gap.map(function (g) { return g.h; }).join('');
     gap = [];
   };
   for (var i = 1; i <= lim; i++) {
-    var s = addDays(t, -i), d = dOf(s), rs = (m[s] || []).slice().sort(function (a, b) { return isDia(b) - isDia(a); });
-    if (d.getMonth() !== mon) { flush(); mon = d.getMonth(); h += '</div><div class="mh">' + d.getFullYear() + '年' + (mon + 1) + '月</div><div class="grp">'; }
-    if (!rs.length) { gap.push({ s: s, h: '<div class="ln no">' + dtOf(s, true, t) + '<button class="bd" data-day="' + s + '">―</button></div>' }); continue; }
-    flush(); h += rs.map(function (r, k) { return line(r, k === 0, t); }).join('');
+    var s = addDays(t, -i), rs = (m[s] || []).slice().sort(srt);
+    if (!rs.length) { gap.push({ s: s, h: '<button class="dh no" data-day="' + s + '">' + dayName(s, t) + (i === 1 ? '<small>昨日</small>' : '') + '<span class="bar">―</span></button>' }); continue; }
+    flush(); h += dhOf(s, t) + '<div class="grp">' + rs.map(line).join('') + '</div>';
   }
-  flush(); h += '</div>';
+  flush();
   if (lim < span) h += '<button class="morebtn" id="moreDays">もっと前を見る</button>';
   // 2026-12-09: 「今日の一言」を打っている途中に、裏の読み込みで画面が描き直されても、打った字と入力の位置が消えないようにする。書きかけは端末にも残す（閉じても戻る）
   var o = $('tin'), had = o && document.activeElement === o, pos = had ? o.selectionStart : 0, dr = ls.get('hibiDraft', null);
@@ -391,9 +387,9 @@ function drawRecs() {
   list.sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || isDia(b) - isDia(a) || (b.created || '').localeCompare(a.created || ''); });
   if (!list.length) h += '<p class="empty">' + (F.q.trim() ? '見つかりませんでした。' : 'まだ記録がありません。右下の＋から追加できます。') + '</p>';
   list.slice(0, F.n).forEach(function (r) {
-    var k = r.date ? r.date.slice(0, 7) : 'x';
-    if (k !== mon) { h += (mon === null ? '' : '</div>') + (mon === null && k === t.slice(0, 7) ? '' : '<div class="mh">' + (r.date ? +k.slice(0, 4) + '年' + +k.slice(5) + '月' : '日付のない記録') + '</div>') + '<div class="grp">'; mon = k; last = null; }
-    h += line(r, last === null || last !== r.date, t); last = r.date || '';
+    var k = r.date || '';
+    if (k !== mon) { h += (mon === null ? '' : '</div>') + dhOf(k, t) + '<div class="grp">'; mon = k; }
+    h += line(r);
   });
   if (list.length) h += '</div>';
   if (list.length > F.n) h += '<button class="morebtn" id="moreRecs">ほか' + (list.length - F.n) + '件も表示</button>';
