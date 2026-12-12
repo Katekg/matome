@@ -143,15 +143,15 @@ html:not(.pc) .dcol{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:0 12
 .plus{flex:none;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#007aff}
 html.v-trips .plus{visibility:hidden}
 /* 2026-12-12（本人の希望）：動かせない予定（固定）は枠に色を塗る。下の✏️で編集にすると、予定の右に ≡ が出て、上下に動かすと並び替えと時刻のつめ直しができる */
-.row.fix:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#fff3df!important;box-shadow:inset 0 0 0 2.5px #ff9f0a!important;border-radius:18px!important}
+/* 2026-12-12：オレンジはやめて、ごく薄い灰色の地と🔒の絵にする（全アプリの色の決まり：強い色は青と赤だけ。固定は注意ではないので目立たせない） */
+.row.fix:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#efeff2!important;box-shadow:inset 0 0 0 1px #d8d8dc!important;border-radius:18px!important}
 .row.fix>.box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important}
-.row.fix>.box .top b::after{content:" 🔒";font-size:.85em}
+.row .lk{font-style:normal;font-weight:400;font-size:.85em;color:#6e6e73;margin-left:4px}html.editing .row .lk{display:none}
 .hd{display:none}
 html.editing .seg.row:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){position:relative!important}
 html.editing .seg.row>.box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){margin-right:40px!important}
 html.editing .hd{display:grid;place-items:center;position:absolute;right:0;top:0;bottom:0;width:44px;font-size:22px;line-height:1;color:#8a8a8e;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;z-index:2}
 html.editing .row.fix .hd{font-size:15px;cursor:default}
-html.editing .row.fix>.box .top b::after{content:""}
 .dvl.ed .row{flex:0 0 58px!important}.dvl.ed .row.ride{flex:0 0 46px!important}
 .dvl.ed::before,.dvl.ed::after{flex:0 0 0}
 /* 2026-12-12：押した瞬間に移動の行（徒歩4分など）を消すと、押さえた予定が上へ跳んだので、消さずにうすくするだけにする（本人） */
@@ -640,10 +640,11 @@ function dayHtml(day, today, nm, only) {
     // 札（移動以外）の長さは左の始まり・終わりの時刻で分かるので出さない。今いる予定の「残り」と料金だけ
     var f = fee(e), time = [on ? '残り' + span(en - nm) : (home || !ride ? '' : span(len)), f && f.v ? yen(f.v) : ''].filter(Boolean).join('・');
     // 移動も、時刻を帯の中に入れる。最後の「家に帰宅」は着いた時刻だけ
+    var lk = isFixed(e) ? '<i class="lk" aria-label="時間を変えられない">🔒</i>' : '';   // 名前の横に🔒（時間を変えられない予定。時刻の列はせまくて重なるので、すぐ右の名前の横に）
     var st = '<div class="at s">' + clock(s) + '</div>', et = home && !list[i + 1] ? '' : '<div class="at f">' + clock(en) + '</div>';
     out += '<button class="seg row' + (ride ? ' ride' : '') + (past ? ' past' : '') + (on ? ' now' : '') + (isFixed(e) ? ' fix' : '') + '" data-id="' + esc(e.id) + '"' +
       (ride ? '' : ' style="flex-grow:' + len + '"') + '>' + st + '<div class="em"><span>' + t.icon + '</span></div>' + et +
-      '<div class="box' + (ride ? '' : ' card sq') + '"><div class="in"><div class="top"><b>' + (stamped(e) ? '<i class="seal">💮</i>' : '') + esc(t.name) + '</b><small>' + (ride ? esc(time) : time.replace('・', '<br>')) + '</small></div>' +
+      '<div class="box' + (ride ? '' : ' card sq') + '"><div class="in"><div class="top"><b>' + (stamped(e) ? '<i class="seal">💮</i>' : '') + esc(t.name) + lk + '</b><small>' + (ride ? esc(time) : time.replace('・', '<br>')) + '</small></div>' +
       (!ride && memo ? '<div class="m">' + esc(memo) + '</div>' : '') + '</div></div>' + (editMode ? '<span class="hd" aria-label="' + (isFixed(e) ? '固定' : '上下に動かす') + '">' + (isFixed(e) ? '🔒' : '≡') + '</span>' : '') + '</button>';
     shown = en;
   });
@@ -1391,7 +1392,8 @@ function legSheet(e) {
 // ≡ を指で動かす（離すまで、ほかの予定が場所を空けて見せる）
 $('list').addEventListener('pointerdown', function (ev) {
   var h = ev.target.closest('.hd'); if (!h || !editMode || ordering || drag) return;
-  var row = h.closest('.row'); if (!row || row.classList.contains('fix')) return;
+  var row = h.closest('.row'); if (!row) return;
+  if (row.classList.contains('fix')) { ev.preventDefault(); dragEnd = Date.now(); return toast('🔒 この予定は時間を変えられません（固定を外すときは予定を押す）'); }
   ev.preventDefault();
   document.documentElement.classList.add('dragging');
   var box = row.parentElement, rows = [].slice.call(box.querySelectorAll('.row')), rs = rows.map(function (x) { return x.getBoundingClientRect(); });
