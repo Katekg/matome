@@ -280,6 +280,15 @@ html.qtyping:not(.pc) #dbar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px
 mark.fm{background:#ffe36b;border-radius:3px}mark.fm.cur{background:#ff9f0a;color:#000}
 .det:not(#_){padding-bottom:calc(var(--qb) + 72px)}
 .mkbtn:not(#_){bottom:calc(var(--qb) + 64px)}
+/* 2026-12-12（4回目）：メールと同じスワイプ。左から右＝開封／未開封、右から左＝フラグ。☆はフラグに（残しておく印。好みも少し上がる）。一覧の右上に時刻・昨日・曜日 */
+.rbg:not(#_){background:#007aff;color:#fff;padding:0 22px}.rbg.fl:not(#_){background:#ff9500;justify-content:flex-end}
+.rbg svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rbg .ff{fill:#fff}
+.l2:not(#_){display:flex;align-items:center;gap:6px}.l2 .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rfl{flex:none;width:17px;height:17px}.rfl svg{width:17px;height:17px;fill:none;stroke:#ff9500;stroke-width:2;stroke-linejoin:round}.rfl .ff,#dStar2.on .ff{fill:#ff9500}
+#dbar #dStar2.on:not(#_){background:#ffedd6;color:#ff9500}#dbar #dStar2.on svg{fill:none}
+.unread .tm:not(#_){color:var(--sub);font-weight:400}
+.flr svg.flagc:first-child{color:#ff9500}
+html:not(.pc) .list:not(.days){margin-top:4px}
 #qbar .cir:not(#_),#qbar .qp,#qbar .fw{corner-shape:round!important;background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
 #qbar .cir{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0}
 #qbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
@@ -364,7 +373,7 @@ html.pc .chiprow .chips{top:calc(var(--sat) + var(--toph,60px) + 18px)}
   <button type="button" class="cir" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
 </div>
 <div id="dbar">
-  <div class="dpill"><button type="button" data-r="-1" aria-label="バッド"><svg viewBox="0 0 24 24"><g transform="rotate(180 12 12)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g></svg></button><button type="button" data-r="1" aria-label="グッド"><svg viewBox="0 0 24 24"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></svg></button><button type="button" data-r="2" aria-label="とてもグッド"><svg viewBox="-2 0 30 24" style="width:28px"><g transform="translate(-3 2) scale(.8)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g><g transform="translate(6 -1) scale(.8)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g></svg></button><button type="button" id="dStar2" aria-label="お気に入り"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17l-5.6 3.2 1.2-6.3L3 9.6l6.3-.8z"/></svg></button></div>
+  <div class="dpill"><button type="button" data-r="-1" aria-label="バッド"><svg viewBox="0 0 24 24"><g transform="rotate(180 12 12)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g></svg></button><button type="button" data-r="1" aria-label="グッド"><svg viewBox="0 0 24 24"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></svg></button><button type="button" data-r="2" aria-label="とてもグッド"><svg viewBox="-2 0 30 24" style="width:28px"><g transform="translate(-3 2) scale(.8)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g><g transform="translate(6 -1) scale(.8)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g></svg></button><button type="button" id="dStar2" aria-label="フラグ"><svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4.5h11.5l-2.3 4 2.3 4H6z" class="ff"/></svg></button></div>
   <div class="qp"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="dq" type="search" enterkeyhint="search" placeholder="記事の中を探す" aria-label="記事の中を探す" autocomplete="off"><span id="dqn"></span><span id="dqnav"><button type="button" id="dqUp" aria-label="前の一致"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" id="dqDn" aria-label="次の一致"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></span></div>
   <button type="button" class="cir" id="dqend" aria-label="記事の中の検索をやめる"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <button type="button" class="cir" id="dGear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -462,7 +471,18 @@ function run(fn,args,ok,ng){
     .then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);(ok||function(){})(j.r)}).catch(fail);
 }
 function lv(){var n=Math.min(10,Math.max(1,Number(D.settings.level)||1));return {n:n,reps:LEVELS[n-1][0],sets:LEVELS[n-1][1],rest:LEVELS[n-1][2],tempo:LEVELS[n-1][3]}}
-function fmtTime(t){if(!t)return'';var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return d.getHours()+':'+('0'+d.getMinutes()).slice(-2);return (d.getMonth()+1)+'月'+d.getDate()+'日'}
+/* 時刻の出し方（iPhoneのメールと同じ）：今日＝時刻、昨日、1週間以内＝曜日、それより前＝日付 */
+function fmtTime(t){if(!t)return'';var d=new Date(t),n=new Date(),a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate()),k=Math.round((b-a)/86400000);
+  if(k<=0)return d.getHours()+':'+('0'+d.getMinutes()).slice(-2);if(k===1)return'昨日';if(k<7)return '日月火水木金土'.charAt(d.getDay())+'曜日';
+  return d.getFullYear()===n.getFullYear()?(d.getMonth()+1)+'月'+d.getDate()+'日':d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()}
+var FLAG='<svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4.5h11.5l-2.3 4 2.3 4H6z" class="ff"/></svg>';
+/* 開封・未開封：記事を開いただけでは開封にしない。一覧で左から右へスワイプして切り替える。
+   未開封に戻した印はこの端末に覚える（サーバーの「既読」は付けるだけなので） */
+var UNR=lsGet('snUnread',{});
+function isRead(a){return !!a.read&&!UNR[a.id]}
+function toggleRead(id){var a=byId(id);if(!a)return;
+  if(isRead(a)){UNR[id]=1}else{delete UNR[id];if(!a.read){a.read=true;run('setRead',[id])}}
+  lsSet('snUnread',UNR);cacheSave();renderList()}
 function allArts(){var m={};D.articles.forEach(function(a){m[a.id]=a});(saved||[]).forEach(function(a){if(!m[a.id])m[a.id]=a});return Object.keys(m).map(function(k){return m[k]})}
 function byId(id){var a=allArts();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null}
 /* 好みの言葉が見出しかキーワードに含まれていれば加点（部分一致） */
@@ -476,7 +496,7 @@ function whyHtml(a){
   if(revisit[a.id])h+='<br>点がマイナスの話題ですが、興味が戻ったか確かめるため、久しぶりに混ぜて出しています。';
   if(a.kind==='関連')h+='<br>マーカー「'+esc(a.rel||'')+'」の関連記事です。';
   if(a.kind==='共有')h+='<br>自分で共有した記事です。';
-  return h+'<small>👍・☆・じっくり読む（40秒以上）・開く で点が上がり、👎・すぐ閉じる（5秒未満）・一覧で3回見て開かない で下がります。</small>';
+  return h+'<small>👍・フラグ・じっくり読む（40秒以上）・開く で点が上がり、👎・すぐ閉じる（5秒未満）・一覧で3回見て開かない で下がります。</small>';
 }
 /* 2026-12-04：👍以外の動き（読んだ時間・見送り）もサーバーに送って好みに反映する。1つの記事につき1回だけ */
 var dwell={id:null,t0:0,acc:0},hiddenAt=0;
@@ -503,7 +523,7 @@ function hasMarker(id){return D.markers.some(function(m){return m.id===id})}
 /* ---------- 一覧 ---------- */
 var revisit={};
 /* 2026-12-09：スマホ幅では印だけ（👍☆🖍👎）にして、6つが1行に収まるようにする。パソコン版は字も出す */
-var CHIPS=[['all','すべて'],['rec','おすすめ'],['good','👍','グッド'],['star','☆','お気に入り'],['rel','🖍','関連・マーカー'],['bad','👎','バッド']];
+var CHIPS=[['all','すべて'],['rec','おすすめ'],['good','👍','グッド'],['star','🚩','フラグ付き'],['rel','🖍','関連・マーカー'],['bad','👎','バッド']];
 function renderChips(){drawBar();$('chips').innerHTML=CHIPS.map(function(c){return '<button class="chip'+(c[2]?' ic':'')+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'"'+(c[2]?' title="'+c[2]+'" aria-label="'+c[2]+'"':'')+'>'+c[1]+(c[2]?'<span class="cx"> '+c[2]+'</span>':'')+'</button>'}).join('')}
 $('chips').onclick=function(e){var b=e.target.closest('.chip');if(b)setFilter(b.dataset.f)};
 function setFilter(f){filter=f;if((f==='star'||f==='rel'||f==='good')&&!saved)loadSaved();$('qbar').classList.remove('qopen');renderChips();renderList();$('scr').scrollTop=0}
@@ -524,12 +544,12 @@ function drawBar(){
   if(query||document.activeElement===$('q'))$('qbar').classList.add('qopen');else $('qbar').classList.remove('qopen');
   $('qx').hidden=!query;
 }
-var FICON={all:'<path d="M4 6h16M4 12h16M4 18h16"/>',rec:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 17v4M17 19h4"/>',good:'<path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>',star:'<path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17l-5.6 3.2 1.2-6.3L3 9.6l6.3-.8z"/>',rel:'<path d="m14 4 6 6-8 8H8l-2-2v-4z"/><path d="M4 21h8"/>',bad:'<path transform="rotate(180 12 12)" d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>'};
+var FICON={all:'<path d="M4 6h16M4 12h16M4 18h16"/>',rec:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 17v4M17 19h4"/>',good:'<path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>',star:'<path d="M6 21V4"/><path d="M6 4.5h11.5l-2.3 4 2.3 4H6z" fill="currentColor"/>',rel:'<path d="m14 4 6 6-8 8H8l-2-2v-4z"/><path d="M4 21h8"/>',bad:'<path transform="rotate(180 12 12)" d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>'};
 function openFilter(){
   var ck='<svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
   $('sheet').className='sheet flt';
   $('sheet').innerHTML='<div class="flhd"><span></span><b>フィルタ</b><button type="button" class="flok" aria-label="決定"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></div><div class="fltl">表示する記事:</div><div class="flg">'+
-    CHIPS.map(function(c){return '<button type="button" class="flr" data-f="'+c[0]+'" aria-pressed="'+(filter===c[0])+'"><svg viewBox="0 0 24 24">'+FICON[c[0]]+'</svg><span>'+(c[2]||c[1])+'</span>'+ck+'</button>'}).join('')+'</div>';
+    CHIPS.map(function(c){return '<button type="button" class="flr" data-f="'+c[0]+'" aria-pressed="'+(filter===c[0])+'"><svg viewBox="0 0 24 24"'+(c[0]==='star'?' class="flagc"':'')+'>'+FICON[c[0]]+'</svg><span>'+(c[2]||c[1])+'</span>'+ck+'</button>'}).join('')+'</div>';
   $('modal').classList.add('on');sheet0=sheetSnap();
   $('sheet').querySelector('.flok').onclick=closeModal;
   Array.prototype.forEach.call($('sheet').querySelectorAll('.flr'),function(b){b.onclick=function(){
@@ -584,18 +604,18 @@ function avatar(a){
 }
 function rowHtml(a){
   var tag=a.kind==='共有'?'<span class="tag" style="background:#e6f4ea;color:#146c2e">共有</span>':(filter==='rec'&&revisit[a.id])?'<span class="tag" style="background:#fde7d9;color:#9a4a12">久しぶり</span>':a.kind==='おすすめ'?'<span class="tag">おすすめ</span>':a.kind==='関連'?'<span class="tag">関連</span>':'';
-  return '<div class="row'+(a.read?'':' unread')+'" data-id="'+esc(a.id)+'"><div class="rbg">👎 バッド</div><div class="fg">'+avatar(a)+
+  return '<div class="row'+(isRead(a)?'':' unread')+'" data-id="'+esc(a.id)+'"><div class="rbg"></div><div class="fg">'+avatar(a)+
     '<div class="mn"><div class="l1"><span class="src">'+esc(a.source)+'</span><span class="tm">'+fmtTime(a.added)+'</span><span class="dot"></span></div>'+
-    '<div class="l2">'+tag+esc(a.title)+'</div><div class="l3"><span class="ld">'+esc(a.lead)+'</span><button class="st'+(a.star?' on':'')+'" data-star="1">'+(a.star?'★':'☆')+'</button></div></div></div></div>';
+    '<div class="l2"><span class="tt">'+tag+esc(a.title)+'</span>'+(a.star?'<span class="rfl" aria-label="フラグ付き">'+FLAG+'</span>':'')+'</div><div class="l3"><span class="ld">'+esc(a.lead)+'</span></div></div></div></div>';
 }
 function dayLabel(t){if(!t)return'日付なし';var d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
   if(d.toDateString()===n.toDateString())return'今日';if(d.toDateString()===y.toDateString())return'昨日';return(d.getMonth()+1)+'月'+d.getDate()+'日'}
 function dayGroups(it){var h='',cur=null;it.forEach(function(a){var l=dayLabel(a.added);if(l!==cur){if(cur!==null)h+='</div>';h+='<div class="dh">'+l+'</div><div class="grp">';cur=l}h+=rowHtml(a)});return h+'</div>'}
 function renderList(){
   var it=listItems();
-  var days=it.length>1&&it.every(function(x,i){return !i||(it[i-1].added||0)>=(x.added||0)});
-  $('list').classList.toggle('days',!!(days||it.length===1));
-  $('list').innerHTML=it.length?((days||it.length===1)?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(savedBusy?'探しています…':query.trim()?'「'+esc(query.trim())+'」の記事は見つかりませんでした':filter==='all'?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
+  var days=false&&it.length>1&&it.every(function(x,i){return !i||(it[i-1].added||0)>=(x.added||0)});
+  $('list').classList.toggle('days',!!days);
+  $('list').innerHTML=it.length?(days?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(savedBusy?'探しています…':query.trim()?'「'+esc(query.trim())+'」の記事は見つかりませんでした':filter==='all'?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
   var n=[];
   if(!D.hasKey)n.push('<div class="note">Geminiのキーがまだ設定されていないため、記事を要約できません。</div>');
   $('notes').innerHTML=n.join('');
@@ -608,24 +628,24 @@ $('list').addEventListener('click',function(e){
   openDetail(id,listItems().map(function(x){return x.id}));
 });
 
-/* 右スワイプで👎 */
+/* 一覧のスワイプ（iPhoneのメールと同じ）：左から右＝開封／未開封、右から左＝フラグ。幅の4分の1より引くと切り替わる */
 (function(){
-  var sx=0,sy=0,row=null,fg=null,dx=0,mode='';
-  $('list').addEventListener('touchstart',function(e){row=e.target.closest('.row');if(!row)return;fg=row.querySelector('.fg');sx=TP(e).x;sy=TP(e).y;dx=0;mode='';delete row.dataset.swiped},{passive:true});
+  var sx=0,sy=0,row=null,fg=null,bg=null,dx=0,mode='',side=0;
+  var MAIL='<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
+  $('list').addEventListener('touchstart',function(e){row=e.target.closest('.row');if(!row)return;fg=row.querySelector('.fg');bg=row.querySelector('.rbg');sx=TP(e).x;sy=TP(e).y;dx=0;mode='';side=0;delete row.dataset.swiped},{passive:true});
   $('list').addEventListener('touchmove',function(e){
     if(!row)return;var x=TP(e).x-sx,y=TP(e).y-sy;
     if(!mode){if(Math.abs(x)>10&&Math.abs(x)>Math.abs(y)*1.3)mode='h';else if(Math.abs(y)>10)mode='v'}
-    if(mode!=='h')return;dx=Math.max(0,x);fg.style.transition='none';fg.style.transform='translateX('+dx+'px)';
+    if(mode!=='h')return;dx=x;var sd=dx>0?1:-1;
+    if(sd!==side){side=sd;var a=byId(row.dataset.id)||{};bg.className='rbg'+(sd<0?' fl':'');
+      bg.innerHTML=sd>0?MAIL+(isRead(a)?'未開封':'開封'):(a.star?'フラグを外す':'フラグ')+FLAG}
+    fg.style.transition='none';fg.style.transform='translateX('+dx+'px)';
   },{passive:true});
   $('list').addEventListener('touchend',function(){
     if(!row||mode!=='h'){row=null;return}
-    var r=row,f=fg,id=r.dataset.id;r.dataset.swiped='1';setTimeout(function(){delete r.dataset.swiped},300);
-    f.style.transition='transform .2s';
-    if(dx>r.offsetWidth*0.33){
-      f.style.transform='translateX(100%)';
-      setTimeout(function(){r.style.transition='height .2s';r.style.height=r.offsetHeight+'px';requestAnimationFrame(function(){r.style.height='0px'});setTimeout(function(){setRating(id,-1,true)},220)},200);
-    }else f.style.transform='';
-    row=null;
+    var r=row,f=fg,id=r.dataset.id,go=Math.abs(dx)>r.offsetWidth*0.25,d=dx;r.dataset.swiped='1';setTimeout(function(){delete r.dataset.swiped},300);
+    f.style.transition='transform .2s';f.style.transform='';row=null;
+    if(go)setTimeout(function(){if(d>0)toggleRead(id);else toggleStar(id)},180);
   });
 })();
 
@@ -650,7 +670,6 @@ var navIds=[],backStack=[];
 function openDetail(id,ids){
   var a=byId(id);if(!a)return;var first=!curId;if(first)listScroll=$('scr').scrollTop;curId=id;
   if(ids)navIds=ids;if(navIds.indexOf(id)<0)navIds=[id];
-  if(!a.read){a.read=true;run('setRead',[id]);cacheSave()}
   dwellStart(id);
   document.documentElement.classList.add('indet');$('listView').style.display='none';$('detView').classList.add('on');renderDetail();$('scr').scrollTop=0;
   if(first)history.pushState({d:1},'');
