@@ -1012,7 +1012,10 @@ loadW();renderChips();renderList();updateGoals();
 load();
 setInterval(function(){if(!curId&&document.visibilityState==='visible')load()},600000);
 window.onerror=function(m,s,l){toast('エラー：'+m+' ('+l+')')};
+/* 2026-12-12：ニュースとレーニングの検索から ?open=記事 で開かれたら、その記事を開く */
+(function(){var id='';try{id=new URLSearchParams(location.search).get('open')||''}catch(e){}if(!id)return;var t0=Date.now();(function w(){if(D&&D.articles&&byId(id)){openDetail(id,[id]);return}if(Date.now()-t0<15000)setTimeout(w,150)})()})();
 })();
+
 </script>
 </body>
 </html>

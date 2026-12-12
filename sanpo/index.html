@@ -204,10 +204,32 @@ header #gear:not(#_):not(#_):not(#_){display:none!important}
 body.rt #fab,body.playing #fab{display:none}
 #scr main{padding-bottom:84px}
 html.pc #fab{right:24px;bottom:20px}
+/* 2026-12-12：ぜんぶの検索（ポッドキャスト・YouTube・スクワットニュース）。作品鑑賞帳の検索窓と同じく、押すとすぐ打てて、キーボードのすぐ上に出る */
+#sbar{display:none;position:fixed;left:var(--qx,8.4vw);right:var(--qx,8.4vw);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:22;gap:8px;align-items:center}
+html.srch #sbar{display:flex}html.srch #fab{display:none}
+html.srch.styping #sbar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px)}
+#sbar .spill{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:9px;height:48px;box-sizing:border-box;padding:0 6px 0 15px;border-radius:99px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
+#sbar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+#sq{flex:1 1 0;min-width:0;height:44px;font-size:16px;border:0;background:none;outline:0;padding:0;margin:0;color:#1c1c1e;-webkit-appearance:none;appearance:none}#sq::-webkit-search-cancel-button{display:none}
+#sqx{flex:none;width:36px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;color:#aeaeb2}#sqx[hidden]{display:none}
+#sclose{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;border:0;background:rgba(255,255,255,.88);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
+#sres{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 50px);bottom:0;z-index:20;background:#f2f2f7;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px calc(max(12px,env(safe-area-inset-bottom,0px)) + 76px);box-sizing:border-box}
+html.styping #sres{bottom:var(--kb,0px);padding-bottom:76px}
+html.pc #sres{top:0}
+#sres h3{font-size:13px;font-weight:600;color:var(--sub,#6c6c70);margin:16px 4px 6px}
+#sres .sg{background:#fff;border-radius:16px;overflow:hidden}
+#sres .sr{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:10px 12px;font:inherit;color:#1c1c1e;border-top:.5px solid #e5e5ea}#sres .sr:first-child{border-top:0}
+#sres .sr img{flex:none;width:44px;height:44px;border-radius:8px;object-fit:cover;background:#e5e5ea}
+#sres .sr div{min-width:0;flex:1}#sres .sr b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#sres .sr span{display:block;font-size:12.5px;color:#8a8a8e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#sres .snet{color:#007aff;font-weight:600}
+#sres .sempty{color:#8a8a8e;font-size:14px;text-align:center;margin:28px 0}
 </style>
 </head>
 <body>
-<div id="fab"><button type="button" class="cir" id="fabFind" aria-label="番組をさがす"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button type="button" class="cir" id="fabGear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.830 2.830l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+<div id="sres" hidden></div>
+<div id="sbar"><div class="spill"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="sq" type="search" placeholder="ポッドキャスト・YouTube・ニュース" enterkeyhint="search" autocomplete="off" aria-label="ぜんぶから検索"><button type="button" id="sqx" aria-label="消す" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="m9 9 6 6M15 9l-6 6" stroke="#fff"/></svg></button></div><button type="button" class="cir" id="sclose" aria-label="検索をやめる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="fab"><button type="button" class="cir" id="fabFind" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button type="button" class="cir" id="fabGear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.830 2.830l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 <div id="scr">
   <header>
     <button class="ib" id="back" aria-label="もどる" hidden>‹</button>
@@ -998,7 +1020,50 @@ function editFields(ans, style) {
     }, function (x) { toast('保存できませんでした：' + x.message); });
   });
 }
-$('fabFind').onclick = function () { go('find'); };
+// ---- ぜんぶの検索 ----
+$('fabFind').onclick = function () {
+  document.documentElement.classList.add('srch'); $('sres').hidden = false;
+  $('sq').focus();   // 押したその場で打てるように（iPhone は押した直後でないとキーボードが出ない）
+  sRun();
+};
+function sClose() { $('sq').blur(); document.documentElement.classList.remove('srch', 'styping'); $('sres').hidden = true; }
+$('sclose').onclick = function () { $('sq').value = ''; sClose(); };
+$('sqx').onclick = function () { $('sq').value = ''; $('sq').focus(); sRun(); };
+$('sq').addEventListener('input', function () { clearTimeout(sRun.t); sRun.t = setTimeout(sRun, 120); });
+$('sq').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('sq').blur(); } });
+window.addEventListener('mt:home', function () { if (document.documentElement.classList.contains('srch')) sClose(); });
+function sNorm(t) { return String(t || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 96); }); }
+var SHIT = {};
+function sRun() {
+  var q = $('sq').value.trim(), ws = sNorm(q).split(/\s+/).filter(Boolean), out = '', n = 0;
+  $('sqx').hidden = !q;
+  if (!ws.length) { $('sres').innerHTML = '<p class="sempty">番組・動画・ニュースの名前やことばを入れてください</p>'; return; }
+  var hit = function (parts) { var t = sNorm(parts.join(' ')); return ws.every(function (w) { return t.indexOf(w) >= 0; }); };
+  var grp = function (title, rows) { if (!rows.length) return; n += rows.length; out += '<h3>' + title + '（' + rows.length + '）</h3><div class="sg">' + rows.slice(0, 30).join('') + '</div>'; };
+  SHIT = {};
+  var row = function (k, id, img, t1, t2) { return '<button type="button" class="sr" data-k="' + k + '" data-id="' + esc(id) + '">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '<div><b>' + esc(t1) + '</b><span>' + esc(t2) + '</span></div></button>'; };
+  var eps = D ? (D.eps || []).concat(D.arch || []) : [];
+  grp('Apple Podcast', eps.filter(function (e) { return hit([e.title, e.show, e.about]); }).map(function (e) { SHIT['ep:' + e.id] = e; return row('ep', e.id, e.art, e.title, [e.show, whenText((e.at || e.date || '').slice(0, 10))].filter(Boolean).join('・')); }));
+  var vs = D && D.yt ? (D.yt.videos || []).concat(D.yt.arch || []) : [];
+  grp('YouTube', vs.filter(function (v) { return hit([v.title, v.ch, v.about]); }).map(function (v) { SHIT['yt:' + v.id] = v; return row('yt', v.id, 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg', v.title, v.ch || ''); }));
+  var sn = lsGet('sn_cache', null), arts = sn && Array.isArray(sn.articles) ? sn.articles : [];
+  grp('スクワットニュース', arts.filter(function (a) { return hit([a.title, a.lead, a.source, a.keywords]); }).sort(function (x, y) { return (y.added || 0) - (x.added || 0); }).map(function (a) { return row('sn', a.id, '', a.title, a.source || ''); }));
+  if (!n) out = '<p class="sempty">「' + esc(q) + '」は、今の一覧とニュースにはありませんでした</p>';
+  out += '<h3>新しい番組</h3><div class="sg"><button type="button" class="sr" data-k="net"><div><b class="snet">「' + esc(q) + '」でネットの番組をさがす</b><span>見つけた番組を「次も聞く」にできます</span></div></button></div>';
+  $('sres').innerHTML = out;
+}
+$('sres').addEventListener('click', function (e) {
+  var b = e.target.closest('.sr'); if (!b) return; var k = b.dataset.k;
+  if (k === 'net') { var q = $('sq').value.trim(); sClose(); go('find'); $('findIn').value = q; if (q) $('findForm').requestSubmit ? $('findForm').requestSubmit() : $('findForm').onsubmit({ preventDefault: function () { } }); return; }
+  if (k === 'sn') { try { sessionStorage.setItem('mtParent:squat', 'sanpo'); } catch (x) { } location.replace('../squat/?open=' + encodeURIComponent(b.dataset.id)); return; }
+  $('sq').blur(); var x = SHIT[k + ':' + b.dataset.id]; if (x) openItem(k, x);
+});
+// キーボードが出ている間は、検索窓をキーボードのすぐ上に、結果を見えている範囲に（作品鑑賞帳と同じ）
+(function () {
+  var vv = window.visualViewport, root = document.documentElement; if (!vv) return;
+  var fit = function () { var a = document.activeElement, on = !!(a && a.id === 'sq') && vv.scale < 1.05, kb = on ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0; root.classList.toggle('styping', on); root.style.setProperty('--kb', kb + 'px'); };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); document.addEventListener('focusin', fit); document.addEventListener('focusout', function () { setTimeout(fit, 60); });
+})();
 $('fabGear').onclick = function () { $('gear').onclick(); };
 // 散歩の記録：日々記録帳を「散歩」でしぼった形で開く
 $('goSquat').onclick = function () { M.enter('squat'); };   // 左のはしから戻ると、ここの最初の画面へ
