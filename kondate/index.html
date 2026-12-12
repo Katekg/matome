@@ -130,6 +130,7 @@ html:not(.pc) #tabs:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(
 html:not(.pc) #tabs:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) button[aria-current] { background: #e9e9ee !important; color: #007aff !important; }
 html:not(.pc) #tabs:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) button::before { width: 21px !important; height: 21px !important; margin: 0 auto 1px !important; }
 html:not(.pc) #tabs:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .badge { transform: scale(.85); }
+html:not(.pc) #tabs:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before { display: none !important; }   /* 共通部品の白い下敷き（古い幅のまま残って二重に見えていた）は出さない */
 #fabs { position: fixed; left: 28px; bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 6px)); z-index: 16; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 2px 12px rgba(0, 0, 0, .12); }
 #fabs .fab, #fabs .fab2 { width: 50px; height: 43px; border-radius: 999px; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; background: none; box-shadow: none; color: #1c1c1e; }
 #fabs svg { width: 23px; height: 23px; pointer-events: none; }
