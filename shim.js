@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v481';
+  var CACHE = 'matome-v482';
   try {
     var rc = window.caches;
     if (rc) {
@@ -543,7 +543,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '481', updOff = false, updLast = 0, updNew = false;
+  var SVER = '482', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1442,6 +1442,25 @@
     if (document.getElementById('mtBase') || !document.head) return;
     var stl = document.createElement('style'); stl.id = 'mtBase'; stl.textContent = lk(UICSS + (APP === 'home' ? '' : RAILCSS + (RAILFIX[APP] || '')) + (FIXCSS[APP] || '') + (FACE !== APP && FIXCSS[FACE] || '') + (SHAPE[FACE] || '') + (TABCSS[FACE] || '') + (HOMEPOS[FACE] || '') + (FRAME[FACE] || '') + LOADCSS + EMCSS + EMVAR + DLGFIX + titleCss() + (FACE === 'hibi' ? MONCSS : '')); document.head.appendChild(stl);
     try { lookA(); } catch (e) { }
+    try { fadeIn(); } catch (e) { }
+  }
+  // 2026-12-13（本人の希望・設定アプリの開き方のように）: アプリを開いたとき・切り替えたとき、中身をばらばらに出さず、そろうまで隠しておいて、まとめてふわっと出す。
+  //   そろった＝「読み込み中」の札が無く、画面が 0.15 秒動かなくなったとき。上のアプリの一覧（#mtTop）と上の帯は隠さない。読み込み中の輪（#mtSpin）は html の直下なので見える。
+  //   何かがおかしくても 5 秒たったら必ず出す
+  function fadeIn() {
+    var R = document.documentElement, HID = 'body > :not(#mtTop):not(#mtBand):not(#topband)';
+    var st = document.createElement('style'); st.id = 'mtFadeCss';
+    st.textContent = 'html.mtFade ' + HID + '{opacity:0!important}@media (prefers-reduced-motion:no-preference){html.mtIn ' + HID + '{transition:opacity .3s ease-out!important}}';
+    document.head.appendChild(st); R.classList.add('mtFade');
+    var t0 = Date.now(), last = Date.now(), done = false, mo = null;
+    function show() { if (done) return; done = true; try { mo && mo.disconnect(); } catch (e) { }
+      R.classList.add('mtIn'); requestAnimationFrame(function () { R.classList.remove('mtFade'); setTimeout(function () { R.classList.remove('mtIn'); }, 450); }); }
+    setTimeout(show, 5000);
+    try { mo = new MutationObserver(function () { last = Date.now(); }); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { }
+    (function tick() { if (done) return; var now = Date.now();
+      var loading = document.querySelector('.mt-loading,.mt-loading-full,#mtSpin');
+      var txt = 0; try { var k = document.body.children; for (var i = 0; i < k.length && txt < 10; i++) if (k[i].id !== 'mtTop' && !/^mt/.test(k[i].id || '')) txt += (k[i].textContent || '').trim().length; } catch (e) { }
+      if ((!loading && txt >= 10 && now - last >= 150 && now - t0 >= 60) || now - t0 > 4000) show(); else setTimeout(tick, 40); })();
   }
   function start() {
     try { palJs(); } catch (e) { }
