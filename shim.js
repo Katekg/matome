@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v485';
+  var CACHE = 'matome-v486';
   try {
     var rc = window.caches;
     if (rc) {
@@ -543,7 +543,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '485', updOff = false, updLast = 0, updNew = false;
+  var SVER = '486', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1459,27 +1459,35 @@
     function txt(list) { var t = ''; for (var i = 0; i < list.length && t.length < 200; i++) { var n = list[i]; if (n.nodeType === 1 && /^mt/.test(n.id || '')) continue; t += n.textContent || ''; } return t; }
     function inMt(el) { for (var e = el; e && e !== document.body; e = e.parentElement) if (/^mt/.test(e.id || '')) return true; return false; }
     function release() { var now = Date.now();
-      held = held.filter(function (h) { if (now - last < 60 && now - h.t < 450) return true;
+      held = held.filter(function (h) { if (now - last < 40 && now - h.t < 400) return true;
         try { h.a.cancel(); h.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); } catch (e) { } return false; });
-      if (held.length) setTimeout(release, 30); }
+      if (held.length) setTimeout(release, 20); }
     new MutationObserver(function (ms) {
       var now = Date.now(); if (now - armT > 600) return; last = now;
       if (document.documentElement.classList.contains('mtFade')) return;
       var ae = document.activeElement; if (ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
       var by = new Map();
       ms.forEach(function (m) { var el = m.target; if (el.nodeType !== 1 || inMt(el)) return;
-        var g = by.get(el); if (!g) { g = { o: '', n: '' }; by.set(el, g); }
-        if (m.type === 'childList') { g.o += txt(m.removedNodes); g.n += txt(m.addedNodes); }
+        var g = by.get(el); if (!g) { g = { o: '', n: '', rem: [], add: [] }; by.set(el, g); }
+        if (m.type === 'childList') { g.o += txt(m.removedNodes); g.n += txt(m.addedNodes);
+          m.removedNodes.forEach(function (n) { if (n.nodeType === 1) g.rem.push(n); }); m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && !/^mt/.test(n.id || '')) g.add.push(n); }); }
         else if (m.attributeName === 'hidden' && m.oldValue !== null && !el.hidden) { g.n += el.textContent || ''; g.show = true; } });
       var cands = [];
       by.forEach(function (g, el) { if (g.n.trim().length < 20) return; if (!g.show && norm(g.o) === norm(g.n)) return; cands.push(el); });
       cands = cands.filter(function (el) { return !cands.some(function (o) { return o !== el && o.contains(el); }) && !held.some(function (h) { return h.el === el || h.el.contains(el); }); });
       if (!cands.length) return;
-      var vw = innerWidth, vh = innerHeight, start = !held.length;
-      cands.forEach(function (el) { var r = el.getBoundingClientRect(); var w = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
-        if (w * h < vw * vh * 0.25) return; if (getComputedStyle(el).position === 'fixed') return;
-        try { held.push({ el: el, t: now, a: el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 100000, fill: 'both' }) }); } catch (e) { } });
-      if (start && held.length) setTimeout(release, 30);
+      // 入れ替わった中身のうち、前と字が変わった部分だけをふわっとさせる（押した日付の帯・下のボタンなど、変わらない部分はそのまま）
+      var pieces = [];
+      cands.forEach(function (el) { var g = by.get(el);
+        if (g.show || !g.add.length) { pieces.push(el); return; }
+        if (!g.rem.length) { pieces = pieces.concat(g.add); return; }
+        g.add.forEach(function (n, i) { var o = g.rem[i]; if (!o || o.textContent !== n.textContent) pieces.push(n); }); });
+      var vw = innerWidth, vh = innerHeight, start = !held.length, area = 0, rs = [];
+      pieces = pieces.filter(function (el) { if (!el.isConnected) return false; var cs = getComputedStyle(el); if (cs.position === 'fixed' || cs.display === 'none') return false;
+        var r = el.getBoundingClientRect(); area += Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)); return true; });
+      if (!pieces.length || area < vw * vh * 0.2) return;
+      pieces.forEach(function (el) { try { held.push({ el: el, t: now, a: el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 100000, fill: 'both' }) }); } catch (e) { } });
+      if (start && held.length) setTimeout(release, 20);
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
   }
   function fadeIn() {
@@ -1495,7 +1503,7 @@
     (function tick() { if (done) return; var now = Date.now();
       var loading = document.querySelector('.mt-loading,.mt-loading-full,#mtSpin');
       var txt = 0; try { var k = document.body.children; for (var i = 0; i < k.length && txt < 10; i++) if (k[i].id !== 'mtTop' && !/^mt/.test(k[i].id || '')) txt += (k[i].textContent || '').trim().length; } catch (e) { }
-      if ((!loading && txt >= 10 && now - last >= 60) || now - t0 > 4000) show(); else setTimeout(tick, 40); })();
+      if ((!loading && txt >= 10 && now - last >= 40) || now - t0 > 4000) show(); else setTimeout(tick, 40); })();
   }
   function start() {
     try { palJs(); } catch (e) { }
