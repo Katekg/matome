@@ -362,7 +362,7 @@ function line(r) {
 function drawDays() {
   var m = byDate(), t = today(), h = '', first = Object.keys(m).sort()[0] || t, span = Math.max(14, diff(t, first)), lim = Math.min(span, nDays);
   var srt = function (a, b) { return isDia(b) - isDia(a); }, rs0 = (m[t] || []).slice().sort(srt), has = rs0.some(isDia);
-  h += dhOf(t, t) + '<div class="grp">' + (has ? '' : '<div class="ln"><span class="ic">' + EMO['日記'] + '</span><form id="tf"><input id="tin" type="text" placeholder="今日の一言" autocomplete="off" enterkeyhint="done"><button class="btn">書く</button></form></div>') + rs0.map(line).join('') + '</div>';
+  h += dhOf(t, t) + (rs0.length ? '<div class="grp">' : '<!--') + rs0.map(line).join('') + (rs0.length ? '</div>' : '-->');   // 2026-12-12: 今日の一言の欄はやめた（書くのは下の＋から。本人の希望）
   // 何も書いていない日は見出しだけ。3日以上続く所は「12月9日〜12月1日　記録なし（9日）」の1行にまとめる（押すと1日ずつ出る）
   var gap = [], flush = function () {
     if (gap.length >= 3) { var a = dOf(gap[0].s), b = dOf(gap[gap.length - 1].s); h += '<details class="dgap"' + (OPENGAP[gap[0].s] ? ' open' : '') + ' data-gap="' + gap[0].s + '"><summary class="dh no">' + (b.getMonth() + 1) + '月' + b.getDate() + '日〜' + (a.getMonth() === b.getMonth() ? '' : (a.getMonth() + 1) + '月') + a.getDate() + '日　記録なし（' + gap.length + '日）<span class="cv">›</span></summary>' + gap.map(function (g) { return g.h; }).join('') + '</details>'; }
@@ -530,12 +530,17 @@ $('main').addEventListener('submit', function (ev) {
 });
 $('main').addEventListener('input', function (ev) { if (ev.target.id === 'tin') ls.set('hibiDraft', ev.target.value ? { d: today(), v: ev.target.value } : null); });
 // 下のバー（3本線・検索窓・＋）
-$('fbtn').onclick = function () { if (F.kinds.length || F.lock.length || F.map) { F.kinds = []; F.lock = []; F.map = false; F.n = 80; $('app').scrollTop = 0; render(); } else openFl(); };   // 青いとき（しぼっているとき）は、押すと元に戻る（メールと同じ）
+// 青いとき（しぼっているとき）は、押すと元に戻る。戻した後にもう一度押すと、前回のしぼり方ですぐしぼる（メールと同じ。前回の内容は端末に覚える）。覚えた物が無いときはフィルタの画面を開く
+$('fbtn').onclick = function () {
+  if (F.kinds.length || F.lock.length || F.map) { F.kinds = []; F.lock = []; F.map = false; }
+  else { var m = ls.get('hibiFilt', null); if (!m || !(m.kinds.length || m.lock.length || m.map)) return openFl(); F.kinds = m.kinds.filter(function (k) { return EMO[k]; }); F.lock = (m.lock || []).filter(function (k) { return EMO[k]; }); F.map = !!m.map; }
+  F.n = 80; $('app').scrollTop = 0; render();
+};
 $('flab').onclick = openFl;
 $('fl').addEventListener('click', function (ev) {
   if (outside($('fl'), ev)) return $('fl').close();
   var b = ev.target.closest('button'); if (!b) return;
-  if (b.id === 'fok') { F.kinds = FD.kinds; F.lock = FD.lock; F.map = FD.map; F.n = 80; $('fl').close(); $('app').scrollTop = 0; return render(); }
+  if (b.id === 'fok') { F.kinds = FD.kinds; F.lock = FD.lock; F.map = FD.map; ls.set('hibiFilt', { kinds: F.kinds, lock: F.lock, map: F.map }); F.n = 80; $('fl').close(); $('app').scrollTop = 0; return render(); }
   if (b.dataset.fk) {   // なし → ✓ → 🔒 → なし
     var k = b.dataset.fk, st = (+b.dataset.st + 1) % 3, ord = function (a) { return KINDS.map(function (x) { return x[0]; }).filter(function (x) { return a.indexOf(x) >= 0; }); };
     FD.kinds = FD.kinds.filter(function (x) { return x !== k; }); FD.lock = FD.lock.filter(function (x) { return x !== k; });
