@@ -1746,7 +1746,9 @@ async function send(text) {
   };
   const place = () => { const g = geo(); if (g.max < 40) { t.classList.remove("on"); return null; } t.style.top = (g.top + (g.trackH - g.h) * Math.min(1, g.el.scrollTop / g.max)) + "px"; t.style.height = g.h + "px"; return g; };
   const show = () => { if (!place()) return; t.classList.add("on"); clearTimeout(hideT); if (!drag) hideT = setTimeout(() => t.classList.remove("on"), 2000); };
-  document.addEventListener("scroll", e => { const el = scEl(); if (e.target === el || (e.target === document && (el === document.documentElement || el === document.body))) show(); }, true);   // シートの中など、ほかの場所のスクロールでは出さない
+  // 2026-12-12：スクロールのたびに位置を測り直すと重いので、1こまに1回にまとめる
+  let rq = 0; const showSoon = () => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; show(); }); };
+  document.addEventListener("scroll", e => { const el = scEl(); if (e.target === el || (e.target === document && (el === document.documentElement || el === document.body))) showSoon(); }, { capture: true, passive: true });   // シートの中など、ほかの場所のスクロールでは出さない
   t.addEventListener("pointerdown", e => {
     if (!t.classList.contains("on")) return; e.preventDefault(); const g = geo();
     drag = { y: e.clientY, s: g.el.scrollTop, k: g.max / Math.max(1, g.trackH - g.h), el: g.el }; t.classList.add("grab"); clearTimeout(hideT);
