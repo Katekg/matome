@@ -71,7 +71,7 @@ html.pc body.playing main{padding-bottom:96px}
 .ml .un{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;font-weight:700}
 .ml .un button{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:88px;color:#fff;font-size:12.5px;font-weight:700}
 .ml .un .r{left:0}.ml .un .l{right:0}.ml .un svg{width:25px;height:25px}
-.ml.gr .un{background:var(--acc)}.ml.gl .un{background:#5856d6}.ml.gr .un .l,.ml.gl .un .r{visibility:hidden}.ml:not(.gr):not(.gl) .un{display:none}
+.ml.gr .un{background:var(--acc)}.ml.gl .un{background:#ff3b30}#arch .ml.gl .un{background:#5856d6}.ml.gr .un .l,.ml.gl .un .r{visibility:hidden}.ml:not(.gr):not(.gl) .un{display:none}
 .ml .fr{position:relative;display:flex;gap:11px;background:var(--surface,#fff);padding:11px 12px 11px 0;width:100%;text-align:left;cursor:pointer}
 .ml.bk .fr{transition:transform .26s cubic-bezier(.25,.9,.3,1)}
 .ml.out{transition:height .22s ease,opacity .22s ease}
@@ -336,6 +336,18 @@ function setSt(k, x, st) {
   if ((x.st || '') === st) return;
   place(k, x, st); PQ[k + ':' + x.id] = st; lsSet('marks', PQ); lsSet('data', D); paint();
   clearTimeout(pqT); pqT = setTimeout(sendMarks, 1500);
+  if (st) fillSoon(k);
+}
+// 「聞いた」や「いまいち」で、まだ聞いていない回が減ったら、少し待ってから（続けて印を付けている間は待つ）足りない分を新しく集める
+var fillT = {};
+function fillSoon(k) {
+  clearTimeout(fillT[k]);
+  fillT[k] = setTimeout(function () {
+    if (SW || document.hidden) return fillSoon(k);
+    var y = D && D.yt || {};
+    if (k === 'yt') { if (y.ready && y.mine !== false && y.url) ytBuild(false, true); }
+    else refresh(true, false, true);
+  }, 20000);
 }
 function sendMarks() {
   clearTimeout(pqT); var ks = Object.keys(PQ).slice(0, 100); if (!ks.length || pqBusy || !M.key()) return Promise.resolve(); pqBusy = true;
@@ -354,15 +366,15 @@ function load() {
     if (d.stale) refresh(true);
   }, function (e) { $('homeMsg').textContent = e.message; $('homeMsg').className = 'msg err'; });
 }
-function refresh(auto, all) {   // まだ聞いていない回は残し、足りない分だけ集める。all なら全部入れ替える
+function refresh(auto, all, say) {   // まだ聞いていない回は残し、足りない分だけ集める。all なら全部入れ替える。say なら、裏で集めても入ったときだけ知らせる
   if (busyRefresh) return Promise.resolve(); busyRefresh = true; paintHeads(); var n0 = fresh('ep').length;
-  return sendMarks().then(function () { return api('refresh', [all === true]); }).then(function (d) { busyRefresh = false; setData(d); var n = fresh('ep').length - n0; if (!auto) toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい回はありませんでした'); },
+  return sendMarks().then(function () { return api('refresh', [all === true]); }).then(function (d) { busyRefresh = false; setData(d); var n = fresh('ep').length - n0; if (say && n > 0) toast(n + '本、新しい回が入りました'); if (!auto) toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい回はありませんでした'); },
     function (e) { busyRefresh = false; paintHeads(); if (!auto) toast('集められませんでした：' + e.message); });
 }
-function ytBuild(all) {
+function ytBuild(all, auto) {
   if (busyYt) return Promise.resolve(); busyYt = true; paintHeads(); var n0 = fresh('yt').length;
-  return sendMarks().then(function () { return api('ytBuild', [all === true]); }).then(function (y) { busyYt = false; D.yt = y; overlay(); lsSet('data', D); paint(); var n = fresh('yt').length - n0; toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい動画はありませんでした'); },
-    function (x) { busyYt = false; paintHeads(); toast(x.message); });
+  return sendMarks().then(function () { return api('ytBuild', [all === true]); }).then(function (y) { busyYt = false; D.yt = y; overlay(); lsSet('data', D); paint(); var n = fresh('yt').length - n0; if (!auto || n > 0) toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しい動画が入りました' : '新しい動画はありませんでした'); },
+    function (x) { busyYt = false; paintHeads(); if (!auto) toast(x.message); });
 }
 
 // ===== 画面 =====
@@ -379,6 +391,7 @@ function go(v) {
 window.addEventListener('mt:home', function () { if (!SW) go('box'); });   // 上のタブで、このアプリをもう一度押すと最初の画面に戻る
 var I_ARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="4.5" rx="1.4"/><path d="M5 8.500v9.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.500M9.500 12.500h5"/></svg>';
 var I_EAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>', I_DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>';
+var I_BAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8"/></g></svg>';
 var I_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/></svg>', I_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 [].forEach.call(document.querySelectorAll('[data-ic]'), function (i) { i.innerHTML = i.dataset.ic === 'archive' ? I_ARCH : i.dataset.ic === 'bookmark' ? M.icon('list', 26).replace(/(<svg[^>]*>)[\s\S]*(<\/svg>)/, '$1<path d="M6.5 4h11v16l-5.5-4.5L6.5 20z"/>$2') : M.icon(i.dataset.ic, 26); });
 function stampText(t) { return t ? whenText(t.slice(0, 10)) + ' ' + (+t.slice(11, 13)) + t.slice(13, 16) : ''; }
@@ -387,7 +400,7 @@ function rowHtml(k, x) {
   var yt = k === 'yt', un = !isHeard(x), ar = isArch(x);
   var info = [mins(x.sec), x.other ? 'いつもと違う分野（' + fieldName(x.field) + '）' : '', x.about || ''].filter(Boolean).join('・');
   return '<div class="ml' + (un && !ar ? ' new' : '') + '" data-k="' + k + '" data-id="' + esc(x.id) + '">' +
-    '<div class="un">' + (ar ? '' : '<button class="r" data-sw="r">' + (un ? I_EAR + '聞いた' : I_DOT + 'まだ') + '</button>') + '<button class="l" data-sw="l">' + (ar ? I_BACK + '戻す' : I_ARCH + 'アーカイブ') + '</button></div>' +
+    '<div class="un">' + (ar ? '' : '<button class="r" data-sw="r">' + (un ? I_EAR + '聞いた' : I_DOT + 'まだ') + '</button>') + '<button class="l" data-sw="l">' + (ar ? I_BACK + '戻す' : I_BAD + 'いまいち') + '</button></div>' +
     '<div class="fr" role="button" tabindex="0"><i class="dot"' + (un && !ar ? ' aria-label="まだ聞いていない"' : '') + '></i><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">' +
     '<div class="tx"><div class="t1"><b>' + esc(yt ? x.ch : x.show) + '</b><time>' + esc(whenText((x.at || x.date || '').slice(0, 10))) + '</time></div><div class="t2">' + esc(x.title) + '</div><div class="t3">' + esc(info) + '</div></div></div></div>';
 }
@@ -448,7 +461,7 @@ function paint() {
   aplFind(); paintPl();
 }
 // ===== 左右になぞる（メールと同じ）=====
-// 左→右：聞いた／まだ、の切り替え（一覧には残る）。右→左：しまう（アーカイブへ）。途中で止めるとボタンが残り、大きくなぞるとその場でしまう
+// 左→右：聞いた／まだ、の切り替え（一覧には残る）。右→左：いまいち（アーカイブへしまい、出る回数を下げる）。途中で止めるとボタンが残り、大きくなぞるとその場でしまう
 var SW = null, swAgain = false, swOpen = null, swClick = 0;
 function swX(m, x) { m.querySelector('.fr').style.transform = x ? 'translateX(' + x + 'px)' : ''; m.classList.toggle('gr', x > 0); m.classList.toggle('gl', x < 0); }
 function swClose(m) { if (swOpen === m) swOpen = null; if (!m.isConnected) return; m.classList.add('bk'); m.querySelector('.fr').style.transform = ''; setTimeout(function () { if (swOpen !== m && (!SW || SW.m !== m)) { m.classList.remove('bk', 'gr', 'gl'); } }, 270); }
@@ -462,7 +475,15 @@ function swLeft(m) {
   if (swOpen === m) swOpen = null;
   m.classList.add('bk', 'out'); m.querySelector('.fr').style.transform = 'translateX(-105%)'; m.style.height = m.offsetHeight + 'px';
   setTimeout(function () { m.style.height = '0px'; m.style.opacity = '0'; }, 160);
-  setTimeout(function () { setSt(k, x, st); toastUndo(isArch(x) ? 'アーカイブしました' : '一覧に戻しました', '元に戻す', function () { setSt(k, x, was); }); }, 400);
+  // 右から左は「いまいち」：しまって、「元に戻す」が消えてから、出る回数を下げる印もサーバーへ送る（ポッドキャストは番組をたまにだけ、YouTube は似た動画を減らす）
+  setTimeout(function () {
+    setSt(k, x, st);
+    if (!isArch(x)) return toastUndo('一覧に戻しました', '元に戻す', function () { setSt(k, x, was); });
+    toastUndo(k === 'yt' ? 'いまいち。こういう動画は減らします' : 'いまいち。この番組は出る回数を減らします', '元に戻す', function () { setSt(k, x, was); }, function () {
+      if (k === 'yt') { x.rate = -1; lsSet('data', D); api('ytRate', [x.id, -1]).catch(function () { toast('保存できませんでした'); }); }
+      else api('rate', [x.id, -1]).catch(function () { toast('保存できませんでした'); });
+    });
+  }, 400);
 }
 ['pod', 'yt', 'arch'].forEach(function (id) {
   var el = document.querySelector('#' + id + ' .mls');
