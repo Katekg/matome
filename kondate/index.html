@@ -1686,7 +1686,11 @@ const NUT_SPREAD = /(ぴーなっつ|ぴーなつ|あーもんど|かしゅー�
 const subOk = (a, b) => { const [sh, lg] = a.length <= b.length ? [a, b] : [b, a]; return sh.length >= 3 || lg.startsWith(sh) || lg.endsWith(sh); };
 // 2026-12-03: 献立を組んでいる間（同期で動くので在庫は変わらない）は、在庫の当たりを覚えておく（1回組むのに180万回呼ばれ、遅くなっていた）
 let MSC_ = null, RSC_ = null, GIC_ = null, IFC_ = null, SLC_ = null, BSC_ = null, PGC_ = null, IGC_ = null, PLC_ = null;
+// 2026-12-12: 在庫を別に渡す計算（余りの見積もりで「買ったあとの在庫」を使うとき）も、その1回の計算の間は当たりを覚えておく（その間、渡した在庫は変わらない）
+let XSC_ = null;
+const xsc = (stock, f) => { if (!stock || stock === S.stock) return f(); const old = XSC_; XSC_ = { st: stock, m: new Map() }; try { return f(); } finally { XSC_ = old; } };
 function matchStock(name, stock, noSub) {
+  if (XSC_ && stock === XSC_.st) { const k = name + "\u0001" + (noSub ? 1 : 0), m = XSC_.m; if (m.has(k)) return m.get(k); const v = matchStock0(name, stock, noSub); m.set(k, v); return v; }
   if (MSC_ && (!stock || stock === S.stock)) { const k = name + "\u0001" + (noSub ? 1 : 0); if (MSC_.has(k)) return MSC_.get(k); const v = matchStock0(name, null, noSub); MSC_.set(k, v); return v; }
   return matchStock0(name, stock, noSub);
 }
@@ -1988,7 +1992,7 @@ function unifyAmt(name, text) {
 let SHC_ = null;
 const shcKey = plans => plans.map(p => p.id + "~" + p.recipeId + "~" + p.people + "~" + p.status + "~" + p.date + p.meal + "~" + (p.leftover || "") + "~" + (p.who || "") + "~" + p.title).join("|");
 function shopItems(plans, stock) {
-  if (!SHC_ || stock) return shopItems0(plans, stock);
+  if (!SHC_ || stock) return xsc(stock, () => shopItems0(plans, stock));
   const k = shcKey(plans); let v = SHC_.get(k); if (!v) { v = shopItems0(plans); SHC_.set(k, v); } return v;
 }
 function shopItems0(plans, stock) {
@@ -8665,7 +8669,7 @@ function chainLeft(plans) {
       (NEGI_BASE.test(normName(it.name)) ? [NEGI_W, NEGI_G] : [it.name]).forEach(nm => { const hit = matchStock(nm, st), g = guessExp(nm, "");
         if (hit) { const none = hit.qty === OUT || !hasQty(hit); hit.qty = none ? buy : addQty(hit.qty, buy); hit._q0 = none ? buy : addQty(hit._q0, buy); if (none) hit.exp = shiftDay(g.exp, base); }
         else st.push({ id: "cv" + n++, name: nm, qty: buy, _q0: buy, cat: g.cat || "野菜室", exp: shiftDay(g.exp, base) }); }); });
-    st = st.slice(); const res = reservations(planGroups(pl), st);
+    st = st.slice(); const res = xsc(st, () => reservations(planGroups(pl), st));
     st.forEach(x => { if (!res[x.id]) return; const a = availableQty(x, res); if (a == null) { x.qty = OUT; return; } const q = pqAll(a)[0]; x.qty = q && q.n > 1e-6 ? a : OUT; });
     st.filter(x => chainItem(x) && x.exp < nb).forEach(x => { note(x); x.qty = OUT; });   // この区切りの間に期限が来て、使い切れない物
     st = st.slice();
@@ -8685,11 +8689,16 @@ function planNg(P, W) {
     if (x.k === "栄養") { const th = /平均/.test(x.msg) ? 80 : 90; (x.msg.split("が目標")[0].match(/\d+(?=%)/g) || []).forEach(v => { u += 60 + Math.max(0, th - v) * 25; }); } else t += /主菜/.test(x.msg) && /無い|少ない/.test(x.msg) ? 6 : 1; }));   // 主菜が無い・弱いのは、栄養の決まりと同じ重さで見る
   return t * 260 + u;
 }
-const planScore = (P, W) => { if (SHC_) SHC_.clear(); return 3 * Math.max(0, -mfOf(P).diff) + shopYen(P) * .15 + chainYen(P) + planNg(P, W); };
+const planScore = (P, W) => 3 * Math.max(0, -mfOf(P).diff) + shopYen(P) * .15 + chainYen(P) + planNg(P, W);
 const chainYen = P => chainLeft(P).reduce((t, x) => t + 20 + (ingYen(x.name, x.qty) || 50), 0);
 // 小さいほどよい点: 今月の予算をこえる額（2倍）＋ 買う額 ＋ 余る物の額
   // 組んだ区切りの料理を1品ずつ替えて、余りを減らす（裏の計算）。栄養・買う額などの決まりが今より悪くなる替え方は採らない（決まりに合わない所の数・買う額で見る）
-function chainFit(J) { SHC_ = new Map(); try { return chainFit0(J); } finally { SHC_ = null; } }
+// 2026-12-12: 仕上げの間も、献立を組むときと同じ早見表（在庫の当たり・レシピの索引など）を使う（計算の間、在庫もレシピも変わらない。結果は同じで、採点が約3倍速い）
+function chainFit(J) {
+  const outer = !MSC_; if (outer) { MSC_ = new Map(); RSC_ = new Map(); GIC_ = new Map(); IFC_ = new Map(); SLC_ = new Map(); BSC_ = new Map(); PGC_ = new WeakMap(); IGC_ = new Map(); PLC_ = {}; RIX_ = new Map(); S.recipes.forEach(r => { if (!RIX_.has(r.id)) RIX_.set(r.id, r); }); }
+  SHC_ = new Map();
+  try { return chainFit0(J); } finally { SHC_ = null; if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; }
+}
 function chainFit0(J) {
   let nIt = 0; const orig = S.plans, t0 = Date.now(), TL = J.tl || 200000, W = []; for (let w = weekStartOf(today()), i = 0; i < 8 && w <= J.ws; w = nextWeekOf(w), i++) if (w >= (J.ws0 || J.ws)) W.push(w);
   const inR = p => p.meal !== "おやつ" && W.some(w => inWeek(w, p));
@@ -8699,7 +8708,7 @@ function chainFit0(J) {
     const ks = Object.keys(G); ks.forEach(k => G[k].sort((x, y) => x.y - y.y));
     const E = Q => planScore(Q, W); let cy = shopYen(P), cur = E(P); const e0 = cur, cap = cy + monthForecast(null, P).diff - 100; let best = { P, cur };
     // 1〜3品をでたらめに選んで替え、点が下がれば採る（はじめのうちは、少し上がる替え方も採って、行き止まりを抜ける）
-    while (ks.length && Date.now() - t0 < TL) { nIt++;
+    while (ks.length && Date.now() - t0 < TL) { nIt++; SHC_.clear();   // 買い物リストの控えは、1つの案を見ている間だけ使う
       const T = 220 * (1 - (Date.now() - t0) / TL), ch = new Map();
       for (let i = 1 + Math.floor(Math.random() * 2.3); i > 0; i--) { const l = G[ks[Math.floor(Math.random() * ks.length)]], c = l[Math.floor(Math.pow(Math.random(), 1.4) * l.length)]; c.ids.forEach(id => ch.set(id, c)); }
       let Q = P.map(p => ch.has(p.id) ? { ...p, recipeId: ch.get(p.id).rid, title: ch.get(p.id).t } : p);
