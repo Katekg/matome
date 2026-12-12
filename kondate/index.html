@@ -6925,11 +6925,13 @@ async function startFix(extra, picked, all, ngShop) {
 // 2026-12-01: 組んだ献立で、期限までに使い切れない在庫（豚肉など）が残るときは、その食材を「使い切りたい食材」にして組み直す（2回まで。残りが減った方を使う）
 // 2026-12-03: 組んだ献立を「決まりのチェック」（weekCheck）で確かめ、決まりに合わない所があれば、選び方を変えて1回だけ組み直し、少ない方を使う
 function rulePlanBest(tg, keepPlans, opt) {
-  const outer = !MSC_; if (outer) { MSC_ = new Map(); RSC_ = new Map(); GIC_ = new Map(); IFC_ = new Map(); SLC_ = new Map(); BSC_ = new Map(); PGC_ = new WeakMap(); IGC_ = new Map(); PLC_ = {}; NOSEAS_ = new Map(); RIX_ = new Map(); S.recipes.forEach(r => { if (!RIX_.has(r.id)) RIX_.set(r.id, r); }); }
+  const outer = !MSC_, ns = !NOSEAS_; if (outer) { MSC_ = new Map(); RSC_ = new Map(); GIC_ = new Map(); IFC_ = new Map(); SLC_ = new Map(); BSC_ = new Map(); PGC_ = new WeakMap(); IGC_ = new Map(); PLC_ = {}; RIX_ = new Map(); S.recipes.forEach(r => { if (!RIX_.has(r.id)) RIX_.set(r.id, r); }); }
+  else if (ns) { if (PLC_) PLC_.pool = null; IFC_ = new Map(); }   // 組み方（opt）ごとに変わる控えは、呼ばれるたびに作り直す
+  if (ns) NOSEAS_ = new Map();   // 見直し（tidyCalc）の中から呼ばれたときも、ここだけの決まり（調味料を新しく買う料理は選ばない）は同じに働かせる
   // 2026-12-09: 在庫だけで組むとき（noBuyBefore = 次の買い物の日）は、次の買い物の日の夜からあとの予定を、在庫の取り合いに入れない
   //   （その分は次の買い物で買う。入れると、来週の料理が在庫を先に押さえていて、今日・明日の料理が「在庫だけでは作れない」になっていた）
   if (opt && opt.noBuyBefore) { const nb = opt.noBuyBefore; keepPlans = keepPlans.filter(p => p.date < nb || (p.date === nb && /^(朝|昼|おやつ)$/.test(p.meal))); }
-  try { return rulePlanBest0(tg, keepPlans, opt); } finally { if (outer) { MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = NOSEAS_ = null; NB_ = null; } }
+  try { return rulePlanBest0(tg, keepPlans, opt); } finally { if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; if (ns) { NOSEAS_ = null; NB_ = null; } }
 }
 function rulePlanBest0(tg, keepPlans, opt) {
   keepPlans = edgePlans(keepPlans, tg);   // 2026-12-08: 区切りの切れ目（買い物の日）の、献立が無い食事は標準的な1食として見る
@@ -7938,13 +7940,21 @@ function tryMove(J) {
   for (const d of [...new Set(P0.filter(p => p.meal === "朝" && p.date >= tE && p.date <= maxE).map(p => p.date))].sort().slice(0, 3)) {
     const l = P0.filter(p => p.date === d && p.meal === "朝"); if (l.some(p => !notYet(p) || isOut(p) || isLo(p)) || (d === tE && nowHM() > MEAL_END["朝"])) continue;
     const ids = new Set(l.map(p => p.id)), tg = [{ d, m: "朝", st: "easy" }], res = rulePlanBest(tg, P0.filter(p => !ids.has(p.id)), pjRules(tg, { ...J.opt, mustUse: J.ids, wish: TS.filter(s => s.exp >= d).map(s => s.name).join("、"), stockOnly: true }, {}));
-    if (res.meals.length && takeCand([{ rows: resRows(res).map((r, i) => ({ ...r, id: "rb" + d + i })), rm: [...ids], tg }], good)) return true;
+    if (!res.meals.length) continue;
+    //   前の朝ごはんの副菜・汁物（野菜のおかず）は、そのまま残す案を先に試す（外すと、その野菜が余る）
+    const rows = resRows(res).map((r, i) => ({ ...r, id: "rb" + d + i })), sides = l.filter(p => { const r = recipeOf(p.recipeId); return r && loClass(r) === "side" && !rows.some(q => q.recipeId === p.recipeId); });
+    if (takeCand((sides.length ? [{ rows: rows.concat(sides), rm: [...ids], tg }] : []).concat([{ rows, rm: [...ids], tg }]), good)) return true;
   }
   return false;
 }
 // 見直しの計算（裏の計算でも動く）。戻り値: 外す予定のid と、入れる予定
 function tidyCalc(J) {
   if (J.chain) return chainFit(J);
+  // 2026-12-12: 見直しの間も、献立を組むときと同じ早見表を使う（計算の間、在庫もレシピも変わらない。結果は同じで、速い）
+  const outer = !MSC_; if (outer) { MSC_ = new Map(); RSC_ = new Map(); GIC_ = new Map(); IFC_ = new Map(); SLC_ = new Map(); BSC_ = new Map(); PGC_ = new WeakMap(); IGC_ = new Map(); PLC_ = {}; RIX_ = new Map(); S.recipes.forEach(r => { if (!RIX_.has(r.id)) RIX_.set(r.id, r); }); }
+  try { return tidyCalc0(J); } finally { if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = null; }
+}
+function tidyCalc0(J) {
   const orig = S.plans, st0 = slotTypes(), stOf = x => x.m === "朝" || st0[x.d + "|" + x.m] === "easy" ? "easy" : "new", fewer = (A, B) => lackGs(B).length < gmemo(A, "l", () => lackGs(A).length);
   try {
     // 1) 材料が足りなくなった料理を、1品だけ替える。だめなら、その食事を組み直す
