@@ -8619,12 +8619,15 @@ ${FORMAT}
 const PERISH_CAT = /野菜室|冷蔵|瞬冷凍/;
 // 2026-12-12: 常温の棚の物でも、期限が7日以内に来る物（食パンなど）は、使い切りたい食材として数える（米・調味料・乾物・長くもつ物は除く）
 //   （コンロ下に入れた食パン6枚・期限あしたが、余りとして数えられず、献立に使われなかった）
-const perishS = s => PERISH_CAT.test(s.cat || "") || (!!s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 7) && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)));
+const KEEP_NM = /バター|プロテイン|鏡月|イースト|調味|鰹節|かつお節|削り節/;   // 期限が来ても急がない物
+const perishS = s => PERISH_CAT.test(s.cat || "") || (!!s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 7) && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)) && !KEEP_NM.test(s.name));
 // 2026-12-12: 期限のあとの料理では、その食材は使えない。期限までの料理だけで数えた残りを出す（食パンが、来週のトーストで「使う」と数えられていた）
 function lateLeft(plans, last) {
-  const t = today(), cand = S.stock.filter(s => s.exp && s.exp >= t && s.exp <= last && s.qty !== OUT && !/^(あり|わずか)$/.test(s.qty) && s.cat !== "瞬冷凍" && perishS(s) && !isSeas(s) && !isRice(s.name)); if (!cand.length) return [];
-  const maxE = cand.reduce((m, s) => s.exp > m ? s.exp : m, ""), byD = new Map();
-  planGroups(plans).forEach(x => { if (x.date > maxE) return; if (!byD.has(x.date)) byD.set(x.date, []); byD.get(x.date).push(x); });
+  const t = today(), cand = S.stock.filter(s => s.exp && s.exp >= t && s.exp <= last && s.qty !== OUT && !/^(あり|わずか)$/.test(s.qty) && s.cat !== "瞬冷凍" && perishS(s) && !isSeas(s) && !isRice(s.name) && !isDryOrSeas(s) && !KEEP_NM.test(s.name)); if (!cand.length) return [];
+  const maxE = cand.reduce((m, s) => s.exp > m ? s.exp : m, ""), byD = new Map(), gs = planGroups(plans);
+  // 作り置きを食べる分は、作る日に材料を使う（食べる日ではなく、同じ料理を作る日で数える）
+  const cookD = x => { if (!x.lo || x.made || !x.recipe) return x.date; let d = ""; gs.forEach(y => { if (!y.lo && y.recipe && y.recipe.id === x.recipe.id && y.date <= x.date && y.date > d) d = y.date; }); return d || x.date; };
+  gs.forEach(x => { const d = cookD(x); if (d > maxE) return; if (!byD.has(d)) byD.set(d, []); byD.get(d).push(d === x.date ? x : { ...x, date: d }); });
   const R = [...byD.entries()].map(([d, gs]) => [d, reservations(gs)]), out = [];
   cand.forEach(s => { const res = {}; R.forEach(([d, m]) => { if (d <= s.exp && m[s.id]) (res[s.id] = res[s.id] || []).push(...m[s.id]); });
     const left = res[s.id] ? availableQty(s, res) : s.qty, p = pqAll(left)[0]; if (!p || p.n <= 1e-6 || /^(ml|mL|L|cc)$/.test(p.u)) return;
