@@ -437,12 +437,23 @@ function drawNet() {
   vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit);
   document.addEventListener("focusin", fit); document.addEventListener("focusout", () => setTimeout(fit, 60));
 })();
+// 2026-12-12: ＋のシート。上は作品名を打つバー（押すとキーボード。打って検索でネットで探す）、下は新しく追いかける候補（drawDaily が中身を描く）
+function openCandSheet() {
+  let d = document.getElementById("cs");
+  if (!d) {
+    d = document.createElement("dialog"); d.id = "cs"; document.body.appendChild(d);
+    d.innerHTML = `<div class="hd"><button type="button" class="csx" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>追加する</h2></div>
+      <form class="csbar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input type="search" enterkeyhint="search" placeholder="作品名を入れてネットで探す" aria-label="作品名を入れてネットで探す" autocomplete="off"></form>
+      <div class="cap">新しく追いかける候補</div><div id="csBody"></div>`;
+    d.addEventListener("click", ev => { if (ev.target === d) { const r = d.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) d.close(); } else if (ev.target.closest(".csx")) d.close(); });
+    d.querySelector(".csbar").onsubmit = e => { e.preventDefault(); const v = d.querySelector(".csbar input").value.trim(); if (!v) return; d.close(); $("#q").value = v; netSearch(); };
+    d.addEventListener("close", () => { d.querySelector(".csbar input").value = ""; drawDaily(); });
+  }
+  d.showModal(); d.scrollTop = 0; drawDaily();
+}
 async function netSearch() {
   const q = String($("#q").value || "").trim(), b = $("#netBtn");
-  if (!q) {   // 何も打たずに＋を押したとき：追加する作品の名前を打ってもらう（ただ選ぶだけだと、効いていないように見える）
-    $("#q").placeholder = "追加する作品名"; $("#qForm").classList.add("adding"); $("#q").focus(); scTo(0);
-    addMsg("追加したい作品の名前を入れて、もう一度「＋」を押すと、ネットで探します。"); return;
-  }
+  if (!q) { openCandSheet(); return; }   // 2026-12-12: 何も打たずに＋ → 新しく追いかける候補と、名前を打つバーのシート（ユーザー決定）
   b.disabled = true; b.classList.add("busy"); $("#q").blur(); scTo(0); addMsg("ネットで探しています…");
   try { addCands = (await rpc("searchWorks", q)) || []; netQ = q; addMsg(""); drawNet(); }
   catch { addMsg("ネットで探せませんでした。少しして、もう一度試してください。"); }
@@ -524,7 +535,7 @@ function drawFl(d) {
   const ck = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 5L19 6.5"/></svg>', its = DAYS.flatMap(([k]) => itemsOf(daily[k])), ids = new Set(its.map(s => s.workId).filter(Boolean)), lst = FD.qstatus, ws = works.filter(w => w.status === lst && !ids.has(w.id));
   const cnt = f => (ws.filter(w => ffWork(w, f)).length + its.filter(s => ffItem(s, f)).length) || "", ico = { anime: "🌸", drama: "📺", movie: "🎬", manga: "💬", book: "📖", other: "✨" };
   d.innerHTML = `<div class="hd"><h2>フィルタ</h2><button type="button" id="fok" aria-label="決める">${ck}</button></div>
-    <div class="cap">追いかけに出すもの</div><div class="box"><button type="button" data-fv="seen" aria-pressed="${FD.vis.seen}"><i>✓</i><span>最新まで見た作品<em>${visN.seen || ""}</em><b class="sw"></b></span></button><button type="button" data-fv="cand" aria-pressed="${FD.vis.cand}"><i>＋</i><span>新しく追いかける候補<em>${visN.cand || ""}</em><b class="sw"></b></span></button></div>
+    <div class="cap">追いかけに出すもの</div><div class="box"><button type="button" data-fv="seen" aria-pressed="${FD.vis.seen}"><i>✓</i><span>最新まで見た作品<em>${visN.seen || ""}</em><b class="sw"></b></span></button></div>
     <div class="cap">一覧</div><div class="box">${QST.map(([k, l, i]) => `<button type="button" data-fq="${k}" aria-pressed="${FD.qstatus === k}"><i>${i}</i><span>${l}<em>${works.filter(w => w.status === k).length || ""}</em>${ck}</span></button>`).join("")}</div>
     <div class="cap">並び順</div><div class="box">${QSORT.map(([k, l]) => `<button type="button" data-fo="${k}" aria-pressed="${FD.qsort === k}"><i>↕</i><span>${l}<em></em>${ck}</span></button>`).join("")}</div>
     <div class="cap">種類</div><div class="box">${KINDS.map(([k, l]) => `<button type="button" data-fk="${k}" aria-pressed="${FD.kinds.includes(k)}"><i>${ico[k] || ""}</i><span>${l}<em>${cnt({ kinds: [k], svcs: [] })}</em>${ck}</span></button>`).join("")}</div>
@@ -954,17 +965,20 @@ function drawDaily() {
   const flat = (ffOn() && !U.length ? "" : `<div class="nextw"><h3>次に見る ${U.length ? `<span class="tbadge un">${U.length}作品</span>` : ""}${U.length && restN ? `<small class="meta">あと${restN}話</small>` : ""}</h3>${U.length ? U[0].html : `<p class="note">未視聴はありません。新しい話が出たら、ここに出ます。</p>`}</div>`) + `${U.length > 1 ? `<div class="nextw nrest">${U.slice(1).map(x => x.html).join("")}</div>` : ""}`
     + (S.length && VIS.seen ? `<div class="nextw"><h3>最新まで見た <span class="tbadge">${S.length}作品</span><small class="meta">次の話が近い順</small></h3>${S.map(x => x.html).join("")}</div>` : "")
     + (empties.length && !ffOn() ? `<p class="note">作品が入っていない曜日: ${empties.join("・")}</p>` : "")
-    + (VIS.cand ? pick : newAll ? `<p class="note">新しく追いかける候補に新着が${newAll}件あります（左下の3本線の「新しく追いかける候補」で出せます）</p>` : "");
+    + (newAll ? `<p class="note">新しく追いかける候補に新着が${newAll}件あります（右下の「＋」で見られます）</p>` : "");
   visN = { seen: S.length, cand: C.length + rnd.length };
   box.innerHTML = `<section class="sec">${refreshWarn()}${flat}</section>`;
-  box.querySelectorAll("[data-day]").forEach(b => b.onclick = () => {
+  const csd = document.getElementById("cs"), csb = csd && csd.open ? csd.querySelector("#csBody") : null;
+  if (csb) csb.innerHTML = pick ? pick.replace(/<summary>[\s\S]*?<\/summary>/, "").replace(/^<details[^>]*>/, '<div class="cands csin">').replace(/<\/details>$/, "</div>") : `<p class="note">今は候補はありません。上のバーに作品名を入れると、ネットで探せます。</p>`;
+  const $$ = sel => [box, csb].filter(Boolean).flatMap(r => Array.from(r.querySelectorAll(sel)));   // 押したときの動きは、シートの中の候補にも付ける
+  $$("[data-day]").forEach(b => b.onclick = () => {
     const k = b.dataset.day, find = () => box.querySelector('[data-day="' + k + '"]'), top0 = b.getBoundingClientRect().top;
     if (openDays.has(k)) { openDays.delete(k); delete freshIds[k]; } else openDay(k);
     drawDaily(); keepPos(find, top0);
   });
-  box.querySelectorAll("[data-tg]").forEach(b => b.onclick = () => {
+  $$("[data-tg]").forEach(b => b.onclick = () => {
     // 押した作品名の画面上の位置を覚えておき、描き直したあと、同じ位置に同じ作品名が来るようにスクロールを合わせる（作品名を起点に開閉する）
-    const k = b.dataset.tg, all = () => Array.from(box.querySelectorAll("[data-tg]")).filter(x => x.dataset.tg === k), idx = all().indexOf(b), top0 = b.getBoundingClientRect().top;
+    const k = b.dataset.tg, all = () => Array.from($$("[data-tg]")).filter(x => x.dataset.tg === k), idx = all().indexOf(b), top0 = b.getBoundingClientRect().top;
     if (openRows.has(k)) openRows.delete(k); else openRows.add(k);
     userScrolled = true;   // 今日の位置へ戻す処理を止める
     drawDaily();
@@ -972,7 +986,7 @@ function drawDaily() {
   });
   restoreAnchors(box, anchors);
   box.oninput = e => { if (e.target.closest && e.target.closest(".ratef")) formDirty = true; };
-  box.querySelectorAll("[data-rs]").forEach(b => b.onclick = async () => {
+  $$("[data-rs]").forEach(b => b.onclick = async () => {
     const f = b.closest(".ratef"), id = b.dataset.rs, w = works.find(x => x.id === id); if (!f || !w || !db) return;
     const ok = f.querySelector(".rok"); b.disabled = true;
     const patch = { rating: num(f.querySelector(".rin").value), note: f.querySelector(".rnote").value.trim(), memo: f.querySelector(".rmemo").value, updatedAt: now() };
@@ -981,18 +995,18 @@ function drawDaily() {
     if (b.dataset.ns) { ok.textContent = "日々記録帳に送っています…"; const m = await sendNotion(id); ok.textContent = m; savedMark = { id: "", t: 0 }; }
     b.disabled = false;
   });
-  box.querySelectorAll("[data-rw]").forEach(b => b.onclick = async () => {
+  $$("[data-rw]").forEach(b => b.onclick = async () => {
     const [d, id] = b.dataset.rw.split(":"); b.disabled = true; b.textContent = "追加中…";
     try { await addFromQueue(d, id); } catch { b.disabled = false; b.textContent = "失敗。もう一度"; }
   });
-  box.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { const [d, i] = b.dataset.w.split(":"), was = isSeen(d, itemsOf(daily[d])[+i] || {}); toggleSeen(d, +i).then(() => { if (!was) showUndo("見たにしました", () => toggleSeen(d, +i)); }).catch(() => {}); });
-  box.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const [d, i] = b.dataset.p.split(":"); markNext(d, +i).catch(() => {}); });
-  box.querySelectorAll("[data-nm]").forEach(b => b.onclick = () => { nextAll = !nextAll; userScrolled = true; drawDaily(); });
-  box.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => {   // 次に見るの作品名: その曜日を開いて、その作品の詳しい行へ移る
+  $$("[data-w]").forEach(b => b.onclick = () => { const [d, i] = b.dataset.w.split(":"), was = isSeen(d, itemsOf(daily[d])[+i] || {}); toggleSeen(d, +i).then(() => { if (!was) showUndo("見たにしました", () => toggleSeen(d, +i)); }).catch(() => {}); });
+  $$("[data-p]").forEach(b => b.onclick = () => { const [d, i] = b.dataset.p.split(":"); markNext(d, +i).catch(() => {}); });
+  $$("[data-nm]").forEach(b => b.onclick = () => { nextAll = !nextAll; userScrolled = true; drawDaily(); });
+  $$("[data-jump]").forEach(b => b.onclick = () => {   // 次に見るの作品名: その曜日を開いて、その作品の詳しい行へ移る
     const [k, key] = b.dataset.jump.split("|"); openDay(k); openRows.add(key); userScrolled = true; drawDaily();
     const el = box.querySelector('[data-ak="l:' + k + ':' + key + '"]'); if (el) el.scrollIntoView({ block: "center" });
   });
-  box.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { editKey = b.dataset.n; drawDaily(); });
+  $$("[data-n]").forEach(b => b.onclick = () => { editKey = b.dataset.n; drawDaily(); });
   const ein = box.querySelector("[data-e]");
   if (ein) {
     const done = ok => { if (editKey !== ein.dataset.e) return; editKey = ""; const [d, i] = ein.dataset.e.split(":"), v = parseInt(ein.value, 10); if (ok && !isNaN(v)) setSeenEp(d, +i, v).catch(() => {}); drawDaily(); };
@@ -1000,7 +1014,7 @@ function drawDaily() {
     ein.onblur = () => done(true);
     ein.focus(); ein.select();
   }
-  box.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => { editLatestKey = b.dataset.dl; latestAsk = null; editKey = ""; userScrolled = true; drawDaily(); });
+  $$("[data-dl]").forEach(b => b.onclick = () => { editLatestKey = b.dataset.dl; latestAsk = null; editKey = ""; userScrolled = true; drawDaily(); });
   const lin = box.querySelector("[data-el]");
   if (lin) {
     const fin = ok => {
@@ -1013,16 +1027,16 @@ function drawDaily() {
     lin.onblur = () => fin(true);
     lin.focus(); lin.select();
   }
-  box.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { const [d, i, sk] = b.dataset.sp.split(":"); setPick(d, +i, sk).catch(() => {}); });
-  box.querySelectorAll("[data-ly]").forEach(b => b.onclick = async () => {
+  $$("[data-sp]").forEach(b => b.onclick = () => { const [d, i, sk] = b.dataset.sp.split(":"); setPick(d, +i, sk).catch(() => {}); });
+  $$("[data-ly]").forEach(b => b.onclick = async () => {
     const a = latestAsk; if (!a || a.key !== b.dataset.ly) return; const [d, i] = a.key.split(":"); b.disabled = true;
     try { await setLatest(d, +i, a.n); latestAsk = null; } catch { b.disabled = false; b.textContent = "失敗。もう一度"; return; }
     drawDaily();
   });
-  box.querySelectorAll("[data-ln]").forEach(b => b.onclick = () => { latestAsk = null; drawDaily(); });
-  box.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const id = b.dataset.c; if (picked.has(id)) picked.delete(id); else picked.add(id); savePicked(); drawDaily(); });
-  box.querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = "確定しています…"; try { for (const [d] of DAYS) await confirmPicks(d); } catch { b.disabled = false; b.textContent = "失敗。もう一度"; } });
-  box.querySelectorAll("details[data-d] > summary").forEach(sm => sm.addEventListener("click", e => {
+  $$("[data-ln]").forEach(b => b.onclick = () => { latestAsk = null; drawDaily(); });
+  $$("[data-c]").forEach(b => b.onclick = () => { const id = b.dataset.c; if (picked.has(id)) picked.delete(id); else picked.add(id); savePicked(); drawDaily(); });
+  $$("[data-ok]").forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = "確定しています…"; try { for (const [d] of DAYS) await confirmPicks(d); } catch { b.disabled = false; b.textContent = "失敗。もう一度"; } });
+  $$("details[data-d] > summary").forEach(sm => sm.addEventListener("click", e => {
     e.preventDefault();
     const d = sm.parentElement, open = !d.open, top0 = sm.getBoundingClientRect().top;
     DAYS.forEach(([k]) => { const its = itemsOf(daily[k]); candState[k] = { open, ids: cands.filter(c => c.day === k && !its.some(x => normT(x.title) === normT(c.title))).map(c => c.id) }; delete freshIds[k]; });
@@ -1030,16 +1044,16 @@ function drawDaily() {
     d.open = open;
     keepPos(() => box.querySelector("details[data-d] > summary"), top0);   // 折りたたみの見出しを起点に開閉する
   }));
-  box.querySelectorAll("details[data-sf] > summary").forEach(sm => sm.addEventListener("click", e => {
+  $$("details[data-sf] > summary").forEach(sm => sm.addEventListener("click", e => {
     e.preventDefault();
     const d = sm.parentElement, k = d.dataset.sf, open = !d.open;
-    const sums = () => Array.from(box.querySelectorAll('details[data-sf="' + k + '"] > summary')), idx = sums().indexOf(sm), top0 = sm.getBoundingClientRect().top;
+    const sums = () => Array.from($$('details[data-sf="' + k + '"] > summary')), idx = sums().indexOf(sm), top0 = sm.getBoundingClientRect().top;
     if (open) seenState[k] = true; else delete seenState[k];
     store.set("daily-seenf", seenState);
-    box.querySelectorAll('details[data-sf="' + k + '"]').forEach(x => { x.open = open; });
+    $$('details[data-sf="' + k + '"]').forEach(x => { x.open = open; });
     keepPos(() => sums()[idx], top0);
   }));
-  box.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => {
+  $$("[data-x]").forEach(b => b.onclick = async () => {
     if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "本当に外す"; setTimeout(() => { if (b.isConnected) { b.classList.remove("armed"); b.textContent = "枠から外す"; } }, 3500); return; }
     const [d, i] = b.dataset.x.split(":"); try { await removeItem(d, +i); } catch { b.textContent = "失敗"; }
   });
