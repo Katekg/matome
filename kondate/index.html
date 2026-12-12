@@ -4267,9 +4267,9 @@ function drawStock() {
     const g = guessExp(i.name, ""), c = cats.includes(g.cat) ? g.cat : ""; return { cat: c, exp: guessExp(i.name, c).exp }; };
   const sub = S.stockSub || "hub";
   // 2026-12-12: 今の区切りでは使わず、次の買い物より後の献立で使い切る物（どの一覧にも出ていなかった。本人の決定で別の一覧に）
-  const restIds = new Set(restList.map(s => s.id)), nowEnd = gs.length ? gs[gs.length - 1].date : today();
+  const restIds = new Set(restList.map(s => s.id)), endK = gs.length ? gs[gs.length - 1].date + MEALS.indexOf(gs[gs.length - 1].meal) : today() + "9";
   const laterList = other.filter(s => useA[s.id] && !restIds.has(s.id) && !(normName(s.name) === "長ねぎ青" && nW));
-  const nextUse = s => { const p = S.plans.filter(p => p.date > nowEnd && p.status !== "作った" && !isLo(p) && !isOut(p)).sort((a, b) => a.date.localeCompare(b.date) || MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal)).find(p => { const r = recipeOf(p.recipeId); return r && ingsOf(r).some(g => (matchStock(g.name) || {}).id === s.id); }); return p ? `${fmtDay(p.date)}の${MEAL_LABEL[p.meal]}から使う` : "次の買い物より後に使う"; };
+  const nextUse = s => { const p = S.plans.filter(p => p.date + MEALS.indexOf(p.meal) > endK && p.status !== "作った" && !isLo(p) && !isOut(p)).sort((a, b) => a.date.localeCompare(b.date) || MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal)).find(p => { const r = recipeOf(p.recipeId); return r && ingsOf(r).some(g => (matchStock(g.name) || {}).id === s.id); }); return p ? `${+p.date.slice(5, 7)}/${+p.date.slice(8)} ${p.meal}から` : "来週以降"; };
   const byCatLater = list => [...cats, "その他"].map(c => { const l = list.filter(s => (cats.includes(s.cat) ? s.cat : "その他") === c).sort((a, b) => (hueKey(a.name) - hueKey(b.name)) || a.name.localeCompare(b.name, "ja")), h = l.map(s => tile(s, false).replace(/<\/button><\/li>$/, `<span class="tuse">${esc(nextUse(s))}</span></button></li>`)).join("");
     return h ? `<div class="cathead"><h3>${esc(c)}（${l.length}）</h3></div><ul class="tiles">${h}</ul>` : ""; }).join("");
   const SUBT = { buy: "買い物リスト", use: "今週使う物", later: "来週以降に使う物", rest: "残る物" };
