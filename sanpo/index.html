@@ -376,6 +376,7 @@ function go(v) {
   $('ttl').textContent = TITLES[v] || 'さんぽっどキャスト';
   $('scr').scrollTop = 0;
 }
+window.addEventListener('mt:home', function () { if (!SW) go('box'); });   // 上のタブで、このアプリをもう一度押すと最初の画面に戻る
 var I_ARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="4.5" rx="1.4"/><path d="M5 8.500v9.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.500M9.500 12.500h5"/></svg>';
 var I_EAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>', I_DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>';
 var I_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6L4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/></svg>', I_MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';

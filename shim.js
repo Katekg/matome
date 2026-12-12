@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v325';
+  var CACHE = 'matome-v326';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '325', updOff = false, updLast = 0, updNew = false;
+  var SVER = '326', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -665,7 +665,7 @@
     topW.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     topW.addEventListener('click', function (e) {
       e.stopPropagation(); if (held) { held = false; return; }
-      var b = e.target.closest('button'); if (!b) return; if (b.dataset.k === FACE) return;
+      var b = e.target.closest('button'); if (!b) return; if (b.dataset.k === FACE) { window.dispatchEvent(new CustomEvent('mt:home')); return; }   // 今のアプリのタブは、そのアプリの最初の画面に戻る合図（使うアプリだけが受け取る）
       b.classList.add('tap'); location.href = ROOT + b.dataset.k + '/';
     });
     window.addEventListener('pageshow', function (e) { if (e.persisted) topW.querySelectorAll('.tap').forEach(function (x) { x.classList.remove('tap'); }); });
