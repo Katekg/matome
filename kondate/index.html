@@ -1163,7 +1163,7 @@ const runSrv = (fn, ...a) => (inGAS
     : fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn, key: KEY(), args: a, z: CAN_GZ ? 1 : 0 }) }).then(r => r.json()).then(unGz).then(j => { if (!j.ok) throw new Error(j.error); return j.r; }))
 ).catch(e => { throw keyErr(e); });
 // 本番の画面では、テスト版のAIの作業を拾わない（テスト版では、本番の作業を拾わない）
-const run0 = (fn, ...a) => SRV ? Promise.resolve().then(() => SRV.call(fn, a)) : TEST ? testRun(fn, ...a)
+const run0 = (fn, ...a) => SRV ? Promise.resolve().then(() => { if (fn === "commitPlan") srvCommit(a[0] || {}); return SRV.call(fn, a); }) : TEST ? testRun(fn, ...a)
   : fn === "aiJobGet" ? runSrv(fn, ...a).then(j => isTestJob(j) ? null : j)
   : fn === "getData" ? runSrv(fn, ...a).then(d => { if (d && isTestJob(d.job)) d.job = null; return d; })
   : runSrv(fn, ...a);
@@ -1246,7 +1246,7 @@ async function load() {
   const d = await run0("getData");
   WQ.forEach(op => wqApply(d, op.fn, op.a));
   (d.stock || []).forEach(s => { s.qty = toFrac(s.qty); });
-  Object.assign(S, d); S.stale = false; showStale(false); saveCache(d); if (window.MATOME && MATOME.preDone) MATOME.preDone();
+  Object.assign(S, d); S.stale = false; showStale(false); saveCache(d); calcSee(d.calc); if (window.MATOME && MATOME.preDone) MATOME.preDone();
   vegMigrate(); unitMigrate(); unitMigrate2(); bookUnitMigrate(); countMigrate(); laurierMigrate();
   // 2026-11-30: AIで考える仕組みはやめた（AIの作業の記録は読まない。段取りの先作りもしない）
   S.job = null; S.jobWait = null; S.jobFail = null; try { localStorage.removeItem("jobFail"); } catch (e) {}
@@ -7984,7 +7984,7 @@ function pjRules(tg, opt, meta) {
   return o;
 }
 // 途中で閉じた見直しを、開いたときに続ける（12時間以内の物）
-function planResume() { if (PJ || TEST) return; const J = lsGet("planJob"), C = lsGet("chainGo"); if (!J || !J.tg) { if (C && Date.now() - C < 12 * 3600e3) chainPlan(); return; } if (Date.now() - J.at > 12 * 3600e3) { lsDel("planJob"); return; } (J.lo ? loJobRun(J) : planJobRun(J)).then(() => { const c = lsGet("chainGo"); if (c && Date.now() - c < 12 * 3600e3) chainPlan(); }); }
+function planResume() { if (PJ || TEST) return; const J = lsGet("planJob"), C = lsGet("chainGo"); if (!J || !J.tg) { if (C && Date.now() - C < 12 * 3600e3) chainStart(); return; } if (Date.now() - J.at > 12 * 3600e3) { lsDel("planJob"); return; } (J.lo ? loJobRun(J) : planJobRun(J)).then(() => { const c = lsGet("chainGo"); if (c && Date.now() - c < 12 * 3600e3) chainStart(); }); }
 async function ruleRedo(slotKeys, removeIds, meta, opt) {
   const st0 = slotTypes();
   const tg = slotKeys.map(k => { const [d, m] = k.split("|"), l = S.plans.filter(p => p.date === d && p.meal === m && removeIds.includes(p.id));
@@ -8727,6 +8727,8 @@ async function chainFitRun(ws) {
 }
 const chainNext = () => { let ws = weekStartOf(today()); if (!hasWeekPlans(ws)) return ""; for (let i = 0; i < 8 && hasWeekPlans(ws); i++) ws = nextWeekOf(ws); return ws; };
 // ===== Google側で1回に進める分（サーバーが数分おきに呼ぶ。1回で「1つの区切りを組む」か「仕上げを1回」だけ）=====
+// Google側: 献立の確定を、手元のデータにも入れる（番号はここで付け、あとで同じ中身をシートに書く）
+function srvCommit(x) { if ((x.recipes || []).length) throw new Error("srv: recipes"); (x.plans || []).forEach(p => { if (!p.id) p.id = newId(); }); S.plans = S.plans.filter(p => !(x.removeIds || []).includes(p.id)); upIn(S.plans, (x.plans || []).map(p => ({ ...p }))); }
 function srvLoad(d) { (d.stock || []).forEach(s => { s.qty = toFrac(s.qty); }); Object.assign(S, d); S.job = null; S.draft = null; S.slotSel = null; return pjSig(); }
 async function srvStep(st) {
   CHAIN = true; SRV.last = null;
@@ -8763,7 +8765,29 @@ async function chainPlan() {
 }
 // 在庫に入れたあと、画面を閉じてから裏で始める
 let chainT = 0;
-function chainLater() { if (SRV) return; clearTimeout(chainT); lsSet("chainGo", Date.now()); chainT = setTimeout(() => { if (!$("sheet").hidden || PJ || CK || WQ.length) { chainLater(); return; } chainPlan(); }, 4000); }
+// ===== 2026-12-12: 続きの献立・仕上げは、まず Google側に頼む（アプリを閉じても進む）。頼めないとき（決まりの版が違う・1日の枠を使い切った・つながらない）は、今までどおりこの端末で計算する =====
+let CALC = null, calcT = 0, calcSeen = -1;
+function chainStart() {
+  if (TEST || SRV || CHAIN) return;
+  run0("calcStart", { ver: CALC_VER, fit: lsGet("chainFitWs") || "" }).then(j => { if (!j || j.status !== "run") throw new Error("local"); lsDel("chainGo"); lsDel("chainFitWs"); calcSee(j); }).catch(() => chainPlan());
+}
+function calcSee(j) {
+  if (SRV || TEST || !j || j.status !== "run") return;
+  if (!CALC || CALC.id !== j.id) calcSeen = j.rev || 0;
+  CALC = j; clearTimeout(calcT); if (!PJ && !CHAIN) planBar("献立を組んでいます（閉じても進みます）"); calcT = setTimeout(calcPoll, 20000);
+}
+async function calcPoll() {
+  clearTimeout(calcT); if (!CALC) return;
+  let j = null; try { j = await run0("calcGet"); } catch (e) { calcT = setTimeout(calcPoll, 30000); return; }
+  if (!j || j.id !== CALC.id) { CALC = null; if (!PJ && !CHAIN) planBar(""); return; }
+  CALC = j;
+  if ((j.rev || 0) !== calcSeen && $("sheet").hidden && !PJ && !WQ.length) { calcSeen = j.rev || 0; await load(); }
+  if (j.status === "run") { calcSee(j); return; }
+  CALC = null; if (PJ || CHAIN) return;
+  if (j.status === "done") planBar("献立を仕上げました", true); else { planBar(""); if (/^(fail|limit)$/.test(j.status)) chainPlan(); }   // Google側で進められなかったときは、この端末で続ける
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && CALC) calcPoll(); });
+function chainLater() { if (SRV) return; clearTimeout(chainT); lsSet("chainGo", Date.now()); chainT = setTimeout(() => { if (!$("sheet").hidden || PJ || CK || WQ.length) { chainLater(); return; } chainStart(); }, 4000); }
 // 買った量が多かった食材: これからの料理の分量を同じ割合で増やし、在庫の量をちょうど使い切る（その週の料理だけ、レシピの写しを作って直す）
 // 2026-12-10: 買い物リストの一部だけを在庫に入れたとき、買わなかった物を使う料理を、在庫で作れる料理に自動で入れ替える（本人の決定）。
 //   決まりのチェック（weekCheck）が今より悪くならず、買い物リストが減るときだけ入れ替える。だめなら何も変えない（買い物リストはそのまま出す）。
