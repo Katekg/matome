@@ -4172,16 +4172,18 @@ function expiredGate() {
 // 2026-12-01: 期限までに使い切れない食材は、「どの日のどの副菜を、本のどの料理に替えれば使い切れるか」を先に確かめて、確かめられた物だけ出す。
 //   （「使い切る」を押しても組めず、そのまま食べてとしか言えなかった）。入れ替えで使い切れない物も、隠さずにそう書いて出す（wasteCard）
 // 入れ替えたあとの検査: その週の決まりに合わない数が、種類ごとに増えないこと。使い切れない物の数も増えないこと
-function wasteSafe(trial, rows) {
+function wasteSafe(trial, rows, base) {
   if (wasteRaw(trial).length > wasteRaw().length) return false;
   const wss = [...new Set(rows.map(q => weekStartOf(q.date)))], cnt = P => { const m = {}; wss.forEach(ws => weekCheck(ws, P).list.filter(z => z.lv === "ng").forEach(z => { m[z.k] = (m[z.k] || 0) + 1; })); return m; };
-  const a = cnt(S.plans), b = cnt(trial); return Object.keys(b).every(k => b[k] <= (a[k] || 0));
+  const k0 = wss.join(); if (!base[k0]) base[k0] = cnt(S.plans); const a = base[k0], b = cnt(trial); return Object.keys(b).every(k => b[k] <= (a[k] || 0));
 }
 // 自動の入れ替え（検査を通る案だけ。1回に1つずつ入れ替えて、計算し直す）
 let AW_ = { key: "", busy: false };
 async function autoWaste() {
   if (SRV || AW_.busy || !S.plans || !S.stock) return; const key = S.plans.map(p => p.id + p.recipeId + p.status + p.date).join() + "|" + S.stock.map(x => x.id + x.qty).join(); if (AW_.key === key) return; AW_.key = key; AW_.busy = true;
-  try { for (let n = 0; n < 5; n++) { const l = wasteRaw().filter(x => !wasteOkd(x)); if (!l.length) break; const f = wasteFixes(l).find(z => z.ok); if (!f) break;
+  const nap = () => new Promise(r => setTimeout(r, 30));   // 検査は重いので、1つずつ間をあけて画面を止めない
+  try { for (let n = 0; n < 5; n++) { const l = wasteRaw().filter(x => !wasteOkd(x)); if (!l.length) break; await nap(); const base = {}; let f = null;
+      for (const z of wasteFixes(l)) { for (const c of z.cands) { await nap(); if (wasteSafe(c.trial, c.rows, base)) { f = c; break; } } if (f) break; } if (!f) break;
       await run("savePlans", f.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: f.r.id, title: f.r.title }; })); await load();
       toast(`${f.x.s.name}を使い切るため、${+f.p.date.slice(5, 7)}/${+f.p.date.slice(8)}の${MEAL_LABEL[f.p.meal]}「${f.p.title}」を「${f.r.title}」にしました`); }
     AW_.key = S.plans.map(p => p.id + p.recipeId + p.status + p.date).join() + "|" + S.stock.map(x => x.id + x.qty).join(); draw();
@@ -4195,13 +4197,13 @@ function wasteFixes(l) {
     const rs = recipeBook().filter(r => bookOf(r) && /^(副菜|汁物)$/.test(kindOf(r)) && !restDish(r) && !used.has(r.id) && ingsOf(r).some(i => (matchStock(i.name) || {}).id === x.s.id) && allStock(r)).slice(0, 6);
     const slots = S.plans.filter(p => p.date >= t && p.date <= x.s.exp && p.status !== "作った" && !isLo(p) && /^(昼|夜)$/.test(p.meal) && (r => r && bookOf(r) && /^(副菜|汁物)$/.test(kindOf(r)))(recipeOf(p.recipeId))).sort((a, b) => (a.date + a.meal).localeCompare(b.date + b.meal)).slice(0, 4);
     // 2026-12-12: 同じ種類の料理（汁物は汁物、副菜は副菜）にだけ替える。替えたあとに決まりの検査（予算・栄養・似た料理など）が悪くならず、ほかの使い切れない物も増えない案は ok（自動で入れ替える。本人の決定）
-    let hit = null, alt = null;
+    const cands = [];
     for (const p of slots) { const pk = kindOf(recipeOf(p.recipeId)); for (const r of rs) { if (kindOf(r) !== pk) continue;
       const rows = S.plans.filter(q => q.recipeId === p.recipeId && q.date >= p.date && (q.id === p.id || isLo(q)));
       const trial = S.plans.map(q => rows.includes(q) ? { ...q, recipeId: r.id, title: r.title } : q);
       if (wasteRaw(trial).some(y => y.s.id === x.s.id)) continue;
-      const h = { x, p, r, rows, ok: wasteSafe(trial, rows) }; if (h.ok) { hit = h; break; } if (!alt) alt = h; } if (hit) break; }
-    if (hit || alt) out.push(hit || alt);
+      cands.push({ x, p, r, rows, trial }); if (cands.length >= 3) break; } if (cands.length >= 3) break; }
+    if (cands.length) out.push({ ...cands[0], cands });
   }
   return out;
 }
