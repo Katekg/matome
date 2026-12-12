@@ -2326,6 +2326,17 @@ function stockSearch() {
   };
   $("skQ").oninput = paint; paint();
 }
+// 2026-12-12: 台所の中の画面（買い物リスト・今週使う物・残る物・レシピ一覧・器具一覧）では、左端から右へのスワイプでも一覧に戻る（iPhone の戻る操作と同じ。本人の希望）
+{ let eg = null; const inSub = () => (S.tab === "stock" && (S.stockSub || "hub") !== "hub") || S.tab === "recipes" || S.tab === "tools";
+  document.addEventListener("touchstart", e => { const t = e.touches[0]; eg = e.touches.length === 1 && t.clientX < 28 && inSub() && $("sheet").hidden && !$("dropZones") ? { x: t.clientX, y: t.clientY, dx: 0, h: null } : null; }, { passive: true });
+  document.addEventListener("touchmove", e => { if (!eg) return; const t = e.touches[0], dx = t.clientX - eg.x, dy = t.clientY - eg.y;
+    if (eg.h == null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) eg.h = dx > Math.abs(dy);
+    if (!eg.h) return; e.preventDefault(); eg.dx = Math.max(0, dx); const a = $("app"); a.style.transition = "none"; a.style.transform = `translateX(${eg.dx}px)`; }, { passive: false });
+  const end = () => { if (!eg) return; const g = eg; eg = null; if (!g.h) return; const a = $("app");
+    if (g.dx < innerWidth * .3) { a.style.transition = "transform .2s ease-out"; a.style.transform = ""; return; }
+    a.style.transition = "transform .15s ease-in"; a.style.transform = `translateX(${innerWidth}px)`;
+    setTimeout(() => { a.style.transition = "none"; a.style.transform = ""; S.tab = "stock"; S.stockSub = ""; S.stockSort = false; draw(); window.scrollTo(0, 0); }, 150); };
+  document.addEventListener("touchend", end, { passive: true }); document.addEventListener("touchcancel", end, { passive: true }); }
 // 一覧（台所）に戻る: 左上の「‹」と、下のタブ「台所」
 document.addEventListener("click", e => { if (!e.target.closest("[data-hub]")) return; S.tab = "stock"; S.stockSub = ""; S.stockSort = false; draw(); window.scrollTo(0, 0); });
 // 2026-12-01: 日の画面は1画面に収めて縦に動かないようにしているが、黄色い警告が出ている日や品数が多い日は、
