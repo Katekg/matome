@@ -132,7 +132,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v334';
+  var CACHE = 'matome-v335';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '334', updOff = false, updLast = 0, updNew = false;
+  var SVER = '335', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -666,7 +666,7 @@
     topW.addEventListener('click', function (e) {
       e.stopPropagation(); if (held) { held = false; return; }
       var b = e.target.closest('button'); if (!b) return; if (b.dataset.k === FACE) { window.dispatchEvent(new CustomEvent('mt:home')); return; }   // 今のアプリのタブは、そのアプリの最初の画面に戻る合図（使うアプリだけが受け取る）
-      b.classList.add('tap'); location.replace(ROOT + b.dataset.k + '/');
+      b.classList.add('tap'); bkSave(); location.replace(ROOT + b.dataset.k + '/');
     });
     window.addEventListener('pageshow', function (e) { if (e.persisted) topW.querySelectorAll('.tap').forEach(function (x) { x.classList.remove('tap'); }); });
   }
@@ -683,6 +683,53 @@
     if (to === APP && u.search === location.search) return;
     e.preventDefault(); location.replace(u.href);
   });
+  // ---- 戻ったら、途中の画面から始める（2026-12-12 本人の希望・全アプリ共通） ----
+  //   アプリを離れるとき（上のタブで移る・ホーム画面へ出る）に「見ていた画面」と「下へ進めた位置」をこの端末に覚え、次に開いたときにそこへ戻す。
+  //   覚えるのはアプリを開いている間だけ（sessionStorage。アプリを閉じると消える）。画面の切り替えは、各アプリの仕組み（関数やボタン）をそのまま使う
+  var BK = 'mtBack:' + FACE, bkDone = false;
+  function g(n) { try { return (0, eval)('typeof ' + n + ' === "undefined" ? undefined : ' + n); } catch (e) { return undefined; } }   // 各アプリの const/let もここから読める
+  function bkClick(sel) { var b = document.querySelector(sel); if (b) b.click(); return !!b; }
+  function bkScroller() { var id = { hibi: 'app', shiori: 'app', sanpo: 'scr', sakuhin: 'scr', squat: 'scr' }[FACE]; return id ? document.getElementById(id) : document.scrollingElement; }
+  var BKA = {
+    sanpo: { ready: function () { return !!g('go'); }, get: function () { return { v: g('view') }; }, set: function (o) { if (o.v && o.v !== 'box') g('go')(o.v); } },
+    hibi: { ready: function () { return !!g('render'); }, get: function () { var F = g('F'); return F && { kinds: F.kinds, map: F.map, q: F.q, n: F.n, nd: g('nDays') }; },
+      set: function (o) { var F = g('F'); if (!F) return; F.kinds = o.kinds || []; F.map = !!o.map; F.q = o.q || ''; if (o.n) F.n = o.n; if (o.nd) try { (0, eval)('nDays = ' + (+o.nd)); } catch (e) { } g('render')(); } },
+    kondate: { ready: function () { var S = g('S'); return !!(S && document.querySelector('#tabs button[data-t]')); }, get: function () { var S = g('S'); return S && { tab: S.tab, sub: S.stockSub }; },
+      set: function (o) { var S = g('S'); if (!S || !o.tab || o.tab === S.tab && o.sub === S.stockSub) return; S.tab = o.tab; if (o.sub) S.stockSub = o.sub; g('draw')(); } },
+    sakuhin: { ready: function () { return true; }, get: function () { return { h: location.hash }; }, set: function (o) { if (o.h && !location.hash) location.replace(location.pathname + location.search + o.h); } },
+    squat: { ready: function () { return !!document.querySelector('#chips .chip[data-f]'); }, get: function () { var c = document.querySelector('#chips .chip.on[data-f],#chips .chip[aria-pressed="true"][data-f]'); return { f: c && c.dataset.f }; },
+      set: function (o) { if (o.f && o.f !== 'all') bkClick('#chips .chip[data-f="' + o.f + '"]'); } },
+    shiori: { ready: function () { return !!document.querySelector('#tabs [data-day]'); }, get: function () { var d = g('deep'); return { day: g('day'), deep: d ? { day: d.day, i: d.i } : null }; },
+      set: function (o) { if (o.deep) { if (!bkClick('#list .blk[data-gday="' + o.deep.day + '"][data-g="' + o.deep.i + '"]')) { bkClick('#tabs [data-day="' + o.deep.day + '"]'); setTimeout(function () { bkClick('#list .blk[data-gday="' + o.deep.day + '"][data-g="' + o.deep.i + '"]'); }, 400); } }
+        else if (o.day && o.day !== g('day')) { if (g('deep')) { (0, eval)('deep = null'); } bkClick('#tabs [data-day="' + o.day + '"]'); } } }
+  };
+  BKA.kakeibo = BKA.shomo = { ready: function () { var S = g('S'); return !!(S && S.ready >= 2); },
+    get: function () { var U = g('UI'); if (!U) return null; var o = {}; ['tab', 'sub', 'txSub', 'tsub', 'taxsub', 'cym', 'pg', 'cfMode', 'nav'].forEach(function (k) { if (k in U) o[k] = U[k]; }); try { return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } },
+    set: function (o) { var U = g('UI'); if (!U) return; Object.keys(o).forEach(function (k) { U[k] = o[k]; }); g('render')(); } };
+  function bkSave() {
+    if (!bkDone) return; var A = BKA[FACE], sc = bkScroller(); if (!A) return;
+    var o; try { o = A.get(); } catch (e) { o = null; }
+    try { sessionStorage.setItem(BK, JSON.stringify({ at: Date.now(), s: o, y: sc ? Math.round(sc.scrollTop) : 0 })); } catch (e) { }
+  }
+  function bkStart() {
+    var A = BKA[FACE]; if (!A || APP === 'home') return;
+    var raw = null; try { raw = sessionStorage.getItem(BK); } catch (e) { }
+    var o = null; try { o = raw && JSON.parse(raw); } catch (e) { }
+    if (!o || /[?&](add|key|test)\b/.test(location.search)) { bkDone = true; return; }
+    var t0 = Date.now(), touched = false;
+    ['touchstart', 'wheel', 'keydown'].forEach(function (t) { window.addEventListener(t, function () { touched = true; }, { once: true, passive: true, capture: true }); });
+    (function wait() {
+      var ok = false; try { ok = A.ready(); } catch (e) { }
+      if (!ok && Date.now() - t0 < 15000) return setTimeout(wait, 120);
+      bkDone = true; if (touched) return;
+      try { if (o.s) A.set(o.s); } catch (e) { }
+      var y = o.y || 0; if (!y) return;
+      [60, 400, 1200, 2500].forEach(function (ms) { setTimeout(function () { var sc = bkScroller(); if (!touched && sc && Math.abs(sc.scrollTop - y) > 4) sc.scrollTop = y; }, ms); });
+    })();
+  }
+  window.addEventListener('pagehide', bkSave);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') bkSave(); });
+  if (document.readyState === 'complete') setTimeout(bkStart, 0); else window.addEventListener('load', function () { setTimeout(bkStart, 0); });
   function topPaint() { if (!topW) topMake(); if (btn) topW.classList.toggle('mt-ld', btn.classList.contains('mt-ld')); }
   // 最後に開いたアプリを覚える（次に開いたとき、入口の画面を出さずにそのアプリから始める。index.html の先頭で使う）
   function rememberLast() { if (APP !== 'home' && window === window.top) try { RS.setItem(NS + 'last', FACE); } catch (e) { } }
