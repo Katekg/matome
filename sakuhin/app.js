@@ -1770,7 +1770,7 @@ const candList = () => cands.filter(c => !itemsOf(daily[c.day]).some(x => normT(
 const FLAG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.2 4L17 12H6" fill="currentColor"/></svg>';
 const KEMO = { anime: "🌸", drama: "📺", movie: "🎬", manga: "💬", book: "📖", other: "✨" };
 function swWrap(sk, sid, o, dot, bad, lab) {
-  const R = lab || { f: "見た", c: "追いかける", q: "見た", r: "観たいに入れる" }[sk];
+  const R = bad ? "いまいちを外す" : lab || { f: "見た", c: "追いかける", q: "見た", r: "観たいに入れる" }[sk];   // 2026-12-12: いまいちの行は、右になぞってもいまいちを外すだけ（もう一度なぞると話数が進む。ユーザー決定）
   const img = o.img ? `<img class="mmimg" src="${esc(o.img)}" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">` : `<span class="mmimg nopic">${o.emo || ""}</span>`;
   return `<div class="swr mm ${dot ? "new" : ""} ${bad ? "bad" : ""} ${o.open && !SELM ? "open" : ""} ${SEL.has(sk + "|" + sid) ? "on" : ""}" data-sk="${sk}" data-sid="${esc(sid)}"><div class="swu" aria-hidden="true"><span class="swa">${esc(R)}</span><span class="swb">${bad ? "いまいちを外す" : "いまいち"}</span></div>` +
     `<div class="swf"><button class="mmf" type="button" data-mt="${esc(o.key)}"><i class="selc" aria-hidden="true"></i><i class="sdot"></i>${bad ? `<i class="badm" aria-label="いまいち">${BAD_I}</i>` : ""}${img}<span class="mmtx"><span class="mt1"><b>${o.t1}</b><time>${o.right || ""}</time></span><span class="mt2"><span>${o.t2 || ""}</span>${o.flag ? `<i class="mflag">${esc(o.flag)}</i>` : ""}</span>${o.t3 ? `<span class="mt3">${o.t3}</span>` : ""}</span></button></div>` +
@@ -1851,6 +1851,10 @@ async function followCand(id) {
 }
 async function swAct(sk, sid, dir) {
   if (!db) return;
+  if (dir === "r") {   // いまいちの行を右になぞったら、まずいまいちを外す（左になぞったときと同じ）
+    const bad = sk === "f" ? (() => { const [d, i] = sid.split(":"); return isBadItem(itemsOf(daily[d])[+i]); })() : sk === "c" ? candBad.has(sid) : sk === "q" ? isBadW(works.find(x => x.id === sid) || {}) : recBad.has(sid);
+    if (bad) dir = "l";
+  }
   if (sk === "f") {
     const [d, i0] = sid.split(":"), i = +i0, s = itemsOf(daily[d])[i]; if (!s) return;
     if (dir === "l") { const on = !isBadItem(s), p = setBadItem(d, i, on); showUndo(on ? `「${s.title}」をいまいちにしました` : "いまいちを外しました", async () => { await p.catch(() => {}); await setBadItem(d, i, !on); }); return p; }
