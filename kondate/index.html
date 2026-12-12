@@ -2323,7 +2323,7 @@ function calcScope(f) {
   try { return f(); } finally { if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = OLC_ = null; }
 }
 function draw() { return calcScope(draw0); }
-function draw0() { if (!SRV) setTimeout(() => autoWaste(), 1500);
+function draw0() { if (!SRV) { setTimeout(() => autoWaste(), 1500); clearTimeout(HK_T); HK_T = setTimeout(() => { try { healthSync(); } catch (e) {} }, 3000); }
   const n = shopItems(nowPlans()).length;
   $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k || (k === "stock" && inHub()) ? "aria-current" : ""}>${l}${k === "stock" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; if (S.tab === "stock") S.stockSub = ""; S.stockSort = false; draw(); window.scrollTo(0, 0); });
@@ -3185,6 +3185,37 @@ function nut11(d, i, plans) {
   });
   dailyItems().forEach(it => { if ((!it.who || it.who === i) && dailyOn(d, it, plans)) ["kcal", "p", "f", "c"].forEach(k => { t[k] += +it[k] || 0; }); });
   return t;
+}
+// ===== 2026-12-13: iPhoneのヘルスケアに、食べた物の栄養を送る（本人の希望）=====
+// アプリは、記録した食事（作った）だけで 🧑🏻（人1）の1日の栄養を出し、設定「ヘルスケア食べた」に直近10日分を残す。
+// 毎晩、iPhoneのショートカットのオートメーションが Google側の healthPull で「まだ送っていない増えた分」を受け取り、ヘルスケアに書いて healthDone で知らせる（送った分は設定「ヘルスケア送った」）。
+// ヘルスケアの数字は減らせないので、送ったあとで記録を減らした日は「ヘルスケアで直す所」として台所に出す（直すのは手作業）。外食は目安なので送らない。
+const HK_KEYS = ["kcal", "p", "f", "c", "fib", "ca", "fe", "va", "b1", "b2", "vc", "salt"];
+const HK_NAME = { kcal: "エネルギー", p: "たんぱく質", f: "脂質", c: "炭水化物", fib: "食物繊維", ca: "カルシウム", fe: "鉄", va: "ビタミンA", b1: "ビタミンB1", b2: "ビタミンB2", vc: "ビタミンC", salt: "食塩（ナトリウムで送る）" };
+const HK_UNIT = { kcal: "kcal", p: "g", f: "g", c: "g", fib: "g", ca: "mg", fe: "mg", va: "μg", b1: "mg", b2: "mg", vc: "mg", salt: "g" };
+const hkRound = (k, v) => k === "kcal" || k === "ca" || k === "va" ? Math.round(v) : Math.round(v * 100) / 100;
+function hkDay(d) {
+  const t = Object.fromEntries(HK_KEYS.map(k => [k, 0])), seen = new Set(), P = S.plans.filter(p => p.date === d && p.status === "作った" && !isOut(p) && !isSik(p));
+  P.forEach(p => { const so = soloOf(d, p.meal); if (so && so !== 1) return; if (!eatsDish(p, 1)) return; const key = p.meal + "|" + p.title; if (seen.has(key)) return; seen.add(key);
+    const n = recipeNut(recipeOf(p.recipeId)); if (!n) return; const f = eatPart(p); HK_KEYS.forEach(k => { t[k] += (n[k] || 0) * sh(1) * f; }); });
+  if (P.length) dailyItems().forEach(it => { if ((!it.who || it.who === 1) && dailyOn(d, it, P)) ["kcal", "p", "f", "c"].forEach(k => { t[k] += +it[k] || 0; }); });
+  HK_KEYS.forEach(k => { t[k] = hkRound(k, t[k]); }); return t;
+}
+const hkJson = k => { try { return JSON.parse(SET(k) || "{}") || {}; } catch (e) { return {}; } };
+let HK_T = 0;
+function healthSync() {
+  if (SRV || TEST || !S.plans || !S.recipes) return; const t = today(), o = {};
+  for (let i = 9; i >= 0; i--) { const d = shiftDay(t, -i), v = hkDay(d); if (v.kcal > 0) o[d] = v; }
+  const s = JSON.stringify(o); if (s === (SET("ヘルスケア食べた") || "{}")) return;
+  S.settings["ヘルスケア食べた"] = s; run("saveSetting", "ヘルスケア食べた", s).catch(() => {});
+}
+// 送ったあとに減った所（ヘルスケアで手で直す所）。直近10日の分だけ
+const hkFix = () => { const e = hkJson("ヘルスケア食べた"), sn = hkJson("ヘルスケア送った"), t = today(), out = [];
+  Object.keys(sn).sort().forEach(d => { if (d < shiftDay(t, -9)) return; const a = e[d] || {}, b = sn[d] || {}; HK_KEYS.forEach(k => { const x = (b[k] || 0) - (a[k] || 0); if (x > (k === "kcal" ? 5 : k === "ca" || k === "va" ? 5 : .5)) out.push({ d, k, x: hkRound(k, x) }); }); }); return out; };
+function hkFixSheet() { const L = hkFix();
+  openSheet(`<h2>❤️ ヘルスケアで直す所</h2><p class="note">ヘルスケアに送ったあとで、アプリの記録が減った日です。ヘルスケアの数字は自動では減らせないので、ヘルスケアアプリで直してください（ブラウズ → 栄養 → 項目 → すべてのデータを表示 → その日の記録を消す）。消した分は、次の夜にアプリが送り直します。</p>
+    ${L.length ? `<ul class="list">${L.map(x => `<li>${fmtDay(x.d)}　${HK_NAME[x.k]}が ${x.x}${HK_UNIT[x.k]} 多い</li>`).join("")}</ul><button class="btn wide" id="hkDone">ヘルスケアで消した（その日を送り直す）</button>` : `<p class="note">ありません</p>`}`);
+  const b = $("hkDone"); if (b) b.onclick = () => { const sn = hkJson("ヘルスケア送った"); new Set(L.map(x => x.d)).forEach(d => { delete sn[d]; }); const v = JSON.stringify(sn); S.settings["ヘルスケア送った"] = v; run("saveSetting", "ヘルスケア送った", v).catch(e => alert(e.message)); closeSheet(); draw(); };
 }
 // 1日の点（0がいちばん良い）。足りない割合・食塩のこえた割合・PFCの範囲から外れた分を足す
 const MICRO = ["fib", "ca", "fe", "va", "b1", "b2", "vc"];
@@ -4402,8 +4433,8 @@ function drawStock() {
     return h ? `<div class="cathead"><h3>${esc(c)}（${l.length}）</h3></div><ul class="tiles">${h}</ul>` : ""; }).join("");
   const SUBT = { buy: "買い物リスト", use: "今週使う物", later: "来週以降に使う物", rest: "残る物" };
   // 2026-12-12: 確認が要る物は、長い文を出さずに一覧の上に1行ずつ（件数を赤い丸で）。押すと1件ずつの説明とボタン（本人の希望。iPhone の設定と同じ形）
-  const hubWarn = () => { const nw = 0, ne = expiredList().length + soonList().length;
-    return nw || ne ? `<section class="card"><ul class="hub">${ne ? `<li><button type="button" data-warn="exp"><span class="hn">期限の確認が必要な食材</span><span class="hbadge">${ne}</span><span class="hv">›</span></button></li>` : ""}${nw ? `<li><button type="button" data-warn="waste"><span class="hn">期限までに使い切れない食材</span><span class="hbadge">${nw}</span><span class="hv">›</span></button></li>` : ""}</ul></section>` : ""; };
+  const hubWarn = () => { const nw = 0, ne = expiredList().length + soonList().length, nh = new Set(hkFix().map(x => x.d)).size;
+    return nw || ne || nh ? `<section class="card"><ul class="hub">${nh ? `<li><button type="button" data-warn="health"><span class="hn">ヘルスケアで直す所</span><span class="hbadge">${nh}</span><span class="hv">›</span></button></li>` : ""}${ne ? `<li><button type="button" data-warn="exp"><span class="hn">期限の確認が必要な食材</span><span class="hbadge">${ne}</span><span class="hv">›</span></button></li>` : ""}${nw ? `<li><button type="button" data-warn="waste"><span class="hn">期限までに使い切れない食材</span><span class="hbadge">${nw}</span><span class="hv">›</span></button></li>` : ""}</ul></section>` : ""; };
   const hubRow = (k, ic, nm, n) => `<li><button type="button" data-go="${k}"><span class="hi">${ic}</span><span class="hn">${nm}</span><span class="hc">${n}</span><span class="hv">›</span></button></li>`;
   const hubHtml = () => `<section class="card"><ul class="hub">${hubRow("buy", "🛒", "買い物リスト", items.length)}${hubRow("use", "📌", "今週使う物", used.length)}${hubRow("later", "📅", "来週以降に使う物", laterList.length)}${hubRow("rest", `<svg viewBox="0 0 24 24" aria-hidden="true" class="hico"><path d="M3 10h18l-2 9.2a1.6 1.6 0 0 1-1.6 1.3H6.6A1.6 1.6 0 0 1 5 19.2L3 10z"/><path d="M7.5 10 11 3.5M16.5 10 13 3.5M9 14v3M12 14v3M15 14v3"/></svg>`, "残る物", restList.length)}${hubRow("recipes", "📖", "レシピ一覧", recipeBook().length)}${hubRow("tools", "🍳", "器具一覧", (S.equipment || []).length)}</ul></section>`;
   $("app").innerHTML = `<div class="stkTop"><div class="h2row">${sub === "hub" ? `<h2>台所</h2>` : `<span class="hubt"><button type="button" class="backb" data-hub aria-label="一覧に戻る">‹</button><h2>${SUBT[sub]}</h2></span>`}<div class="btns"><span data-mt-face></span><button class="btn ghost" id="moreBtn" aria-label="そのほか（食費・ルール・確認）">…</button></div></div></div>
@@ -4420,7 +4451,7 @@ function drawStock() {
   // 2026-12-12: 台所の一覧は画面に収まるので、動かないように固定する（上下に揺れていた。本人の希望）。収まらないときは固定しない
   document.documentElement.classList.remove("lock");
   if (sub === "hub" && !isPc()) requestAnimationFrame(() => { if (S.tab !== "stock" || (S.stockSub || "hub") !== "hub") return; const fit = document.documentElement.scrollHeight <= innerHeight + 1; document.documentElement.classList.toggle("lock", fit); if (fit) window.scrollTo(0, 0); });
-  $("app").querySelectorAll(".hub [data-warn]").forEach(b => b.onclick = () => b.dataset.warn === "exp" ? expirySheet() : wasteSheet());
+  $("app").querySelectorAll(".hub [data-warn]").forEach(b => b.onclick = () => b.dataset.warn === "exp" ? expirySheet() : b.dataset.warn === "health" ? hkFixSheet() : wasteSheet());
   $("app").querySelectorAll(".hub [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; S.stockSort = false; if (/^(recipes|tools)$/.test(k)) { S.tab = k; draw(); } else { S.stockSub = k; drawStock(); } window.scrollTo(0, 0); });
   $("app").querySelectorAll(".tilebtn").forEach(b => b.onclick = () => { if (S.stockSort || S.lpFired) { S.lpFired = false; return; } openStockItem(b.dataset.id); });
   expiredBind($("app"), () => drawStock());
