@@ -124,6 +124,18 @@ body.test #topband { background: #f59e0b; }
 .hubt { display: flex; align-items: center; gap: 10px; min-width: 0; } .hubt h2 { margin: 0; }
 .hub { list-style: none; margin: 0; padding: 0; } .hub li + li { border-top: 1px solid var(--line); }
 .hub button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 4px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+/* 2026-12-12: 台所の一覧は「ニュースとレーニング」の最初の画面と同じ形（本人の希望）。行の高さ54px・文字17px・左の絵は青・区切り線は文字の位置から右へ */
+.card:has(> .hub):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 0 16px !important; border-radius: 16px !important; }
+.hub li + li:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { border-top: 0 !important; position: relative; }
+.hub li + li:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before { content: ""; position: absolute; left: 40px; right: 0; top: 0; border-top: .5px solid #c6c6c8; }
+.hub li:has(> button > .hn:first-child) + li:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before, .hub li + li:has(> button > .hn:first-child):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before { left: 0; }
+.hub button:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: 54px; padding: 0 !important; gap: 14px !important; font-size: 17px !important; }
+.hub .hn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-weight: 400 !important; }
+.hub .hi:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: 26px !important; font-size: 23px !important; color: #007aff !important; display: grid; place-items: center; }
+.hub .hi *:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #007aff !important; }
+.hub .hico:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: 26px !important; height: 26px !important; stroke-width: 1.8 !important; }
+.hub .hc:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 13.5px !important; color: #8e8e93 !important; }
+.hub .hv:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 0 !important; width: 8px; height: 8px; border-top: 2px solid #c7c7cc; border-right: 2px solid #c7c7cc; transform: rotate(45deg); margin: 0 4px 0 -2px; }
 .hub .hbadge { flex: none; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 999px; background: #ff3b30; color: #fff; font-size: .85rem; font-weight: 700; display: grid; place-items: center; }
 .hub .hico { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 .wcard b small { margin-left: 8px; font-weight: 400; color: var(--muted); font-size: .8rem; }
