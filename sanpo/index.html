@@ -88,7 +88,7 @@ html.pc body.playing main{padding-bottom:96px}
 .ml+.ml .fr::before{content:"";position:absolute;left:87px;right:0;top:0;border-top:.5px solid var(--line)}
 .ml:not(.new) .t1 b{font-weight:600}
 .dhd{display:flex;gap:12px;align-items:center;margin-bottom:10px}.dhd img{flex:none;width:64px;height:64px;border-radius:12px;object-fit:cover;background:#e9e9ee}.dhd div{min-width:0}.dhd b{display:block;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.dhd span{font-size:13px;color:var(--sub)}
-.dab{font-size:13.5px;line-height:1.6;color:var(--sub);margin-bottom:12px;overflow-wrap:anywhere}
+.dab{font-size:15px;line-height:1.7;color:var(--ink);margin:4px 0 8px;overflow-wrap:anywhere;white-space:pre-wrap}
 .dgo{display:block;width:100%;padding:14px!important;margin-bottom:10px;font-size:16px!important}
 .two{display:flex;gap:8px}.two .opt{flex:1;text-align:center;padding:13px 6px;font-size:14.5px}.two .opt[aria-pressed="true"]{color:var(--acc);font-weight:700}
 .eprow{display:flex;gap:6px;padding:0 12px 10px 80px;flex-wrap:nowrap}
@@ -492,10 +492,32 @@ function swLeft(m) {
     });
   }, 400);
 }
+// 左の端から右へなぞると、最初の画面に戻る（一覧の行の「聞いた」より先に受け取る）
+var EB = null;
+(function () {
+  var sc = $('scr');
+  sc.addEventListener('pointerdown', function (e) {
+    EB = null; if (view === 'box' || view === 'route' || (e.pointerType === 'mouse' && e.button)) return;
+    if (e.clientX - sc.getBoundingClientRect().left > 24) return;
+    EB = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, dx: 0, v: $(view) };
+  }, true);
+  sc.addEventListener('pointermove', function (e) {
+    if (!EB || e.pointerId !== EB.id) return; var dx = e.clientX - EB.x0, dy = e.clientY - EB.y0;
+    if (!EB.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > dx) { EB = null; return; } if (dx < 10) return; EB.on = true; EB.v.style.transition = 'none'; try { sc.setPointerCapture(e.pointerId); } catch (z) { } }
+    EB.dx = Math.max(0, dx); EB.v.style.transform = 'translateX(' + EB.dx + 'px)';
+  }, true);
+  var end = function (e) {
+    if (!EB || e.pointerId !== EB.id) return; var t = EB; EB = null; if (!t.on) return;
+    swClick = Date.now(); var go1 = e.type === 'pointerup' && t.dx > Math.min(110, sc.clientWidth * .3);
+    t.v.style.transition = 'transform .2s ease'; t.v.style.transform = go1 ? 'translateX(100%)' : '';
+    setTimeout(function () { t.v.style.transition = ''; t.v.style.transform = ''; if (go1) go('box'); }, 200);
+  };
+  sc.addEventListener('pointerup', end, true); sc.addEventListener('pointercancel', end, true);
+})();
 ['pod', 'yt', 'arch'].forEach(function (id) {
   var el = document.querySelector('#' + id + ' .mls');
   el.addEventListener('pointerdown', function (e) {
-    var m = e.target.closest('.ml'); if (!m || SW || (e.pointerType === 'mouse' && e.button) || e.target.closest('[data-sw]')) return;
+    var m = e.target.closest('.ml'); if (!m || SW || EB || (e.pointerType === 'mouse' && e.button) || e.target.closest('[data-sw]')) return;
     if (swOpen && swOpen !== m) { swClose(swOpen); swClick = Date.now(); }
     SW = { m: m, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, base: swOpen === m ? -88 : 0, on: false, arch: id === 'arch', el: el };
   });
@@ -533,26 +555,10 @@ function swEnd(cancel) {
 }
 $('scr').addEventListener('scroll', function () { if (swOpen) swClose(swOpen); }, { passive: true });
 // ===== 一覧の1行を押すと出る画面：聞く・意見を言う =====
-function openItem(k, x) {
-  var yt = k === 'yt', on = !yt && isSub(x), ar = isArch(x), hd = isHeard(x);
-  var apl = !yt && /^\d{6,}$/.test(String(x.showId || ''));
-  var s = openOv('<div class="dhd"><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" referrerpolicy="no-referrer"><div><b>' + esc(x.title) + '</b><span>' + esc([yt ? x.ch : x.show, mins(x.sec)].filter(Boolean).join('・')) + '</span></div></div>' +
-    (x.about ? '<p class="dab">' + esc(x.about) + '</p>' : '') +
-    (yt ? '<a class="btn dgo" data-x="open" href="https://www.youtube.com/watch?v=' + esc(x.id) + (D.yt.playlist && !ar && !hd ? '&list=' + esc(D.yt.playlist) : '') + '" target="_blank" rel="noopener">YouTube で見る</a>' : '<button class="btn dgo" data-x="play">' + (cur && cur.id === x.id && !A.paused ? '止める' : 'このアプリで聞く') + '</button>') +
-    '<div class="two">' + (ar ? '' : '<button class="opt" data-x="heard">' + (hd ? 'まだ聞いていない' : '聞いた') + '</button>') + '<button class="opt" data-x="arch">' + (ar ? '一覧に戻す' : 'アーカイブ') + '</button></div>' +
-    '<div class="two">' + (yt ? '<button class="opt" data-x="up" aria-pressed="' + (x.rate > 0) + '">' + (x.rate > 0 ? '✓ ' : '') + 'いいね</button>' : '<button class="opt" data-x="sub" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + '次も聞く</button>') + (ar ? '' : '<button class="opt" data-x="down" aria-pressed="' + (x.st === 'bad') + '">' + (x.st === 'bad' ? '✓ ' : '') + 'いまいち</button>') + '</div>' +
-    (apl ? '<a class="opt soft" data-x="open" href="' + esc(aplUrl(x)) + '" target="_blank" rel="noopener">もとの番組を Apple Podcast で開く</a>' : ''));
-  s.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x;
-    if (a === 'open') { setTimeout(function () { closeOv(true); }, 300); return; }
-    closeOv(true);
-    if (a === 'play') { if (cur && cur.id === x.id) toggle(); else play(x, true); }
-    else if (a === 'heard') setSt(k, x, hd ? '' : 'heard');
-    else if (a === 'arch') { var was = x.st || ''; setSt(k, x, ar ? (was === 'archh' ? 'heard' : '') : (hd ? 'archh' : 'arch')); toastUndo(ar ? '一覧に戻しました' : 'アーカイブしました', '元に戻す', function () { setSt(k, x, was); }); }
-    else if (a === 'sub') epSub(x);
-    else if (a === 'down') setSt(k, x, x.st === 'bad' ? '' : 'bad');   // 一覧に残して印だけ付ける。出る回数は「更新する」で下げる
-    else if (a === 'up') { x.rate = x.rate > 0 ? 0 : 1; lsSet('data', D); api('ytRate', [x.id, x.rate]).catch(function () { toast('保存できませんでした'); }); toast(x.rate ? 'こういう動画を多めに出します' : '「いいね」を外しました'); }
-  });
+function openItem(k, x) {   // 2026-12-12: 押したときは説明を見るだけ（聞くのは「更新する」のあと、Apple Podcast・YouTube のアプリで。印は左右になぞって付ける）
+  var yt = k === 'yt';
+  openOv('<div class="dhd"><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" referrerpolicy="no-referrer"><div><b>' + esc(x.title) + '</b><span>' + esc([yt ? x.ch : x.show, mins(x.sec)].filter(Boolean).join('・')) + '</span></div></div>' +
+    '<p class="dab">' + (x.about ? esc(x.about) : '説明はありません。') + '</p>');
 }
 function ytDown(v) {   // しまって、「元に戻す」が消えてから、評価もサーバーへ送る
   var was = v.st || ''; setSt('yt', v, isHeard(v) ? 'archh' : 'arch');
