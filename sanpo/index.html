@@ -392,22 +392,28 @@ function rowHtml(k, x) {
 }
 // 「Apple Podcast で聞く」はアプリを開くだけ（2026-12-12: URLでフォローした番組へ直接飛ぶと「接続できません」になったため）
 // iPhone の「ショートカット」で番組を流すものを作ったら、ボタンからそれを動かす（作ったかはこの端末にだけ覚える）
-var SC_NAME = 'さんぽっどキャストを流す';
-function scOn() { try { return localStorage.getItem('sanpoSc') === '1'; } catch (e) { return false; } }
-function scSet(on) { try { if (on) localStorage.setItem('sanpoSc', '1'); else localStorage.removeItem('sanpoSc'); } catch (e) {} paintHeads(); }
-function podBtn() { return '<a class="btn" href="' + (scOn() ? 'shortcuts://run-shortcut?name=' + encodeURIComponent(SC_NAME) : 'podcasts://') + '">Apple Podcast で聞く</a>'; }
+// 2026-12-12: ショートカットは iCloud で全部の iPhone に配られるが、選んだ番組は作った iPhone でしか見つからない。だから iPhone ごとに名前を分ける
+var SC_NAMES = ['さんぽっどキャストを流す', 'さんぽっどキャストを流す2', 'さんぽっどキャストを流す3'];
+function scName() { try { var v = localStorage.getItem('sanpoSc'); return v === '1' ? SC_NAMES[0] : v || ''; } catch (e) { return ''; } }
+function scOn() { return !!scName(); }
+function scSet(name) { try { if (name) localStorage.setItem('sanpoSc', name); else localStorage.removeItem('sanpoSc'); } catch (e) {} paintHeads(); }
+function podBtn() { return '<a class="btn" href="' + (scOn() ? 'shortcuts://run-shortcut?name=' + encodeURIComponent(scName()) : 'podcasts://') + '">Apple Podcast で聞く</a>'; }
 function openSc() {
-  var s = openOv('<h2>ボタンで番組をすぐ流す</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.7">iPhone の「ショートカット」アプリで、自分専用の番組を流すものを1回だけ作ります。作ると「Apple Podcast で聞く」を押したとき、番組がすぐ流れはじめます。</p>' +
-    '<button class="btn" data-x="copy" style="width:100%;padding:14px">1. 名前「' + SC_NAME + '」をコピー</button>' +
+  var nm = scName() || SC_NAMES[0];
+  var s = openOv('<h2>ボタンで番組をすぐ流す</h2><p style="margin:0 0 10px;font-size:14px;line-height:1.7">iPhone の「ショートカット」アプリで、自分専用の番組を流すものを作ります。作ると「Apple Podcast で聞く」を押したとき、番組がすぐ流れはじめます。<b>iPhone ごとに1つずつ作ります。</b></p>' +
+    '<div class="setrow"><span>この iPhone は</span><select id="scNo">' + SC_NAMES.map(function (n, i) { return '<option value="' + i + '"' + (n === nm ? ' selected' : '') + '>' + (i + 1) + '台目</option>'; }).join('') + '</select></div>' +
+    '<p style="margin:4px 0 10px;font-size:12.5px;line-height:1.7;opacity:.75">ショートカットはほかの iPhone にも自動で入りますが、選んだ番組はその iPhone でしか見つかりません。2台目の iPhone では「2台目」にして、別の名前でもう1つ作ってください。番組がその iPhone の「ポッドキャスト」のライブラリにない時は、先に「Apple Podcast とつなぐ」でフォローします。</p>' +
+    '<button class="btn" data-x="copy" style="width:100%;padding:14px">1. 名前「<span id="scNm">' + nm + '</span>」をコピー</button>' +
     '<p style="margin:12px 0 0;font-size:14px;line-height:1.8"><b>2.</b>「ショートカット」アプリを開き、右上の「＋」を押す<br><b>3.</b> いちばん上の名前のところに、コピーした名前を貼り付ける<br><b>4.</b>「アクションを検索」で「ポッドキャスト」と入れ、「ポッドキャストを再生」を選ぶ<br><b>5.</b> 青い「ポッドキャスト」の文字を押し、自分専用の番組を選ぶ<br><b>6.</b>「完了」を押す</p>' +
     '<p style="margin:10px 0 0;font-size:12.5px;line-height:1.7;opacity:.75">名前は1文字でも違うと動きません。作っていないのに次を押すと、ショートカットアプリが「見つかりません」と出します。そのときは「…」から元に戻せます。</p>' +
     '<div class="foot"><button class="btn sub" data-x="close">やめる</button><button class="btn" data-x="done">作りました</button></div>');
+  s.querySelector('#scNo').addEventListener('change', function () { nm = SC_NAMES[+this.value]; s.querySelector('#scNm').textContent = nm; var c = s.querySelector('[data-x=copy]'); c.innerHTML = '1. 名前「<span id="scNm">' + nm + '</span>」をコピー'; });
   s.addEventListener('click', function (e) {
     var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x;
     if (a === 'close') return closeOv();
-    if (a === 'done') { closeOv(true); scSet(true); return toast('「Apple Podcast で聞く」で番組が流れるようにしました'); }
-    var ng = function () { prompt('この文字を全部コピーしてください', SC_NAME); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(SC_NAME).then(function () { b.textContent = '✓ コピーしました'; }, ng); else ng();
+    if (a === 'done') { closeOv(true); scSet(nm); return toast('「Apple Podcast で聞く」で番組が流れるようにしました'); }
+    var ng = function () { prompt('この文字を全部コピーしてください', nm); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(nm).then(function () { b.textContent = '✓ コピーしました'; }, ng); else ng();
   });
 }
 function paintHeads() {
@@ -529,13 +535,13 @@ function headMenu(yt) {
     '<button class="opt" data-x="fill">足りない分を集める<small>まだ聞いていないものは残します</small></button>' +
     '<button class="opt" data-x="all">全部入れ替える<small>まだ聞いていないものも入れ替えます</small></button>' +
     '<button class="opt" data-x="read">全部「聞いた」にする<small>' + (yt ? '再生リスト' : 'Apple Podcast の番組') + 'から外れます</small></button>' +
-    (yt ? '<button class="opt soft" data-x="taste">YouTubeの好みを読み込み直す</button>' : '<button class="opt soft" data-x="watch" data-busy="用意しています…">Apple Podcast（Apple Watch）とつなぐ</button>' + (scOn() ? '<button class="opt soft" data-x="scoff">ボタンをアプリを開くだけに戻す<small>ショートカットを使わなくなります</small></button>' : '<button class="opt soft" data-x="sc">ボタンで番組をすぐ流す<small>iPhone の「ショートカット」を1回作ります</small></button>')));
+    (yt ? '<button class="opt soft" data-x="taste">YouTubeの好みを読み込み直す</button>' : '<button class="opt soft" data-x="watch" data-busy="用意しています…">Apple Podcast（Apple Watch）とつなぐ</button>' + (scOn() ? '<button class="opt soft" data-x="sc">ショートカットを作り直す<small>いま：' + esc(scName()) + '</small></button><button class="opt soft" data-x="scoff">ボタンをアプリを開くだけに戻す<small>ショートカットを使わなくなります</small></button>' : '<button class="opt soft" data-x="sc">ボタンで番組をすぐ流す<small>iPhone の「ショートカット」を1回作ります</small></button>')));
   s.addEventListener('click', function (e) {
     var b = e.target.closest('[data-x]'); if (!b) return; var a = b.dataset.x, k = yt ? 'yt' : 'ep';
     if (a === 'watch') return openWatch();
     if (a === 'sc') return openSc();
     closeOv(true);
-    if (a === 'scoff') { scSet(false); return toastUndo('アプリを開くだけに戻しました', '元に戻す', function () { scSet(true); }); }
+    if (a === 'scoff') { var was = scName(); scSet(''); return toastUndo('アプリを開くだけに戻しました', '元に戻す', function () { scSet(was); }); }
     if (a === 'fill') { if (yt) ytBuild(); else refresh(false); }
     else if (a === 'all') { if (confirm('まだ聞いていない ' + fresh(k).length + '本も入れ替えますか？')) { if (yt) ytBuild(true); else refresh(false, true); } }
     else if (a === 'read') { var l = fresh(k); if (!l.length) return; l.forEach(function (x) { setSt(k, x, 'heard'); }); toastUndo(l.length + '本を「聞いた」にしました', '元に戻す', function () { l.forEach(function (x) { setSt(k, x, ''); }); }); }
