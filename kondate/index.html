@@ -7606,6 +7606,8 @@ function balDay(d, P) {
   ["昼", "夜"].forEach(m => { if (of(m).every(x => isLo(x.p) || kindOf(x.r) === "主食")) return; const hs = of(m).filter(x => !isSingleR(x.r) && kindOf(x.r) !== "汁物").map(x => tagsOf(x.r).how); [["炒める", "炒め物"], ["煮る", "煮物"]].forEach(([h, l]) => { if (hs.filter(y => y === h).length >= 2) out.push(`${MEAL_LABEL[m] || m}に${l}が2品`); }); });
   // ⑦ 同じ日に、同じ食材を2品以上で使わない（2026-12-10）
   if (!td) dayIngDup(d, P).forEach(([k, ts]) => out.push(`同じ日に「${k}」を使う料理が${ts.length}品（${ts.join("・")}）`));
+  /* 2026-12-13: 単品も、同じ食事のほかの料理と同じ食材なら出さない（納豆マヨトーストの朝に、単品の納豆も付けて4パック使っていた） */
+  if (!td) ["朝", "昼", "夜"].forEach(m => { const L2 = of(m); L2.filter(x => isSingleR(x.r)).forEach(x => { const ks = dayIngKeys(x.r), o = L2.find(y => y !== x && !isSingleR(y.r) && [...dayIngKeys(y.r)].some(k => ks.has(k))); if (o) out.push(`${MEAL_LABEL[m] || m}に単品「${x.r.title}」と、同じ食材の「${o.r.title}」`); }); });
   return out;
 }
 // 2026-12-04: 野菜は定番（安くていつも売っている物）を中心にし、定番以外の野菜は週（月〜日）に${VEG_OTHER_MAX}種類まで（本人の決定「節約。3つ全部」）。
