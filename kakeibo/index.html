@@ -1463,6 +1463,7 @@ html:not(.pc).shomo #cdock{--db:calc(max(5px,env(safe-area-inset-bottom,0px) - 1
 #cdock nav{display:flex;flex:1 1 0;min-width:0;padding:4px;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.14);pointer-events:auto}#cdock button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #cdock nav button{flex:1 1 0;min-width:0;border-radius:999px;display:grid;place-items:center;align-content:center;gap:1px;color:#000;font-size:10.500px;font-weight:600;white-space:nowrap;line-height:1.2}#cdock nav button svg{width:21px;height:21px}#cdock svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.shomo #cdock nav button[aria-current="page"]{background:#e9e9ec!important;color:#007aff!important}#cdock .cds,#cdock .cda{flex:none;width:48px;height:48px;align-self:center;border-radius:50%;background:#fff;color:#000;box-shadow:0 1px 8px rgba(0,0,0,.16);display:grid;place-items:center;pointer-events:auto}#cdock .cds svg,#cdock .cda svg{width:23px;height:23px;stroke-width:2.300}#cdock .cda svg{width:26px;height:26px}#cdock{gap:7px!important}#cdock nav button span{font-size:10px;letter-spacing:-.02em}#cdock button:active{opacity:.55}
+.delbtn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;padding:14px 0 4px;color:#d70015;font-size:15px;font-weight:600;cursor:pointer}.delbtn:active{opacity:.55}.btn.delok:not(#_):not(#_){background:#d70015!important;color:#fff!important;border-color:#d70015!important}
 html:not(.pc).shomo #cdock .cdw{flex:none;align-self:center;display:flex;gap:2px;padding:3px;height:48px;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.16);pointer-events:auto}
 html.shomo #cdock .cdw button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:24px;line-height:1;transition:opacity .15s,background .15s}
 html.shomo #cdock .cdw button[aria-pressed="true"]{background:#dbeafe!important;box-shadow:inset 0 0 0 2px #007aff}html.shomo #cdock .cdw button.dim{opacity:.35}html.shomo #cdock.dkht .cdw,html.shomo:not(.inbox) #cdock .cdw{visibility:hidden}
@@ -2763,6 +2764,7 @@ function purchaseSheet(p){
     <label class="check"><input id="pf" type="checkbox" ${p.fresh ? "checked" : ""}> 買ったとき、前の分はもう使い切っていた</label>
     <p class="note">いちばん新しい記録を直したときは、品目の金額・もつ期間なども一緒に更新します。シートとの同期のときに、この直しも反映されます。</p>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="back-item" data-id="${p.itemId}">戻る</button><button class="btn" type="submit">保存</button></div>
+    <button type="button" class="delbtn" data-act="purdel" data-id="${p._id}">この購入記録を消す</button>
   </form>`);
 }
 /* 想定価格を比べる：これから買う量と金額の単価を、これまでの単価と比べる */
@@ -2831,8 +2833,13 @@ function itemSheet(it){
     <label class="check"><input id="ie" type="checkbox" ${it?.essential === false ? "" : "checked"}>決まって買うもの（月平均に入れる）</label>
     <p class="note">月あたりの金額 ＝ 金額 ÷ もつ日数 × 30.44日。例：1,056円の化粧水が60日もつなら月536円。もつ日数を変えると、いちばん新しい購入の分も同じ日数になります。${it ? "" : "<br>金額か買った日を入れると、購入の記録も一緒に作ります（買った日が空なら今日）。"}</p>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">${it ? "保存" : "追加"}</button></div>
+    ${it ? `<button type="button" class="delbtn" data-act="itemdel" data-id="${it.id}">この品目を消す</button>` : ""}
   </form>`);
 }
+/* 2026-12-12 本人の希望：品目・購入記録を消せるようにする（確かめてから消す。元に戻せない） */
+function delAsk(title, body, act, id){
+  openSheet(`<h3>${title}</h3><p class="note">${body}</p>
+  <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button type="button" class="btn delok" data-act="${act}" data-id="${id}">消す</button></div>`); }
 function budgetSheet(){ const m = TODAY.slice(0, 7);
   if (zanCats().includes(CONS_CAT.miho)) return openSheet(`<h3>消耗品の予算（${ymLabel(m)}から）</h3>
   <form data-form="consbud" style="display:grid;gap:12px">
@@ -5376,6 +5383,14 @@ document.addEventListener("click", e => {
     case "fclear": UI.hcat = ""; UI.icat = ""; UI.imiss = false; closeSheet(); setWho(""); break;
     case "box": UI.box = b.dataset.k || ""; UI.sub = UI.box === "howto" ? "howto" : "items"; UI.isqOn = false; UI.isq = ""; UI.sim = null; render(); setSY(0); break;
     case "whotap": setWho(UI.who === b.dataset.k ? "" : b.dataset.k); break;   /* 同じ顔をもう一度押すと両方に戻す */
+    case "itemdel": { const it = S.items[id]; if (!it) break; const n = histOf(id).length;
+      delAsk(`${esc(it.name)}を消しますか？`, `品目と、これまでの購入記録${n ? `（${n}件）` : ""}を消します。消すと元に戻せません。<br>使うのをやめただけなら、「品目を編集」で「決まって買うもの」のチェックを外すと、記録を残したまま月平均から外せます。`, "itemdelok", id); break; }
+    case "itemdelok": { const it = S.items[id]; if (!it) break; const ps = histOf(id);
+      save(async () => { for (const p of ps) await db.doc("purchases/" + p._id).delete(); await db.doc("items/" + id).delete(); }, `${it.name}を消しました`).then(ok => { if (ok){ UI.itOpen = null; closeSheet(); render(); } }); break; }
+    case "purdel": { const p = S.purchases[id]; if (!p) break;
+      delAsk("この購入記録を消しますか？", `${esc(p.name || "")}の${p.date ? p.date.replace(/-/g, "/") : "日付不明"}の記録${p.price ? `（${yen(p.price)}）` : ""}を消します。消すと元に戻せません。`, "purdelok", id); break; }
+    case "purdelok": { const p = S.purchases[id]; if (!p) break; const it = S.items[p.itemId], rest = histOf(p.itemId).filter(x => x._id !== id && x.date).sort((a, b) => a.date < b.date ? 1 : -1);
+      save(async () => { await db.doc("purchases/" + id).delete(); if (it && (it.lastBought || "") <= (p.date || "") ) await db.doc("items/" + it.id).update({lastBought: rest[0]?.date || null, sh: false}); }, "購入記録を消しました").then(ok => { if (ok){ closeSheet(); render(); } }); break; }
     case "dockadd": if (UI.sub === "howto") htEditSheet(""); else itemSheet(null); break;
     case "sub": UI.isqOn = false; UI.isq = ""; UI.sub = b.dataset.k; UI.sim = null; render(); toTop(); setSY(0); break;
     case "rvedit": rvEditSheet(b.dataset.id || ""); break;
