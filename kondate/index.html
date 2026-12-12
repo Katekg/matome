@@ -3516,7 +3516,7 @@ function openSlot(d, m) {
     ${cooks.length ? `<div class="card"><h3>材料（${cooks.map(c => `${esc(c.p.title)} ${c.total}人分`).join("・")}）</h3><ul class="list">${[...ings.values()].map(i => { const s = matchStock(i.name), x = ingState(i.name, i.amts[0], 1), amt = esc((sumAmounts(i.amts) || i.amts.join(" ＋ ")).split(" ＋ ").map(a => cmAmt(i.name, withGram(i.name, a))).join(" ＋ ") + lessTag(i.name));
         // 調理モードと同じ見方: 在庫に無い飾りなどは「省く」、代わりの在庫があれば「〇〇で代用」
         // 2026-11-27: 作った後は、在庫の状態（代用・在庫なし）は出さず「調理済み」とだけ出す（もう在庫から引いてあるため）
-        if (done && x.st !== "skip") return `<li><span class="nm">${esc(i.name)}<small>調理済み</small></span><b>${amt}</b></li>`;
+        if (done && x.st !== "skip") return (h => `<li><span class="nm">${esc(h ? h.name : i.name)}<small>調理済み</small></span><b>${h ? esc(i.amts.map(a => cmAmt(h.name, homeAs(i.name, a).amount)).join(" ＋ ")) : amt}</b></li>`)(homeAs(i.name, i.amts[0]));
         return x.st === "skip" ? ""
           : subPlain(x) ? `<li><span class="nm">${esc(subPlain(x))}<small>${x.s ? `在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${esc(i.amts.map(a => userSubAmt(i.name, a)).join(" ＋ "))}</b></li>`
           : x.st === "sub" ? `<li><span class="nm">${esc(i.name)}<small>${esc(x.sub.use.split("・")[0])}で代用${x.sub.amount ? `（${esc(x.sub.amount)}）` : ""}${x.s ? `・在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${amt}<br><small>→ ${esc(x.sub.use.split("・")[0])}で代用</small></b></li>`
