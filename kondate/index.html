@@ -43,7 +43,7 @@ textarea { min-height: 3.2em; }
 input[type=date] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; min-height: 2.4em; text-align: left; }
 input[type=date]::-webkit-date-and-time-value { text-align: left; }
 label { font-size: .8rem; font-weight: 700; color: var(--muted); display: grid; gap: 2px; }
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 92%, transparent); border-top: 1px solid var(--line); }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 92%, transparent); border-top: 1px solid var(--line); }
 .tabs button { position: relative; border: 0; background: none; font: inherit; font-size: .8rem; font-weight: 700; color: var(--muted); padding: 8px 2px; border-radius: 999px; }
 .tabs button[aria-current] { background: var(--lav); color: var(--accent); }
 .badge { position: absolute; top: -2px; left: calc(50% + 14px); background: var(--alert); color: #fff; border-radius: 999px; font-size: .66rem; min-width: 18px; padding: 0 5px; line-height: 18px; }
@@ -73,6 +73,19 @@ body.test #topband { background: #f59e0b; }
 /* 2026-12-12: 上のアプリ切り替えに重なるので、下のタブのすぐ上（計算中のお知らせの上）に出す */
 #wqPill { position: fixed; bottom: calc(102px + env(safe-area-inset-bottom)); right: 10px; z-index: 35; background: var(--ink); color: var(--surface); font-size: .72rem; border-radius: 999px; padding: 3px 10px; opacity: .88; pointer-events: none; }
 #wqPill[hidden] { display: none; }
+/* 2026-12-12: 台所の一覧・戻るボタン・右下の検索と追加のボタン */
+.backb { width: 38px; height: 38px; flex: none; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.5rem; line-height: 1; display: grid; place-items: center; padding: 0 0 3px; cursor: pointer; }
+.hubt { display: flex; align-items: center; gap: 10px; min-width: 0; } .hubt h2 { margin: 0; }
+.hub { list-style: none; margin: 0; padding: 0; } .hub li + li { border-top: 1px solid var(--line); }
+.hub button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 4px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.hub .hi { font-size: 1.35rem; width: 30px; text-align: center; flex: none; } .hub .hn { flex: 1; min-width: 0; font-weight: 700; } .hub .hc { color: var(--muted); font-size: .82rem; flex: none; } .hub .hv { color: var(--muted); font-size: 1.2rem; flex: none; }
+#fabs { position: fixed; right: 14px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 16; display: flex; gap: 10px; }
+#fabs .fab { width: 50px; height: 50px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 1.7rem; line-height: 1; box-shadow: var(--shadow); display: grid; place-items: center; cursor: pointer; padding: 0; }
+#fabs .fab2 { background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: 1.15rem; }
+html.pc #fabs { right: 24px; bottom: 24px; }
+html:not(.pc) #app:not([data-view="menu"])::after { content: ""; display: block; height: 64px; }
+html:not(.pc) body:has(#fabs) #planBar { left: 12px; transform: none; max-width: calc(100vw - 150px); }
+html:not(.pc) body:has(#fabs) #wqPill { right: auto; left: 12px; }
 /* 2026-12-12: 共通の部品（shim.js）が上の位置を強く指定するので、打ち消す（上と下の両方が効くと、縦に長い黒い枠になる） */
 html:not(.pc) #wqPill:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { top: auto !important; }
 .qf { display: flex; align-items: flex-end; gap: 4px; font-size: .85rem; color: var(--muted); }
@@ -567,7 +580,7 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .ctext mark { background: var(--butter); color: var(--butter-ink); border-radius: 6px; padding: 0 3px; }
 .ctext mark.add { font-size: .85em; }
 .chint { text-align: center; font-size: .6rem; margin: 0; line-height: 1.2; }
-.tabs { grid-template-columns: repeat(4, 1fr); }
+.tabs { grid-template-columns: repeat(2, 1fr); }
 #app { overflow-x: clip; }
 /* 2026-11-30: 中の長い要素に合わせて枠が広がり、右にはみ出していた（献立の案の画面など）。列の幅を画面に収める */
 #app { grid-template-columns: minmax(0, 1fr); }
@@ -2193,21 +2206,57 @@ const expSoon = s => s.exp && s.exp <= shiftDay(today(), 2);
 // 色の順（赤→橙→黄→緑→青→紫）。色の薄い物（灰色っぽい物）は後ろ。カテゴリの中はこの順に並べる
 const hueKey = name => { const m = tileStyle(name).match(/--h:(\d+);--s:(\d+)%/); if (!m) return 999; let h = +m[1]; if (h >= 345) h -= 360; return (+m[2] < 30 ? 400 : 0) + h; };
 // ===== 画面 =====
-const TABS = [["menu", "献立"], ["stock", "在庫"], ["recipes", "レシピ"], ["tools", "器具"]];
+// 2026-12-12: 下のタブは「献立」「台所」の2つ（本人の希望）。買い物リスト・今週使う物・残る物・レシピ一覧・器具一覧は、台所の一覧から開く
+const TABS = [["menu", "献立"], ["stock", "台所"]], inHub = () => /^(stock|recipes|tools)$/.test(S.tab);
 const OUT_EST = { 朝: { kcal: 500, p: 18, f: 15, c: 70 }, 昼: { kcal: 800, p: 28, f: 28, c: 105 }, おやつ: { kcal: 200, p: 3, f: 8, c: 28 }, 夜: { kcal: 900, p: 35, f: 35, c: 105 } };
 const isOut = p => p.recipeId === "OUT";
 // 2026-12-08: 「適当に食べた」（家で在庫などから適当に食べた・レシピどおりには作らない）。外食と同じく標準的な1食分の栄養として数え、材料費・買い物には入れない
 const FREE_T = "適当に食べた", isFree = p => isOut(p) && String(p.title || "").startsWith(FREE_T);
 function draw() {
   const n = shopItems(nowPlans()).length;
-  $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k ? "aria-current" : ""}>${l}${k === "stock" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
-  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.stockSort = false; draw(); window.scrollTo(0, 0); });
+  $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k || (k === "stock" && inHub()) ? "aria-current" : ""}>${l}${k === "stock" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; if (S.tab === "stock") S.stockSub = ""; S.stockSort = false; draw(); window.scrollTo(0, 0); });
   $("app").classList.remove("fill", "cmp1", "cmp2", "cmp3"); document.documentElement.classList.remove("lock");
   $("app").dataset.view = S.tab;
   ({ menu: drawMenu, stock: drawStock, recipes: drawRecipes, tools: drawTools })[S.tab]();
 
   jobBanner(); { const f = $("aiFab"); if (f) f.remove(); }
+  drawFabs();
 }
+// 2026-12-12: 右下のボタン（左が検索・右が追加。消耗品帳と同じ並び）。献立の案を見ている間は出さない
+function drawFabs() {
+  let box = $("fabs"); if (box) box.remove();
+  if (S.tab === "menu" && S.draft) return;
+  box = document.createElement("div"); box.id = "fabs";
+  box.innerHTML = `${S.tab !== "tools" ? `<button type="button" class="fab fab2" id="fabS" aria-label="検索">🔍</button>` : ""}<button type="button" class="fab" id="fabA" aria-label="追加">＋</button>`;
+  document.body.appendChild(box);
+  const cats = () => String(S.settings["カテゴリ"] || "冷蔵室,瞬冷凍,野菜室,冷凍庫,コンロ下").split(",").map(x => x.trim()).filter(Boolean);
+  $("fabA").onclick = () => {
+    if (S.tab === "stock") return openAdd(cats());
+    if (S.tab === "recipes") return editRecipe(null);
+    if (S.tab === "tools") return openTool("");
+    const d = S.day || today();
+    openSheet(`<h2>${fmtDay(d)}に料理を追加</h2><div style="display:grid;gap:8px">${["朝", "昼", "おやつ", "夜"].map(m => `<button class="btn ghost wide" data-am="${m}">${MEAL_LABEL[m]}</button>`).join("")}</div>`);
+    $("sheetBody").querySelectorAll("[data-am]").forEach(b => b.onclick = () => { closeSheet(); openSlot(d, b.dataset.am); });
+  };
+  if ($("fabS")) $("fabS").onclick = () => {
+    if (S.tab === "stock") return stockSearch();
+    if (S.tab === "recipes") { window.scrollTo(0, 0); const q = $("rQ"); if (q) q.focus(); return; }
+    openSearch();
+  };
+}
+// 在庫の食材を名前で探す（タップで、その食材の画面を開く）
+function stockSearch() {
+  openSheet(`<h2>🔍 食材を探す</h2><input id="skQ" type="search" placeholder="例: にんじん" autocomplete="off"><div id="skRes" style="margin-top:10px"></div>`);
+  const key = x => String(normName(x) || x), paint = () => {
+    const q = $("skQ").value.trim(), l = S.stock.filter(x => x.qty !== OUT && (!q || x.name.includes(q) || key(x.name).includes(key(q)))).sort((a, b) => a.name.localeCompare(b.name, "ja")).slice(0, 80);
+    $("skRes").innerHTML = l.length ? `<ul class="hub">${l.map(x => `<li><button type="button" data-sk="${esc(x.id)}"><span class="hn">${esc(x.name)}</span><span class="hc">${esc(x.qty || "")}${x.cat ? "・" + esc(x.cat) : ""}${x.exp ? "・" + esc(fmtDay(x.exp)) + "まで" : ""}</span><span class="hv">›</span></button></li>`).join("")}</ul>` : `<p class="note">在庫にありません</p>`;
+    $("skRes").querySelectorAll("[data-sk]").forEach(b => b.onclick = () => openStockItem(b.dataset.sk));
+  };
+  $("skQ").oninput = paint; paint();
+}
+// 一覧（台所）に戻る: 左上の「‹」と、下のタブ「台所」
+document.addEventListener("click", e => { if (!e.target.closest("[data-hub]")) return; S.tab = "stock"; S.stockSub = ""; S.stockSort = false; draw(); window.scrollTo(0, 0); });
 // 2026-12-01: 日の画面は1画面に収めて縦に動かないようにしているが、黄色い警告が出ている日や品数が多い日は、
 //   下の食事（夜ごはん）が見切れていた。収まらないときは固定をやめて、縦に動かせるようにする
 function fitDay() {
@@ -2252,7 +2301,7 @@ addEventListener("orientationchange", fixRotate); addEventListener("resize", fix
 //   離すと次のタブの中身が横から滑りこむ（献立タブの日の切り替えと同じ動き）。縦のスクロール・入力中・タイルを長押しで動かしている時は切り替えない
 { let sw = null; const SUBK = ["buy", "use", "rest"];
   const curI = () => { const c = document.querySelector(".stkSub [aria-current]"); return SUBK.indexOf(c ? c.dataset.sub : "buy"); };
-  document.addEventListener("touchstart", e => { sw = S.tab === "stock" && $("sheet").hidden && !$("dropZones") && e.touches.length === 1 && !e.target.closest("input, textarea, select, .stkTop") && $("stkBody") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), dir: null, el: $("stkBody"), i: curI() } : null; }, { passive: true });
+  document.addEventListener("touchstart", e => { sw = S.tab === "stock" && document.querySelector(".stkSub") && $("sheet").hidden && !$("dropZones") && e.touches.length === 1 && !e.target.closest("input, textarea, select, .stkTop") && $("stkBody") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), dir: null, el: $("stkBody"), i: curI() } : null; }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (!sw || $("dropZones")) return;
     const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
@@ -3119,14 +3168,14 @@ function drawMenu() {
   $("app").classList.toggle("fill", !future && ws <= curWs);
   document.documentElement.classList.toggle("lock", !future && ws <= curWs); if (!future && ws <= curWs) window.scrollTo(0, 0);
   // 2026-11-30: 日付の行（上の帯）は、献立の案を見ている時も残す。案は、案の週を開いている時だけ出す
-  const head = `<section class="card" style="position:relative"><span class="topr">${!future && we >= today() ? `<button class="srchbtn" id="reb">🗓 変更</button>` : ""}<button class="srchbtn" id="mSrch" aria-label="これまでの献立を材料で探す">🔍 探す</button></span>${!future ? topChips(ws) : ""}<button class="monthbtn" id="mCal">${mon}月 ▾</button><div class="daystrip" style="grid-template-columns:auto repeat(${daysS.length}, minmax(0, 1fr)) auto"><button class="nav" id="wPrev">‹</button>${daysS.map((d, i) => { const w = new Date(d + "T00:00:00").getDay(); return `<button class="dbtn${d === today() ? " today" : ""}${w === 0 ? " sun" : w === 6 ? " sat" : ""}${i === 0 ? " shop" : ""}" data-d="${d}" ${d === S.day ? "aria-current" : ""}${i === 0 ? ` title="買い物の日${shopDayTag(d) ? "（" + shopDayTag(d) + "）" : ""}"` : ""}><small>${i === 0 ? "🛒" : ""}${"日月火水木金土"[w]}</small><b>${+d.slice(8)}</b>${i === 0 ? `<em class="dhalf">夜から</em>` : i === daysS.length - 1 ? `<em class="dhalf">昼まで</em>` : ""}<i class="${S.plans.some(p => p.date === d) ? "" : "none"}"></i></button>`; }).join("")}<button class="nav" id="wNext">›</button></div><p class="shopline">🛒 買い物の日 ${+ws.slice(5, 7)}/${+ws.slice(8)}（${"日月火水木金土"[new Date(ws + "T00:00:00").getDay()]}）${shopDayTag(ws) ? `・${shopDayTag(ws)}` : ""} の夜 〜 ${+nws.slice(5, 7)}/${+nws.slice(8)}の昼</p></section>`;
+  const head = `<section class="card" style="position:relative"><span class="topr">${!future && we >= today() ? `<button class="srchbtn" id="reb">🗓 変更</button>` : ""}</span>${!future ? topChips(ws) : ""}<button class="monthbtn" id="mCal">${mon}月 ▾</button><div class="daystrip" style="grid-template-columns:auto repeat(${daysS.length}, minmax(0, 1fr)) auto"><button class="nav" id="wPrev">‹</button>${daysS.map((d, i) => { const w = new Date(d + "T00:00:00").getDay(); return `<button class="dbtn${d === today() ? " today" : ""}${w === 0 ? " sun" : w === 6 ? " sat" : ""}${i === 0 ? " shop" : ""}" data-d="${d}" ${d === S.day ? "aria-current" : ""}${i === 0 ? ` title="買い物の日${shopDayTag(d) ? "（" + shopDayTag(d) + "）" : ""}"` : ""}><small>${i === 0 ? "🛒" : ""}${"日月火水木金土"[w]}</small><b>${+d.slice(8)}</b>${i === 0 ? `<em class="dhalf">夜から</em>` : i === daysS.length - 1 ? `<em class="dhalf">昼まで</em>` : ""}<i class="${S.plans.some(p => p.date === d) ? "" : "none"}"></i></button>`; }).join("")}<button class="nav" id="wNext">›</button></div><p class="shopline">🛒 買い物の日 ${+ws.slice(5, 7)}/${+ws.slice(8)}（${"日月火水木金土"[new Date(ws + "T00:00:00").getDay()]}）${shopDayTag(ws) ? `・${shopDayTag(ws)}` : ""} の夜 〜 ${+nws.slice(5, 7)}/${+nws.slice(8)}の昼</p></section>`;
   const dd = S.draft && S.draft.meals ? [...new Set(S.draft.meals.map(m => m.date))].sort() : [], showDraft = dd.some(d => d >= ws && d <= we);
   const bindHead = () => {
     $("app").querySelectorAll(".dbtn").forEach(b => b.onclick = () => { S.day = b.dataset.d; S.pg = ws; drawMenu(); });
     $("wPrev").onclick = () => { S.day = S.pg = weekStartOf(shiftDay(ws, -1)); drawMenu(); };
     $("wNext").onclick = () => { S.day = S.pg = nws; drawMenu(); };
     $("mCal").onclick = () => openCalendar(S.day.slice(0, 7));
-    $("mSrch").onclick = openSearch;
+    if ($("mSrch")) $("mSrch").onclick = openSearch;
     const rb = $("reb"); if (rb) rb.onclick = () => openRebuild(ws);
     if ($("dfShow")) $("dfShow").onclick = () => { S.day = dd[0]; drawMenu(); window.scrollTo(0, 0); };
     bindTopChips(ws);
@@ -4057,11 +4106,14 @@ function drawStock() {
     if (hit) { const empty0 = hit.qty === OUT || !hit.qty || (hit.exp && hit.exp < today()); let c = hit.cat; if (!empty0) return { cat: c, exp: hit.exp || "" };
       const g = guessExp(hit.name, cats.includes(hit.cat) ? hit.cat : ""); if (!cats.includes(hit.cat) && cats.includes(g.cat)) c = g.cat; return { cat: c, exp: guessExp(hit.name, c).exp }; }
     const g = guessExp(i.name, ""), c = cats.includes(g.cat) ? g.cat : ""; return { cat: c, exp: guessExp(i.name, c).exp }; };
-  const sub = S.stockSub || (items.length ? "buy" : "use");
-  const SUBS = [["buy", `🛒 買い物${items.length ? `<span class="sn">${items.length}</span>` : ""}`], ["use", `📌 今週使う<span class="sn">${used.length}</span>`], ["rest", `🧺 残る<span class="sn">${restList.length}</span>`]];
-  $("app").innerHTML = `<div class="stkTop"><div class="h2row"><h2>在庫</h2><div class="btns"><span data-mt-face></span><button class="btn ghost" id="moreBtn" aria-label="そのほか（食費・ルール・確認）">…</button><button class="btn" id="addBtn">＋ 追加</button></div></div><div class="stkSub">${SUBS.map(([k, l]) => `<button type="button" data-sub="${k}" ${k === sub ? "aria-current" : ""}>${l}</button>`).join("")}</div></div>
+  const sub = S.stockSub || "hub";
+  const SUBT = { buy: "買い物リスト", use: "今週使う物", rest: "残る物" };
+  const hubRow = (k, ic, nm, n) => `<li><button type="button" data-go="${k}"><span class="hi">${ic}</span><span class="hn">${nm}</span><span class="hc">${n}</span><span class="hv">›</span></button></li>`;
+  const hubHtml = () => `<section class="card"><ul class="hub">${hubRow("buy", "🛒", "買い物リスト", items.length)}${hubRow("use", "📌", "今週使う物", used.length)}${hubRow("rest", "🧺", "残る物", restList.length)}${hubRow("recipes", "📖", "レシピ一覧", recipeBook().length)}${hubRow("tools", "🍳", "器具一覧", (S.equipment || []).length)}</ul></section>`;
+  $("app").innerHTML = `<div class="stkTop"><div class="h2row">${sub === "hub" ? `<h2>台所</h2>` : `<span class="hubt"><button type="button" class="backb" data-hub aria-label="一覧に戻る">‹</button><h2>${SUBT[sub]}</h2></span>`}<div class="btns"><span data-mt-face></span><button class="btn ghost" id="moreBtn" aria-label="そのほか（食費・ルール・確認）">…</button></div></div></div>
     <div id="stkBody">${wasteCard()}
     ${expiredCard(sub === "buy" && items.length > 0)}
+    ${sub === "hub" ? hubHtml() : ""}
     ${sub === "buy" ? (items.length ? items.length ? `<section class="card"><div class="secthead"><h3>🛒 買い物リスト<small class="shopsum">目安 約${Math.round(items.reduce((t, x) => t + (isRice(x.name) ? 0 : isSeasN(normName(x.name)) ? 200 : ingYen(x.name, (x.buy || [])[0] || "")), 0) / 10) * 10}円</small></h3><button class="chip" id="copy">コピー</button></div><button class="btn ghost wide" id="nbBtn" style="margin:2px 0 6px">🚫 売ってない物がある</button><ul class="list" id="sbList">${items.map((i, n) => { const s = matchStock(i.name), e = (S.buyEd || {})[i.name] || {}, ah = n === 0 || aisleOf(items[n - 1].name) !== aisleOf(i.name) ? `<li class="aisle">${AISLES[aisleOf(i.name)]}</li>` : ""; return ah + `<li class="qrow"><label class="bcck"><input type="checkbox" data-i="${n}" ${e.ck ? "checked" : ""}></label><button type="button" class="nmt sbinfo" data-i="${n}">${(lsGet("laterBuy") || {})[i.name] ? `<span class="tag">後で買う</span> ` : ""}${esc(i.name)}</button>${qtyBox(e.q || buyText(i), "q sbq", n, i.name)}${(d => { const c = e.cat != null ? e.cat : d.cat, x = e.exp != null ? e.exp : d.exp; return `<div class="exl sbex"><select class="sbCat">${[...cats, ...(c && !cats.includes(c) ? [c] : [])].map(o => `<option${o === c ? " selected" : ""}>${esc(o)}</option>`).join("")}${c ? "" : `<option selected value="">（置き場所）</option>`}</select>期限<input type="date" class="sbExp" value="${esc(x || "")}"></div>`; })(putDef(i))}</li>`; }).join("")}</ul><div class="grid2" style="margin-top:8px"><button class="btn ghost" id="sbAll">全部選ぶ</button><button class="btn" id="sbGo">在庫へ</button></div></section>` : "" : `<section class="card"><p class="note">買う物はありません</p></section>`) + (() => { const sk = smallShort(gs), l = S.stock.filter(s => sk[s.id] && !sk[s.id].meat), lm = S.stock.filter(s => sk[s.id] && sk[s.id].meat); return (lm.length ? `<p class="note">⚖ 買った量に合わせて、使う料理に均等に分けます: ${lm.map(s => `${esc(s.name)} ${sk[s.id].n}品で1品あたり約${Math.round(sk[s.id].f * 100)}%`).join("、")}</p>` : "") + (l.length ? `<p class="note">🤏 少しだけ足りない物（買わずに、${l.length > 1 ? "それぞれ" : ""}使う料理の量を少しずつ減らします）: ${l.map(s => `${esc(s.name)} ${Math.round(sk[s.id].short)}${sk[s.id].u}不足・${sk[s.id].n}品で約${Math.round((1 - sk[s.id].f) * 100)}%減`).join("、")}</p>` : ""); })() : ""}
     ${sub === "use" ? `    <section class="card"><div class="secthead"><h3>📌 今週使う在庫（${used.length}品）</h3>${period ? `<small>${period}</small>` : ""}</div>
       ${used.length ? byCatUse(used) : `<p class="note">献立で使う在庫はありません</p>`}
@@ -4069,7 +4121,7 @@ function drawStock() {
       <p class="note">タイルをタップすると、使う量の確認と、量の修正ができます。</p>
       ${gs.length ? (lackSet.size ? `<div class="fixbox ng"><b>このままだと献立に足りない材料があります: ${esc([...lackSet].join("、"))}</b></div>` : `<div class="fixbox okk"><b>今の在庫で、予定の献立は全部作れます</b></div>`) : ""}</section>` : ""}
     ${sub === "rest" ? `<section class="card${sorting ? " sorting" : ""}" id="restSec"><div class="secthead"><h3>🧺 残る食材（${restList.length}品）</h3><span class="row" style="gap:6px;flex:none"><button class="chip" id="vegSet">📏 単位・買う単位</button><button class="chip" id="catEdit">✎ カテゴリ</button></span></div><details class="qhelp"><summary>？ この画面の見かた</summary><p class="note">今週の献立で使ったあとに残る物です。今週使わない物は今ある量、今週使う物は使ったあとに残る量（「今週使った残り」）を出します。使い切る物は出ません。カテゴリの中は色の順に並びます。タイルを長押しすると、ほかのカテゴリへ移せます。</p></details>${byCat(restList) || `<p class="note">ありません</p>`}</section>${(us => us.length ? `<section class="card"><h3>🔄 自分で決めた代用（${us.length}）</h3><p class="note">買い物リストの「代用」で決めた物です。レシピのこの材料は、在庫の物を代わりに使います。</p><ul class="list">${us.map(([k, u]) => `<li><span class="nm">${esc(k)} → <b>${esc(u.use)}</b><small>${u.ru && u.su ? `${esc(u.rn)}${esc(u.ru)}＝${esc(u.sn)}${esc(u.su)}` : "同量"}</small></span><button class="chip" data-usdel="${esc(k)}">やめる</button></li>`).join("")}</ul></section>` : "")(Object.entries(userSubs()).filter(([, u]) => u && u.use))}` : ""}</div>`;
-  $("app").querySelectorAll(".stkSub button").forEach(b => b.onclick = () => { S.stockSub = b.dataset.sub; S.stockSort = false; drawStock(); window.scrollTo(0, 0); });
+  $("app").querySelectorAll(".hub [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; S.stockSort = false; if (/^(recipes|tools)$/.test(k)) { S.tab = k; draw(); } else { S.stockSub = k; drawStock(); } window.scrollTo(0, 0); });
   $("app").querySelectorAll(".tilebtn").forEach(b => b.onclick = () => { if (S.stockSort || S.lpFired) { S.lpFired = false; return; } openStockItem(b.dataset.id); });
   expiredBind($("app"), () => drawStock());
   { const xf = $("expCard"); if (xf && xf.tagName === "DETAILS") xf.ontoggle = () => { S.expOpen = xf.open; }; }
@@ -4124,7 +4176,7 @@ function drawStock() {
     };
   }
   const c = $("copy"); if (c) c.onclick = () => { navigator.clipboard.writeText("買い物リスト\n" + items.map(i => `・${i.name} ${buyText(i)}`).join("\n")).then(() => c.textContent = "コピーしました"); };
-  $("addBtn").onclick = () => openAdd(cats);
+  if ($("addBtn")) $("addBtn").onclick = () => openAdd(cats);
   const gf = $("goFix"); if (gf) gf.onclick = () => { S.tab = "menu"; S.day = today(); draw(); openRebuild(weekStartOf(today())); };
 }
 // 食材名から、おおよその置き場所と日持ち（日）を決める（買った日から数える目安）
@@ -4457,8 +4509,8 @@ const eqRecHtml = () => { const l = eqRecs(); if (!l.length) return ""; return `
 function drawTools() {
   const eq = S.equipment || [];
   const bt = monthBudget();
-  $("app").innerHTML = `<button class="card toolcard" id="pref"><span class="tkind">好み・予算</span><b>好み・決まりごと・予算</b><small>1か月の食費 約${bt.toLocaleString()}円（米・調味料も含む）</small><small>${esc(String(SET("好き")).slice(0, 40))}…</small></button>
-    <div class="h2row"><h2>器具</h2><span data-mt-face></span></div>
+  $("app").innerHTML = `<div class="h2row" style="margin-bottom:10px"><span class="hubt"><button type="button" class="backb" data-hub aria-label="一覧に戻る">‹</button><h2>器具一覧</h2></span><span data-mt-face></span></div><button class="card toolcard" id="pref"><span class="tkind">好み・予算</span><b>好み・決まりごと・予算</b><small>1か月の食費 約${bt.toLocaleString()}円（米・調味料も含む）</small><small>${esc(String(SET("好き")).slice(0, 40))}…</small></button>
+    <div class="h2row"><h2>器具</h2></div>
     ${eqRecHtml()}
     ${eq.map(e => `<button class="card toolcard" data-id="${esc(e.id)}"><span class="tkind">${esc(e.kind || "その他")}</span><b>${esc(e.name)}</b>${e.model ? `<small>${esc(e.model)}</small>` : ""}${String(e.unverified).toUpperCase() === "TRUE" ? `<small class="red">仕様未確認</small>` : ""}${e.rule ? `<small>決まりごと: ${esc(e.rule)}</small>` : ""}</button>`).join("") || `<section class="card"><p class="note">まだ登録がありません</p></section>`}
     <button class="btn wide" id="tAdd">＋ 器具を追加</button>
@@ -4539,7 +4591,7 @@ function drawRecipes() {
     box.querySelectorAll(".rcard").forEach(b => b.onclick = () => openRecipe(b.dataset.id));
     if ($("rMore")) $("rMore").onclick = () => { S.rMore = (S.rMore || 60) + 60; paintRes(); }; };
   const chip = (k, v, l) => `<button class="chip${F[k] === v ? " on" : ""}" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`;
-  $("app").innerHTML = `<div class="card"><div class="h2row"><h2>レシピ帳</h2><span data-mt-face></span></div>
+  $("app").innerHTML = `<div class="card"><div class="h2row"><span class="hubt"><button type="button" class="backb" data-hub aria-label="一覧に戻る">‹</button><h2>レシピ一覧</h2></span><span data-mt-face></span></div>
     <input id="rQ" type="search" placeholder="例: 鶏肉、キャベツ" value="${esc(F.q)}">
     <div class="rfilter">${chip("kind", "", "すべて")}${R_KINDS.map(k => chip("kind", k, k)).join("")}</div>
     <details class="rsrc"><summary>📖 本で選ぶ：<b>${F.src ? (F.src === "own" ? "本以外" : esc(F.src)) : "すべて"}</b><small>▼ ${books.length}冊</small></summary><div class="rfilter">${chip("src", "", "すべて")}${books.map(b => chip("src", b, "📖 " + b)).join("")}${chip("src", "own", "本以外（手で入れた物など）")}</div></details>
