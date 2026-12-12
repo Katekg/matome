@@ -1048,6 +1048,13 @@ html.sheetOpen #mtFanB { display: none !important; }
 #app.cmp6 .daycard { --rh: .98rem; }
 #app.cmp6 .daycard .dbox .dt { font-size: .74rem; }
 #app.cmp6 .daystrip .dhalf { display: none; }
+/* 2026-12-12: 日を替えても上の段（お知らせの帯・すき間・週の並び）の高さが変わらないように、詰めた形（品数の多い日の形）を常に使う（本人の希望）。
+   食事の札の中だけは、今までどおり日ごとに詰め方を変える */
+html:not(.pc) #app.fill { gap: 8px; }
+html:not(.pc) #app.fill .jobbn.stack { padding-top: 3px; padding-bottom: 3px; }
+html:not(.pc) #app.fill .jobbn.stack small { display: none; }
+html:not(.pc) #app.fill .jobbn.stack .chip { padding: 3px 12px; }
+#app.cmp6 .calhd .daystrip .dhalf:not(#_):not(#_) { display: block; }
 /* 使った食材の札 */
 .sheet-body.mosheet { max-height: 100%; align-content: start; }
 .mochips { --mz: 1; display: flex; flex-wrap: wrap; gap: calc(7px * var(--mz)); }
