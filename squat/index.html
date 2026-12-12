@@ -330,7 +330,9 @@ html.pc .chiprow .chips{top:calc(var(--sat) + var(--toph,60px) + 18px)}
 .flg{background:#fff;border-radius:24px;corner-shape:squircle;overflow:hidden}
 .flr:not(#_){display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 16px;text-align:left;font-size:17px;color:#1c1c1e}
 .flr + .flr{border-top:1px solid #e5e5ea}
-.flr svg:first-child{color:#007aff}.flr span{flex:1}.flr .ck{color:#007aff;visibility:hidden}.flr[aria-pressed="true"] .ck{visibility:visible}
+.flr svg:first-child{color:#007aff}.flr span{flex:1}.flr .ck{color:#007aff;visibility:hidden}
+.flg + .fltl{margin-top:22px}
+html.pc .chips .cgrp{display:flex;flex-direction:column;gap:6px}html.pc .chips .cgrp + .cgrp{margin-top:14px}.flr[aria-pressed="true"] .ck{visibility:visible}
 </style>
 </head>
 <body>
@@ -517,46 +519,56 @@ function impHit(id){
   lsSet('snImp',IMP);
 }
 var impIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){var el=e.target;if(e.isIntersecting){clearTimeout(el._imp);el._imp=setTimeout(function(){impHit(el.dataset.id)},1500)}else clearTimeout(el._imp)})},{root:$('scr'),threshold:0.6}):null;
-function observeRows(){if(!impIO)return;impIO.disconnect();if(query)return;if(filter!=='all'&&filter!=='rec')return;Array.prototype.forEach.call($('list').querySelectorAll('.row'),function(r){impIO.observe(r)})}
+function observeRows(){if(!impIO)return;impIO.disconnect();if(query)return;if(FS.unread||FS.star||FS.rel||FS.good||FS.bad)return;Array.prototype.forEach.call($('list').querySelectorAll('.row'),function(r){impIO.observe(r)})}
 function hasMarker(id){return D.markers.some(function(m){return m.id===id})}
 
 /* ---------- 一覧 ---------- */
 var revisit={};
-/* 2026-12-09：スマホ幅では印だけ（👍☆🖍👎）にして、6つが1行に収まるようにする。パソコン版は字も出す */
-var CHIPS=[['all','すべて'],['rec','おすすめ'],['good','👍','グッド'],['star','🚩','フラグ付き'],['rel','🖍','関連・マーカー'],['bad','👎','バッド']];
-function renderChips(){drawBar();$('chips').innerHTML=CHIPS.map(function(c){return '<button class="chip'+(c[2]?' ic':'')+(filter===c[0]?' on':'')+'" data-f="'+c[0]+'"'+(c[2]?' title="'+c[2]+'" aria-label="'+c[2]+'"':'')+'>'+c[1]+(c[2]?'<span class="cx"> '+c[2]+'</span>':'')+'</button>'}).join('')}
-$('chips').onclick=function(e){var b=e.target.closest('.chip');if(b)setFilter(b.dataset.f)};
-function setFilter(f){filter=f;if((f==='star'||f==='rel'||f==='good')&&!saved)loadSaved();$('qbar').classList.remove('qopen');renderChips();renderList();$('scr').scrollTop=0}
+/* 2026-12-12（5回目）：フィルタは2つの枠。上＝含める（未開封・フラグ付き）、下＝記事の種類（おすすめ・関連・マーカー・グッド・バッド）。
+   どれも押すたびに付け外しでき、同じ枠の中は「どれか」、2つの枠のあいだは「両方」で絞る。何も付けなければ全部（「すべて」はなくした） */
+var G1=[['unread','未開封'],['star','フラグ付き']],G2=[['rec','おすすめ'],['rel','関連・マーカー'],['good','グッド'],['bad','バッド']],CHIPS=G1.concat(G2);
+var FS={};
+function fOn(){return Object.keys(FS).length>0}
+function g2Keys(){return G2.map(function(c){return c[0]}).filter(function(k){return FS[k]})}
+function syncFilter(){var k=g2Keys();filter=k.length===1?k[0]:k.length?'mix':'all';if(FS.rec)filter=k.length===1?'rec':filter}
+function renderChips(){drawBar();$('chips').innerHTML=[G1,G2].map(function(g){return '<div class="cgrp">'+g.map(function(c){return '<button class="chip'+(FS[c[0]]?' on':'')+'" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'}).join('')}
+$('chips').onclick=function(e){var b=e.target.closest('.chip');if(b)toggleF(b.dataset.f)};
+function toggleF(f){if(FS[f])delete FS[f];else FS[f]=1;applyF()}
+function clearF(){FS={};applyF()}
+function applyF(){syncFilter();if((FS.star||FS.rel||FS.good)&&!saved)loadSaved();$('qbar').classList.remove('qopen');renderChips();renderList();$('scr').scrollTop=0}
 var savedBusy=false;
 function loadSaved(){saved=[];savedBusy=true;run('getSaved',[],function(r){savedBusy=false;saved=r||[];renderList()},function(e){savedBusy=false;saved=null;renderList();toast('保存した記事を読み込めませんでした：'+(e&&e.message||e))})}
 /* 2026-12-12：検索。空白で区切った言葉が全部入っている記事を出す。「すべて」のときは、評価済みやお気に入りも含めて探す */
 var query='';
 function norm(t){return String(t||'').normalize('NFKC').toLowerCase()}
 function listItems(){
-  var ws=norm(query).split(/\s+/).filter(Boolean);if(!ws.length)return baseItems();
-  var pool=filter==='all'?allArts().sort(function(x,y){return (y.added||0)-(x.added||0)}):baseItems();
+  var ws=norm(query).split(/\s+/).filter(Boolean),k2=g2Keys(),pool;
+  if(k2.length){var seen={};pool=[];k2.forEach(function(k){baseItems(k).forEach(function(x){if(!seen[x.id]){seen[x.id]=1;pool.push(x)}})});
+    if(k2.length>1&&!FS.rec)pool.sort(function(x,y){return (y.added||0)-(x.added||0)})}
+  else pool=(FS.unread||FS.star||ws.length)?allArts().sort(function(x,y){return (y.added||0)-(x.added||0)}):baseItems('all');
+  if(FS.unread||FS.star)pool=pool.filter(function(a){return (FS.unread&&!isRead(a))||(FS.star&&a.star)});
+  if(!ws.length)return pool;
   return pool.filter(function(a){var t=norm([a.title,a.lead,a.source,a.keywords,a.rel,a.summary].join(' '));return ws.every(function(w){return t.indexOf(w)>=0})});
 }
 /* 下のバー（3本線・検索窓・歯車） */
 function drawBar(){
-  var c=CHIPS.filter(function(x){return x[0]===filter})[0],on=filter!=='all';
-  $('qbar').classList.toggle('on',on);$('flab').querySelector('span').textContent=(c[2]||c[1])+' ⌄';
+  var on=fOn();
+  $('qbar').classList.toggle('on',on);$('flab').querySelector('span').textContent=CHIPS.filter(function(c){return FS[c[0]]}).map(function(c){return c[1]}).join('、')+' ⌄';
   if(query||document.activeElement===$('q'))$('qbar').classList.add('qopen');else $('qbar').classList.remove('qopen');
   $('qx').hidden=!query;
 }
-var FICON={all:'<path d="M4 6h16M4 12h16M4 18h16"/>',rec:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 17v4M17 19h4"/>',good:'<path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>',star:'<path d="M6 21V4"/><path d="M6 4.5h11.5l-2.3 4 2.3 4H6z" fill="currentColor"/>',rel:'<path d="m14 4 6 6-8 8H8l-2-2v-4z"/><path d="M4 21h8"/>',bad:'<path transform="rotate(180 12 12)" d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>'};
+var FICON={unread:'<rect x="3" y="6" width="16" height="12" rx="2.5"/><path d="m4 8 7 5 7-5"/><circle cx="19.5" cy="6" r="2.6" fill="currentColor" stroke="none"/>',rec:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 17v4M17 19h4"/>',good:'<path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>',star:'<path d="M6 21V4"/><path d="M6 4.5h11.5l-2.3 4 2.3 4H6z" fill="currentColor"/>',rel:'<path d="m14 4 6 6-8 8H8l-2-2v-4z"/><path d="M4 21h8"/>',bad:'<path transform="rotate(180 12 12)" d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/>'};
 function openFilter(){
   var ck='<svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
   $('sheet').className='sheet flt';
-  $('sheet').innerHTML='<div class="flhd"><span></span><b>フィルタ</b><button type="button" class="flok" aria-label="決定"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></div><div class="fltl">表示する記事:</div><div class="flg">'+
-    CHIPS.map(function(c){return '<button type="button" class="flr" data-f="'+c[0]+'" aria-pressed="'+(filter===c[0])+'"><svg viewBox="0 0 24 24"'+(c[0]==='star'?' class="flagc"':'')+'>'+FICON[c[0]]+'</svg><span>'+(c[2]||c[1])+'</span>'+ck+'</button>'}).join('')+'</div>';
+  $('sheet').innerHTML='<div class="flhd"><span></span><b>フィルタ</b><button type="button" class="flok" aria-label="決定"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></div>'+[['含める',G1],['記事の種類',G2]].map(function(g){return '<div class="fltl">'+g[0]+'</div><div class="flg">'+
+    g[1].map(function(c){return '<button type="button" class="flr" data-f="'+c[0]+'" aria-pressed="'+!!FS[c[0]]+'"><svg viewBox="0 0 24 24"'+(c[0]==='star'?' class="flagc"':'')+'>'+FICON[c[0]]+'</svg><span>'+c[1]+'</span>'+ck+'</button>'}).join('')+'</div>'}).join('');
   $('modal').classList.add('on');sheet0=sheetSnap();
   $('sheet').querySelector('.flok').onclick=closeModal;
   Array.prototype.forEach.call($('sheet').querySelectorAll('.flr'),function(b){b.onclick=function(){
-    Array.prototype.forEach.call($('sheet').querySelectorAll('.flr'),function(x){x.setAttribute('aria-pressed',String(x===b))});
-    setFilter(b.dataset.f);setTimeout(closeModal,160)}});
+    toggleF(b.dataset.f);b.setAttribute('aria-pressed',String(!!FS[b.dataset.f]))}});
 }
-$('fbtn').onclick=function(){if(filter!=='all')setFilter('all');else openFilter()};  /* 青いとき（しぼっているとき）は、押すと「すべて」に戻る（メールと同じ） */
+$('fbtn').onclick=function(){if(fOn())clearF();else openFilter()};  /* 青いとき（しぼっているとき）は、押すと全部に戻る（メールと同じ） */
 $('flab').onclick=openFilter;
 $('qbtn').onclick=function(){$('qbar').classList.add('qopen');$('q').focus()};
 $('qx').onclick=function(){query=$('q').value='';$('q').blur();renderList();drawBar()};
@@ -565,7 +577,7 @@ $('qend').addEventListener('touchend',function(e){e.preventDefault();$('qx').onc
 $('qend').addEventListener('mousedown',function(e){e.preventDefault()});
 $('qend').onclick=function(){$('qx').onclick()};
 var qT=0;
-$('q').addEventListener('input',function(){query=$('q').value;if(query&&filter==='all'&&!saved)loadSaved();$('scr').scrollTop=0;drawBar();clearTimeout(qT);qT=setTimeout(renderList,120)});
+$('q').addEventListener('input',function(){query=$('q').value;if(query&&!g2Keys().length&&!saved)loadSaved();$('scr').scrollTop=0;drawBar();clearTimeout(qT);qT=setTimeout(renderList,120)});
 $('q').addEventListener('focus',drawBar);
 $('q').addEventListener('blur',function(){setTimeout(drawBar,80)});
 $('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('q').blur()}});
@@ -578,12 +590,12 @@ $('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing
   };
   vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);document.addEventListener('focusin',fit);document.addEventListener('focusout',function(){setTimeout(fit,60)});
 })();
-function baseItems(){
+function baseItems(f){
   var a=allArts(),byAdded=function(x,y){return (y.added||0)-(x.added||0)};
   /* 評価済み（👍・👎）は「すべて」「おすすめ」には出さず、絞り込みで見る */
-  if(filter==='all')return a.filter(function(x){return !x.rating&&D.articles.indexOf(x)>=0}).sort(byAdded);
-  if(filter==='good')return a.filter(function(x){return x.rating>0}).sort(function(x,y){return (y.ratedOn>x.ratedOn?1:y.ratedOn<x.ratedOn?-1:0)||byAdded(x,y)});
-  if(filter==='rec'){
+  if(f==='all')return a.filter(function(x){return !x.rating&&D.articles.indexOf(x)>=0}).sort(byAdded);
+  if(f==='good')return a.filter(function(x){return x.rating>0}).sort(function(x,y){return (y.ratedOn>x.ratedOn?1:y.ratedOn<x.ratedOn?-1:0)||byAdded(x,y)});
+  if(f==='rec'){
     var pool=a.filter(function(x){return !x.rating&&D.articles.indexOf(x)>=0});
     var pos=pool.filter(function(x){return score(x)>0}).sort(function(x,y){return score(y)-score(x)||byAdded(x,y)});
     /* 点数がマイナスの話題も、10件に1件「久しぶり」として混ぜる（興味が戻ったか確かめるため） */
@@ -592,8 +604,8 @@ function baseItems(){
     if(neg.length&&out.length<9){var n2=neg.shift();revisit[n2.id]=1;out.push(n2)}
     return out;
   }
-  if(filter==='star')return a.filter(function(x){return x.star}).sort(byAdded);
-  if(filter==='rel')return a.filter(function(x){return x.kind==='関連'||hasMarker(x.id)}).sort(byAdded);
+  if(f==='star')return a.filter(function(x){return x.star}).sort(byAdded);
+  if(f==='rel')return a.filter(function(x){return x.kind==='関連'||hasMarker(x.id)}).sort(byAdded);
   return a.filter(function(x){return x.rating<0}).sort(byAdded);
 }
 function avatar(a){
@@ -603,7 +615,7 @@ function avatar(a){
   return '<div class="av" style="background:'+c+'">'+letter+'</div>';
 }
 function rowHtml(a){
-  var tag=a.kind==='共有'?'<span class="tag" style="background:#e6f4ea;color:#146c2e">共有</span>':(filter==='rec'&&revisit[a.id])?'<span class="tag" style="background:#fde7d9;color:#9a4a12">久しぶり</span>':a.kind==='おすすめ'?'<span class="tag">おすすめ</span>':a.kind==='関連'?'<span class="tag">関連</span>':'';
+  var tag=a.kind==='共有'?'<span class="tag" style="background:#e6f4ea;color:#146c2e">共有</span>':(FS.rec&&revisit[a.id])?'<span class="tag" style="background:#fde7d9;color:#9a4a12">久しぶり</span>':a.kind==='おすすめ'?'<span class="tag">おすすめ</span>':a.kind==='関連'?'<span class="tag">関連</span>':'';
   return '<div class="row'+(isRead(a)?'':' unread')+'" data-id="'+esc(a.id)+'"><div class="rbg"></div><div class="fg">'+avatar(a)+
     '<div class="mn"><div class="l1"><span class="src">'+esc(a.source)+'</span><span class="tm">'+fmtTime(a.added)+'</span><span class="dot"></span></div>'+
     '<div class="l2"><span class="tt">'+tag+esc(a.title)+'</span>'+(a.star?'<span class="rfl" aria-label="フラグ付き">'+FLAG+'</span>':'')+'</div><div class="l3"><span class="ld">'+esc(a.lead)+'</span></div></div></div></div>';
@@ -615,7 +627,7 @@ function renderList(){
   var it=listItems();
   var days=false&&it.length>1&&it.every(function(x,i){return !i||(it[i-1].added||0)>=(x.added||0)});
   $('list').classList.toggle('days',!!days);
-  $('list').innerHTML=it.length?(days?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(savedBusy?'探しています…':query.trim()?'「'+esc(query.trim())+'」の記事は見つかりませんでした':filter==='all'?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
+  $('list').innerHTML=it.length?(days?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(savedBusy?'探しています…':query.trim()?'「'+esc(query.trim())+'」の記事は見つかりませんでした':!fOn()?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
   var n=[];
   if(!D.hasKey)n.push('<div class="note">Geminiのキーがまだ設定されていないため、記事を要約できません。</div>');
   $('notes').innerHTML=n.join('');
