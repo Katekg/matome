@@ -3949,7 +3949,8 @@ document.addEventListener("click", async e => {
 function openRules() {
   const R = [
     ["🍽 献立の選び方", [
-      "料理は、料理本とレシピサイト（キッコーマン・つくりおき食堂・つくおき）のレシピ・【自分】のレシピ・白ごはん・そのまま食べる物（納豆・冷ややっこ・牛乳・果物など）から選ぶ。新しい料理は作らない",
+      "料理は、料理本とレシピサイト（キッコーマン・つくりおき食堂・つくおき）のレシピ・【自分】のレシピ・白ごはん・そのまま食べる物（納豆・冷ややっこ・牛乳・果物など）から選ぶ。新しい料理は作らない（例外：期限までに使い切れない食材があるときの「使い切りみそ汁」「使い切り中華スープ」。本の汁物の作り方を土台に、具だけ余る食材に替える。夜の汁物と入れ替え、汁物が無い夜には足す）",
+      "使い切りみそ汁に入れてよい食材：大根・白菜・キャベツ・玉ねぎ・長ねぎ・にんじん・じゃがいも・さつまいも・かぼちゃ・小松菜・ほうれん草・青梗菜・豆苗・もやし・なす・きのこ・豆腐・厚揚げ・油揚げ・わかめ・ごぼう・里芋・にら・水菜・豚肉・卵・オクラ・かぶ・れんこん。使い切り中華スープ：青梗菜・白菜・キャベツ・長ねぎ・玉ねぎ・にんじん・もやし・にら・豆苗・トマト・きのこ・豆腐・卵・春雨・わかめ・コーン・小松菜・ほうれん草・大根・ピーマン・豚肉・ひき肉・鶏むね肉・ハム・ツナ・かぶ。具の量は1人分、みそ汁170g・中華スープ150gまで",
       "レシピサイトのレシピは、家で使うためだけにシートへ取り込む（外には出さない）。写真はコピーせず、見るときにサイトから読み込む。つくりおき食堂・つくおきのカロリー・たんぱく質は、材料から食品成分表で計算した目安",
       "献立の区切りは、買い物の日の夜ごはんから、次の買い物の日の昼ごはん（おやつがあればおやつ）まで。買い物の日の朝・昼は、前の買い物の食材で作る",
       "唐辛子（赤とうがらし・一味・七味）は、在庫のラー油で代用する（買い物リストに出さない）",
@@ -4177,13 +4178,68 @@ function wasteSafe(trial, rows, base) {
   const wss = [...new Set(rows.map(q => weekStartOf(q.date)))], cnt = P => { const m = {}; wss.forEach(ws => weekCheck(ws, P).list.filter(z => z.lv === "ng").forEach(z => { m[z.k] = (m[z.k] || 0) + 1; })); return m; };
   const k0 = wss.join(); if (!base[k0]) base[k0] = cnt(S.plans); const a = base[k0], b = cnt(trial); return Object.keys(b).every(k => b[k] <= (a[k] || 0));
 }
+// 2026-12-12: 使い切りの汁物（本人の案）。本のレシピを土台に、具だけ余る食材に替える。土台ごとに、入れてよい食材を決めておく
+const USEUP = [
+  { key: "みそ汁", base: "aj00802746", need: ["和風だし顆粒", "味噌"], per: 115, max: 170,
+    ok: /大根|白菜|キャベツ|玉ねぎ|たまねぎ|長ねぎ|にんじん|人参|じゃがいも|さつまいも|かぼちゃ|小松菜|ほうれん草|青梗菜|チンゲン|豆苗|もやし|なす|しめじ|えのき|まいたけ|舞茸|しいたけ|エリンギ|なめこ|豆腐|厚揚げ|油揚げ|わかめ|ごぼう|里芋|ニラ|にら|水菜|豚こま|豚バラ|卵|オクラ|かぶ|れんこん/ },
+  { key: "中華スープ", base: "aj00709416", need: ["鶏ガラ顆粒"], per: 75, max: 150,
+    ok: /青梗菜|チンゲン|白菜|キャベツ|長ねぎ|玉ねぎ|たまねぎ|にんじん|人参|もやし|ニラ|にら|豆苗|トマト|しめじ|えのき|まいたけ|舞茸|しいたけ|豆腐|卵|春雨|わかめ|コーン|小松菜|ほうれん草|大根|ピーマン|豚こま|ひき肉|鶏むね|ハム|ツナ|かぶ/ }];
+let USEUP_AUTO = false;
+const USEUP_HARD = /大根|にんじん|人参|じゃがいも|さつまいも|かぼちゃ|ごぼう|里芋|れんこん|玉ねぎ|たまねぎ|かぶ|豚|鶏|キャベツ|白菜/;
+const useupOk = (u, s) => u.ok.test(s.name) && !isDryOrSeas(s);
+function useupRecipe(u, items, sv) {
+  const has = n => S.stock.some(s => normName(s.name) === normName(n) && hasQty(s)); if (!u.need.every(has)) return null;
+  const egg = items.filter(x => /卵/.test(x.s.name)), food = items.filter(x => !/卵/.test(x.s.name)), nm = l => l.map(x => x.s.name.replace(/（.*）/, "")).join("・");
+  const hard = food.filter(x => USEUP_HARD.test(x.s.name)), soft = food.filter(x => !USEUP_HARD.test(x.s.name));
+  const ing = items.map(x => `${x.s.name}：${x.left}`), st = [`${nm(food)}は食べやすい大きさに切る（かたい物は薄めに切る）。${egg.length ? "卵は溶いておく。" : ""}`];
+  const add = (h, t) => `${h.length ? `${nm(h)}を加えて${t}` : ""}`;
+  if (u.key === "みそ汁") {
+    ing.push(`水：${150 * sv}ml`, `和風だし顆粒：${fmtTsp(0.3125 * sv)}`, `味噌：${fmtTsp(1.5 * sv)}`);
+    st.push(`鍋に水・和風だし顆粒を入れて火にかけ、${hard.length ? add(hard, "フタをして煮る。やわらかくなったら、") : "沸いたら、"}${soft.length ? `${nm(soft)}を加えて火を通す。` : ""}`);
+    st.push(`みそを溶き入れ、ひと煮立ちさせる。${egg.length ? "溶き卵を回し入れ、ふんわり固まったら火を止める。" : ""}`);
+  } else {
+    ing.push(`水：${150 * sv}ml`, `鶏ガラ顆粒：${fmtTsp(0.5 * sv)}`);
+    st.push(`鍋に水・鶏ガラ顆粒を入れて火にかけ、沸騰したら${hard.length ? add(hard, "煮る。") : ""}${soft.length ? `${nm(soft)}を加え、` : ""}全体に火が通るまで煮る。`);
+    st.push(`${egg.length ? "溶き卵を回し入れ、ふんわり固まったら火を止める。" : ""}味をみて、足りなければ塩・こしょうで調える。`);
+  }
+  const b = recipeOf(u.base), title = `使い切り${u.key}（${nm(items.slice(0, 3))}${items.length > 3 ? "など" : ""}）`;
+  return { id: "useup" + newId().slice(0, 10), title, servings: String(sv), cuisine: u.key === "みそ汁" ? "和" : "中", keepDays: "1", ingredients: ing.join("\n"), steps: st.join("\n"), kcal: "", p: "", f: "", c: "",
+    memo: `【使い切り】汁物｜「${b ? b.title : u.base}」（${u.base}）の作り方で、具を余る食材に替えた料理`, updatedAt: "" };
+}
+// 使い切れない食材を、使い切りの汁物にまとめる案（検査を通る物だけ）。夜の汁物を替える。汁物が無い夜には足す
+function useupFix(l) {
+  const t = today(), out = [];
+  for (const u of USEUP) {
+    const xs = l.filter(x => useupOk(u, x.s)); if (!xs.length) continue;
+    const lim = xs.reduce((m, x) => x.s.exp < m ? x.s.exp : m, "9999");
+    const nights = [...new Set(S.plans.filter(p => p.date >= t && p.date <= lim && p.meal === "夜" && p.status !== "作った" && !isOut(p)).map(p => p.date))].sort();
+    for (const d of nights) {
+      const soup = S.plans.find(p => p.date === d && p.meal === "夜" && !isLo(p) && p.status !== "作った" && kindOf(recipeOf(p.recipeId) || {}) === "汁物");
+      const rows = soup ? S.plans.filter(q => q.recipeId === soup.recipeId && q.date >= d && (q.id === soup.id || isLo(q))) : [];
+      const sv = Math.max(2, Math.round(rows.reduce((a, q) => a + (+q.people || 2), 0)) || 2);
+      const items = [...xs], g0 = items.reduce((a, x) => a + (gramsOf(x.s.name, x.left) || 50), 0); if (g0 > u.max * sv) continue;
+      // 期限が近い余りも、入る分だけ足す
+      let g = g0; leftovers(S.plans, lim).filter(y => !items.some(x => x.s.id === y.s.id) && useupOk(u, y.s) && y.s.exp && y.s.exp <= shiftDay(d, 3)).forEach(y => { const gy = gramsOf(y.s.name, y.left) || 0; if (gy > 0 && g + gy <= u.max * sv) { items.push(y); g += gy; } });
+      const r = useupRecipe(u, items, sv); if (!r) break;
+      const nw = soup ? null : { id: newId(), date: d, meal: "夜", recipeId: r.id, title: r.title, status: "予定", leftover: "", people: "2" };
+      const trial = soup ? S.plans.map(q => rows.includes(q) ? { ...q, recipeId: r.id, title: r.title } : q) : [...S.plans, nw];
+      out.push({ u, r, rows: soup ? rows : [nw], trial, soup, d, x: { s: items[0].s }, p: soup || nw, items });
+      break;
+    }
+  }
+  return out;
+}
 // 自動の入れ替え（検査を通る案だけ。1回に1つずつ入れ替えて、計算し直す）
 let AW_ = { key: "", busy: false };
 async function autoWaste() {
   if (SRV || AW_.busy || !S.plans || !S.stock) return; const key = S.plans.map(p => p.id + p.recipeId + p.status + p.date).join() + "|" + S.stock.map(x => x.id + x.qty).join(); if (AW_.key === key) return; AW_.key = key; AW_.busy = true;
   const nap = () => new Promise(r => setTimeout(r, 30));   // 検査は重いので、1つずつ間をあけて画面を止めない
   try { for (let n = 0; n < 5; n++) { const l = wasteRaw().filter(x => !wasteOkd(x)); if (!l.length) break; await nap(); const base = {}; let f = null;
-      for (const z of wasteFixes(l)) { for (const c of z.cands) { await nap(); if (wasteSafe(c.trial, c.rows, base)) { f = c; break; } } if (f) break; } if (!f) break;
+      for (const z of wasteFixes(l)) { for (const c of z.cands) { await nap(); if (wasteSafe(c.trial, c.rows, base)) { f = c; break; } } if (f) break; }
+      if (!f && USEUP_AUTO) { for (const c of useupFix(l)) { await nap(); S.tmpRecipes = [...(S.tmpRecipes || []), c.r]; const ok = wasteRaw(c.trial).length < wasteRaw().length && wasteSafe(c.trial, c.rows, base); S.tmpRecipes = S.tmpRecipes.filter(r => r.id !== c.r.id);
+          if (ok) { await run("saveRecipes", [c.r]); await run("savePlans", c.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: c.r.id, title: c.r.title }; })); await load();
+            toast(`${c.items.map(x => x.s.name).join("・")}を使い切るため、${+c.d.slice(5, 7)}/${+c.d.slice(8)}の夜ごはんに「${c.r.title}」を${c.soup ? `「${c.soup.title}」の代わりに` : ""}入れました`); f = "useup"; break; } } if (f === "useup") continue; }
+      if (!f) break;
       await run("savePlans", f.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: f.r.id, title: f.r.title }; })); await load();
       toast(`${f.x.s.name}を使い切るため、${+f.p.date.slice(5, 7)}/${+f.p.date.slice(8)}の${MEAL_LABEL[f.p.meal]}「${f.p.title}」を「${f.r.title}」にしました`); }
     AW_.key = S.plans.map(p => p.id + p.recipeId + p.status + p.date).join() + "|" + S.stock.map(x => x.id + x.qty).join(); draw();
@@ -4733,6 +4789,7 @@ const isSauce = r => { if (!r) return false; if (SAUCE_C.has(r)) return SAUCE_C.
   const v = l.length >= 2 && SAUCE_T.test(t) && l.every(i => { const n = normName(i.name); return isSeasN(n) || isDryOrSeas({ name: i.name }) || SAUCE_ING.test(n); });
   SAUCE_C.set(r, v); return v; };
 const kindOf = r => {
+  if (r && /^【使い切り】/.test(String(r.memo || ""))) return "汁物";
   const b = bookOf(r); if (b && b.kind) { if (isSauce(r)) return "その他"; const k = R_KINDS.find(x => b.kind.startsWith(x)); return k || "その他"; }
   const t = String(r.title || "");
   // そのまま食べる単品（納豆・豆腐・みかんなど材料1つの物）は「その他」。白ごはんは主食のまま
