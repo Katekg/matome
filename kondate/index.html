@@ -1812,7 +1812,7 @@ const subPlain = x => x && x.st === "sub" && x.sub && (!x.sub.amount || /^同量
 const ingCore = n => String(n || "").replace(/^〔[^〕]*〕/, "").replace(/[（(][^）)]*[）)]/g, "").trim();
 // 代用（ごま油→キャノーラ油 など）はここでは扱わない（量の直し方が違うので「〇〇で代用」の表示のまま）。袋入りカット野菜・冷凍の物を、家の丸ごとの野菜で作るときは家の野菜の名前に
 const PRE_RE = /カット|千切り|せん切り|ミックス|冷凍|絞り汁|しぼり汁/, preOf = (b, s) => PRE_RE.test(b) && !PRE_RE.test(s.name) ? (/冷凍/.test(b) ? "boil" : /絞り汁|しぼり汁/.test(b) ? "sq" : "cut") : "";
-const homeAs = (name, amt) => { const s = matchStock(name, null, true), b = ingCore(name); if (!s || !b || /、/.test(b)) return null;   // 「ニンニク、ショウガ」のような2つ書きは替えない const sn = normName(s.name), bn = normName(b);
+const homeAs = (name, amt) => { const s = matchStock(name, null, true), b = ingCore(name); if (!s || !b || /、/.test(b)) return null; /* 「ニンニク、ショウガ」のような2つ書きは替えない */ const sn = normName(s.name), bn = normName(b);
   if (!sn || sn.includes(bn) || (bn.includes(sn) && !preOf(b, s))) return null;
   let a = String(amt || ""); if (/袋|パック/.test(a)) { const g = gramsOf(name, a); if (g > 0) a = withGram(s.name, Math.round(g) + "g"); }
   return { name: s.name, amount: a }; };
