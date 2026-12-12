@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v487';
+  var CACHE = 'matome-v488';
   try {
     var rc = window.caches;
     if (rc) {
@@ -543,7 +543,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '487', updOff = false, updLast = 0, updNew = false;
+  var SVER = '488', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1452,17 +1452,21 @@
   //   新しい中身がそろうまで隠して、まとめてふわっと出す。チェックを付けたなど、同じ画面の書き直し（中身の始まりが同じ）や、入力中は何もしない
   function fadeNav() {
     if (!window.matchMedia || matchMedia('(prefers-reduced-motion:reduce)').matches || !document.body || !document.body.animate) return;
-    var armT = 0, last = 0, held = [];
-    function arm(e) { if (e && e.isTrusted === false) return; armT = Date.now(); }
+    var armT = 0, last = 0, held = [], snap = null;
+    // 押した瞬間（アプリが画面を変える前）に、大きな入れ物が見えているかを覚えておく（ページ全体の印で画面を切り替えるアプリのため）
+    function boxes() { var out = [], k = document.body.children; for (var i = 0; i < k.length; i++) { var e = k[i]; if (/^mt/.test(e.id || '') || /^(SCRIPT|STYLE|LINK)$/.test(e.tagName)) continue; out.push(e); var k2 = e.children; for (var j = 0; j < k2.length && j < 40; j++) out.push(k2[j]); } return out; }
+    function arm(e) { if (e && e.isTrusted === false) return; armT = Date.now(); snap = null; try { snap = new Map(); boxes().forEach(function (b) { snap.set(b, b.getClientRects().length > 0); }); } catch (x) { snap = null; } }
     document.addEventListener('click', arm, true); window.addEventListener('popstate', arm); window.addEventListener('hashchange', arm);
     function norm(t) { return (t || '').replace(/[\s\d,.:\/+\-−%円¥（）()]+/g, '').slice(0, 24); }
     function txt(list) { var t = ''; for (var i = 0; i < list.length && t.length < 200; i++) { var n = list[i]; if (n.nodeType === 1 && /^mt/.test(n.id || '')) continue; t += n.textContent || ''; } return t; }
     function inMt(el) { for (var e = el; e && e !== document.body; e = e.parentElement) if (/^mt/.test(e.id || '')) return true; return false; }
+    function imgWait(el) { var im = el.querySelectorAll ? el.querySelectorAll('img') : [], vh = innerHeight; for (var i = 0; i < im.length && i < 60; i++) { if (im[i].complete || im[i].loading === 'lazy') continue; var r = im[i].getBoundingClientRect(); if (r.bottom > 0 && r.top < vh && r.width) return true; } return false; }
     function release() { var now = Date.now();
-      held = held.filter(function (h) { if (now - last < 40 && now - h.t < 400) return true;
+      held = held.filter(function (h) { if ((now - last < 40 || imgWait(h.el)) && now - h.t < 400) return true;
         try { h.a.cancel(); h.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); } catch (e) { } return false; });
       if (held.length) setTimeout(release, 20); }
-    new MutationObserver(function (ms) {
+    var mo = new MutationObserver(function (ms) { cb(ms); });
+    function cb(ms) {
       var now = Date.now(); if (now - armT > 600) return; last = now;
       if (document.documentElement.classList.contains('mtFade')) return;
       var ae = document.activeElement; if (ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
@@ -1472,6 +1476,8 @@
         if (m.type === 'childList') { g.o += txt(m.removedNodes); g.n += txt(m.addedNodes);
           m.removedNodes.forEach(function (n) { if (n.nodeType === 1) g.rem.push(n); }); m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && !/^mt/.test(n.id || '')) g.add.push(n); }); }
         else if (m.attributeName === 'hidden' && m.oldValue !== null && !el.hidden) { g.n += el.textContent || ''; g.show = true; } });
+      if (snap && ms.some(function (m) { return m.type === 'attributes' && m.attributeName !== 'hidden'; })) {   // ページ全体の印が変わった：前は隠れていて、今は見える入れ物
+        snap.forEach(function (was, b) { if (!was && b.isConnected && b.getClientRects().length && (b.textContent || '').trim().length >= 20) { var g = by.get(b) || { o: '', n: '', rem: [], add: [] }; g.show = true; g.n = 'x'.repeat(20); by.set(b, g); } }); snap = null; }
       var cands = [];
       by.forEach(function (g, el) { if (g.n.trim().length < 20) return; if (!g.show && norm(g.o) === norm(g.n)) return; cands.push(el); });
       cands = cands.filter(function (el) { return !cands.some(function (o) { return o !== el && o.contains(el); }) && !held.some(function (h) { return h.el === el || h.el.contains(el); }); });
@@ -1488,7 +1494,10 @@
       if (!pieces.length || area < vw * vh * 0.2) return;
       pieces.forEach(function (el) { try { held.push({ el: el, t: now, a: el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 100000, fill: 'both' }) }); } catch (e) { } });
       if (start && held.length) setTimeout(release, 20);
-    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
+    }
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+    new MutationObserver(function (ms) { cb(ms); }).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
   }
   function fadeIn() {
     var R = document.documentElement, HID = 'body > :not(#mtTop):not(#mtBand):not(#topband)';
