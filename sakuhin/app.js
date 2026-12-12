@@ -477,6 +477,8 @@ function newWork(o) {
 let FF = { kinds: [], svcs: [], now: false }, FD = null;   // FD=選んでいる途中（チェックを押すまで効かない）
 const ffOn = () => FF.kinds.length > 0 || FF.svcs.length > 0 || FF.now || (F.qstatus || "queue") !== "queue";
 // 2026-12-12: 観たい・リリース待ち・中断と並び順も、3本線の中で選ぶ（ユーザー決定）。並び順は「しぼる」ではないので、変えても3本線は青くしない
+// 2026-12-12: 「最新まで見た」と「新しく追いかける候補」は、ふだんはしまう。3本線の「表示」で出す（ユーザー決定）。覚えておく
+let VIS = Object.assign({ seen: false, cand: false }, store.get("sk-vis") || {}), visN = { seen: 0, cand: 0 };
 const QST = [["queue", "観たい", "♡"], ["waiting", "リリース待ち", "⏳"], ["dropped", "中断", "⏸"]];
 const QSORT = [["aff", "好みに近い順"], ["score", "平均スコア順"], ["new", "新しい順"], ["title", "五十音順"]];
 const canWork = w => w.kind !== "book" && w.kind !== "manga" && paidSvcs(w).length > 0;
@@ -505,22 +507,24 @@ function openFl() {
     d.addEventListener("click", ev => {
       if (ev.target === d) { const r = d.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) d.close(); return; }
       const b = ev.target.closest("button"); if (!b) return;
-      if (b.id === "fok") { const { qstatus, qsort, ...rest } = FD; FF = rest; F.qstatus = qstatus; F.qsort = qsort; store.set("filt", { ...F, q: "" }); d.close(); ffApply(); return; }
+      if (b.id === "fok") { const { qstatus, qsort, vis, ...rest } = FD; FF = rest; F.qstatus = qstatus; F.qsort = qsort; VIS = vis; store.set("sk-vis", VIS); store.set("filt", { ...F, q: "" }); d.close(); ffApply(); return; }
       if (b.dataset.fq) { FD.qstatus = b.dataset.fq; drawFl(d); return; }   // 一覧を変えると数が変わるので描き直す
       if (b.dataset.fo) { FD.qsort = b.dataset.fo; d.querySelectorAll("[data-fo]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
       const flip = (l, v) => { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else l.push(v); return i < 0; };
       if (b.dataset.fk) { const on = flip(FD.kinds, b.dataset.fk); FD.kinds = KINDS.map(k => k[0]).filter(k => FD.kinds.includes(k)); b.setAttribute("aria-pressed", String(on)); }
       else if (b.dataset.fs) b.setAttribute("aria-pressed", String(flip(FD.svcs, b.dataset.fs)));
       else if ("fn" in b.dataset) { FD.now = !FD.now; b.setAttribute("aria-pressed", String(FD.now)); }
+      else if (b.dataset.fv) { const k = b.dataset.fv; FD.vis[k] = !FD.vis[k]; b.setAttribute("aria-pressed", String(FD.vis[k])); }
     });
   }
-  FD = { kinds: FF.kinds.slice(), svcs: FF.svcs.slice(), now: FF.now, qstatus: F.qstatus || "queue", qsort: F.qsort || "aff" };
+  FD = { kinds: FF.kinds.slice(), svcs: FF.svcs.slice(), now: FF.now, qstatus: F.qstatus || "queue", qsort: F.qsort || "aff", vis: { ...VIS } };
   drawFl(d); d.showModal(); d.scrollTop = 0;
 }
 function drawFl(d) {
   const ck = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 5L19 6.5"/></svg>', its = DAYS.flatMap(([k]) => itemsOf(daily[k])), ids = new Set(its.map(s => s.workId).filter(Boolean)), lst = FD.qstatus, ws = works.filter(w => w.status === lst && !ids.has(w.id));
   const cnt = f => (ws.filter(w => ffWork(w, f)).length + its.filter(s => ffItem(s, f)).length) || "", ico = { anime: "🌸", drama: "📺", movie: "🎬", manga: "💬", book: "📖", other: "✨" };
   d.innerHTML = `<div class="hd"><h2>フィルタ</h2><button type="button" id="fok" aria-label="決める">${ck}</button></div>
+    <div class="cap">追いかけに出すもの</div><div class="box"><button type="button" data-fv="seen" aria-pressed="${FD.vis.seen}"><i>✓</i><span>最新まで見た作品<em>${visN.seen || ""}</em><b class="sw"></b></span></button><button type="button" data-fv="cand" aria-pressed="${FD.vis.cand}"><i>＋</i><span>新しく追いかける候補<em>${visN.cand || ""}</em><b class="sw"></b></span></button></div>
     <div class="cap">一覧</div><div class="box">${QST.map(([k, l, i]) => `<button type="button" data-fq="${k}" aria-pressed="${FD.qstatus === k}"><i>${i}</i><span>${l}<em>${works.filter(w => w.status === k).length || ""}</em>${ck}</span></button>`).join("")}</div>
     <div class="cap">並び順</div><div class="box">${QSORT.map(([k, l]) => `<button type="button" data-fo="${k}" aria-pressed="${FD.qsort === k}"><i>↕</i><span>${l}<em></em>${ck}</span></button>`).join("")}</div>
     <div class="cap">種類</div><div class="box">${KINDS.map(([k, l]) => `<button type="button" data-fk="${k}" aria-pressed="${FD.kinds.includes(k)}"><i>${ico[k] || ""}</i><span>${l}<em>${cnt({ kinds: [k], svcs: [] })}</em>${ck}</span></button>`).join("")}</div>
@@ -944,13 +948,14 @@ function drawDaily() {
     return `<div class="cand rnd ${op ? "open" : ""}" data-ak="n:${esc(w.id)}"><div class="dtop"><button class="dtitle" type="button" data-tg="${esc(rk)}">${esc(w.title)}<span class="chev">${op ? "▲" : "▼"}</span></button><button class="btn" type="button" data-rw="${tk}:${esc(w.id)}">追いかけに足す</button></div><div class="dsub"><span class="rtag">${esc(sv.join("・"))}で見放題</span><span>${esc(KL[w.kind] || "")}</span>${w.avg != null ? `<span class="fmv">★${Number(w.avg).toFixed(1)}</span>` : ""}</div>${op ? `<div class="dmore"><span class="meta">${esc(w.service || "")}${w.note ? " ・ " + esc(w.note) : ""}</span><span class="meta"><a class="ext" href="${esc(searchUrl(w.title, w.kind))}" target="_blank" rel="noopener noreferrer">ネットで検索</a> ・ <a class="ext" href="#w-${esc(w.id)}">作品のページ</a></span></div>` : ""}</div>`; }).join("")}` : "";
   const candOpen = newAll > 0 || DAYS.some(([k]) => candState[k] && candState[k].open);
   const pick = (C.length || rnd.length)
-    ? `<details class="cands" data-d="all" data-ak="d:all" ${candOpen ? "open" : ""}><summary>新しく追いかける候補（${C.length + rnd.length}件）${newAll ? ` ・ 新着 ${newAll}件` : ""}${selAll ? ` ・ 選択中 ${selAll}件` : ""}</summary>${C.length && rnd.length ? `<div class="subh">毎週の作品のおすすめ</div>` : ""}${C.join("")}${C.length ? `<button class="btn" type="button" data-ok="all" ${selAll ? "" : "disabled"}>${selAll ? `この${selAll}件で確定する` : "選んでから確定する"}</button><span class="note">「これにする」は何件でも選べます。確定するまで候補は消えません。</span>` : ""}${rhtml}</details>`
+    ? `<details class="cands" data-d="all" data-ak="d:all" ${candOpen || VIS.cand ? "open" : ""}><summary>新しく追いかける候補（${C.length + rnd.length}件）${newAll ? ` ・ 新着 ${newAll}件` : ""}${selAll ? ` ・ 選択中 ${selAll}件` : ""}</summary>${C.length && rnd.length ? `<div class="subh">毎週の作品のおすすめ</div>` : ""}${C.join("")}${C.length ? `<button class="btn" type="button" data-ok="all" ${selAll ? "" : "disabled"}>${selAll ? `この${selAll}件で確定する` : "選んでから確定する"}</button><span class="note">「これにする」は何件でも選べます。確定するまで候補は消えません。</span>` : ""}${rhtml}</details>`
     : "";
   const restN = DAYS.reduce((a, [k]) => a + itemsOf(daily[k]).filter(x => ffItem(x)).reduce((n, x) => { const is = itemState(x); return n + (is === "done" || (isSeen(k, x) && !isUnsure(x, is)) ? 0 : Math.max(0, (Number(x.latest) || 0) - seenEpOf(x))); }, 0), 0);
-  const flat = (ffOn() && !U.length ? "" : `<div class="nextw ${U.length && !U[0].open ? "nx" : ""}"><h3>次に見る ${U.length ? `<span class="tbadge un">${U.length}作品</span>` : ""}${U.length && restN ? `<small class="meta">あと${restN}話</small>` : ""}</h3>${U.length ? U[0].html : `<p class="note">未視聴はありません。新しい話が出たら、ここに出ます。</p>`}</div>`) + `${U.length > 1 ? `<div class="nextw nrest">${U.slice(1).map(x => x.html).join("")}</div>` : ""}`
-    + (S.length ? `<div class="nextw"><h3>最新まで見た <span class="tbadge">${S.length}作品</span><small class="meta">次の話が近い順</small></h3>${S.map(x => x.html).join("")}</div>` : "")
+  const flat = (ffOn() && !U.length ? "" : `<div class="nextw"><h3>次に見る ${U.length ? `<span class="tbadge un">${U.length}作品</span>` : ""}${U.length && restN ? `<small class="meta">あと${restN}話</small>` : ""}</h3>${U.length ? U[0].html : `<p class="note">未視聴はありません。新しい話が出たら、ここに出ます。</p>`}</div>`) + `${U.length > 1 ? `<div class="nextw nrest">${U.slice(1).map(x => x.html).join("")}</div>` : ""}`
+    + (S.length && VIS.seen ? `<div class="nextw"><h3>最新まで見た <span class="tbadge">${S.length}作品</span><small class="meta">次の話が近い順</small></h3>${S.map(x => x.html).join("")}</div>` : "")
     + (empties.length && !ffOn() ? `<p class="note">作品が入っていない曜日: ${empties.join("・")}</p>` : "")
-    + pick;
+    + (VIS.cand ? pick : newAll ? `<p class="note">新しく追いかける候補に新着が${newAll}件あります（左下の3本線の「新しく追いかける候補」で出せます）</p>` : "");
+  visN = { seen: S.length, cand: C.length + rnd.length };
   box.innerHTML = `<section class="sec">${refreshWarn()}${flat}</section>`;
   box.querySelectorAll("[data-day]").forEach(b => b.onclick = () => {
     const k = b.dataset.day, find = () => box.querySelector('[data-day="' + k + '"]'), top0 = b.getBoundingClientRect().top;
@@ -1664,6 +1669,31 @@ async function send(text) {
   }
   chatBusy = false; chatCtl = null; saveChat(); drawChatLog(); scTo(scEl().scrollHeight);
 }
+
+// ===== 2026-12-12: 右端のスクロールの棒（ユーザー決定）。動かすと出て、位置に合わせて下がる。つかむと太くなり、そのまま上下に動かせる =====
+(function scrollBar() {
+  if (document.getElementById("skb")) return;
+  const t = document.createElement("div"); t.id = "skb"; t.innerHTML = "<i></i>"; t.setAttribute("aria-hidden", "true"); document.body.appendChild(t);
+  let hideT = 0, drag = null;
+  const geo = () => {
+    const el = scEl(), r = el === document.documentElement || el === document.body ? { top: 0, bottom: innerHeight } : el.getBoundingClientRect();
+    const top = Math.max(r.top, 0) + 8, bot = Math.min(r.bottom, innerHeight) - (document.documentElement.classList.contains("pc") ? 8 : 84);
+    const max = el.scrollHeight - el.clientHeight, trackH = Math.max(60, bot - top), h = Math.max(44, Math.min(trackH, trackH * el.clientHeight / Math.max(1, el.scrollHeight)));
+    return { el, top, trackH, h, max };
+  };
+  const place = () => { const g = geo(); if (g.max < 40) { t.classList.remove("on"); return null; } t.style.top = (g.top + (g.trackH - g.h) * Math.min(1, g.el.scrollTop / g.max)) + "px"; t.style.height = g.h + "px"; return g; };
+  const show = () => { if (!place()) return; t.classList.add("on"); clearTimeout(hideT); if (!drag) hideT = setTimeout(() => t.classList.remove("on"), 2000); };
+  document.addEventListener("scroll", e => { const el = scEl(); if (e.target === el || (e.target === document && (el === document.documentElement || el === document.body))) show(); }, true);   // シートの中など、ほかの場所のスクロールでは出さない
+  t.addEventListener("pointerdown", e => {
+    if (!t.classList.contains("on")) return; e.preventDefault(); const g = geo();
+    drag = { y: e.clientY, s: g.el.scrollTop, k: g.max / Math.max(1, g.trackH - g.h), el: g.el }; t.classList.add("grab"); clearTimeout(hideT);
+    try { t.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  t.addEventListener("pointermove", e => { if (!drag) return; e.preventDefault(); drag.el.scrollTop = drag.s + (e.clientY - drag.y) * drag.k; place(); });
+  const end = () => { if (!drag) return; drag = null; t.classList.remove("grab"); show(); };
+  t.addEventListener("pointerup", end); t.addEventListener("pointercancel", end);
+  t.addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, { passive: false });
+})();
 
 parseHash(); renderView();
 }

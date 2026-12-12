@@ -105,6 +105,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #dailyBox:not([hidden]), #dailyBox > .sec { display: contents; }
 .nextw.nx { position: sticky; top: 0; z-index: 14; background: var(--bg); margin: 0; padding: 2px 0 8px; box-shadow: 0 6px 8px -6px rgba(50, 60, 140, .18); }
 .nextw.nrest { margin-top: 0; }
+/* 2026-12-12: 右端のスクロールの棒（app.js の scrollBar）。見た目は細い棒、つかむ所は幅28pxで指で取りやすく。スマホの元の棒は出さない */
+#skb { position: fixed; right: 0; width: 28px; z-index: 40; display: flex; justify-content: flex-end; padding-right: 3px; box-sizing: border-box; opacity: 0; pointer-events: none; transition: opacity .25s; touch-action: none; -webkit-user-select: none; user-select: none; }
+#skb.on { opacity: 1; pointer-events: auto; }
+#skb i { width: 4px; height: 100%; border-radius: 99px; background: rgba(60, 60, 67, .45); transition: width .15s, background .15s; }
+#skb.grab i { width: 9px; background: rgba(60, 60, 67, .7); }
+html:not(.pc) #scr { scrollbar-width: none; }
+html:not(.pc) #scr::-webkit-scrollbar { display: none; }
 /* 2026-12-11: Safariのような下のバー。左=設定の歯車、中=検索窓（右端の＋=ネットで探す）、右=ホーム（shim.js の #mtFanB 52px と高さ・位置をそろえる） */
 #addMsg:empty { display: none; }
 .qbar { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 15; background: var(--bg); padding: 6px 0; margin: 0; }
