@@ -1465,7 +1465,7 @@ html:not(.pc).shomo #cdock{--db:calc(max(5px,env(safe-area-inset-bottom,0px) - 1
 html.shomo #cdock nav button[aria-current="page"]{background:#e9e9ec!important;color:#007aff!important}#cdock .cds,#cdock .cda{flex:none;width:48px;height:48px;align-self:center;border-radius:50%;background:#fff;color:#000;box-shadow:0 1px 8px rgba(0,0,0,.16);display:grid;place-items:center;pointer-events:auto}#cdock .cds svg,#cdock .cda svg{width:23px;height:23px;stroke-width:2.300}#cdock .cda svg{width:26px;height:26px}#cdock{gap:7px!important}#cdock nav button span{font-size:10px;letter-spacing:-.02em}#cdock button:active{opacity:.55}
 html:not(.pc).shomo #cdock .cdw{flex:none;align-self:center;display:flex;gap:2px;padding:3px;height:48px;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.16);pointer-events:auto}
 html.shomo #cdock .cdw button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:24px;line-height:1;transition:opacity .15s,background .15s}
-html.shomo #cdock .cdw button[aria-pressed="true"]{background:#dbeafe!important;box-shadow:inset 0 0 0 2px #007aff}html.shomo #cdock .cdw button.dim{opacity:.35}html.shomo #cdock.dkht .cdw{visibility:hidden}
+html.shomo #cdock .cdw button[aria-pressed="true"]{background:#dbeafe!important;box-shadow:inset 0 0 0 2px #007aff}html.shomo #cdock .cdw button.dim{opacity:.35}html.shomo #cdock.dkht .cdw,html.shomo:not(.inbox) #cdock .cdw{visibility:hidden}
 html.inbox.shomo :not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) #view .htcard{background:none!important;box-shadow:none!important;padding:0!important;border:0!important}
 html.shomo:not(.pc):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) #view h3.rvcat.htc{border:0!important;padding:0 4px!important;margin:18px 0 8px!important;font-size:1.25rem!important;font-weight:700;color:#000}
 html.shomo:not(.pc):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) #view .htgrp{background:#fff;border-radius:20px;padding:0 16px;overflow:hidden}
@@ -1873,7 +1873,7 @@ function boxCount(k){ const all = essentials("consumable").filter(mine), L = Obj
   if (k === "items") return all.length; return htList().length; }
 const boxRows = () => `<div class="hrows">${Object.keys(BOXL2).map(k => { const n = boxCount(k); return `<button type="button" class="hrow" data-act="box" data-k="${k}"><i>${boxIcon(BOXI[k])}</i><span>${BOXL2[k]}</span>${n ? `<b class="unb${k === "soon" ? " hot" : ""}">${n}</b>` : ""}<em></em></button>`; }).join("")}</div>`;
 const bhead = () => `<div class="bhead"><button type="button" class="bback" data-act="box" data-k="" aria-label="消耗品帳のトップへ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2>${BOXL2[UI.box]}</h2></div>`;
-const mine = it => !shomoF() || !UI.who || cwhoOf(it) === UI.who;   /* 2026-12-12 本人：フィルタはやめて、左下の顔2つで「片方だけ／両方」を切り替える（トップでも効く） */
+const mine = it => !fAct() || !UI.who || cwhoOf(it) === UI.who;   /* 2026-12-12 本人：フィルタはやめて、左下の顔2つで「片方だけ／両方」を切り替える（トップでも効く） */
 const fOn = () => UI.sub === "howto" ? !!UI.hcat : !!(UI.who || UI.icat || UI.imiss);
 const setWho = w => { UI.who = w || ""; try { localStorage.setItem("kkWhoF", UI.who); } catch (e) {} render(); };
 function whoSheet(){ const ck = `<svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg>`, row = (act, k, on, label) => `<button type="button" class="flr" data-act="${act}" data-k="${esc(k)}" aria-pressed="${on}"><span>${label}</span>${ck}</button>`;
@@ -1892,8 +1892,8 @@ function soonView(){ const all = essentials("consumable").filter(mine), L = Obje
   return `<div class="group soon soon1"><h3><span>なくなりそう<small>あと${d}日以内・${soon.length}品</small></span><button type="button" class="salesw" role="switch" aria-checked="${SALE_ON}" data-act="salesw"><i></i>セール中</button></h3>${soon.length ? `<ul class="list">${soon.map(it => itemRow(it, true)).join("")}</ul>` : `<p class="note" style="padding:0 6px">あと${d}日以内になくなる品目はありません。</p>`}</div>`; }
 function avgView(){   // 2026-11-21：スクロールしなくても1画面で見られるように（合計・👩🏼と🧑🏻を横に並べる）
   const sAll = summary("consumable"), bAll = CWHO.reduce((t, [w]) => t + consBud(w), 0), food = Object.keys(KINDS).filter(k => k !== "consumable").map(k => [k, summary(k)]).filter(([, f]) => f.its.length);
-  return `<div class="cpgrid${shomoF() && UI.who ? " one" : ""}">${CWHO.filter(([w]) => !shomoF() || !UI.who || UI.who === w).map(consPersonCard).join("")}</div>
-  ${shomoF() && UI.who ? "" : `<section class="card cpsum cp1"><div class="cprow"><span class="k">2人の合計</span><span class="num"><b>${yen(sAll.total)}</b>／${yen(bAll)}</span><span class="cpst ${bAll - sAll.total >= 0 ? "ok" : "ng"}">${bAll - sAll.total >= 0 ? `あと${yen(bAll - sAll.total)}` : `${yen(sAll.total - bAll)}オーバー`}</span></div><div class="cpbar"><i class="${sAll.total > bAll ? "ng" : ""}" style="width:${(bAll ? Math.min(1, sAll.total / bAll) * 100 : 0).toFixed(1)}%"></i></div></section>`}
+  return `<div class="cpgrid">${CWHO.map(consPersonCard).join("")}</div>
+  ${ `<section class="card cpsum cp1"><div class="cprow"><span class="k">2人の合計</span><span class="num"><b>${yen(sAll.total)}</b>／${yen(bAll)}</span><span class="cpst ${bAll - sAll.total >= 0 ? "ok" : "ng"}">${bAll - sAll.total >= 0 ? `あと${yen(bAll - sAll.total)}` : `${yen(sAll.total - bAll)}オーバー`}</span></div><div class="cpbar"><i class="${sAll.total > bAll ? "ng" : ""}" style="width:${(bAll ? Math.min(1, sAll.total / bAll) * 100 : 0).toFixed(1)}%"></i></div></section>`}
   ${food.map(([k, f]) => `<p class="note cpfood">${esc(KINDS[k])}：月平均 ${yen(f.total)} ／ 予算 ${yen(f.budget)}</p>`).join("")}`;
 }
 
@@ -2027,7 +2027,7 @@ function itemsView(){
   if (!wig && !(SHOMO && !document.documentElement.classList.contains("pc"))) out.push(`<div class="isearch"><input id="isq" type="search" placeholder="品目をさがす（名前・製品・カテゴリー）" value="${esc(UI.isq || "")}" autocomplete="off" enterkeyhint="search" aria-label="品目をさがす"><button type="button" class="isqx" data-act="isqoff">やめる</button><p class="note" id="isqn" hidden></p></div>`);
   if (SHOMO && !wig && !document.documentElement.classList.contains("pc")) out.push(`<p class="note isqhit" id="isqn" hidden></p>`);
   if (wig) out.push(`<div class="wigbar"><span>☰をつかんで並べ替え</span><button type="button" class="btn" data-act="wigoff">完了</button></div>`);
-  CWHO.filter(([w]) => !shomoF() || !UI.who || UI.who === w).forEach(([w, lab, col]) => { const wi = its.filter(it => cwhoOf(it) === w), subs = [...new Set([...wi.map(it => it.cat || "その他"), ...(wig ? cats : [])])];
+  CWHO.filter(([w]) => !fAct() || !UI.who || UI.who === w).forEach(([w, lab, col]) => { const wi = its.filter(it => cwhoOf(it) === w), subs = [...new Set([...wi.map(it => it.cat || "その他"), ...(wig ? cats : [])])];
     out.push(`<div class="group whoblk" style="--cc:${col}"><div class="whoh"><span class="t">${lab}</span><span class="num">${wi.length}品・月 ${yen(msum(wi))}</span></div>${subs.map(c => { const a = wi.filter(it => (it.cat || "その他") === c);
       return `<div class="subblk"><div class="cath"><span class="t">${esc(c)}</span><span class="num">月 ${yen(msum(a))}</span><button type="button" class="linkbtn" data-act="catedit" data-k="${esc(c)}">直す</button></div><ul class="list catl" data-who="${w}" data-cat="${esc(c)}">${a.map(it => itemRow(it)).join("")}</ul></div>`; }).join("")}</div>`); });
   if (off.length) out.push(acc("__off", "決まって買うものから外したもの", off, `${off.length}品`));
