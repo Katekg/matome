@@ -1873,7 +1873,9 @@ const ingsOf0 = r => String(r && r.ingredients || "").replace(/ロリエ/g, "ロ
   .map(g => { const m = g.name.match(/^([^：（(]+)：((?:大|中|小)?\d.*)$/); if (!m) return g; const t = m[2].trim().replace(/[（(]([^）)]*)[）)]\s*/g, "・$1・").replace(/[\s　]+/g, "・").replace(/・+$/, ""), u = m[2].match(/^((?:大|中|小)?\d+(?:\.\d+)?(?:\/\d+)?(?:本|個|枚|株|玉|束|袋|切れ|かけ|片))/); if (!u) return { name: m[1], amount: `${g.amount}（${t}）` }; const r = t.slice(u[1].length).replace(/^・/, ""); return { name: m[1], amount: `${u[1]}（${[r, g.amount].filter(Boolean).join("・")}）` }; })
   .flatMap(g => { const n = normName(g.name); if (!/^長ねぎ/.test(n)) return [g]; const a = String(g.amount).replace(/本分/g, "本"); return n === "長ねぎ白" ? [{ name: NEGI_W, amount: a }] : n === "長ねぎ青" ? [{ name: NEGI_G, amount: a }] : [{ name: NEGI_W, amount: a }]; });
 const ingsOf = r => { if (!IGC_) return ingsOf0(r); const k = String(r && r.ingredients || ""); let v = IGC_.get(k); if (!v) { v = ingsOf0(r); IGC_.set(k, v); } return v; };
-const stepsOf0 = r => String(r && r.steps || "").replace(/ロリエ/g, "ローリエ").split("\n").map(l => l.trim()).filter(Boolean);
+// 2026-12-12: 全角の数字・英字（「６００Ｗで５分」）は半角に直す。時間が書いてあるのに読めず「目安 600Wで2分から様子を見る」を足していた。タイマーや量の倍の計算も全角だと効かなかった
+const zen2han = t => String(t).replace(/[０-９Ａ-Ｚａ-ｚ．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const stepsOf0 = r => zen2han(String(r && r.steps || "")).replace(/ロリエ/g, "ローリエ").split("\n").map(l => l.trim()).filter(Boolean);
 // 2026-12-12: 袋入りのカット野菜を家の丸ごとの野菜で作るときは、最初に「切る」手順を足す（カット野菜のレシピには切る手順が無いため。本人の希望）
 const stepsOf = r => { const l = stepsOf0(r); if (!r || !/カット|千切り|せん切り|ミックス|冷凍|絞り汁|しぼり汁/.test(String(r.ingredients || "")) || typeof homeAs !== "function") return l;
   const ps = ingsOf(r).map(g => { const s = matchStock(g.name, null, true); return s && homeAs(g.name, g.amount) ? { n: s.name, k: preOf(ingCore(g.name), s) } : null; }).filter(x => x && x.k);
