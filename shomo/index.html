@@ -1463,7 +1463,7 @@ html:not(.pc).shomo #cdock{--db:calc(max(5px,env(safe-area-inset-bottom,0px) - 1
 #cdock nav{display:flex;flex:1 1 0;min-width:0;padding:4px;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.14);pointer-events:auto}#cdock button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #cdock nav button{flex:1 1 0;min-width:0;border-radius:999px;display:grid;place-items:center;align-content:center;gap:1px;color:#000;font-size:10.500px;font-weight:600;white-space:nowrap;line-height:1.2}#cdock nav button svg{width:21px;height:21px}#cdock svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.shomo #cdock nav button[aria-current="page"]{background:#e9e9ec!important;color:#007aff!important}#cdock .cds,#cdock .cda{flex:none;width:48px;height:48px;align-self:center;border-radius:50%;background:#fff;color:#000;box-shadow:0 1px 8px rgba(0,0,0,.16);display:grid;place-items:center;pointer-events:auto}#cdock .cds svg,#cdock .cda svg{width:23px;height:23px;stroke-width:2.300}#cdock .cda svg{width:26px;height:26px}#cdock{gap:7px!important}#cdock nav button span{font-size:10px;letter-spacing:-.02em}#cdock button:active{opacity:.55}
-.linkbtn.idel:not(#_):not(#_){color:#d70015!important}.delbtn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;padding:14px 0 4px;color:#d70015;font-size:15px;font-weight:600;cursor:pointer}.delbtn:active{opacity:.55}.btn.delok:not(#_):not(#_){background:#d70015!important;color:#fff!important;border-color:#d70015!important}
+.linkbtn.idel:not(#_):not(#_){color:#d70015!important}.delbtn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;padding:8px 0;color:#d70015;font-size:15px;font-weight:600;cursor:pointer}.delbtn:active{opacity:.55}.btn.delok:not(#_):not(#_){background:#d70015!important;color:#fff!important;border-color:#d70015!important}
 html:not(.pc).shomo #cdock .cdw{flex:none;align-self:center;display:flex;gap:2px;padding:3px;height:48px;box-sizing:border-box;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.16);pointer-events:auto}
 html.shomo #cdock .cdw button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:24px;line-height:1;transition:opacity .15s,background .15s}
 html.shomo #cdock .cdw button[aria-pressed="true"]{background:#dbeafe!important;box-shadow:inset 0 0 0 2px #007aff}html.shomo #cdock .cdw button.dim{opacity:.35}html.shomo #cdock.dkht .cdw,html.shomo:not(.inbox) #cdock .cdw{visibility:hidden}
@@ -2763,8 +2763,8 @@ function purchaseSheet(p){
     <div class="field"><label for="pu">使い始めた日（空なら、前の分がなくなる予定の日から）</label><input id="pu" type="date" value="${esc(p.inUseAt || "")}"></div>
     <label class="check"><input id="pf" type="checkbox" ${p.fresh ? "checked" : ""}> 買ったとき、前の分はもう使い切っていた</label>
     <p class="note">いちばん新しい記録を直したときは、品目の金額・もつ期間なども一緒に更新します。シートとの同期のときに、この直しも反映されます。</p>
-    <div class="sheet-actions"><button type="button" class="btn ghost" data-act="back-item" data-id="${p.itemId}">戻る</button><button class="btn" type="submit">保存</button></div>
     <button type="button" class="delbtn" data-act="purdel" data-id="${p._id}">この購入記録を消す</button>
+    <div class="sheet-actions"><button type="button" class="btn ghost" data-act="back-item" data-id="${p.itemId}">戻る</button><button class="btn" type="submit">保存</button></div>
   </form>`);
 }
 /* 想定価格を比べる：これから買う量と金額の単価を、これまでの単価と比べる */
@@ -2832,8 +2832,8 @@ function itemSheet(it){
     </div>
     <label class="check"><input id="ie" type="checkbox" ${it?.essential === false ? "" : "checked"}>決まって買うもの（月平均に入れる）</label>
     <p class="note">月あたりの金額 ＝ 金額 ÷ もつ日数 × 30.44日。例：1,056円の化粧水が60日もつなら月536円。もつ日数を変えると、いちばん新しい購入の分も同じ日数になります。${it ? "" : "<br>金額か買った日を入れると、購入の記録も一緒に作ります（買った日が空なら今日）。"}</p>
-    <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">${it ? "保存" : "追加"}</button></div>
     ${it ? `<button type="button" class="delbtn" data-act="itemdel" data-id="${it.id}">この品目を消す</button>` : ""}
+    <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">${it ? "保存" : "追加"}</button></div>
   </form>`);
 }
 /* 2026-12-12 本人の希望：品目・購入記録を消せるようにする（確かめてから消す。元に戻せない） */
