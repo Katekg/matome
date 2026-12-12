@@ -2293,7 +2293,7 @@ const isOut = p => p.recipeId === "OUT";
 const FREE_T = "適当に食べた", isFree = p => isOut(p) && String(p.title || "").startsWith(FREE_T);
 function draw() {
   const n = shopItems(nowPlans()).length;
-  $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k || (k === "stock" && inHub()) ? "aria-current" : ""}>${l}${k === "stock" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
+  $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k || (k === "stock" && inHub()) ? "aria-current" : ""}>${l}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; if (S.tab === "stock") S.stockSub = ""; S.stockSort = false; draw(); window.scrollTo(0, 0); });
   $("app").classList.remove("fill", "cmp1", "cmp2", "cmp3"); document.documentElement.classList.remove("lock");
   $("app").dataset.view = S.tab;
