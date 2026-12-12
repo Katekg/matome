@@ -251,6 +251,35 @@ html.pc #qbar{left:50%;right:auto;width:min(520px,80%);transform:translateX(-50%
 html.mt-rail.pc #qbar{left:calc(50% + 98px)}
 html.pc #qbar .fw,html.pc #qbtn{display:none!important}
 html.indet #qbar{display:none}
+/* 2026-12-12（3回目）：iPhoneのメールに合わせる。未読の●は行の左はし。記事を開いた画面は、下に 評価の丸い帯（👎👍👍👍☆）・歯車・虫眼鏡 をいつも出す */
+.fg:not(#_){padding-left:22px}
+.dot:not(#_){position:absolute;left:7px;top:28px;width:10px;height:10px;background:#007aff}
+#dbar{display:none;position:fixed;left:max(12px,4vw);right:max(12px,4vw);bottom:var(--qb);z-index:22;align-items:center;gap:8px}
+html.indet #dbar{display:flex}
+html.pc #dbar{left:50%;right:auto;width:min(560px,90%);transform:translateX(-50%)}
+html.mt-rail.pc #dbar{left:calc(50% + 98px)}
+#dbar .cir,#dbar .dpill,#dbar .qp{corner-shape:round!important;background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
+#dbar .cir{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0}
+#dbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+#dbar .dpill{display:flex;align-items:center;height:48px;border-radius:99px;padding:0 3px}
+#dbar .dpill button{width:44px;height:42px;border-radius:99px;display:grid;place-items:center;color:#1c1c1e}
+#dbar .dpill button.on{background:#dceaff;color:#007aff}
+#dbar .dpill button.on svg{fill:rgba(0,122,255,.18)}
+#dbar #dStar2.on svg{fill:#007aff}
+#dGear{margin-left:auto}#dGear svg{width:25px;height:25px;stroke-width:1.7}
+#dbar .qp{display:none;flex:1 1 0;min-width:0;height:48px;border-radius:99px;align-items:center;gap:8px;padding:0 6px 0 15px}
+#dbar .qp svg{width:20px;height:20px}
+#dq{flex:1 1 0;min-width:0;height:44px;font:inherit;font-size:16px;color:#1c1c1e;border:0;outline:0;background:none;padding:0;-webkit-appearance:none;appearance:none}
+#dq::-webkit-search-cancel-button{display:none}
+#dqn{flex:none;font-size:13px;color:#8a8a8e;font-variant-numeric:tabular-nums}
+#dqnav{display:none;flex:none}#dqnav button{width:34px;height:44px;display:grid;place-items:center;color:#007aff}#dqnav button:disabled{color:#c7c7cc}
+#dbar.qopen .qp{display:flex}#dbar.qopen #dqnav{display:flex}
+#dbar.qopen .dpill,#dbar.qopen #dGear,#dbar.qopen #dqbtn{display:none}
+#dqend{display:none!important}#dbar.qopen #dqend{display:grid!important}
+html.qtyping:not(.pc) #dbar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px)}
+mark.fm{background:#ffe36b;border-radius:3px}mark.fm.cur{background:#ff9f0a;color:#000}
+.det:not(#_){padding-bottom:calc(var(--qb) + 72px)}
+.mkbtn:not(#_){bottom:calc(var(--qb) + 64px)}
 #qbar .cir:not(#_),#qbar .qp,#qbar .fw{corner-shape:round!important;background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
 #qbar .cir{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0}
 #qbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
@@ -333,6 +362,13 @@ html.pc .chiprow .chips{top:calc(var(--sat) + var(--toph,60px) + 18px)}
   <button type="button" class="cir" id="qend" aria-label="検索をやめる"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <button type="button" class="cir" id="gearBtn" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button type="button" class="cir" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+</div>
+<div id="dbar">
+  <div class="dpill"><button type="button" data-r="-1" aria-label="バッド"><svg viewBox="0 0 24 24"><g transform="rotate(180 12 12)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g></svg></button><button type="button" data-r="1" aria-label="グッド"><svg viewBox="0 0 24 24"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></svg></button><button type="button" data-r="2" aria-label="とてもグッド"><svg viewBox="-2 0 30 24" style="width:28px"><g transform="translate(-3 2) scale(.8)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g><g transform="translate(6 -1) scale(.8)"><path d="M7 10v10H4V10h3zm0 0 4-7c1.6 0 2.4 1.1 2.1 2.6L12.5 9H18a2 2 0 0 1 2 2.3l-1.1 6.6a2.4 2.4 0 0 1-2.4 2.1H7"/></g></svg></button><button type="button" id="dStar2" aria-label="お気に入り"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17l-5.6 3.2 1.2-6.3L3 9.6l6.3-.8z"/></svg></button></div>
+  <div class="qp"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="dq" type="search" enterkeyhint="search" placeholder="記事の中を探す" aria-label="記事の中を探す" autocomplete="off"><span id="dqn"></span><span id="dqnav"><button type="button" id="dqUp" aria-label="前の一致"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" id="dqDn" aria-label="次の一致"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></span></div>
+  <button type="button" class="cir" id="dqend" aria-label="記事の中の検索をやめる"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+  <button type="button" class="cir" id="dGear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.14l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.87H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button type="button" class="cir" id="dqbtn" aria-label="記事の中を探す"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
 </div>
 <button class="mkbtn" id="mkBtn">🖍 マーカーして関連記事を探す</button>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastBtn"></button></div>
@@ -517,7 +553,7 @@ $('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing
 (function(){
   var vv=window.visualViewport,root=document.documentElement;if(!vv)return;
   var fit=function(){
-    var on=document.activeElement===$('q')&&vv.scale<1.05,kb=on?Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)):0;
+    var on=(document.activeElement===$('q')||document.activeElement===$('dq'))&&vv.scale<1.05,kb=on?Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)):0;
     root.classList.toggle('qtyping',on);root.style.setProperty('--kb',kb+'px');root.style.setProperty('--vt',(on?Math.round(vv.offsetTop):0)+'px');
   };
   vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);document.addEventListener('focusin',fit);document.addEventListener('focusout',function(){setTimeout(fit,60)});
@@ -620,7 +656,7 @@ function openDetail(id,ids){
   if(first)history.pushState({d:1},'');
 }
 function goBackToOrigin(){var b=backStack.pop();navIds=b.nav;openDetail(b.id)}
-function closeDetail(){dwellEnd();curId=null;backStack=[];document.documentElement.classList.remove('indet');$('detView').classList.remove('on');$('listView').style.display='';$('mkBtn').classList.remove('on');renderList();$('scr').scrollTop=listScroll}
+function closeDetail(){dEnd();dwellEnd();curId=null;backStack=[];document.documentElement.classList.remove('indet');$('detView').classList.remove('on');$('listView').style.display='';$('mkBtn').classList.remove('on');renderList();$('scr').scrollTop=listScroll}
 window.addEventListener('popstate',function(){if(curId)closeDetail()});
 function marksFor(id){return D.markers.filter(function(m){return m.id===id}).map(function(m){return m.text})}
 function highlight(text,marks){
@@ -649,21 +685,55 @@ function renderDetail(){
     '<div class="pg" id="pg"><div class="art">'+
     (a.image?'<img class="hero" src="'+esc(a.image)+'" referrerpolicy="no-referrer" onerror="this.remove()">':'')+
     '<div class="ab"><div class="meta">'+esc(a.source)+'・'+fmtTime(a.added)+(a.rel?'・「'+esc(a.rel)+'」から':'')+'<button class="whyb" id="whyB">なぜ？</button></div><div class="why" id="whyBox" hidden>'+whyHtml(a)+'</div><h2>'+highlight(a.title,marks)+'</h2><div id="body">'+secs+'</div>'+
-    '<div class="acts"><div class="pill"><button data-r="-1" class="'+(a.rating<0?'on':'')+'">'+ICON_DOWN+'</button><button data-r="1" class="'+(a.rating===1?'on':'')+'">'+ICON_UP+'</button><button data-r="2" class="'+(a.rating===2?'on':'')+'">'+ICON_UP2+'</button></div>'+
-    '<button class="bigstar'+(a.star?' on':'')+'" id="dStar">'+(a.star?'★':'☆')+'</button></div>'+
     '<a class="orig" id="orig">詳しくは元の記事へ（'+esc(a.source)+'）›</a><a class="orig" id="more" style="margin-top:8px;background:#fff4e5;color:#8a4b00">🔎 これに関連するニュースをもっと見る ›</a></div></div>'+
     '<div class="secttl">関連する記事</div><div id="relBox"></div><div class="list" id="relList">'+(rel.length?rel.map(rowHtml).join(''):'<div class="empty" style="padding:18px">文中をなぞって「マーカー」すると、関連する記事を探します</div>')+'</div></div>';
   $('back').onclick=function(){if(backStack.length)goBackToOrigin();else history.back()};
   $('dUp').onclick=function(){if(pos>0)openDetail(navIds[pos-1])};
   $('dDn').onclick=function(){if(pos<navIds.length-1)openDetail(navIds[pos+1])};
   $('more').onclick=function(){var q=marks.length?marks[marks.length-1]:String(a.keywords||a.title).split(',').filter(Boolean).slice(0,2).join(' ');/* 既定ブラウザのChromeで開く（Chrome用の開き方） */window.open('googlechromes:\/\/www.google.com/search?tbm=nws&q='+encodeURIComponent(q),'_blank')};
-  $('dStar').onclick=function(){toggleStar(a.id)};
   $('whyB').onclick=function(){var b=$('whyBox');b.hidden=!b.hidden};
   $('orig').onclick=function(){window.open(a.url,'_blank')};
-  Array.prototype.forEach.call($('detView').querySelectorAll('.pill button'),function(b){b.onclick=function(){setRating(a.id,Number(b.dataset.r))}});
+  Array.prototype.forEach.call($('dbar').querySelectorAll('[data-r]'),function(b){b.classList.toggle('on',b.dataset.r==='-1'?a.rating<0:Number(b.dataset.r)===a.rating)});
+  $('dStar2').classList.toggle('on',!!a.star);
+  if(dquery)findIn(dquery,true);
   $('relList').onclick=function(e){var row=e.target.closest('.row');if(!row)return;if(e.target.closest('[data-star]')){toggleStar(row.dataset.id);return}backStack.push({id:a.id,nav:navIds.slice()});openDetail(row.dataset.id,rel.map(function(x){return x.id}))};
 }
 
+
+/* 記事の下のバー：評価・お気に入り・設定・記事の中の検索（2026-12-12） */
+Array.prototype.forEach.call($('dbar').querySelectorAll('[data-r]'),function(b){b.onclick=function(){if(curId)setRating(curId,Number(b.dataset.r))}});
+$('dStar2').onclick=function(){if(curId)toggleStar(curId)};
+$('dGear').onclick=function(){$('gearBtn').onclick()};
+var dquery='',dhits=[],dcur=0;
+function unmark(){Array.prototype.forEach.call(document.querySelectorAll('#detView mark.fm'),function(m){var p=m.parentNode;p.replaceChild(document.createTextNode(m.textContent),m);p.normalize()})}
+function findIn(q,keep){
+  unmark();dhits=[];var w=norm(q).trim();
+  var root=$('detView').querySelector('.ab');
+  if(w&&root){
+    var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),ns=[],n;while((n=tw.nextNode()))if(!n.parentNode.closest('.why,.whyb,.orig'))ns.push(n);
+    ns.forEach(function(t){var tx=t.nodeValue,lo=norm(tx);if(lo.length!==tx.length)lo=tx.toLowerCase();var at=0,i,frag=null;
+      while((i=lo.indexOf(w,at))>=0){if(!frag)frag=document.createDocumentFragment();frag.appendChild(document.createTextNode(tx.slice(at,i)));var m=document.createElement('mark');m.className='fm';m.textContent=tx.slice(i,i+w.length);frag.appendChild(m);dhits.push(m);at=i+w.length}
+      if(frag){frag.appendChild(document.createTextNode(tx.slice(at)));t.parentNode.replaceChild(frag,t)}});
+  }
+  if(!keep||dcur>=dhits.length)dcur=0;dGo(0,keep);
+}
+function dGo(d,quiet){
+  if(dhits.length)dcur=(dcur+d+dhits.length)%dhits.length;
+  dhits.forEach(function(m,i){m.classList.toggle('cur',i===dcur)});
+  $('dqn').textContent=dquery.trim()?(dhits.length?(dcur+1)+'/'+dhits.length:'0件'):'';
+  $('dqUp').disabled=$('dqDn').disabled=dhits.length<2;
+  if(dhits.length&&!quiet){var r=dhits[dcur].getBoundingClientRect(),sr=$('scr').getBoundingClientRect();$('scr').scrollTop+=r.top-sr.top-sr.height/3}
+}
+function dEnd(){dquery=$('dq').value='';unmark();dhits=[];$('dqn').textContent='';$('dq').blur();$('dbar').classList.remove('qopen')}
+$('dqbtn').onclick=function(){$('dbar').classList.add('qopen');$('dq').focus()};
+$('dqend').addEventListener('touchend',function(e){e.preventDefault();dEnd()},{passive:false});
+$('dqend').addEventListener('mousedown',function(e){e.preventDefault()});
+$('dqend').onclick=dEnd;
+['dqUp','dqDn'].forEach(function(id){var b=$(id);b.addEventListener('mousedown',function(e){e.preventDefault()});b.onclick=function(){dGo(id==='dqDn'?1:-1)}});
+var dqT=0;
+$('dq').addEventListener('input',function(){dquery=$('dq').value;clearTimeout(dqT);dqT=setTimeout(function(){findIn(dquery)},150)});
+$('dq').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(dhits.length>1)dGo(1);else $('dq').blur()}});
+$('dq').addEventListener('blur',function(){setTimeout(function(){if(!dquery.trim()&&document.activeElement!==$('dq'))dEnd()},80)});
 
 /* 記事画面：左右スワイプで一覧の前後の記事へ（指に追従） */
 (function(){
