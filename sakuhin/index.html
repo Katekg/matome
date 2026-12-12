@@ -163,6 +163,7 @@ html.pc.csopen .qbar { position: relative; z-index: 22; }
 #cs .cands.csin { border: 0; padding: 0; margin: 0; }
 html.csopen #netBtn svg { transform: rotate(45deg); transition: transform .15s; }
 html.csopen .qbar.hasq #netBtn svg { transform: none; }
+html.qtyping:not(.pc) #netBtn svg:not(#_) { transform: rotate(45deg); transition: transform .15s; }   /* キーボードが出ている間は×（押すとキーボードを下げる） */
 html.csopen:not(.pc) #fbtn:not(#_):not(#_), html.csopen:not(.pc) .qbar .gearb:not(#_):not(#_) { visibility: hidden; }
 html.pc #fl { inset: 0; margin: auto; max-height: 88dvh; border-radius: 24px; }
 #fl button:not(#_):not(#_) { border: 0 !important; border-radius: 0; box-shadow: none !important; font: inherit; font-size: 16px; cursor: pointer; }

@@ -575,7 +575,8 @@ function renderList(st) {
   $("#qForm").onsubmit = e => { e.preventDefault(); if (!$("#netBtn").disabled) netSearch(); };
   // 打っている途中に＋を押すと、キーボードが閉じてバーが動き、押したことにならないことがあるので、指を離した時点で探す
   $("#netBtn").addEventListener("mousedown", e => e.preventDefault());
-  $("#netBtn").addEventListener("touchend", e => { e.preventDefault(); if (!$("#netBtn").disabled) netSearch(); }, { passive: false });
+  // 2026-12-12: キーボードが出ている間は、＋は×になり、押すとキーボードを下げるだけ（探すのはキーボードの検索で）（ユーザー決定）
+  $("#netBtn").addEventListener("touchend", e => { e.preventDefault(); if (document.documentElement.classList.contains("qtyping")) { $("#q").blur(); return; } if (!$("#netBtn").disabled) netSearch(); }, { passive: false });
   $("#q").addEventListener("blur", () => { const q = $("#q"); if (!q) return; $("#qForm").classList.remove("adding"); q.placeholder = "検索"; if (!q.value.trim()) addMsg(""); });
   if (!isW) { firstDraw = true; drawDaily(); }
   document.documentElement.style.setProperty("--qh", $("#qForm").offsetHeight + "px");   // 2026-12-11: 検索窓と「次に見る」は上に固定する（次に見るは検索窓のすぐ下）
