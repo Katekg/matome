@@ -1057,7 +1057,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // ===== テスト版（URLに ?test を付けて開く・2026-11-25）=====
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 1;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 2;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -3814,6 +3814,7 @@ function openRules() {
       "決まりがぶつかるときの順番: ①作れる・食べられる（期限・鍋の大きさ・苦手・買えない物）→ ②今月の食費の予算 → ③栄養 → ④余りを出さない → ⑤組み合わせ・変化。上の決まりを崩して、下の決まりを良くすることはしない（2026-12-12）",
       "今月の食費の見込み（今日までに使った額＋これから買う物。米・調味料も入れる）が予算をこえる献立は、決まりに合わない",
       "献立を組んだあと、予算・栄養・余りを1つの点で見て料理を入れ替え、仕上げる",
+      "在庫に入れたとき、次の買い物の日までに期限が来るのに今の献立で使い切れない食材があれば、今の献立も見直す（常温の棚の物も、期限が7日以内なら数える。期限より後の料理は「使う」と数えない。朝の主食はご飯とパンを入れ替える。2026-12-12）",
       "続きの献立を組む計算と仕上げは、Googleの側で進める（アプリを閉じても進む。1日40分まで。2026-12-12）。頼めないときは、アプリを開いている間にiPhoneの中で計算する",
       "夜の主菜は、たんぱく質が1人分10g以上の料理にする",
       "定番以外の野菜の数は、これから買う野菜だけで数える（在庫にある野菜は数えない）",
@@ -7882,7 +7883,7 @@ async function loJob(ids, end, waste, opt, keys, back) {
 //   1) 気にするのは、次の買い物の日までに期限が来る食材だけ（それより長くもつ物は、次の献立で使う）。米・調味料は数えない
 //   2) まず、食べなかった料理をそのまま後の食事に移す。だめなら、余る食材を使う料理に1品だけ替える（在庫だけ）
 //   3) 買う物・足りない料理・決まりに合わない所を増やさない。よくならないなら、献立は変えない
-const wasteSoon = P => { const nb = nextWeekOf(weekStartOf(today())); return leftovers(P || S.plans, nb).filter(x => !isRice(x.s.name) && !isSeas(x.s) && (x.s.exp ? x.s.exp <= nb : RAW_RE.test(normName(x.s.name)))); };
+const wasteSoon = P => { const nb = nextWeekOf(weekStartOf(today())); return withLate(leftovers(P || S.plans, nb).filter(x => !isRice(x.s.name) && !isSeas(x.s) && (x.s.exp ? x.s.exp <= nb : RAW_RE.test(normName(x.s.name)))), P || S.plans, nb); };
 const wSum = P => wasteSoon(P).reduce((v, x) => v + wFrac(x), 0), noWorse = (P0, P1) => wSum(P1) <= gmemo(P0, "s", () => wSum(P0)) + 1e-6 && shopYen(P1) <= gmemo(P0, "y", () => shopYen(P0)) && lackGs(P1).length <= gmemo(P0, "l", () => lackGs(P0).length);
 const wFrac = x => { const q = pqAll(x.left)[0], q0 = pqAll(x.s.qty)[0]; return q && q0 && q0.n ? Math.min(1, (conv(q, q0.u) ?? q.n) / q0.n) : 1; };
 const loClass = r => { const k = r && bookOf(r) ? kindOf(r) : ""; return /^(主菜|主食)$/.test(k) ? "main" : /^(副菜|汁物)$/.test(k) ? "side" : "one"; };
@@ -7931,7 +7932,15 @@ function tryMove(J) {
   if (takeCand(C.filter(fresh), good)) return true;
   // 食べなかった料理を移せないときは、余る食材を使う在庫だけの料理に、1品だけ替える
   const use = r => ingsOf(r).reduce((v, i) => { const m = matchStock(i.name); return v + (m && T.has(m.id) ? 2 : 0); }, 0);
-  return takeCand(dishCands(J, P0, null, r => { const u = use(r); return u && stockOnlyR(r) ? u : 0; }).filter(fresh).slice(0, 120), good);
+  if (takeCand(dishCands(J, P0, null, r => { const u = use(r); return u && stockOnlyR(r) ? u : 0; }).filter(fresh).slice(0, 120), good)) return true;
+  // 2026-12-12: 朝の主食（ご飯⇔パン）は1品だけでは替えられないので、期限までの朝の食事を、余る食材を使うように組み直す（在庫だけ。よくなって、ほかが悪くならないときだけ）
+  const tE = today(), TS = S.stock.filter(s => T.has(s.id)), maxE = TS.reduce((m, s) => s.exp && s.exp > m ? s.exp : m, "");
+  for (const d of [...new Set(P0.filter(p => p.meal === "朝" && p.date >= tE && p.date <= maxE).map(p => p.date))].sort().slice(0, 3)) {
+    const l = P0.filter(p => p.date === d && p.meal === "朝"); if (l.some(p => !notYet(p) || isOut(p) || isLo(p)) || (d === tE && nowHM() > MEAL_END["朝"])) continue;
+    const ids = new Set(l.map(p => p.id)), tg = [{ d, m: "朝", st: "easy" }], res = rulePlanBest(tg, P0.filter(p => !ids.has(p.id)), pjRules(tg, { ...J.opt, mustUse: J.ids, wish: TS.filter(s => s.exp >= d).map(s => s.name).join("、"), stockOnly: true }, {}));
+    if (res.meals.length && takeCand([{ rows: resRows(res).map((r, i) => ({ ...r, id: "rb" + d + i })), rm: [...ids], tg }], good)) return true;
+  }
+  return false;
 }
 // 見直しの計算（裏の計算でも動く）。戻り値: 外す予定のid と、入れる予定
 function tidyCalc(J) {
@@ -8608,9 +8617,24 @@ ${FORMAT}
 
 // 使い切りたい食材: 野菜室の物と、期限が近い冷蔵・冷凍の物で、予定の料理で使ったあとにまだ残る量
 const PERISH_CAT = /野菜室|冷蔵|瞬冷凍/;
+// 2026-12-12: 常温の棚の物でも、期限が7日以内に来る物（食パンなど）は、使い切りたい食材として数える（米・調味料・乾物・長くもつ物は除く）
+//   （コンロ下に入れた食パン6枚・期限あしたが、余りとして数えられず、献立に使われなかった）
+const perishS = s => PERISH_CAT.test(s.cat || "") || (!!s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 7) && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)));
+// 2026-12-12: 期限のあとの料理では、その食材は使えない。期限までの料理だけで数えた残りを出す（食パンが、来週のトーストで「使う」と数えられていた）
+function lateLeft(plans, last) {
+  const t = today(), cand = S.stock.filter(s => s.exp && s.exp >= t && s.exp <= last && s.qty !== OUT && !/^(あり|わずか)$/.test(s.qty) && s.cat !== "瞬冷凍" && perishS(s) && !isSeas(s) && !isRice(s.name)); if (!cand.length) return [];
+  const maxE = cand.reduce((m, s) => s.exp > m ? s.exp : m, ""), byD = new Map();
+  planGroups(plans).forEach(x => { if (x.date > maxE) return; if (!byD.has(x.date)) byD.set(x.date, []); byD.get(x.date).push(x); });
+  const R = [...byD.entries()].map(([d, gs]) => [d, reservations(gs)]), out = [];
+  cand.forEach(s => { const res = {}; R.forEach(([d, m]) => { if (d <= s.exp && m[s.id]) (res[s.id] = res[s.id] || []).push(...m[s.id]); });
+    const left = res[s.id] ? availableQty(s, res) : s.qty, p = pqAll(left)[0]; if (!p || p.n <= 1e-6 || /^(ml|mL|L|cc)$/.test(p.u)) return;
+    out.push({ s, left: fmtQ(left), used: !!res[s.id], late: true }); });
+  return out;
+}
+const withLate = (L, plans, last) => { const X = lateLeft(plans, last); if (!X.length) return L; const ids = new Set(X.map(x => x.s.id)); return L.filter(x => !ids.has(x.s.id)).concat(X).sort((a, b) => (a.s.exp || "9").localeCompare(b.s.exp || "9")); };
 function leftovers(plans, end) {
   const gs = planGroups(plans), res = reservations(gs), last = end || gs.reduce((m, x) => x.date > m ? x.date : m, today());
-  return S.stock.filter(s => PERISH_CAT.test(s.cat || "") && !/^(あり|わずか)$/.test(s.qty) && s.qty !== OUT).map(s => {
+  return S.stock.filter(s => perishS(s) && !/^(あり|わずか)$/.test(s.qty) && s.qty !== OUT).map(s => {
     const left = res[s.id] ? availableQty(s, res) : s.qty, p = pqAll(left)[0];
     if (!p || p.n <= 1e-6 || /^(ml|mL|L|cc)$/.test(p.u)) return null;   // 期限が過ぎていても、在庫に残している物は使える物として数える
     if (s.cat === "瞬冷凍") { if (!s.exp || s.exp > shiftDay(today(), 7)) return null; }   // 瞬冷凍は、期限が7日以内になった物だけ
@@ -8622,7 +8646,7 @@ function leftovers(plans, end) {
 // 2026-11-27: 期限までに使い切れない食材（肉・魚に限らずすべて。献立の最後の日までに期限が来るのに、献立で使い切らずに残る物）。
 //   献立の案でも、手で直した献立でも見つけて知らせる（例: 鮭の切り身2切れのうち1切れしか使わない）
 const wasteRaw = (plans, end) => { const ps = (plans || S.plans).filter(p => p.date >= today()), last = end || ps.reduce((m, p) => p.date > m ? p.date : m, today());
-  return leftovers(plans || S.plans, last).filter(x => x.s.exp && x.s.exp <= last && !isSeas(x.s)); };
+  return withLate(leftovers(plans || S.plans, last).filter(x => x.s.exp && x.s.exp <= last && !isSeas(x.s)), plans || S.plans, last); };
 // しばらく献立に出ていない調味料（読み込んでいる過去2週間とこれからの予定で判定。古い順・期限の近い順に数品）
 function staleSeasonings(plans, lim) {
   const last = {};
@@ -8656,7 +8680,7 @@ async function fillUseSlots() {
 //   買い物リストには、今の区切りの分（nowPlans）だけを出す。米・調味料・粉物・乾物・缶詰・冷凍の物は数えない
 const nowPlans = () => { const nb = nextWeekOf(weekStartOf(today())); return S.plans.filter(p => p.date < nb || (p.date === nb && /^(朝|昼|おやつ)$/.test(p.meal))); };
 const CHAIN_MAX = 4, CHAIN_F = .15; let CHAIN = false;
-const chainItem = s => hasQty(s) && !/^(あり|わずか)$/.test(s.qty) && s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 45) && /野菜室|冷蔵|瞬冷凍/.test(s.cat || "野菜室") && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)) && !/バター|プロテイン|鏡月|イースト|調味|鰹節|かつお節|削り節/.test(s.name);
+const chainItem = s => hasQty(s) && !/^(あり|わずか)$/.test(s.qty) && s.exp && s.exp >= today() && s.exp <= shiftDay(today(), 45) && (/野菜室|冷蔵|瞬冷凍/.test(s.cat || "野菜室") || s.exp <= shiftDay(today(), 7)) && !isDryOrSeas(s) && !isRice(s.name) && !LONG_KEEP.test(normName(s.name)) && !/バター|プロテイン|鏡月|イースト|調味|鰹節|かつお節|削り節/.test(s.name);
 // 献立を全部食べたあとに余る食材。区切りごとに「足りない物を買う → 使う → 期限が過ぎた物は捨てる」を順にたどる（S は書き換えない）
 function chainLeft(plans) {
   const P = (plans || S.plans).filter(notYet), t = today(), out = []; let st = S.stock.map(x => ({ ...x, _q0: x.qty })), n = 0;
@@ -8743,6 +8767,7 @@ function srvLoad(d) { (d.stock || []).forEach(s => { s.qty = toFrac(s.qty); }); 
 async function srvStep(st) {
   CHAIN = true; SRV.last = null;
   if (!st.used) { st.used = 1; const u = useOpen(); if (u.length && usePeriod(u[0]) === weekStartOf(today())) { await fillUseSlots(); return true; } }
+  if (!st.tidy) { st.tidy = 1; if (wasteNow().length) { await wasteFix(); return true; } }
   if (st.fit) {
     const ok = hasWeekPlans(st.fit) && await chainFitRun(st.fit), g = SRV.last ? SRV.last.e0 - SRV.last.e : 0;
     if (ok && g >= 300 && (st.round || 0) < 2) st.round = (st.round || 0) + 1; else { st.fit = ""; st.round = 0; }
@@ -8756,11 +8781,15 @@ async function srvStep(st) {
   if (!ok || !hasWeekPlans(ws)) return false;
   st.n = (st.n || 0) + 1; st.fit = ws; st.round = 0; return true;
 }
+// 2026-12-12: 次の買い物の日までに期限が来て、今の献立では使い切れない食材があれば、今の区切りの献立を見直す（黄色い警告の「使い切る」と同じ計算。「このまま」にした物は除く）
+const wasteNow = () => wasteSoon().filter(x => x.s.exp && !wasteOkd(x) && wasteHasR(x));
+async function wasteFix() { const w = wasteNow(); if (!w.length || PJ) return false; return loJobRun({ lo: true, at: Date.now(), ids: w.map(x => x.s.id), keys: [], back: null, end: nextWeekOf(weekStartOf(today())), waste: true, period: false, opt: {}, meta: { quiet: true }, tg: [] }); }
 async function chainPlan() {
   if (CHAIN || PJ || TEST) return; CHAIN = true; lsSet("chainGo", Date.now());
   try {
     // 空けてある余り物の枠が今の区切りにあれば、先に埋める
     const u = useOpen(); if (u.length && usePeriod(u[0]) === weekStartOf(today())) await fillUseSlots();
+    await wasteFix();
     const fw = lsGet("chainFitWs"); if (fw) { lsDel("chainFitWs"); if (hasWeekPlans(fw)) await chainFitRun(fw); }
     for (let i = 0; i < CHAIN_MAX; i++) {
       const ws = chainNext(); if (!ws || ws > shiftDay(today(), 35)) break;
