@@ -1223,7 +1223,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
 const BUD_TOL = { "2026-12": 1.1 };   // 2026-12-13: 月ごとに、予算をこえてよい上限（その月だけ）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 13;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 14;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -7187,7 +7187,7 @@ function rulePlan(tg, keepPlans, opt) {
   const single = re => pool.find(r => !bookOf(r) && re.test(String(r.title || "")));
   // 2026-12-01: 朝の納豆・牛乳は、週に何回までにする（納豆9パック・牛乳3Lと、実際に食べる量より多かった）。1回＝その食事に1品（2人分）
   // 2026-12-13: 同じ朝（納豆・牛乳）は週3回まで（本人の決定）。ただし期限が近い納豆・牛乳が在庫にある時は、使い切るために超えてよい（本人の決定「仕方ない」）
-  const nearExp = re => S.stock.some(x => hasQty(x) && re(normName(x.name)) && x.exp && x.exp <= shiftDay(today(), 3));   // 期限まで3日以内
+  const d0 = tg.length ? tg.reduce((m, x) => x.d < m ? x.d : m, tg[0].d) : today(), nearExp = re => S.stock.some(x => hasQty(x) && re(normName(x.name)) && x.exp && x.exp >= d0 && x.exp <= shiftDay(d0, 3));   // 組む最初の日から3日以内に期限が来る物
   const NATTO_MAX = nearExp(n => /^納豆|ひき割り納豆/.test(n)) ? 7 : 3, MILK_MAX = nearExp(n => /^牛乳$/.test(n)) ? 7 : 3;
   //   牛乳・納豆の料理は同じ名前で何件かあるので、回数は料理名で数える
   const isMilkT = t => /^牛乳$/.test(String(t || "")), isNattoT = t => /^納豆$/.test(String(t || ""));
