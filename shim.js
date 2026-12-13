@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v542';
+  var CACHE = 'matome-v543';
   try {
     var rc = window.caches;
     if (rc) {
@@ -545,7 +545,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '542', updOff = false, updLast = 0, updNew = false;
+  var SVER = '543', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -730,7 +730,7 @@
         var rw = document.createElement('div'); rw.className = 'row'; rw.hidden = true; rw.dataset.id = k.slice(2); L.appendChild(rw); snCur = k.slice(2); rw.click(); if (rw.isConnected) rw.remove(); },
       title: function (k) { if (k === 'list') return 'スクワットニュース'; var h = document.querySelector('#detView .ab h2'); return h ? h.textContent : '記事'; },
       sel: '#list .row[data-id],#relList .row[data-id]', key: function (el) { snCur = el.dataset.id; return 'a:' + el.dataset.id; }, el: '#scr', dirOf: function () { return 1; },
-      glyph: '#qbar .cir,#dbar .cir,#dqUp,#dqDn,.tools .ib', hide: '.dnav #back,.dnav .dpos', room: '#scr{top:@B}' },
+      glyph: '#qbar .cir,#dbar .cir,#dqUp,#dqDn,.tools .ib', hide: '.dnav #back,.dnav .dpos', room: 'body{--tt:@B}' },
     shiori: { home: 'shiori', get: function () { return g('view') || null; },
       set: function (k) { var f = g('setView'); if (f && k !== g('view')) f(k); },
       title: function (k) { var S = g('S'); return k === 'col' ? 'ポケット' : k === 'trips' ? '旅を選ぶ' : (S && S.trip && S.trip.title) || '旅のしおり'; },
@@ -739,7 +739,7 @@
   }[FACE];
   var snCur = '';
   var navW = null, navS = { b: [], f: [], c: null }, navBusy = false, NQ = 'html.mtNB:not(.pc):not(.qtyping):not(.sheetOpen):not(.lifewide):not(.land) ';
-  var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:96px 1fr 96px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
+  var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
     'html.qtyping #mtNav,html.lifewide #mtNav,html.sheetOpen #mtNav,html.land #mtNav{display:none!important}' +
     '#mtNav .nb{justify-self:start;display:flex;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
     '#mtNav button' + TN + '{all:unset;display:grid;place-items:center;width:44px;height:40px;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
@@ -758,7 +758,7 @@
     (NAVC && NAVC.sel ? NAVC.sel.split(',').map(function (x) { return x + TN + TN + ':active'; }).join(',') + '{opacity:1!important;background:inherit}' : '') +
     '#mtNav button' + TN + ':active{opacity:1!important}#mtNav button' + TN + '{background:none!important;-webkit-tap-highlight-color:transparent!important}#mtNav .nb{overflow:hidden}#mtNav .nb button' + TN + '{border-radius:999px}' +
     '#mtNav button:disabled' + TN + '{color:#c7c7cc;cursor:default}#mtNav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
-    '#mtNav h2' + TN + '{margin:0;font-size:17px;font-weight:700;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}' +
+    '#mtNav h2' + TN + '{margin:0;font-size:min(17px,4.2vw);font-weight:700;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}' +
     '#mtNav .more' + TN + '{justify-self:end;width:40px;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}#mtNav .more svg{fill:currentColor;stroke:none}' +
     '#mtNavM{position:fixed;inset:0;z-index:99999}#mtNavM .pn{position:absolute;right:12px;top:calc(' + TT + ' + 4px);min-width:250px;max-width:calc(100vw - 24px);background:#fff;border-radius:22px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:6px 0;transform-origin:calc(100% - 20px) 20px;' +
     'animation:mtNavIn .32s cubic-bezier(.2,.9,.25,1.12) both}#mtNavM.out .pn{animation:mtNavOut .2s ease-in both}' +
