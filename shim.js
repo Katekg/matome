@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v687';
+  var CACHE = 'matome-v688';
   try {
     var rc = window.caches;
     if (rc) {
@@ -567,7 +567,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '687', updOff = false, updLast = 0, updNew = false;
+  var SVER = '688', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2004,6 +2004,8 @@
       var loading = document.querySelector('.mt-loading,.mt-loading-full,#mtSpin');
       var txt = 0; try { var k = document.body.children; for (var i = 0; i < k.length && txt < 10; i++) if (!/^mt/.test(k[i].id || '')) txt += (k[i].textContent || '').trim().length; } catch (e) { }
       var ready = !loading && txt >= 10 && now - last >= 40;   // 画像は待たない（あとから出てよい・2026-12-13 本人）
+      // 2026-12-14（本人の画面収録）: 字の形（BIZ UDPゴシック）が届く前に出すと、行の字だけ消えてアイコンだけ見えた。字の形がそろうまで待つ（4秒まで）
+      try { if (ready && document.fonts && (document.fonts.status === 'loading' || !document.fonts.check('16px "BIZ UDPGothic"') || !document.fonts.check('bold 16px "BIZ UDPGothic"'))) ready = false; } catch (e) { }
       if (ready || now - t0 > 4000) show(); else setTimeout(tick, 20); })();
   }
   function start() {
