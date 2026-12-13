@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v523';
+  var CACHE = 'matome-v524';
   try {
     var rc = window.caches;
     if (rc) {
@@ -544,7 +544,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '523', updOff = false, updLast = 0, updNew = false;
+  var SVER = '524', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -686,7 +686,9 @@
     '#mtNav .nb{justify-self:start;display:flex;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
     '#mtNav button' + TN + '{all:unset;display:grid;place-items:center;width:44px;height:40px;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
     // 押した瞬間に、押した矢印だけがすっと薄くなり、離すと戻る（2026-12-13 本人の希望・ファイルアプリの矢印のように）
-    '#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.2;transition:none}' +
+    //   お手本の動画に合わせて：押すと 0.12 秒でなめらかに薄くなり、画面が変わったあと 0.25 秒で新しい色に戻る。ボタン全体が薄くなる共通の動き・四角い灰色は出さない
+    '#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.12;transition:opacity .12s ease-out}' +
+    '#mtNav button' + TN + ':active{opacity:1!important}#mtNav button' + TN + '{background:none!important;-webkit-tap-highlight-color:transparent!important}#mtNav .nb{overflow:hidden}#mtNav .nb button' + TN + '{border-radius:999px}' +
     '#mtNav button:disabled' + TN + '{color:#c7c7cc;cursor:default}#mtNav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
     '#mtNav h2' + TN + '{margin:0;font-size:17px;font-weight:700;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}' +
     '#mtNav .more' + TN + '{justify-self:end;width:40px;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}#mtNav .more svg{fill:currentColor;stroke:none}' +
@@ -725,7 +727,9 @@
       '<h2></h2><button type="button" class="more" aria-label="メニュー"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg></button>';
     navW.querySelector('.bk').onclick = function () { navGo(-1); }; navW.querySelector('.fw').onclick = function () { navGo(1); }; navW.querySelector('.more').onclick = navMenu;
     navW.addEventListener('pointerdown', function (e) { var b = e.target.closest('button'); if (b && !b.disabled) b.classList.add('dn'); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { navW.addEventListener(t, function () { navW.querySelectorAll('.dn').forEach(function (b) { b.classList.remove('dn'); }); }); });
+    var dnOff = function (wait) { var bs = navW.querySelectorAll('.dn'); setTimeout(function () { bs.forEach(function (b) { b.classList.remove('dn'); }); }, wait); };
+    navW.addEventListener('pointerup', function () { dnOff(140); });   // 離してもすぐには戻さない（薄くなるのが見えるように）
+    ['pointercancel', 'pointerleave'].forEach(function (t) { navW.addEventListener(t, function () { dnOff(0); }); });
     document.body.appendChild(navW); navPaint();
     try { new MutationObserver(function () { navSync(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
   }
