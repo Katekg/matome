@@ -1224,7 +1224,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
 const BUD_TOL = { "2026-12": 1.1 };   // 2026-12-13: 月ごとに、予算をこえてよい上限（その月だけ）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 16;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 17;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -1970,7 +1970,7 @@ const homeSteps = (r, t) => { let x = String(t || ""); ingsOf(r).forEach(g => { 
 function subOf(name, stock) {
   stock = stock || S.stock; const l = subsOf(normName(name)); if (!l) return null;
   // 2026-12-03: 代わりの物の仲間（同じ量で代われる物）も見る（オリーブ油→サラダ油の代用で、在庫の「キャノーラ油」に当たっていなかった）
-  const kin = (u, o) => o && o.noKin ? [u] : [u, ...((ING_SUB[normName(u)] || []).filter(x => !x.last && sameSub(x)).map(x => x.use))];
+  const kin = (u, o) => o && o.noKin ? [u] : [u, ...((ING_SUB[normName(u)] || []).filter(x => !x.last && sameSub(x) && !(/^(薄力粉|薄力小麦粉|小麦粉)$/.test(normName(u)) && /強力/.test(x.use))).map(x => x.use))];   // 2026-12-13: 代わりの物の仲間では、薄力粉から強力粉へは広げない（ホットケーキミックス→薄力粉→強力小麦粉と2段で入れ替わっていた）
   for (const o of l.filter(o => !o.last)) for (const u of kin(o.use.split("・")[0], o)) { const s = matchStock(u, stock, true); if (s && hasQty(s) && (!o.noKin || normName(s.name) === normName(u))) return { s, ...o }; }   // 2026-12-13: 粉もの用は名前がそのまま合う在庫だけ（「小麦粉」で「強力小麦粉」に当たっていた）
   for (const o of l.filter(o => o.last)) { const s = matchStock(o.use.split("・")[0], stock, true); if (s && hasQty(s) && leftRisk(s)) return { s, ...o }; }
   return null;
