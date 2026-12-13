@@ -579,7 +579,7 @@ function renderList(st) {
     (isW ? "" : `<div id="dailyBox"></div><h3 class="qhead" id="qhead">観たい</h3>`) + (!isW ? "" : `
      <div class="row"><select class="input" id="kind" aria-label="種類"></select>
        <select class="input" id="sort" aria-label="並び順"><option value="score">★が高い順</option><option value="new">新しい順</option><option value="title">五十音順</option></select></div>`) + `
-     <div id="listBox"></div>`;
+     <div id="listBox"></div><p class="note bfoot" id="bfoot"></p>`;
   bindTabs();
   if (isW) $("#sort").value = F.sort;
   $("#q").oninput = e => { if (csOpen()) { $("#qForm").classList.toggle("hasq", !!e.target.value.trim()); return; }   // ＋の画面では、打っても下の一覧はしぼらない
@@ -1808,7 +1808,8 @@ function drawHome() {
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("#recLog"); if (!a) return; e.preventDefault(); location.replace(a.getAttribute("href")); });   // アプリを移るときは、履歴に残さない
 function drawBhead() {
   const el = $("#bhead"); if (!el) return;
-  if (!BOX || view !== "queue") { el.hidden = true; el.innerHTML = ""; return; }
+  const ft = $("#bfoot");
+  if (!BOX || view !== "queue") { el.hidden = true; el.innerHTML = ""; if (ft) ft.textContent = ""; return; }
   const c = boxCounts()[BOX], lst = F.qstatus || "queue";
   const lab = BOX === "queue" ? QST.find(x => x[0] === lst)[1] : BOXL[BOX];
   const n = BOX === "queue" ? works.filter(w => w.status === lst && ffWork(w) && fShow(canWork(w) && !isBadW(w), isBadW(w))).length : c[0];
@@ -1818,6 +1819,7 @@ function drawBhead() {
   const sub = [`${n || 0}作品`, un && u ? `${un} ${u}` : "", srt].filter(Boolean).join(" ・ ");
   el.innerHTML = SELM ? `<div class="btt"><h2>${SEL.size}件選択</h2><small>${esc(lab)} ・ 行を押して選び、左下の「…」で動かします</small></div><button class="bpill bx" type="button" id="bsx" aria-label="選ぶのをやめる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`
     : `<a class="bback" href="#" aria-label="一覧の表へ戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></a><div class="btt"><h2>${esc(lab)}</h2><small>${esc(sub)}</small></div><button class="bpill" type="button" id="bsel">選択</button>`;
+  el.classList.toggle("selhd", SELM); if (ft) ft.textContent = sub;   // 2026-12-13（本人の決定）: スマホでは件数は一覧の下に。「選択」は上の段の「…」の中（skNavItems）
   const bs = el.querySelector("#bsel"); if (bs) bs.onclick = () => selMode(true);
   const bx = el.querySelector("#bsx"); if (bx) bx.onclick = () => selMode(false);
 }
@@ -1971,6 +1973,7 @@ async function runSel(act) {
   drawDaily(); drawList();
 }
 
+window.skNavItems = () => BOX && view === "queue" && !SELM ? [["選択", () => selMode(true)]] : null;
 parseHash(); renderView();
 }
 
