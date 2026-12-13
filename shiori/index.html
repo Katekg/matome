@@ -1595,7 +1595,9 @@ document.addEventListener('visibilitychange', function () { if (watching()) refr
 document.addEventListener('visibilitychange', function () { if (!document.hidden) flush(); });   // 画面に戻ったら、ためていた印を送る
 document.addEventListener('visibilitychange', function () { if (!document.hidden && !window.SAMPLE && !$('dlg').open) call('load', [S && S.trip.id]); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
-setInterval(render, 60000);
+// 1分ごとに「今」の印を直す。ただしスクロール中・直後は描き直さない（2026-12-13 本人の指摘：カクつく・頭に戻る）
+var lastScrollT = 0; document.addEventListener('scroll', function () { lastScrollT = Date.now(); }, { capture: true, passive: true });
+setInterval(function () { if (Date.now() - lastScrollT < 3000 || $('dlg').open) return; render(); }, 60000);
 
 // パソコン版の見え方。上の小さいアイコン（スマホ・パソコン）で切り替える。選んだ方を端末に覚え、選んでいなければ画面の幅（900px以上でパソコン版）で決める
 function layoutMode() { var v = null; try { v = localStorage.getItem('shioriLayout'); } catch (e) {} return v === 'pc' || v === 'sp' ? v : (window.innerWidth >= 900 ? 'pc' : 'sp'); }

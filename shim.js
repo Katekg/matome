@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v571';
+  var CACHE = 'matome-v572';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '571', updOff = false, updLast = 0, updNew = false;
+  var SVER = '572', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -762,7 +762,8 @@
       '#kfBub{position:fixed;left:@X;bottom:calc(@Q + 70px);z-index:30;max-width:calc(100vw - 16.8vw)}#kfBub[hidden]{display:none}#kfBub .pn{background:#fff;border-radius:22px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:14px 16px;transform-origin:20px calc(100% + 30px);animation:mtNavIn .32s cubic-bezier(.2,.9,.25,1.12) both}#kfBub.out .pn{animation:mtNavOut .18s ease-in both}' +
       '#kfBub .kfm{margin:0;font-size:15px;line-height:1.45;font-weight:600;color:#1c1c1e}#kfBub .kfm.neg{color:#d70015}#kfBub .kfn{display:block;width:100%;margin-top:10px;height:40px;border:0;border-radius:12px;background:#f2f2f7;font-size:15px;color:#1c1c1e}#kfBub .kfm:only-child{margin:0}' +
       '.ios .imsg{display:none}.monthnav .navbtn,.monthnav .alicon.inl{display:none}.pgnav .pgtag{padding:5px 12px;margin:0 0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.2;border-radius:999px}.pgnav.act .pgtag{background:#ecdcdd;color:#6b4a4e}.pgnav.bud .pgtag{background:#e5e5ea;color:#3a3a3c}',
-    shiori: '.nbar{position:fixed;left:@X;right:@X;bottom:@Q;padding:0;height:@H;gap:8px}.pill{padding:4px}.pill button{height:54px;min-width:88px;padding:0 12px;font-size:11px;gap:1px}.pill svg{width:23px;height:23px}.plus{width:@H;height:@H}.plus svg{width:25px;height:25px}.nbar .xbtn{width:@H;height:@H;margin-right:0}#list .dvl{padding-bottom:calc(@Q + 78px)}'
+    // ぼかし（backdrop-filter）は、下で予定がスクロールするたびに描き直すので重い。ぼかさず、ほぼ白にする（2026-12-13 本人の指摘：スクロールがカクつく）
+    shiori: '.pill,.plus{-webkit-backdrop-filter:none;backdrop-filter:none}.pill,.plus:not(.on){background:rgba(255,255,255,.97)}.nbar{position:fixed;left:@X;right:@X;bottom:@Q;padding:0;height:@H;gap:8px}.pill{padding:4px}.pill button{height:54px;min-width:88px;padding:0 12px;font-size:11px;gap:1px}.pill svg{width:23px;height:23px}.plus{width:@H;height:@H}.plus svg{width:25px;height:25px}.nbar .xbtn{width:@H;height:@H;margin-right:0}#list .dvl{padding-bottom:calc(@Q + 78px)}'
   }[FACE] || '';
   var BTMCSS = BTM ? BTM.replace(/@Q/g, BQ).replace(/@X/g, BX).replace(/@H/g, BH).replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { x = x.trim(); var i = x.indexOf('::'); return i < 0 ? TQ + x + TN + TN : TQ + x.slice(0, i) + TN + TN + x.slice(i); }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '';
   // 作品鑑賞帳のトップでは、絞り込みのボタンは見えないのに場所だけ取っていた。大きくしたボタンで検索の枠がせまくなるので、場所も取らないようにする
