@@ -109,7 +109,8 @@ body.test #topband { background: #f59e0b; }
 .daycard .mcard.done:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #c7c7cc; --mb: #f2f2f7; }
 .daycard .mcard.empty .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: transparent !important; outline: 1px dashed #d1d1d6; outline-offset: -1px; }
 .daycard .mcard.out .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #ff3b30; --mb: #ffeceb; }
-.daycard .mcard.hasph .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: linear-gradient(color-mix(in srgb, var(--mb) 55%, transparent), color-mix(in srgb, var(--mb) 55%, transparent)), var(--ph) !important; background-size: auto, cover !important; background-position: center !important; }
+/* 2026-12-13: 写真は上下を合わせて（少し内側で切って）真ん中に置き、左右の余りは写真の色から選んだ色で塗る。全体を薄く（本人の希望） */
+.daycard .mcard.hasph .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: linear-gradient(color-mix(in srgb, var(--mb) 62%, transparent), color-mix(in srgb, var(--mb) 62%, transparent)), var(--ph) center / auto 116% no-repeat, var(--phc, var(--mb)) !important; }
 .daycard .slabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: none !important; color: var(--mc) !important; padding: 0 !important; font-weight: 700 !important; font-size: .92rem !important; }
 .daycard .mcard.done .slabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #8e8e93 !important; }
 .daycard .mcard.nextrec .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { box-shadow: inset 0 0 0 2px #007aff !important; background: var(--mb) padding-box !important; border-radius: 10px !important; }   /* 外側の線は左はしが切れるので、内側に線を引く */   /* 次に記録する食事 */
@@ -3849,6 +3850,16 @@ async function setSolo(d, m, so) {
   try { S.settings["食べる人"] = v; await run("saveSetting", "食べる人", v); if (ps.length) await run("savePlans", ps.map(p => { const { _row, ...o } = p; return { ...o, people: String(soloPeople(so)) }; })); await load(); } catch (e) { alert(e.message); }
   busy(false); openSlot(d, m);
 }
+// 2026-12-13: 献立の一覧で写真を敷いた食事は、左右の余りを写真の端の色で塗る（写真の色を1回だけ調べて覚える）
+const PHC = new Map();
+function phTint(root) {
+  (root || document).querySelectorAll(".mcard.hasph").forEach(el => { const u = (el.style.getPropertyValue("--ph").match(/url\(['"]?(.*?)['"]?\)$/) || [])[1]; if (!u) return;
+    const k = u.length + u.slice(-40), put = c => el.style.setProperty("--phc", c); if (PHC.has(k)) { put(PHC.get(k)); return; }
+    const im = new Image(); im.onload = () => { try { const W = 24, H = Math.max(8, Math.round(24 * im.height / im.width)), cv = document.createElement("canvas"); cv.width = W; cv.height = H; const cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, W, H);
+      const d = cx.getImageData(0, 0, W, H).data; let r = 0, g = 0, b = 0, n = 0; for (let y = 0; y < H; y++) for (const x of [0, 1, 2, W - 3, W - 2, W - 1]) { const o = (y * W + x) * 4; r += d[o]; g += d[o + 1]; b += d[o + 2]; n++; }
+      const c = `rgb(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)})`; PHC.set(k, c); put(c); } catch (e) {} }; im.src = u; });
+}
+let _phT = 0; new MutationObserver(() => { if (_phT) return; _phT = requestAnimationFrame(() => { _phT = 0; phTint(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 // 2026-12-13: 食事の画面を「マップ」のお店の画面の形にする（半分の高さの浮いたカード ⇄ 全画面。つまみを引いて切り替え、下に引くと閉じる）
 function msInit(key) {
   if (document.documentElement.classList.contains("pc")) return;
@@ -3873,6 +3884,8 @@ function msInit(key) {
       const acts = sb.querySelector(":scope > .slotacts"); (acts ? acts.nextSibling : dc) && sb.insertBefore(row, acts ? acts.nextSibling : dc); sb.insertBefore(menu, row.nextSibling);
       const wb = row.querySelector(".msWho"); if (wb) wb.onclick = () => { menu.hidden = !menu.hidden; };
       menu.querySelectorAll("[data-mse]").forEach(b => b.onclick = () => { const i = +b.dataset.mse; menu.hidden = true; if (i === ci) return; const o = eb.find(x => +x.dataset.eat === i); if (o) o.click(); }); } }
+  // 写真は「食べてみてどうでしたか」の上（カロリーなどの行の下）に置く（本人の希望）
+  { const pb = sb.querySelector(":scope > .phbox"); if (pb) { const after = [...sb.querySelectorAll(":scope > .phbox ~ *")].filter(e => e.id === "slPhDel" || (e.tagName === "SMALL" && /保存中/.test(e.textContent))); const anchor = sb.querySelector(":scope > .msmenu") || sb.querySelector(":scope > .msinfo") || sb.querySelector(":scope > .slotacts"); if (anchor) { let at = anchor.nextSibling; [pb, ...after].forEach(e => sb.insertBefore(e, at)); } } }
   // 下の丸い帯（違うものを食べたい・食べない）
   const alt = $("slAlt"), sk = $("slSkip");
   if (alt || sk) { const tb = document.createElement("div"); tb.className = "mstb";
