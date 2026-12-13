@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v671';
+  var CACHE = 'matome-v672';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '671', updOff = false, updLast = 0, updNew = false;
+  var SVER = '672', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -840,11 +840,18 @@
   // 画面の切り替え（2026-12-13 本人の希望・iPhoneの標準の動き）。iPhone では View Transitions が効かなかったので、前の画面の写しを使って自分で動かす
   //   進む：新しい画面が右からすべり込み、前の画面は少し左へずれて暗くなる。戻る：今の画面が右へ抜け、前の画面が左から戻る
   var slideW = null, slideN = 0;
+  // 2026-12-13（作品鑑賞帳・本人の画面収録）: 画面の中の「下に固定のボタン」（検索・⚙・＋ など）は、すべる間は画面に付けて動かす。
+  //   そのままだと、動いている画面を基準に置き直されて、画面の途中の高さに出たり消えたりした。今の位置を測って、同じ位置に置いたまま一緒に動かす
+  function fixList(root) { var out = []; try { root.querySelectorAll('*').forEach(function (x, i) { if (getComputedStyle(x).position === 'fixed') out.push([i, x.getBoundingClientRect()]); }); } catch (e) { } return out; }
+  function fixPin(root, list, top0, left0, undo) { if (!list.length) return; var all = root.querySelectorAll('*');
+    list.forEach(function (p) { var x = all[p[0]], q = p[1]; if (!x) return; if (undo) undo.push([x, x.getAttribute('style')]);
+      x.style.setProperty('position', 'absolute', 'important'); x.style.setProperty('top', (q.top - top0) + 'px', 'important'); x.style.setProperty('left', (q.left - left0) + 'px', 'important');
+      x.style.setProperty('bottom', 'auto', 'important'); x.style.setProperty('right', 'auto', 'important'); x.style.setProperty('width', q.width + 'px', 'important'); x.style.setProperty('margin', '0', 'important'); }); }
   function slide(d, fn) {   // d: 1 = 進む、-1 = 戻る
     var R = document.documentElement, E = NAVC && NAVC.el ? document.querySelector(NAVC.el) : null;
     if (slideW) { try { slideW.remove(); } catch (e) { } slideW = null; }
     if (!E || !E.animate || R.classList.contains('pc')) { fn(); return; }   // 「視差効果を減らす」がオンでもすべらせる（本人がこの動きを望んでいるため）
-    var r = E.getBoundingClientRect(), W = document.createElement('div'), C = E.cloneNode(true);
+    var r = E.getBoundingClientRect(), fixOld = fixList(E), W = document.createElement('div'), C = E.cloneNode(true);
     W.id = 'mtSlide'; W.setAttribute('aria-hidden', 'true');
     // 2026-12-13（作品鑑賞帳・iPhone）: 画面が「動かない枠」（#scr など position:fixed）の中にあるアプリでは、前の画面の写しを、その枠の外（画面全体）に置くと、
     //   iPhone だけ写しが下にずれて縮み、新しい画面も写しの後ろに隠れた。写しは同じ枠の中に、同じ位置で置く
@@ -858,7 +865,7 @@
     var padB = Math.max(0, Math.round(innerHeight - r.top - r.height)), pb0 = parseFloat(getComputedStyle(E).paddingBottom) || 0;
     C.style.cssText += ';position:absolute;margin:0;background:#f2f2f7;padding-bottom:' + (pb0 + padB) + 'px;left:' + cl + 'px;top:' + ct + 'px;width:' + r.width + 'px;box-sizing:border-box' + (fixE ? ';height:' + r.height + 'px;bottom:auto;right:auto;overflow:hidden' : '');
     W.appendChild(C); (A || document.body).appendChild(W); slideW = W; if (fixE) try { C.scrollTop = E.scrollTop; } catch (e) { }
-    try { C.querySelectorAll('*').forEach(function (x) { if (getComputedStyle(x).position === 'fixed') x.style.display = 'none'; }); } catch (e) { }
+    fixPin(C, fixOld, r.top, r.left);
     R.classList.add('mtVT');
     // 2026-12-13（本人の希望）: 次の画面の準備を待たずに、まずすべる動きを始める（中身はまだ空の画面）。押せたことがすぐ分かるように。中身はできしだい出す
     if (E.__mtKeep == null) E.__mtKeep = E.getAttribute('style') || '';   // 続けて押したときも、元の見た目を正しく戻す
@@ -869,16 +876,14 @@
     //   上のすきま（上の段と画面の間）も同じく塗る。塗らないと、暗くなる画面との間に横線の境目が見える（本人の指摘）。ぼかした影も上にはみ出して線に見えたので使わない
     var L = Math.max(0, Math.round(A ? r.left - aR.left : r.left)), T = Math.max(0, Math.round(A ? r.top - aR.top : r.top)), ext = '-' + L + 'px 0 0 0 #f2f2f7,0 -' + T + 'px 0 0 #f2f2f7,-' + L + 'px -' + T + 'px 0 0 #f2f2f7', sh0 = ext, sh1 = ext;
     var o = { duration: 3000, easing: 'cubic-bezier(.25,.85,.3,1)', fill: 'both' }, a, b;
-    if (d > 0) {
-      a = E.animate([{ transform: 'translateX(100%)', boxShadow: sh0 }, { transform: 'none', boxShadow: sh1 }], o);
-      b = C.animate([{ transform: 'none' }, { transform: 'translateX(-30%)' }], o);
-    } else {
-      b = C.animate([{ transform: 'none', boxShadow: sh1 }, { transform: 'translateX(100%)', boxShadow: sh0 }], o);
-      a = E.animate([{ transform: 'translateX(-30%)', boxShadow: ext }, { transform: 'none', boxShadow: ext }], o);
-    }
-    var ready = false, run = function () { if (ready) return; ready = true; try { fn(); } catch (e) { } E.classList.remove('mtWait'); };
+    var kE = d > 0 ? [{ transform: 'translateX(100%)', boxShadow: sh0 }, { transform: 'none', boxShadow: sh1 }] : [{ transform: 'translateX(-30%)', boxShadow: ext }, { transform: 'none', boxShadow: ext }];
+    b = C.animate(d > 0 ? [{ transform: 'none' }, { transform: 'translateX(-30%)' }] : [{ transform: 'none', boxShadow: sh1 }, { transform: 'translateX(100%)', boxShadow: sh0 }], o);
+    a = E.animate(kE, o);
+    var undo = [], ready = false, run = function () { if (ready) return; ready = true; try { fn(); } catch (e) { } E.classList.remove('mtWait');
+      // 新しい画面の下のボタン：いったん動きを外して本当の位置を測り、その位置に付けてから、同じところから動きを続ける
+      try { if (!done && E.querySelector('*')) { var t = a.currentTime || 0; a.cancel(); var er = E.getBoundingClientRect(), fl = fixList(E); fixPin(E, fl, er.top, er.left, undo); a = E.animate(kE, o); a.currentTime = t; a.finished.then(end, end); } } catch (e) { } };
     requestAnimationFrame(function () { requestAnimationFrame(run); }); setTimeout(run, 80);
-    var done = false, end = function () { if (done) return; done = true; run(); try { W.remove(); } catch (e) { } try { a.cancel(); } catch (e) { } if (tok !== slideN) return; E.__mtKeep = null; E.setAttribute('style', keep); if (!keep) E.removeAttribute('style'); try { W.remove(); } catch (e) { } if (slideW === W) slideW = null; R.classList.remove('mtVT'); };
+    var done = false, end = function () { if (done) return; done = true; run(); undo.forEach(function (u) { if (u[1] == null) u[0].removeAttribute('style'); else u[0].setAttribute('style', u[1]); }); try { W.remove(); } catch (e) { } try { a.cancel(); } catch (e) { } if (tok !== slideN) return; E.__mtKeep = null; E.setAttribute('style', keep); if (!keep) E.removeAttribute('style'); try { W.remove(); } catch (e) { } if (slideW === W) slideW = null; R.classList.remove('mtVT'); };
     a.finished.then(end, end); setTimeout(end, 3400);
   }
   function navGo(d) { var ar = NAVC.arrow ? NAVC.arrow(navS.c == null ? NAVC.home : navS.c) : null; if (ar) { if (d < 0 ? ar.b : ar.f) ar.go(d); setTimeout(navPaint, 30); return; } var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
