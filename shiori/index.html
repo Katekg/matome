@@ -221,6 +221,30 @@ html.v-col #col,html.v-trips #trips{display:flex}
 .trip i{font-style:normal;font-size:30px}
 .trip span{flex:1;min-width:0}.trip b{display:block;font-size:19px;font-weight:700;line-height:1.3}.trip small{display:block;font-size:13px;color:#8a8a8e;margin-top:3px}
 .trip.on{box-shadow:inset 0 0 0 2.5px #007aff}.trip em{font-style:normal;font-size:13px;font-weight:700;color:#007aff;white-space:nowrap}
+.tile.wide{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+.vacts .vedit{flex:0 0 calc(50% - 4px);font-size:13px!important;font-weight:600!important;color:#3c3c43}
+.vacts .main{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}.vacts .main svg{width:18px;height:18px}
+/* 地図（2026-12-13 本人）。全画面。下地は合言葉つきのサーバーから受け取る公式マップ、印は予定のメモの「地図：x,y」 */
+#mapv{position:fixed;inset:0;z-index:60;background:#e9eef3;display:flex;flex-direction:column}#mapv[hidden]{display:none}
+.mvtop{flex:none;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#f2f2f7}
+.mvx{flex:none;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.14);font-size:22px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
+.mvdays{flex:1;display:flex;gap:4px;padding:3px;border-radius:999px;background:#e3e3e8;min-width:0}
+.mvdays button{flex:1;height:34px;border-radius:999px;font-size:13.5px;font-weight:600;color:#3c3c43;white-space:nowrap}.mvdays button.on{background:#fff;color:#1c1c1e;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.mvsc{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative;overscroll-behavior:contain}
+.mvbox{position:relative}.mvbox img{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mvbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mvpin{position:absolute;transform:translate(-50%,-50%);min-width:28px;height:28px;padding:0 6px;border-radius:999px;background:#007aff;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
+.mvpin.on{background:#ff3b30;z-index:3;transform:translate(-50%,-50%) scale(1.25)}
+.mvpin.past{background:#8e8e93}
+.mvlab{position:absolute;transform:translate(-50%,calc(-100% - 22px));background:#fff;color:#1c1c1e;font-size:12.5px;font-weight:700;line-height:1.35;padding:5px 9px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);white-space:nowrap;z-index:4;pointer-events:none}
+.mvzoom{position:absolute;right:12px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.mvzoom button{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2);font-size:24px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
+.mvlist{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);background:#f2f2f7;scrollbar-width:none}.mvlist::-webkit-scrollbar{display:none}
+.mvlist button{flex:none;display:flex;align-items:center;gap:6px;max-width:230px;padding:7px 11px 7px 7px;border-radius:999px;background:#fff;font-size:13px;color:#1c1c1e;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.mvlist button b{flex:none;min-width:22px;height:22px;padding:0 4px;border-radius:999px;background:#007aff;color:#fff;font-size:12px;display:grid;place-items:center}
+.mvlist button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mvlist button small{color:#8a8a8e;font-variant-numeric:tabular-nums}
+.mvlist button.on{box-shadow:inset 0 0 0 2px #ff3b30}.mvlist button.on b{background:#ff3b30}
+.mvmsg{position:absolute;inset:0;display:grid;place-items:center;color:#6e6e73;font-size:14px;text-align:center;padding:20px;line-height:1.7}
 dialog{position:fixed;inset:auto 0 0 0;width:100%;max-width:480px;margin:0 auto;border:0;background:var(--card);color:var(--ink);padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);border-radius:24px 24px 0 0;max-height:88dvh;overflow-y:auto}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h2{font-size:15px;line-height:1.4;margin-bottom:10px;text-wrap:balance}
@@ -345,6 +369,7 @@ html.pc .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap
 </div>
 <dialog id="dlg" tabindex="-1"></dialog>
 <div id="toast"></div>
+<div id="mapv" hidden></div>
 <script>
 var S = null, day = '', busy = false;
 var $ = function (id) { return document.getElementById(id); };
@@ -412,7 +437,7 @@ function days() {
 var MOVES = { '🚶': '徒歩', '🚃': '電車', '🚌': 'バス', '🚗': '車', '🚢': '船' };
 var MOVE_RE = /(^|\n)移動：(🚶|🚃|🚌|🚗|🚢)\s*([0-9]+)分/;
 function move(e) { var m = String(e.memo || '').match(MOVE_RE); return m ? { icon: m[2], min: +m[3] } : null; }
-var HIDDEN_RE = /^(チェック|スタンプ|実費|固定|移動の目安)：/, CHK_RE = /^チェック：/, FEE_RE = /^料金：\s*([0-9,]+)円?\s*(.*)$/, LINK_RE = /^リンク：\s*(.*?)\s*(https?:\/\/\S+)\s*$/;
+var HIDDEN_RE = /^(チェック|スタンプ|実費|固定|移動の目安|地図)：/, CHK_RE = /^チェック：/, FEE_RE = /^料金：\s*([0-9,]+)円?\s*(.*)$/, LINK_RE = /^リンク：\s*(.*?)\s*(https?:\/\/\S+)\s*$/;
 function lines(e) { return String(e.memo || '').split('\n'); }
 // まとまり（2段階の画面）：予定のメモに「まとまり：名前｜説明」の行があると、その予定から新しいまとまりが始まる。
 // 足した予定は、時刻の順で自動的にどこかのまとまりに入る（最初の印より前の予定は、最初のまとまりに入れる）
@@ -721,7 +746,9 @@ function viewSheet(e) {
     (hasItems(e) || canStamp(e) ? whoBar() : '') + (canStamp(e) ? '<div id="stampBox">' + stampBox(e) + '</div>' : '') + (m ? memoHtml(m, e) : '') +
     links(e).map(function (l) { return '<a class="link sq" href="' + esc(l.url) + '" target="_blank" rel="noopener">🔗 ' + esc(l.name) + '<span>›</span></a>'; }).join('') +
     (shiftPlan(e).items.length ? '<button class="link sq" data-act="shift">⏩ ここから後ろの時間をずらす<span>›</span></button>' : '') +
-    '<div class="acts"><button class="sq" data-act="close">閉じる</button><button class="main sq" data-act="edit">直す</button></div>');
+    // 2026-12-13（本人）：大きな「直す」を押し間違えるので、左半分に小さく。右半分に「地図を開く」
+    '<div class="acts vacts"><button class="sq" data-act="close">閉じる</button><button class="sq vedit" data-act="edit">直す</button>' +
+    (hasPins() ? '<button class="main sq" data-act="map">' + MAP_ICON + '地図を開く</button>' : '') + '</div>');
 }
 
 // この予定から、次のバス・電車の手前までをまとめて動かす
@@ -1010,7 +1037,7 @@ function addEvent(d) {
   eventSheet({ id: '', day: day, start: hm(from), end: hm(from + 30), title: '', place: '', memo: '' });
 };
 function helpSheet() {
-  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・その日の予定が上から全部並びます。上下になぞると先が見られます\n・1日目で左から右へなぞると、旅を選ぶ画面に行きます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の「しおり」を、しおりの画面でもう一度押すと、旅を選ぶ画面に戻ります\n・下の「ポケット」から、予約・メモ、持ち物、料金、写真でふりかえる、気になるリストなどが開けます\n・直した内容はカレンダーにも反映されます\n・右下の✏️で編集になります。予定の右の ≡ を上下に動かすと、並び替えと時刻のつめ直しができます（⚠の付いた予定は動きません）\n・編集の中で予定を押すと⚠ を付けたり外したりできます。いちばん下の「＋ 予定を足す」で予定を足せます\n・並び替えで前後が変わった移動は、AI が分の目安を入れます（🤖目安）。移動の行を押すと確かめて直せます\n・足した予定は、相手も招待されます\n・カレンダー側で直したら、いちばん上のカバンの印を押すと読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
+  open_('<h2>使い方</h2><div class="memo">・予定をタップすると、料金やリンクが見られます（直すときは「直す」）\n・左右になぞると、日を切り替えられます\n・その日の予定が上から全部並びます。上下になぞると先が見られます\n・1日目で左から右へなぞると、旅を選ぶ画面に行きます\n・予定が押したら、予定をタップ →「ここから後ろの時間をずらす」\n・移動手段と分を入れると、出発する時刻が出ます\n・左は、時刻と時刻の間の絵文字が、その時間にすることです\n・予定の詳しい画面で「行った！」を押すと、はんこと★が残せます\n・下の「しおり」を、しおりの画面でもう一度押すと、旅を選ぶ画面に戻ります\n・予定の詳しい画面の「地図を開く」や、ポケットの「地図」で、その日の予定の場所が順番の番号と線で出ます（＋−か2本指で拡大）\n・下の「ポケット」から、予約・メモ、持ち物、料金、写真でふりかえる、気になるリストなどが開けます\n・直した内容はカレンダーにも反映されます\n・右下の✏️で編集になります。予定の右の ≡ を上下に動かすと、並び替えと時刻のつめ直しができます（⚠の付いた予定は動きません）\n・編集の中で予定を押すと⚠ を付けたり外したりできます。いちばん下の「＋ 予定を足す」で予定を足せます\n・並び替えで前後が変わった移動は、AI が分の目安を入れます（🤖目安）。移動の行を押すと確かめて直せます\n・足した予定は、相手も招待されます\n・カレンダー側で直したら、いちばん上のカバンの印を押すと読み込み直します\n・出るのは、2人で共有している予定だけです\n・電波がないときは、前に読み込んだ内容を表示します（直すのは電波があるとき）</div>' + btns());
 }
 $('dlg').addEventListener('cancel', function (ev) { ev.preventDefault(); leave_(); });
 $('dlg').onclick = function (ev) {
@@ -1021,6 +1048,7 @@ $('dlg').onclick = function (ev) {
   if (!el) return;
   var a = el.dataset.act;
   if (a === 'edit') return eventSheet(byId(editing.id) || editing);
+  if (a === 'map') { var me = editing; close_(); return mapOpen(me.day, me.id); }
   if (a === 'fix') {
     var fe = byId(editing.id) || editing, fon = !isFixed(fe);
     if (busy) { $('err').textContent = '通信中です。少し待ってから、もう一度押してください'; return; }
@@ -1341,6 +1369,153 @@ function funAct(a, el) {
   } else return false;
   return true;
 }
+// ---- 地図（2026-12-13 本人の希望） ----
+// 下地の地図（公式マップの画像）は、合言葉つきのサーバー（getMap）から受け取って、この端末（IndexedDB）にしまう。公開のリポジトリには置かない。
+// 印は各予定のメモの「地図：x,y」（地図の画像の左上からの％）。その日の予定の順に番号を付けて、線でつなぐ
+var MAP_RE = /^地図：\s*([0-9.]+)\s*[,，、]\s*([0-9.]+)/;
+var MAP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+function pinOf(e) { var m = lines(e).map(function (l) { return l.trim().match(MAP_RE); }).filter(Boolean)[0]; return m ? { x: +m[1], y: +m[2] } : null; }
+function hasPins() { return !!(S && S.events.some(pinOf)); }
+function idbDo(mode, fn) {
+  return new Promise(function (ok, ng) {
+    var r = indexedDB.open('shioriMap', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('m'); };
+    r.onerror = function () { ng(r.error); };
+    r.onsuccess = function () {
+      var db = r.result, tx = db.transaction('m', mode), q = fn(tx.objectStore('m'));
+      tx.oncomplete = function () { db.close(); ok(q && q.result); };
+      tx.onerror = function () { db.close(); ng(tx.error); };
+    };
+  });
+}
+var MV = { day: '', sel: '', z: 1, ar: 1.414, url: '', tid: '', msg: '', fit: true };
+function mapImgLoad(done) {
+  var tid = S.trip.id, have = null;
+  if (MV.url && MV.tid === tid) return done();
+  var use = function (blob) { if (MV.url) URL.revokeObjectURL(MV.url); MV.url = URL.createObjectURL(blob); MV.tid = tid; };
+  idbDo('readonly', function (st) { return st.get('map:' + tid); }).catch(function () { return null; }).then(function (c) {
+    have = c;
+    if (c && c.blob) { use(c.blob); done(); }
+    if (!key()) return;
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'getMap', key: key(), args: [tid, c && c.blob ? c.v : ''] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.error === 'key' ? '合言葉が違います' : j.error);
+        var r = j.r;
+        if (r.none) { if (!have) done('この旅の地図はまだありません'); return; }
+        if (r.same) return;
+        var bin = atob(r.b64), u = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        var blob = new Blob([u], { type: r.type || 'image/jpeg' });
+        idbDo('readwrite', function (st) { return st.put({ v: r.v, blob: blob }, 'map:' + tid); }).catch(function () {});
+        use(blob);
+        if (have && have.blob) { if (!$('mapv').hidden) mapDraw(); } else done();
+      });
+  }).catch(function (err) { if (!MV.url) done('地図を読み込めませんでした。電波のあるところで、もう一度開いてください（' + (err && err.message || err) + '）'); });
+}
+// d：開く日（なければ今見ている日）、sel：赤くする予定の id
+function mapOpen(d, sel) {
+  if (!S) return;
+  var ds = days();
+  MV.day = d || (ds.indexOf(day) >= 0 ? day : ds[0]); MV.sel = sel || ''; MV.msg = '地図を読み込み中…'; MV.fit = true;
+  $('mapv').hidden = false; document.documentElement.classList.add('mapOpen');
+  try { history.pushState({ mapv: 1 }, ''); } catch (e) {}
+  mapDraw();
+  mapImgLoad(function (err) { MV.msg = err || ''; MV.fit = true; if (!$('mapv').hidden) mapDraw(); });
+}
+function mapClose() { var v = $('mapv'); if (v.hidden) return; v.hidden = true; document.documentElement.classList.remove('mapOpen'); }
+window.addEventListener('popstate', function () { mapClose(); });
+function mapStops() {
+  var list = dayList(MV.day).slice().sort(function (a, b) { return mins(a.start) - mins(b.start); });
+  var out = [], n = 0;
+  list.forEach(function (e) { var p = pinOf(e); if (p) { n++; out.push({ e: e, p: p, n: n }); } });
+  return out;
+}
+function mapDraw() {
+  var v = $('mapv'), st = mapStops(), ds = days(), sc0 = $('mvsc'), keep = sc0 && $('mvbox') && !MV.fit ? { l: sc0.scrollLeft, t: sc0.scrollTop } : null;
+  var groups = [];   // 同じ場所の予定は1つの印にまとめる（「3・7」）
+  st.forEach(function (s) {
+    var g = groups.filter(function (x) { return Math.abs(x.p.x - s.p.x) < 0.6 && Math.abs(x.p.y - s.p.y) < 0.6; })[0];
+    if (g) g.items.push(s); else groups.push({ p: s.p, items: [s] });
+  });
+  var nowD = new Date(), today = nowD.getFullYear() + '-' + pad(nowD.getMonth() + 1) + '-' + pad(nowD.getDate()), nm = nowD.getHours() * 60 + nowD.getMinutes();
+  var isPast = function (e) { return e.day < today || (e.day === today && mins(e.end) <= nm); };
+  var selG = null;
+  var pins = groups.map(function (g) {
+    var on = g.items.some(function (s) { return s.e.id === MV.sel; }); if (on) selG = g;
+    var past = g.items.every(function (s) { return isPast(s.e); });
+    return '<button type="button" class="mvpin' + (on ? ' on' : past ? ' past' : '') + '" data-pin="' + esc(g.items[0].e.id) + '" style="left:' + g.p.x + '%;top:' + g.p.y + '%">' + g.items.map(function (s) { return s.n; }).join('・') + '</button>';
+  }).join('');
+  var lab = '';
+  if (selG) {
+    var s0 = selG.items.filter(function (s) { return s.e.id === MV.sel; })[0] || selG.items[0], t0 = parts(s0.e.title);
+    lab = '<div class="mvlab" style="left:' + selG.p.x + '%;top:' + selG.p.y + '%">' + clock(mins(s0.e.start)) + ' ' + esc(t0.name.split('：')[0]) + '</div>';
+  }
+  var line = st.length > 1 ? '<polyline points="' + st.map(function (s) { return s.p.x + ',' + s.p.y; }).join(' ') + '" fill="none" stroke="#007aff" stroke-opacity=".8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 8" vector-effect="non-scaling-stroke"/>' : '';
+  v.innerHTML = '<div class="mvtop"><button type="button" class="mvx" data-m="x" aria-label="閉じる">×</button><div class="mvdays">' +
+    ds.map(function (d, i) { return '<button type="button" data-m="day" data-d="' + d + '" class="' + (d === MV.day ? 'on' : '') + '">' + (i + 1) + '日目 ' + label(d) + '</button>'; }).join('') + '</div></div>' +
+    '<div class="mvsc" id="mvsc">' + (MV.url ? '<div class="mvbox" id="mvbox"><img src="' + MV.url + '" alt="地図" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + line + '</svg>' + pins + lab + '</div>' : '') +
+    (MV.msg && !MV.url ? '<div class="mvmsg">' + esc(MV.msg) + '</div>' : '') + '</div>' +
+    '<div class="mvzoom" id="mvzoom"><button type="button" data-m="in" aria-label="拡大">＋</button><button type="button" data-m="out" aria-label="縮小">−</button></div>' +
+    '<div class="mvlist" id="mvlist">' + (st.length ? st.map(function (s) { var t = parts(s.e.title); return '<button type="button" data-pin="' + esc(s.e.id) + '" class="' + (s.e.id === MV.sel ? 'on' : '') + '"><b>' + s.n + '</b><small>' + clock(mins(s.e.start)) + '</small><span>' + esc(t.name.split('：')[0]) + '</span></button>'; }).join('') : '<span style="color:#8a8a8e;font-size:13px;padding:6px">この日は地図に印のある予定がありません</span>') + '</div>';
+  var sc = $('mvsc'), img = v.querySelector('.mvbox img');
+  $('mvzoom').style.top = (sc.offsetTop + 12) + 'px';
+  if (!img) return;
+  var go = function () {
+    if (img.naturalWidth) MV.ar = img.naturalHeight / img.naturalWidth;
+    if (MV.fit) { MV.fit = false; mapFit(st, selG); } else { mapSize(); if (keep) { sc.scrollLeft = keep.l; sc.scrollTop = keep.t; } }
+    var on = v.querySelector('.mvlist .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  };
+  mapSize(); if (keep) { sc.scrollLeft = keep.l; sc.scrollTop = keep.t; }
+  if (img.complete && img.naturalWidth) go(); else img.onload = go;
+}
+function mapSize() { var sc = $('mvsc'), b = $('mvbox'); if (!sc || !b) return; var w = sc.clientWidth * MV.z; b.style.width = w + 'px'; b.style.height = (w * MV.ar) + 'px'; }
+// その日の印が全部入る大きさにする（赤い印があれば、そこを真ん中に大きく）
+function mapFit(st, selG) {
+  var sc = $('mvsc'); if (!sc) return;
+  var W = sc.clientWidth, H = sc.clientHeight, ar = MV.ar;
+  if (selG) { MV.z = 3.2; mapSize(); return mapCenter(selG.p.x, selG.p.y); }
+  if (!st.length) { MV.z = 1; mapSize(); return; }
+  var xs = st.map(function (s) { return s.p.x; }), ys = st.map(function (s) { return s.p.y; });
+  var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+  var bw = (x1 - x0 + 12) / 100, bh = (y1 - y0 + 8) / 100 * ar;   // 地図の幅を1としたときの大きさ
+  MV.z = Math.max(1, Math.min(4, Math.min(1 / bw, (H / W) / bh)));
+  mapSize(); mapCenter((x0 + x1) / 2, (y0 + y1) / 2);
+}
+function mapCenter(px, py) { var sc = $('mvsc'), w = sc.clientWidth * MV.z, h = w * MV.ar; sc.scrollLeft = px / 100 * w - sc.clientWidth / 2; sc.scrollTop = py / 100 * h - sc.clientHeight / 2; }
+function mapZoom(nz, cx, cy) {
+  var sc = $('mvsc'); if (!sc || !$('mvbox')) return;
+  nz = Math.max(1, Math.min(7, nz));
+  if (cx == null) { cx = sc.clientWidth / 2; cy = sc.clientHeight / 2; }
+  var w0 = sc.clientWidth * MV.z, fx = (sc.scrollLeft + cx) / w0, fy = (sc.scrollTop + cy) / (w0 * MV.ar);
+  MV.z = nz; mapSize();
+  var w = sc.clientWidth * nz; sc.scrollLeft = fx * w - cx; sc.scrollTop = fy * w * MV.ar - cy;
+}
+$('mapv').addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-m],[data-pin]'); if (!b) return;
+  if (b.dataset.pin) {
+    var id = b.dataset.pin, fromList = !!b.closest('.mvlist');
+    MV.sel = MV.sel === id && !fromList ? '' : id; mapDraw();
+    if (fromList) { var s = mapStops().filter(function (x) { return x.e.id === id; })[0]; if (s) mapCenter(s.p.x, s.p.y); }
+    return;
+  }
+  var m = b.dataset.m;
+  if (m === 'x') { if (history.state && history.state.mapv) history.back(); else mapClose(); }
+  else if (m === 'day') { MV.day = b.dataset.d; MV.sel = ''; MV.fit = true; mapDraw(); }
+  else if (m === 'in') mapZoom(MV.z * 1.5);
+  else if (m === 'out') mapZoom(MV.z / 1.5);
+});
+// 2本指で拡大・縮小（iPhone の Safari の gesture のできごと）。ほかの所では拡大を止めているので、地図の中だけ
+var mvG = 1;
+$('mapv').addEventListener('gesturestart', function (ev) { ev.preventDefault(); mvG = MV.z; }, { passive: false });
+$('mapv').addEventListener('gesturechange', function (ev) {
+  ev.preventDefault(); var sc = $('mvsc'); if (!sc) return; var r = sc.getBoundingClientRect();
+  mapZoom(mvG * ev.scale, (ev.clientX || r.left + r.width / 2) - r.left, (ev.clientY || r.top + r.height / 2) - r.top);
+}, { passive: false });
+// パソコン：ctrl＋ホイール（トラックパッドのピンチ）で拡大
+$('mapv').addEventListener('wheel', function (ev) { if (!ev.ctrlKey) return; ev.preventDefault(); var sc = $('mvsc'); if (!sc) return; var r = sc.getBoundingClientRect(); mapZoom(MV.z * Math.exp(-ev.deltaY / 100), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+window.addEventListener('resize', function () { if (!$('mapv').hidden) mapDraw(); });
+
 // ---- 下のバー（2026-12-12 本人の希望。iPhone の写真アプリの形） ----
 // view：'shiori'＝しおりの画面、'col'＝ポケット、'trips'＝旅を選ぶ画面
 var view = 'shiori';
@@ -1362,7 +1537,7 @@ function colHtml() {
   var t = function (c, ic, name, sub) { return '<button type="button" class="tile" data-c="' + c + '"><i>' + ic + '</i><b>' + name + (sub ? '<small>' + sub + '</small>' : '') + '</b></button>'; };
   var total = costs().reduce(function (a, c) { return a + c.v; }, 0), bc = bringCount(), nw = wishes().length, ml = String(S.trip.memo || '').split('\n').filter(function (l) { return l.trim(); }).length;
   // 2026-12-13（本人）：左上の大きな「ポケット」と旅の名前は、上の段にも出ているのでやめる
-  return '<h3>予約・準備</h3><div class="cgrid" style="flex-grow:2">' + t('memo', '📋', '予約・メモ', ml ? ml + '行' : 'まだありません') + t('bring', '🎒', '持ち物', bc ? 'チェック ' + bc : '') + t('cost', '💴', '料金', yen(total) + '（2人分）') + t('wx', '🌤', '天気と服装', '') + '</div>' +
+  return '<h3>予約・準備</h3><div class="cgrid" style="flex-grow:3">' + (hasPins() ? '<button type="button" class="tile wide" data-c="map"><i>🗺</i><b>地図<small>その日の予定の順に、番号と線で</small></b></button>' : '') + t('memo', '📋', '予約・メモ', ml ? ml + '行' : 'まだありません') + t('bring', '🎒', '持ち物', bc ? 'チェック ' + bc : '') + t('cost', '💴', '料金', yen(total) + '（2人分）') + t('wx', '🌤', '天気と服装', '') + '</div>' +
     '<h3>たのしみ</h3><div class="cgrid" style="flex-grow:3">' + t('replay', '🎬', '写真でふりかえる', '') + t('wish', '🛍', '気になるリスト', nw + '件') + t('photo', '📸', '写真スポット', '') + t('roul', '🎲', '迷ったらルーレット', '') + t('recap', '📔', '旅の振り返り', '') + t('help', '💡', '使い方', '') + '</div>';
 }
 function tripsHtml() {
@@ -1571,7 +1746,7 @@ document.querySelector('.pill').onclick = function (ev) {
 $('col').onclick = function (ev) {
   var b = ev.target.closest('[data-c]'); if (!b || !S) return;
   var c = b.dataset.c;
-  if (c === 'memo') memoSheet(); else if (c === 'bring') bringSheet(); else if (c === 'cost') costSheet(); else if (c === 'help') helpSheet(); else funAct(c, b);
+  if (c === 'map') mapOpen(); else if (c === 'memo') memoSheet(); else if (c === 'bring') bringSheet(); else if (c === 'cost') costSheet(); else if (c === 'help') helpSheet(); else funAct(c, b);
 };
 $('trips').onclick = function (ev) {
   var b = ev.target.closest('[data-trip]'); if (!b || !S) return;
@@ -1615,7 +1790,7 @@ applyLayout();
 // 画面の版。新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる。
 // 2026-12-09: ここで shiori/version.txt（27）と VER（32）を比べていたため、更新しても「新しい版があります」が出続けていた。
 // 古い版の画面のために shiori/version.txt は 32 のままにし、ここでは確かめない（VER も shiori/version.txt も、もう上げなくてよい）
-var VER = '33';
+var VER = '34';
 var lastCheck = 0;
 function checkUpdate() {
   return;
