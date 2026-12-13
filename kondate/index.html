@@ -975,7 +975,7 @@ dl.kv dd { margin: 0; font-weight: 600; }
 .daycard .pmg .pm.both { width: auto; }
 .daycard .dbox .dt.mcsik { font-size: .8rem; color: var(--accent); }
 /* 2026-12-13: 2人で中身が違う食事は左右2列（純正カレンダーの重なった予定のように）。各列は左に色の線、上に名前 */
-.daycard .dbox .dsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; min-width: 0; }
+.daycard .dbox .dsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; min-width: 0; margin-top: 2px; }
 .daycard .dbox .dcol { display: grid; align-content: start; min-width: 0; border-radius: 8px; padding: 1px 6px 2px 8px; position: relative; background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .daycard .dbox .dcol::before { content: ""; position: absolute; left: 2px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--accent); }
 .daycard .dbox .dcol + .dcol { background: color-mix(in srgb, #ff9f0a 9%, transparent); }
@@ -2740,8 +2740,10 @@ function mealRowsHtml(uniq, sik) {
   const sikRow = r => `<span class="dt mcsik">🥒 ＋仕込み: ${esc(r.p.title)}${r.p.status === "作った" ? ` <span class="tag">済</span>` : ""}</span>`;
   const one = (r, mk) => r.sik ? sikRow(r) : nameOf(r.p, mk);
   if (rows.every(r => r.a === r.b)) return { pm: "", dt: rows.map(r => one(r, r.a)).join("") };
-  const col = (i, k) => { const l = rows.filter(r => r[k] !== "❌"); return `<span class="dcol"><small class="dwho">${esc(SET("人" + i) || (i === 1 ? "1人目" : "2人目"))}</small>${l.length ? l.map(r => one(r, r[k])).join("") : `<span class="dt dnone">食べない</span>`}</span>`; };
-  return { pm: "", dt: `<span class="dsplit">${col(1, "a")}${col(2, "b")}</span>` };
+  //   1人だけの食事（もう1人は外食）は、食事ごと2列に。料理の一部だけ違うときは、2人とも同じ料理を上に横いっぱいで出し、違う料理だけ下で2列に分ける
+  const p0 = uniq[0] || sik[0], so = p0 ? soloOf(p0.date, p0.meal) : 0, same = so ? [] : rows.filter(r => r.a === r.b), diff = so ? rows : rows.filter(r => r.a !== r.b);
+  const col = (i, k) => { const l = diff.filter(r => r[k] !== "❌"); return `<span class="dcol"><small class="dwho">${esc(SET("人" + i) || (i === 1 ? "1人目" : "2人目"))}</small>${l.length ? l.map(r => one(r, r[k])).join("") : so && so !== i ? `<span class="dt dout">🍽 外食</span>` : `<span class="dt dnone">なし</span>`}</span>`; };
+  return { pm: "", dt: same.map(r => one(r, r.a)).join("") + `<span class="dsplit">${col(1, "a")}${col(2, "b")}</span>` };
 }
 // 1行分の印: 2人とも同じなら真ん中に1つ、違えば人1・人2の順に
 const pmrow = p => { const a = pmt(p, 1), b = pmt(p, 2); return `<span class="pmr">${a === b ? `<i class="pm both">${a}</i>` : `<i class="pm">${a}</i><i class="pm">${b}</i>`}</span>`; };
