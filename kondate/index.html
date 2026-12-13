@@ -3734,6 +3734,13 @@ async function autoSikomi() {
   } catch (e) { console.warn(e); }
   sikBusy = false;
 }
+let warmT = null;
+function warmDays() {
+  clearTimeout(warmT); const d0 = S.day, q = [shiftDay(d0, 1), shiftDay(d0, -1), shiftDay(d0, 2)].flatMap(d => MEALS_ALL.map(m => [d, m]));
+  const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 120));
+  const step = dl => { if (S.day !== d0 || S.tab !== "menu" || swipe0) return; try { while (q.length && dl.timeRemaining() > 4) { const [d, m] = q.shift(); slotInfo(d, m); } } catch (e) { return; } if (q.length) warmT = setTimeout(() => ric(step, { timeout: 800 }), 30); };
+  warmT = setTimeout(() => ric(step, { timeout: 800 }), 400);
+}
 function drawMenu() {
   fitDay();   // 2026-12-01: 日付を押す・スワイプで日を移るときも（draw を通らないので、ここで見る）
   S.day = S.day || today();
@@ -3803,6 +3810,7 @@ function drawMenu() {
   $("kcal").onclick = () => openNutri(S.day);
   $("app").querySelectorAll(".mcard").forEach(b => b.onclick = () => { const d = S.day, m = b.dataset.m, L = S.unrecSkip ? [] : recBefore(d, m);
     if (L.length) openUnrec(() => { S.unrecSkip = true; openSlot(d, m); }, L); else openSlot(d, m); });
+  warmDays();   // 2026-12-14: 前後の日の計算を、手が空いた時に先にしておく（スワイプした瞬間に固まらないように）
   sikLater();   // 2026-12-08: 画面を出したあと、在庫の下調べを合間に少しずつ進めてから回す（開いた直後に固まらないように。結果は同じ）
   if (future) bindPlanCard(ws);
 }
