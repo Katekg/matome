@@ -2208,7 +2208,7 @@ const notYet = p => p.status !== "作った" && p.date >= today();
 // 2026-12-14: 日を替えるたびに5回作り直していた（スワイプがカクつく）。データが同じ間は使い回す。書き込み（run）・読み込みで捨てる
 let PGN_ = null;
 function planGroups(plans, keep) {
-  if (!plans && !keep && !PGC_) { const k = [S.plans, S.stock, S.recipes, S.settings, (S.plans || []).length, (S.stock || []).length, today()];
+  if (!plans && !keep && (!PGC_ || DRAW_)) { const k = [S.plans, S.stock, S.recipes, S.settings, (S.plans || []).length, (S.stock || []).length, today()];
     if (PGN_ && PGN_.k.every((x, i) => x === k[i]) && Date.now() - PGN_.at < 20000) return PGN_.v;
     const v = planGroups0(); PGN_ = { k, v, at: Date.now() }; return v; }
   // 2026-12-03: 献立を組んでいる間は、同じ献立の配列から作った結果を使い回す（買い物の見積もりで2回ずつ作っていた）
@@ -2706,8 +2706,11 @@ function calcScope(f) {
   const outer = !MSC_; if (outer) { MSC_ = new Map(); RSC_ = new Map(); GIC_ = new Map(); IFC_ = new Map(); SLC_ = new Map(); BSC_ = new Map(); PGC_ = new WeakMap(); IGC_ = new Map(); PLC_ = {}; RIX_ = new Map(); OLC_ = new Map(); S.recipes.forEach(r => { if (!RIX_.has(r.id)) RIX_.set(r.id, r); }); }
   try { return f(); } finally { if (outer) MSC_ = RSC_ = GIC_ = IFC_ = SLC_ = BSC_ = PGC_ = RIX_ = IGC_ = PLC_ = OLC_ = null; }
 }
-function draw() { return calcScope(draw0); }
-function draw0() { if (!SRV) { setTimeout(() => autoWaste(), 1500); clearTimeout(HK_T); HK_T = setTimeout(() => { try { healthSync(); } catch (e) {} }, 3000); }
+// 2026-12-14: 画面を描く間は、計算の使い回し（calcScope）を効かせる。日を替える・在庫の画面・食事を開く時も（今までは draw() の時だけ）
+let DRAW_ = false, AW_T = null;
+const drawScope = f => calcScope(() => { const o = DRAW_; DRAW_ = true; try { return f(); } finally { DRAW_ = o; } });
+function draw() { return drawScope(draw0); }
+function draw0() { if (!SRV) { clearTimeout(AW_T); AW_T = setTimeout(() => autoWaste(), 1500); clearTimeout(HK_T); HK_T = setTimeout(() => { try { healthSync(); } catch (e) {} }, 3000); }
   // 2026-12-14: 台所の赤い丸 = 買い物リストの数＋ヘルスケアで直す所の数（本人の希望）
   let n = shopItems(nowPlans()).length; try { n += new Set(hkFix().map(x => x.d)).size; } catch (e) {}
   $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k || (k === "stock" && inHub()) ? "aria-current" : ""}>${l}${k === "stock" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
@@ -3741,14 +3744,15 @@ function warmDays() {
   const step = dl => { if (S.day !== d0 || S.tab !== "menu" || swipe0) return; try { while (q.length && dl.timeRemaining() > 4) { const [d, m] = q.shift(); slotInfo(d, m); } } catch (e) { return; } if (q.length) warmT = setTimeout(() => ric(step, { timeout: 800 }), 30); };
   warmT = setTimeout(() => ric(step, { timeout: 800 }), 400);
 }
-function drawMenu() {
+function drawMenu() { return drawScope(drawMenu0); }
+function drawMenu0() {
   fitDay();   // 2026-12-01: 日付を押す・スワイプで日を移るときも（draw を通らないので、ここで見る）
   S.day = S.day || today();
   // 2026-12-09: 買い出しの日は2つのページに出す。前の期間のページでは「昼まで」（朝・昼・おやつ）、次の期間のページでは「夜から」（本人の決定）
   //   S.pg = 今見ているページ（期間の最初の日）。買い出しの日を直接開いたときは、今日で15時前なら前の期間、それ以外は次の期間
   const ws = S.pg = (() => { if (!isWeekStart(S.day)) return weekStartOf(S.day); const pv = weekStartOf(shiftDay(S.day, -1)); if (S.pg === S.day || S.pg === pv) return S.pg; return S.day === today() && new Date().getHours() < 15 ? pv : S.day; })();
   const days = weekDays(ws), we = days[days.length - 1], curWs = weekStartOf(today()), nws = nextWeekOf(ws), daysS = [...days, nws], half = S.day === nws ? "am" : S.day === ws ? "pm" : "";
-  const gs = planGroups(), ps = S.plans.filter(p => p.date === S.day), dn = dayNut(S.day), t1 = target(1), t2 = target(2);
+  const gs = planGroups(), ps = S.plans.filter(p => p.date === S.day), n1 = nutP(S.day, 1), n2 = nutP(S.day, 2), t1 = target(1), t2 = target(2);
   const noPlan = !hasWeekPlans(ws) && !S.plans.some(p => p.date === ws && p.date >= today()) && we >= today() && !S.draft;
   const future = ws > curWs || noPlan, mon = new Date(S.day + "T00:00:00").getMonth() + 1;
   $("app").classList.toggle("fill", !future && ws <= curWs);
@@ -3788,7 +3792,7 @@ function drawMenu() {
     ${future ? planCardHtml(ws) : ""}
     <section class="card daycard">
       <button type="button" class="pmq" id="pmQ" aria-label="印の見かた">？</button>
-      <button class="kcalrow kc2" id="kcal"><span class="kr"><i class="pm">${esc(SET("人1"))}</i><span><b class="${kOk(nutP(S.day, 1).kcal, t1.kcal)}">${Math.round(nutP(S.day, 1).kcal)}</b>/${t1.kcal}<span class="kunit"> kcal</span></span></span><span class="kr"><i class="pm"></i><i class="pm">${esc(SET("人2"))}</i><span><b class="${kOk(nutP(S.day, 2).kcal, t2.kcal)}">${Math.round(nutP(S.day, 2).kcal)}</b>/${t2.kcal}<span class="kunit"> kcal</span></span></span></button>
+      <button class="kcalrow kc2" id="kcal"><span class="kr"><i class="pm">${esc(SET("人1"))}</i><span><b class="${kOk(n1.kcal, t1.kcal)}">${Math.round(n1.kcal)}</b>/${t1.kcal}<span class="kunit"> kcal</span></span></span><span class="kr"><i class="pm"></i><i class="pm">${esc(SET("人2"))}</i><span><b class="${kOk(n2.kcal, t2.kcal)}">${Math.round(n2.kcal)}</b>/${t2.kcal}<span class="kunit"> kcal</span></span></span></button>
       <div class="mcards">${(() => { const nx = nextRec(); return MEALS_ALL.map(m => {
         const list = ps.filter(p => p.meal === m), uniq = uniqPlans(list);
         if (m === SIKOMI || (!list.length && m === "おやつ")) return "";
@@ -3796,8 +3800,8 @@ function drawMenu() {
         // 買い出しの日は、このページの分だけ   // 2026-11-29: 仕込みは別枠にせず、夜ごはんの中に出す（夜ごはんが終わってから気づかないように）
         const sik = m === "夜" ? uniqPlans(ps.filter(isSik)) : [];
         const lk = uniq.some(p => { const g = gs.find(x => x.ids.includes(p.id)); return g && lacksOf(g).length; }), done = list.length && list.every(p => p.status === "作った");
-        const ph = photoOf(S.day, m), kcOf = i => m === SIKOMI ? 0 : uniq.filter(p => eatsDish(p, i)).reduce((s, p) => s + (isOut(p) ? OUT_EST[m].kcal : +(recipeOf(p.recipeId) || {}).kcal || 0), 0), kc = Math.max(kcOf(1), kcOf(2));
-        return `<button class="mcard s-${m}${nx && nx.d === S.day && nx.m === m ? " nextrec" : ""}${list.length ? "" : " empty"}${list.length && list.every(isOut) ? " out" : ""}${done ? " done" : ""}${ph ? " hasph" : ""}" data-m="${m}"${ph ? ` style="--ph:url('${ph.thumb}')"` : ""}><span class="mcbody mc2">${(R => `${R.pm}<span class="dbox"><span class="slcol dhd mico" role="img" aria-label="${MEAL_LABEL[m]}">${MEAL_ICON[m] || ""}</span>${R.dt || `<span class="mcempty">まだ空き</span>`}`)(mealRowsHtml(uniq, sik))}${lk ? `<span class="tag lack" style="justify-self:start">足りない材料あり</span>` : ""}${likeOnDay(S.day).some(([a, b]) => (a.date === S.day && a.meal === m) || (b.date === S.day && b.meal === m)) ? `` : ""}${(c => c ? `<span class="tag lack" style="justify-self:start">${esc(c.join("・"))}なし</span>` : "")(comboLack(S.day, m))}</span></span><span class="mcgo">›</span></button>`;
+        const ph = photoOf(S.day, m);
+        return `<button class="mcard s-${m}${nx && nx.d === S.day && nx.m === m ? " nextrec" : ""}${list.length ? "" : " empty"}${list.length && list.every(isOut) ? " out" : ""}${done ? " done" : ""}${ph ? " hasph" : ""}" data-m="${m}"${ph ? ` style="--ph:url('${ph.thumb}')"` : ""}><span class="mcbody mc2">${(R => `${R.pm}<span class="dbox"><span class="slcol dhd mico" role="img" aria-label="${MEAL_LABEL[m]}">${MEAL_ICON[m] || ""}</span>${R.dt || `<span class="mcempty">まだ空き</span>`}`)(mealRowsHtml(uniq, sik))}${lk ? `<span class="tag lack" style="justify-self:start">足りない材料あり</span>` : ""}${(c => c ? `<span class="tag lack" style="justify-self:start">${esc(c.join("・"))}なし</span>` : "")(comboLack(S.day, m))}</span></span><span class="mcgo">›</span></button>`;
       }).join(""); })()}</div>
 </section>`;
   bindHead();
@@ -3902,7 +3906,7 @@ function slotInfo(d, m) {
   const list = S.plans.filter(p => p.date === d && p.meal === m), uniq = uniqPlans(list), mi = MEALS_ALL.indexOf(m);
   // 2026-11-27: 作った後も、作り置きの分を含めた量（作った時の量）で出す。作った食事は「まだ」の計算から外れるので、この食事から後の予定を全部入れて数え直す
   // 2026-12-14: 作った食事の分の作り直しも、データが同じ間は使い回す（日を替えるたびに2回ずつ作っていた）
-  const gs = list.some(p => !notYet(p)) ? (() => { planGroups(); const c = PGN_ && !PGC_ ? (PGN_.kp = PGN_.kp || {}) : null, key = d + "|" + mi; if (c && c[key]) return c[key]; const v = planGroups(S.plans, x => x.date > d || (x.date === d && MEALS_ALL.indexOf(x.meal) >= mi)); if (c) c[key] = v; return v; })() : planGroups();
+  const gs = list.some(p => !notYet(p)) ? (() => { planGroups(); const c = PGN_ && (!PGC_ || DRAW_) ? (PGN_.kp = PGN_.kp || {}) : null, key = d + "|" + mi; if (c && c[key]) return c[key]; const v = planGroups(S.plans, x => x.date > d || (x.date === d && MEALS_ALL.indexOf(x.meal) >= mi)); if (c) c[key] = v; return v; })() : planGroups();
   const cooks = uniq.filter(p => (!isLo(p) || orphanLo(p)) && !isOut(p) && recipeOf(p.recipeId)).map(p => {
     const r = recipeOf(p.recipeId), g = gs.find(x => x.ids.includes(p.id));
     // 作り置きは、次に同じ料理を作るまでの分だけ（その先の作り置きは、次に作ったときの分）
@@ -4044,7 +4048,8 @@ function msInit(key) {
     if (st === "min") { if (!e.target.closest(".msx")) setSt("half"); return; }
     if (st === "half" && !e.target.closest("button,a,input,select,textarea,label,img,.mshd,.msmenu")) setFull(true); };
 }
-function openSlot(d, m) {
+function openSlot(d, m) { return drawScope(() => openSlot0(d, m)); }
+function openSlot0(d, m) {
   const { list, uniq, cooks } = slotInfo(d, m), ph = photoOf(d, m), gs = planGroups();
   // 2026-11-29: 夜ごはんには、その日の仕込みも入れる（材料・手順を出し、調理開始で一緒に作る）
   const sikI = m === "夜" ? slotInfo(d, SIKOMI) : { list: [], uniq: [], cooks: [] }, allC = [...cooks, ...sikI.cooks];
@@ -4056,7 +4061,7 @@ function openSlot(d, m) {
   // レシピ元の画像（作り置きの料理も含める）
   const bkIds = [...new Set([...uniq, ...sikI.uniq].map(p => p.recipeId).filter(id => id && srcViewOf(id)))];
   const nOf = (k, i) => uniq.filter(p => !i || eatsDish(p, i)).reduce((t, p) => t + (isOut(p) ? OUT_EST[m][k] : (+(recipeOf(p.recipeId) || {})[k] || 0) * eatPart(p)), 0);
-  const kc = nOf("kcal"), pr = nOf("p");
+  
   openSheet(`<h2>${fmtDay(d)} ${MEAL_LABEL[m]}</h2>
     <div class="slotacts">${ckC.some(c => stepsOf(c.r).length) ? `<button class="btn" id="slCook">${allDone ? "調理を振り返る" : done ? "仕込みを始める" : "調理開始"}</button>` : ckC.some(c => ingsOf(c.r).length) && !allDone ? `<button class="btn" id="slCook">在庫から引く</button>` : ""}<button class="btn" id="slPhAdd">${ph ? "写真変更" : "写真追加"}</button>${bkIds.length ? `<button class="btn" id="slBook">元の画像</button>` : ""}</div>
     ${ph ? `<div class="phbox"><img src="${esc(ph.thumb)}" alt="料理の写真" id="slPh"></div>${ph._pending ? `<small class="note" style="justify-self:end">保存中…</small>` : ""}` : ""}
@@ -4932,11 +4937,13 @@ function wasteSheet() {
   };
   S.wastePaint = paint; paint();
 }
-function drawStock() {
+function drawStock() { return drawScope(drawStock0); }
+function drawStock0() {
   const cats = String(S.settings["カテゴリ"] || "冷蔵室,瞬冷凍,野菜室,冷凍庫,コンロ下").split(",").map(s => s.trim()).filter(Boolean);
   // 2026-12-11: 買い物リスト・今週使う在庫は、今の区切り（次の買い物の日の昼まで）の献立だけで出す。「残る」は、先の週まで組んだ献立を全部食べたあとに残る物（本人の決定）
-  const gs = planGroups(nowPlans()), res = reservations(gs), lackSet = new Set(), items = sortAisle(shopItems(nowPlans())), gsA = planGroups(), resA = reservations(gsA), useA = weekUse(gsA);
-  gs.forEach(x => lacksOf(x).forEach(o => lackSet.add(normName(o.it.name))));
+  const np = nowPlans(), gs = planGroups(np), res = reservations(gs), lackSet = new Set(), items = sortAisle(shopItems(np)), gsA = planGroups(), resA = reservations(gsA), useA = weekUse(gsA);
+  // 2026-12-14: 足りない物の印は「今週使う物」の画面だけで出すので、そこを開いている時だけ数える
+  if ((S.stockSub || "hub") === "use") gs.forEach(x => lacksOf(x).forEach(o => lackSet.add(normName(o.it.name))));
   const period = gs.length ? `${fmtDay(gs[0].date)} ${MEAL_LABEL[gs[0].meal]} 〜 ${fmtDay(gs[gs.length - 1].date)} ${MEAL_LABEL[gs[gs.length - 1].meal]}` : "";
   const isLack = s => lackSet.has(normName(s.name)) || [...lackSet].some(n => n.length >= 2 && (normName(s.name).includes(n) || n.includes(normName(s.name))));
   const use = weekUse(gs), used = S.stock.filter(s => use[s.id]), usedIds = new Set(used.map(s => s.id)), other = S.stock.filter(s => !usedIds.has(s.id));
@@ -4959,7 +4966,7 @@ function drawStock() {
   let restMode = false;
   const qtOf = (x) => restMode ? (leftOf(x) || { q: "なし" }).q : nowQ(x);
   const useTag = (x, use) => { if (restMode) { const l = leftOf(x); return l && l.t ? `<span class="tuse">${esc(l.t)}</span>` : ""; } const u = use ? useQ(x) : ""; return u ? `<span class="tuse">今週 ${esc(u)} 使う</span>` : ""; };
-  const noUse = new Set(stockFit().none.map(x => x.id));
+  let nu_ = null; const noUse = { has: id => (nu_ = nu_ || new Set(stockFit().none.map(x => x.id))).has(id) };   // 2026-12-14: 札を出す画面だけで調べる
   const tile = (s, use, rest) => normName(s.name) === "長ねぎ青" && nW ? "" : normName(s.name) === "長ねぎ白" ? `<li class="tile${use && (isLack(s) || (nG && isLack(nG))) ? " lack" : ""}" data-sid="${esc(s.id)}" style="${tileStyle("長ねぎ")}"><button class="tilebtn" data-id="${esc(s.id)}"><span class="tname">長ねぎ</span><span class="tqty">白 ${esc(qtOf(s))}</span><span class="tqty">青 ${esc(nG ? qtOf(nG) : "なし")}</span>${restMode ? (t => t ? `<span class="tuse">${esc(t)}</span>` : "")([s, nG].filter(Boolean).map(leftOf).find(l => l && l.t) ? "献立で使った残り" : "") : use ? (t => t ? `<span class="tuse">今週 ${esc(t)} 使う</span>` : "")([useQ(s) && "白" + useQ(s), nG && useQ(nG) && "青" + useQ(nG)].filter(Boolean).join("・")) : ""}</button></li>` : `<li class="tile${use && isLack(s) ? " lack" : ""}${expSoon(s) ? " soon" : ""}${rest && noUse.has(s.id) ? " norec" : ""}" data-sid="${esc(s.id)}" style="${tileStyle(s.name)}"><button class="tilebtn" data-id="${esc(s.id)}"><span class="tname">${esc(s.name)}</span><span class="tqty">${(q => { const m = /^(.+?)\s*[（(](.*合.*)[)）]$/.exec(q); return m ? `${esc(m[1])}<br><small>${esc(m[2])}</small>` : esc(q); })(qtOf(s))}</span>${useTag(s, use)}</button></li>`;
   // 今週の分を引いた残り（量で計算できない物・残らない物は null）
   const restQty = s => { if (!resA[s.id]) return null; const a = availableQty(s, resA), p = a != null && pqAll(a)[0]; return p && p.n > 1e-6 && !(/^(g|ml)$/i.test(p.u) && p.n < 10) ? fmtQ(a) : null; };
@@ -6327,32 +6334,13 @@ function drawPrep() {
   const total = (name, amts, sq) => { const v = vegOf(name), ns = v ? amts.map(a => vegN(name, a, v)) : []; if (v && ns.length && ns.every(n => n != null)) return vegFmt(ns.reduce((a, b) => a + b, 0), v);
     if (amts.length > 1 && sq) { const u = (pqAll(sq)[0] || {}).u; if (u && /^(g|kg|ml|mL|L)$/.test(u)) { let t = 0; const rest = []; amts.forEach(a => { const x = convIn(pqAll(spoonQ(name, a) || a), u); if (x == null) rest.push(a); else t += x; }); if (t > 0) return [`約${fmtUnitNum(t, u)}${u}`, ...new Set(rest)].join(" ＋ "); } }
     return amts.length > 1 ? sumAmounts(amts) : amts[0] || ""; };
-  // 2026-11-29: 今週このあと（この食事より後の献立で）使う量と、そのあとに残る量。残るなら多めに使う判断に使う
-  const rk = m => m === SIKOMI ? MEALS_ALL.indexOf("夜") : MEALS_ALL.indexOf(m), d0 = CK.d || today(), m0 = CK.d ? rk(CK.m) : -1, cid = new Set(cooks.map(c => c.r && c.r.id));
-  // 2026-11-30: 今作る料理の作り置き（次にその料理を作るまでの分）だけを除く。白ごはんのように毎日同じレシピの物は、ほかの日の分まで除いていた
-  const gAfter = planGroups().filter(g => g.date > d0 || (g.date === d0 && rk(g.meal) > m0)), gk = g => g.date + String(rk(g.meal)).padStart(2, "0");
-  const nextCook = id => (gAfter.filter(g => !g.lo && g.recipe && g.recipe.id === id).sort((a, b) => gk(a) < gk(b) ? -1 : 1)[0]);
-  const mineLo = g => { if (!(g.lo && g.recipe && cid.has(g.recipe.id))) return false; const nc = nextCook(g.recipe.id); return !nc || gk(g) < gk(nc); };
-  const later = {}, lgs = done ? [] : gAfter.filter(g => !mineLo(g));
-  lgs.forEach(g => { const seen = new Set(); groupItems(g).forEach(it => { const s = matchStock(it.name); if (!s || seen.has(s.id)) return; seen.add(s.id); (later[s.id] = later[s.id] || []).push({ amount: kOf(it.name) !== 1 ? scaleExact(it.amount, kOf(it.name)) : it.amount, when: `${+g.date.slice(8)}日${g.meal}` }); }); });
-  dailyUse(lgs.filter(g => g.date > d0)).forEach(u => { const s = matchStock(u.name); if (s) (later[s.id] = later[s.id] || []).push({ amount: u.amount, when: ((u.title.match(/（(.+)）/) || [])[1] || "").replace(/ごはん$/, "") }); });
-  // 残りの量からこのあとの分を引いた量（足りなければマイナス）。量で計算できなければ null
-  const leftAfter = (s, q, list) => { for (const m of pqAll(q)) { let left = m.n, ok = true; for (const x of list) { const a = convIn(pqAll(spoonQ(s.name, x.amount) || x.amount), m.u); if (a == null) { ok = false; break; } left -= a; } if (ok) return { n: left, u: m.u }; } return null; };
-  const laterHtml = (row, v) => { if (done) return "";
-    const L = later[row.s.id]; if (!L) return `<p class="plater pfree">📅 今週このあとは使わない（多めに使ってOK）</p>`;
-    const ws = [...new Set(L.map(x => x.when).filter(Boolean))], wt = ws.length > 3 ? ws.slice(0, 3).join("・") + ` ほか${ws.length - 3}回` : ws.join("・");
-    const big = L.filter(x => !/^(少々|適量|適宜|ひとつまみ|お好み)/.test(String(x.amount).trim()));
-    if (!big.length) return `<p class="plater">📅 今週このあとも少し使う（${esc(wt)}）</p>`;
-    const base = v != null ? v : row.after, la = base ? leftAfter(row.s, base, big) : null, amt = total(row.s.name, big.map(x => x.amount), row.s.qty);
-    const tail = !base ? { c: "", t: "" } : !la ? { c: "", t: "" } : la.n > 1e-6 && !(/^(g|ml)$/i.test(la.u) && la.n < 5) ? { c: "", t: `→ そのあと約 <b>${esc(vegQ(row.s.name, exactNum(la.n) + la.u))}</b> 余る（多めに使える）` } : la.n < -1e-6 && (b0 => !b0 || -la.n > (b0.n - la.n) * .06)(leftAfter(row.s, base, [])) ? { c: "", t: "" } : { c: "", t: "→ ちょうど使い切る" };   // 2026-12-10: 「足りない」は出さない（少しの差は料理の量で合わせてある。本当に足りない物は買い物リストに出る）
-    return `<p class="plater${tail.c}">📅 今週このあと <b>${esc(amt)}</b> 使う（${esc(wt)}）${tail.t ? `<span class="ptail">${tail.t}</span>` : ""}</p>`; };
-  const perTxt = i => i.per.length > 1 ? i.per.map(x => `${no(x.c)}${x.amt}`).join("＋") : multi && i.per.length ? `${no(i.per[0].c)}だけ` : "";
+  // 2026-12-14: 「今週このあと使う量」の行は出さなくなったので、その計算も消した
   const seen = new Set(), withRow = [], other = [];
   list.forEach(i => { if (i.ri >= 0 && !seen.has(i.ri) && i.st.st !== "skip") { seen.add(i.ri); withRow.push(i); } else if (!(i.ri >= 0 && seen.has(i.ri))) other.push(i); else { const w = withRow.find(x => x.ri === i.ri); if (w) { w.amts = w.amts.concat(i.amts); w.per = w.per.concat(i.per); } } });
   const subNote = i => subPlain(i.st) ? "" : i.st.st === "sub" ? `🔄 ${i.st.sub.use.split("・")[0]}で代用${i.st.sub.amount ? `（${i.st.sub.amount}）` : ""}${i.st.sub.note ? `。${i.st.sub.note}` : ""}` : "";
   // 量は「カップ1と1/2」を大きく、「（約300ml・315g）」を下に小さく（横に長くならないように）
   const amtHtml = t => { const m = String(t).match(/^(.*?)\s*([（(][^）)]*[）)])\s*$/); return m && m[1] ? `${esc(m[1])}<small>${esc(m[2])}</small>` : esc(t); };
-  const rowHtml = i => { const row = rows[i.ri], v = CK.prepVals && CK.prepVals[i.ri], pt = perTxt(i);
+  const rowHtml = i => { const row = rows[i.ri], v = CK.prepVals && CK.prepVals[i.ri];
     // 2026-12-10: 材料名・使う量・残りの欄だけにした（在庫の式と「今週このあと」の行はやめた。料理の前に読む量を減らす）
     return `<li class="pck"><div class="pckh"><b>${esc(subPlain(i.st) || i.show || i.name)}</b><span class="puse">${amtHtml(fracFirst(cmAmt(row.s.name, total(row.s.name, i.amts, row.s.qty))))}</span></div>
       <div class="pck3"><span class="pc pin${/[（(]約?\d/.test(v != null ? v : row.after || "") ? " pg" : ""}"><small>残り</small>${qtyBox(v != null ? v : row.after, "q pq", i.ri, row.s.name)}</span></div></li>`; };
