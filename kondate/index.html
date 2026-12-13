@@ -924,7 +924,9 @@ dl.kv dd { margin: 0; font-weight: 600; }
 .dish .pm { display: inline-block; width: 1.7rem; text-align: center; font-style: normal; }
 .dish:has(.pm) { display: flex; align-items: baseline; }
 .dish:has(.pm) .tag { flex: none; margin-left: 4px; }
-#toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: rgba(40, 40, 48, .92); color: #fff; padding: 8px 14px; border-radius: 14px; font-size: .82rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 9999; max-width: 90vw; }
+#toast { position: fixed; left: 50%; bottom: calc(max(8px, env(safe-area-inset-bottom) - 16px) + 60px); transform: translate(-50%, 20px); background: rgba(28, 28, 30, .92); color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 15px; line-height: 1.35; white-space: pre-line; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 9999; max-width: min(92vw, 420px); width: max-content; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; align-items: center; gap: 14px; }
+#toast.on.act { pointer-events: auto; }
+#toast button { flex: none; background: none; border: 0; color: #007aff; font: inherit; font-weight: 700; padding: 10px 2px; margin: -10px 0; min-height: 44px; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #updBar { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 9998; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--accent, #3c7a5a); color: #fff; font-size: .86rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 #updBar span { flex: 1; font-weight: 700; }
@@ -1241,9 +1243,9 @@ html:not(.pc) #sheet #sheetBody.ms.msfull:not(#_a):not(#_b):not(#_c) { border-ra
 body:has(#mtUpd) #planBar { bottom: calc(134px + env(safe-area-inset-bottom, 0px)); }
 body:has(#mtUpd) #wqPill { bottom: calc(134px + env(safe-area-inset-bottom)); }
 body:has(#mtUpd):has(#planBar) #wqPill { bottom: calc(172px + env(safe-area-inset-bottom)); }
-body:has(#planBar) #toast, body:has(#wqPill:not([hidden])) #toast { bottom: calc(134px + env(safe-area-inset-bottom)); }
-body:has(#mtUpd) #toast { bottom: calc(172px + env(safe-area-inset-bottom)); }
-body:has(#mtUpd):has(#planBar) #toast { bottom: calc(204px + env(safe-area-inset-bottom)); }
+body:has(#planBar) #toast, body:has(#wqPill:not([hidden])) #toast { bottom: calc(max(8px, env(safe-area-inset-bottom) - 16px) + 118px); }
+body:has(#mtUpd) #toast { bottom: calc(max(8px, env(safe-area-inset-bottom) - 16px) + 156px); }
+body:has(#mtUpd):has(#planBar) #toast { bottom: calc(max(8px, env(safe-area-inset-bottom) - 16px) + 188px); }
 html.pc body:has(#mtUpd) #planBar { bottom: 72px; }
 #planBar .spin { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; }
 #planBar.done .spin { display: none; }
@@ -1262,7 +1264,6 @@ html.pc body:has(#mtUpd) #planBar { bottom: 72px; }
 
 /* 2026-12-13: 「何人分で始めますか？」の2つのボタン。はじめる＝青く塗る（主のボタン）、やめる＝灰色（純正アプリの形）。前は主のボタンが灰色・やめるが青い枠で逆に見えていた */
 #svGo:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: #007aff !important; color: #fff !important; border-color: transparent !important; }
-#svNo:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: rgb(236 238 243) !important; color: #007aff !important; border-color: transparent !important; }
 /* 2026-12-13: 調理前の材料の確認は、メモアプリの一覧のように1枚の白い枠にまとめ、行の間を詰める（本人の希望）。区切り線は文字の位置から右へ */
 .cprep .plist .list.pcks:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: block; gap: 0; background: var(--surface); border-radius: 16px; padding: 0 0 0 14px; overflow: hidden; }
 .cprep li.pck:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: transparent; border-radius: 0; padding: 8px 14px 8px 0; gap: 4px; border: 0; border-top: .5px solid var(--line); }
@@ -1399,7 +1400,7 @@ async function wqFlush() {
     try { await run0(op.fn, ...op.a); WQ.shift(); wqSave(); wqFail = 0; }
     catch (e) {
       wqFail++;
-      if (wqFail >= 4) { WQ.shift(); wqSave(); wqFail = 0; alert("保存できなかった変更がありました（" + String(e.message || e).slice(0, 80) + "）。画面を開き直して確かめてください。"); }
+      if (wqFail >= 4) { WQ.shift(); wqSave(); wqFail = 0; say("保存できなかった変更がありました。画面を開き直して、中身を確かめてください。"); }
       else { stop = true; setTimeout(wqFlush, 6000 * wqFail); }
     }
   }
@@ -1502,7 +1503,7 @@ function testBar() {
   $("tbStock").onclick = async () => {
     if (!confirm("テスト版の在庫を、いまの本番の在庫に置き換えますか？")) return;
     busy(true, "本番の在庫を読んでいます…", " ");
-    try { const d = await runSrv("getData"); TDB.stock = JSON.parse(JSON.stringify(d.stock || [])).map(clean); tdbSave(); WQ = WQ.filter(op => !/Stock$/.test(op.fn)); wqSave(); await load(); } catch (e) { alert(e.message); }
+    try { const d = await runSrv("getData"); TDB.stock = JSON.parse(JSON.stringify(d.stock || [])).map(clean); tdbSave(); WQ = WQ.filter(op => !/Stock$/.test(op.fn)); wqSave(); await load(); } catch (e) { sayErr(e); }
     busy(false);
   };
   $("tbPlans").onclick = async () => {
@@ -2540,23 +2541,34 @@ function pickPhoto(d, m) {
     // 縮小版はシートの1セル（5万字まで）に入れるので、4万字以内になるまで小さくする
     let thumb = "";
     try { for (const [L, S2, q] of [[400, 300, .6], [400, 300, .45], [320, 240, .45], [240, 180, .4], [160, 120, .35]]) { thumb = await shrink(f, L, S2, q); if (thumb.length <= 40000) break; } }
-    catch (e) { alert("写真を読み込めませんでした: " + e.message); return; }
+    catch (e) { sayErr(e, "写真を読み込めませんでした"); return; }
     const tmp = { date: d, meal: m, thumb, _pending: true };
     S.photos = (S.photos || []).filter(p => !(p.date === d && p.meal === m)).concat([tmp]); refresh();
     try {
       const full = await shrink(f, 1440, 1080, .82);
       const row = await run("savePhoto", d, m, full.split(",")[1], thumb);
       S.photos = (S.photos || []).filter(p => p !== tmp && !(p.date === d && p.meal === m)).concat([row]); toast("写真を保存しました");
-    } catch (e) { S.photos = (S.photos || []).filter(p => p !== tmp); alert("写真を保存できませんでした: " + e.message); }
+    } catch (e) { S.photos = (S.photos || []).filter(p => p !== tmp); sayErr(e, "写真を保存できませんでした"); }
     refresh();
   };
   inp.click();
 }
 // 画面の下に短く出すお知らせ（操作は止めない）
-function toast(msg) {
+// 2026-12-13: 小さい知らせ（全アプリ共通の決まり）。下のバーのすぐ上・黒っぽい丸い札・約3秒。ボタン付き（元に戻す など）は少し長く。iPhoneの警告の窓（alert）は使わない
+function toast(msg, btn) {
   let t = $("toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
-  t.textContent = msg; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), Math.max(2600, String(msg).length * 110));
+  t.textContent = ""; const sp = document.createElement("span"); sp.textContent = msg; t.appendChild(sp);
+  if (btn) { const b = document.createElement("button"); b.type = "button"; b.textContent = btn.label; b.onclick = () => { t.classList.remove("on", "act"); clearTimeout(toast._t); btn.run(); }; t.appendChild(b); }
+  t.classList.toggle("act", !!btn); t.classList.add("on"); clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("on", "act"), btn ? 6000 : Math.min(6000, Math.max(3000, String(msg).length * 90)));
 }
+const say = msg => toast(String(msg));
+// エラーは「何が起きたか＋どうすればいいか」を日本語で。英語のエラー文は出さない（日本語で書かれた理由はそのまま出す）
+const errWhy = e => { const m = String((e && e.message) || e || "").replace(/^Error:\s*/, "").trim(); return /[ぁ-んァ-ヶ一-龠]/.test(m) && !/[A-Za-z]{5,}/.test(m) ? m : ""; };
+const sayErr = (e, what) => { const w = errWhy(e); toast(w ? (what ? what + "。" : "") + w : (what || "うまくいきませんでした") + "。電波のよい所で、もう一度押してください。"); };
+// 消す: すぐ消して「消しました　元に戻す」。back は元に戻す仕事
+const sayUndo = (msg, back) => toast(msg, { label: "元に戻す", run: async () => { busy(true, "元に戻しています…"); try { await back(); await load(); draw(); toast("元に戻しました"); } catch (e) { sayErr(e, "元に戻せませんでした"); } busy(false); } });
+const noRow = o => { const { _row, ...x } = o; return x; };
 // 大きく見る: まず縮小版、本体が届いたら差し替える。画面をタップで閉じる
 // レシピ元の画像（本のページ・サイトやインスタのスクショなど）。設定「レシピ元の画像」（と「レシピ元の画像2」…）: レシピid → "ドライブのファイルid" または
 // "ファイルid:何枚目"（本のページは1枚の画像に5ページを縦に並べてあるので、その何枚目かを切り出す）
@@ -2625,7 +2637,7 @@ async function showBookPage(rids) {
         bookPgCache[key] = cv.toDataURL("image/jpeg", .85); }
       }
       const box = v.querySelector(".bkpimg"); if (box && rids[cur] === (r && r.id)) { box.innerHTML = `<img src="${bookPgCache[key]}" alt="${esc(r.title)}のレシピ元の画像">`; zoomable(box, box.querySelector("img")); }
-    } catch (e) { const box = v.querySelector(".bkpimg"); if (box) box.innerHTML = `<p class="note" style="color:#fff">レシピ元の画像を読み込めませんでした。${esc(e.message || String(e) || "")}</p>`; }
+    } catch (e) { const box = v.querySelector(".bkpimg"); if (box) box.innerHTML = `<p class="note" style="color:#fff">レシピ元の画像を読み込めませんでした。電波のよい所で、もう一度開いてください。</p>`; }
   };
   paint();
 }
@@ -2877,7 +2889,7 @@ document.addEventListener("touchcancel", swipeEnd);
 // 見えないところで起きたエラー（ボタンを押しても何も起きない、を防ぐ）。通信の切れは除く
 window.addEventListener("unhandledrejection", e => {
   const m = String((e.reason && e.reason.message) || e.reason || ""); if (!m || /KEY|Load failed|Failed to fetch|NetworkError|network|timed out|aborted/i.test(m)) return;
-  alert("うまく動きませんでした: " + m.slice(0, 160));
+  sayErr(e.reason, "うまく動きませんでした");
 });
 // 下から出る画面を閉じたら、開く前に見ていた位置に戻す（キーボードで画面が上にずれても、元の材料を見失わない）
 // ただし閉じたあとにプログラムが自分で位置を変えたとき（「一番上へ」など）は、そちらを優先する
@@ -3019,7 +3031,7 @@ async function saveWho(entries) {
 async function setDishWho(d, m, title, w) {
   const ps = S.plans.filter(p => p.date === d && p.meal === m && p.title === title && p.status !== "作った"), pe = String(w ? soloPeople(w) : soloPeople(soloOf(d, m)));
   busy(true, "保存しています…");
-  try { await saveWho([[d + "|" + m + "|" + title, w]]); const ch = ps.filter(p => String(p.people) !== pe); if (ch.length) await run("savePlans", ch.map(p => { const { _row, ...o } = p; return { ...o, people: pe }; })); await load(); } catch (e) { alert(e.message); }
+  try { await saveWho([[d + "|" + m + "|" + title, w]]); const ch = ps.filter(p => String(p.people) !== pe); if (ch.length) await run("savePlans", ch.map(p => { const { _row, ...o } = p; return { ...o, people: pe }; })); await load(); } catch (e) { sayErr(e); }
   busy(false); openSlot(d, m);
 }
 const soloTag = (d, m) => { const so = soloOf(d, m); return so ? `${SET("人" + so)}だけ` : ""; };
@@ -3612,8 +3624,8 @@ const hkFix = () => { const e = hkJson("ヘルスケア食べた"), sn = hkJson(
   Object.keys(sn).sort().forEach(d => { if (d < shiftDay(t, -9)) return; const a = e[d] || {}, b = sn[d] || {}; HK_KEYS.forEach(k => { const x = (b[k] || 0) - (a[k] || 0); if (x > (k === "kcal" ? 5 : k === "ca" || k === "va" ? 5 : .5)) out.push({ d, k, x: hkRound(k, x) }); }); }); return out; };
 function hkFixSheet() { const L = hkFix();
   openSheet(`<h2>❤️ ヘルスケアで直す所</h2><p class="note">ヘルスケアに送ったあとで、アプリの記録が減った日です。ヘルスケアの数字は自動では減らせないので、ヘルスケアアプリで直してください（ブラウズ → 栄養 → 項目 → すべてのデータを表示 → その日の記録を消す）。消した分は、次の夜にアプリが送り直します。</p>
-    ${L.length ? `<ul class="list">${L.map(x => `<li>${fmtDay(x.d)}　${HK_NAME[x.k]}が ${x.x}${HK_UNIT[x.k]} 多い</li>`).join("")}</ul><button class="btn wide" id="hkDone">ヘルスケアで消した（その日を送り直す）</button>` : `<p class="note">ありません</p>`}`);
-  const b = $("hkDone"); if (b) b.onclick = () => { const sn = hkJson("ヘルスケア送った"); new Set(L.map(x => x.d)).forEach(d => { delete sn[d]; }); const v = JSON.stringify(sn); S.settings["ヘルスケア送った"] = v; run("saveSetting", "ヘルスケア送った", v).catch(e => alert(e.message)); closeSheet(); draw(); };
+    ${L.length ? `<ul class="list">${L.map(x => `<li>${fmtDay(x.d)}　${HK_NAME[x.k]}が ${x.x}${HK_UNIT[x.k]} 多い</li>`).join("")}</ul><button class="btn wide" id="hkDone">ヘルスケアで消した（その日を送り直す）</button>` : `<p class="note">重なっている日はありません</p>`}`);
+  const b = $("hkDone"); if (b) b.onclick = () => { const sn = hkJson("ヘルスケア送った"); new Set(L.map(x => x.d)).forEach(d => { delete sn[d]; }); const v = JSON.stringify(sn); S.settings["ヘルスケア送った"] = v; run("saveSetting", "ヘルスケア送った", v).catch(e => sayErr(e)); closeSheet(); draw(); };
 }
 // 1日の点（0がいちばん良い）。足りない割合・食塩のこえた割合・PFCの範囲から外れた分を足す
 const MICRO = ["fib", "ca", "fe", "va", "b1", "b2", "vc"];
@@ -3938,7 +3950,7 @@ async function setSolo(d, m, so) {
   Object.keys(mp).forEach(x => { if (x.slice(0, 10) < shiftDay(today(), -30)) delete mp[x]; });
   const v = JSON.stringify(mp), ps = S.plans.filter(p => p.date === d && p.meal === m && !isOut(p) && p.status !== "作った" && +p.people !== soloPeople(so));
   busy(true, "保存しています…");
-  try { S.settings["食べる人"] = v; await run("saveSetting", "食べる人", v); if (ps.length) await run("savePlans", ps.map(p => { const { _row, ...o } = p; return { ...o, people: String(soloPeople(so)) }; })); await load(); } catch (e) { alert(e.message); }
+  try { S.settings["食べる人"] = v; await run("saveSetting", "食べる人", v); if (ps.length) await run("savePlans", ps.map(p => { const { _row, ...o } = p; return { ...o, people: String(soloPeople(so)) }; })); await load(); } catch (e) { sayErr(e); }
   busy(false); openSlot(d, m);
 }
 // 2026-12-13: 献立の一覧で写真を敷いた食事は、左右の余りを写真の端の色で塗る（写真の色を1回だけ調べて覚える）
@@ -4057,7 +4069,7 @@ function openSlot(d, m) {
     const r = recipeOf(b.dataset.sik); if (!r) return;
     const ps = [{ id: "", date: d, meal: SIKOMI, title: r.title, recipeId: r.id, people: "1", leftover: "", status: "予定" }];
     if (!stockOutOf(r)) [[shiftDay(d, 1), "夜"], [shiftDay(d, 2), "朝"]].forEach(([x, mm]) => ps.push({ id: "", date: x, meal: mm, title: r.title, recipeId: r.id, people: "2", leftover: "TRUE", status: "予定" }));
-    busy(true, "仕込みを入れています…"); try { await run("savePlans", ps); await load(); openSlot(d, m); } catch (e) { alert(e.message); } busy(false);
+    busy(true, "仕込みを入れています…"); try { await run("savePlans", ps); await load(); openSlot(d, m); } catch (e) { sayErr(e); } busy(false);
   });
   // 2026-12-13: 写真があるときの「写真変更」は、「写真を選び直す」「写真を消す」を出す（「写真を消す」ボタンは写真の下に出さない。本人の希望）
   $("slPhAdd").onclick = () => { if (!ph || ph._pending) { pickPhoto(d, m); return; }
@@ -4073,7 +4085,7 @@ function openSlot(d, m) {
     const Rt = rates(), id = b.dataset.rid; if (Rt[id] === b.dataset.rv) delete Rt[id]; else Rt[id] = b.dataset.rv;
     const v = JSON.stringify(Rt); S.settings["レシピ評価"] = v;
     $("sheetBody").querySelectorAll(`[data-rid="${id}"]`).forEach(x => x.setAttribute("aria-pressed", String(Rt[id] === x.dataset.rv)));
-    run("saveSetting", "レシピ評価", v).catch(e => alert(e.message));
+    run("saveSetting", "レシピ評価", v).catch(e => sayErr(e));
   });
   const al = $("slAlt"); if (al) al.onclick = () => openAlt(d, m);
   const sk = $("slSkip"); if (sk) sk.onclick = () => { const left = list.filter(p => p.status !== "作った"), ch = left.filter(p => !isLo(p)).flatMap(chainOf); if (confirm(`${fmtDay(d)} ${MEAL_LABEL[m]}（${uniqPlans(left).map(p => p.title).join("・")}）を食べないことにして、献立から外しますか？${ch.length ? `\n作り置きの分（${[...new Set(ch.map(p => `${fmtDay(p.date)}${MEAL_LABEL[p.meal]}`))].join("・")}）は、その日に作るように直します。` : ""}`)) replaceSlot(d, m, null); };
@@ -4087,15 +4099,15 @@ function openSlot(d, m) {
         else { const id = (await run("saveRecipes", [nutRecipe(p.title, [], n)]))[0]; await run("savePlans", list.filter(x => x.title === p.title).map(x => { const { _row, ...o } = x; return { ...o, recipeId: id }; })); }
       }
       await load(); openSlot(d, m);
-    } catch (e) { alert(String(e.message).replace(/^Error:\s*/, "")); }
+    } catch (e) { sayErr(e); }
     busy(false);
   };
   bindSwap(d, m);
-  if (ph) { $("slPh").onclick = () => showPhoto(ph); const delPh = async () => { if (!confirm("この写真を消しますか？")) return; busy(true, "消しています…"); try { await run("deletePhoto", ph.id); S.photos = S.photos.filter(x => x.id !== ph.id); draw(); openSlot(d, m); } catch (e) { alert(e.message); } busy(false); }; $("sheetBody")._delPh = delPh; }
-  const sd = $("slDel"); if (sd) sd.onclick = async () => { const ids = list.filter(x => x.status !== "作った").map(x => x.id); if (!confirm(`${fmtDay(d)} ${MEAL_LABEL[m]}の料理（${uniq.map(p => p.title).join("・")}）を献立から外しますか？`)) return; const lo0 = new Set(wasteSoon().map(x => x.s.id + x.left)); busy(true, "外しています…"); try { await run("deletePlans", ids); await load(); busy(false); if (await offerLeftovers(lo0)) return; openSlot(d, m); } catch (e) { alert(e.message); } busy(false); };
+  if (ph) { $("slPh").onclick = () => showPhoto(ph); const delPh = async () => { if (!confirm("この写真を消しますか？")) return; busy(true, "消しています…"); try { await run("deletePhoto", ph.id); S.photos = S.photos.filter(x => x.id !== ph.id); draw(); openSlot(d, m); } catch (e) { sayErr(e); } busy(false); }; $("sheetBody")._delPh = delPh; }
+  const sd = $("slDel"); if (sd) sd.onclick = async () => { const ids = list.filter(x => x.status !== "作った").map(x => x.id); const back = S.plans.filter(p => ids.includes(p.id)).map(noRow); const lo0 = new Set(wasteSoon().map(x => x.s.id + x.left)); busy(true, "外しています…"); try { await run("deletePlans", ids); await load(); busy(false); sayUndo("献立から外しました", () => run("savePlans", back)); if (await offerLeftovers(lo0)) return; openSlot(d, m); } catch (e) { sayErr(e); } busy(false); };
   const ck = $("slCook"); if (ck) ck.onclick = () => { S.pastRec = S.pastRecNext ? { d, m } : null; S.pastRecNext = false; if (!allDone && !S.unrecSkip && unrecSlots().some(x => x.d + MEALS.indexOf(x.m) < d + MEALS.indexOf(m))) { openUnrec(() => { S.unrecSkip = true; openSlot(d, m); }); return; }   // 先に、記録していない前の食事を聞く
     allDone ? startCook(ckC, d, m) : askServings(ckC, d, m); };
-  const skd = $("slSikDel"); if (skd) skd.onclick = async () => { const own = sikI.list.filter(x => x.status !== "作った"), lo = own.flatMap(chainOf), ids = [...new Set([...own, ...lo].map(x => x.id))]; if (!confirm(`${fmtDay(d)}の仕込み（${uniqPlans(own).map(p => p.title).join("・")}）を外しますか？${lo.length ? `\n副菜として入っている分（${[...new Set(lo.map(p => `${fmtDay(p.date)}${MEAL_LABEL[p.meal]}`))].join("・")}）も外します。` : ""}`)) return; busy(true, "外しています…"); try { await run("deletePlans", ids); await load(); } catch (e) { alert(e.message); } busy(false); openSlot(d, m); };
+  const skd = $("slSikDel"); if (skd) skd.onclick = async () => { const own = sikI.list.filter(x => x.status !== "作った"), lo = own.flatMap(chainOf), ids = [...new Set([...own, ...lo].map(x => x.id))]; const back = S.plans.filter(p => ids.includes(p.id)).map(noRow); busy(true, "外しています…"); try { await run("deletePlans", ids); await load(); sayUndo(lo.length ? "仕込みと、それを食べる日の分を外しました" : "仕込みを外しました", () => run("savePlans", back)); } catch (e) { sayErr(e); } busy(false); openSlot(d, m); };
 }
 // 予定の並び順（日付＋食事）
 const ordOf = p => p.date + MEALS_ALL.indexOf(p.meal);
@@ -4135,7 +4147,7 @@ async function replaceSlot(d, m, plan, ups, rems, recipe) {
     if (mine.length) await run("deletePlans", mine.map(p => p.id));
     await run("savePlans", [plan, ...moves].filter(Boolean).map(p => { const { _row, ...o } = p; return o; }));
     await load();
-  } catch (e) { busy(false); alert(e.message); return; }
+  } catch (e) { busy(false); sayErr(e); return; }
   busy(false);
   const after = planGroups(nowPlans()).filter(x => lacksOf(x, null, true).length && !before.has(x.key));
   const nw = wasteSoon().filter(x => !lo0.has(x.s.id + x.left));
@@ -4176,7 +4188,7 @@ function openUnrec(back, L0) {
   $("unLater").onclick = () => { S.unrecSkip = true; if (back) back(); else closeSheet(); };
   $("sheetBody").querySelectorAll("[data-uok]").forEach(b => b.onclick = async () => { const x = L[+b.dataset.uok]; b.disabled = true;
     if (!x.l.every(isLo)) { S.unrecSkip = true; openSlot(x.d, x.m); const c = $("slCook"); if (c) { S.pastRecNext = true; c.click(); } return; }
-    busy(true, "記録しています…"); try { await run("markCooked", x.l.map(p => p.id), [], []); await load(); } catch (e) { busy(false); alert(e.message); return; } busy(false); draw();
+    busy(true, "記録しています…"); try { await run("markCooked", x.l.map(p => p.id), [], []); await load(); } catch (e) { busy(false); sayErr(e); return; } busy(false); draw();
     if (L0) openUnrec(back, L0); else if (unrecSlots().length) openUnrec(back); else if (back) back(); else closeSheet(); });
   $("sheetBody").querySelectorAll("[data-uot]").forEach(b => b.onclick = () => { const x = L[+b.dataset.uot]; openMadeOther(x.d, x.m); });
   $("sheetBody").querySelectorAll("[data-uno]").forEach(b => b.onclick = () => { const x = L[+b.dataset.uno]; if (confirm(`${fmtDay(x.d)} ${MEAL_LABEL[x.m]}（${uniqPlans(x.l).map(p => p.title).join("・")}）を食べなかったことにして、献立から外しますか？`)) { b.disabled = true; replaceSlot(x.d, x.m, null); } });
@@ -4214,12 +4226,12 @@ function openMadeOther(d0, mArg) {
     $("moGo").onclick = async () => {
       keep(); const ups = [], rems = [], ings = [], lines = [];
       picked.forEach((v, i) => { const s = list[i], u = diffQty(s.qty, v); if (!v) rems.push(s.id); else if (v !== s.qty) ups.push({ ...s, qty: v }); else return; if (u) ings.push(`${s.name}：${u}`); lines.push(`${s.name}: ${s.qty} → ${v || "なくなる"}`); });
-      if (!lines.length) { alert("使ったあとに残る量を直してください。"); return; }
+      if (!lines.length) { say("使ったあとに残る量を直してください。"); return; }
       const { d, m } = F, title = F.t || "在庫から作った物";
       if (!confirm(`次の在庫を減らします:\n${lines.join("\n")}${F.rep ? `\n\n${fmtDay(d)} ${MEAL_LABEL[m]}の献立は「${title}」に替えます。` : ""}`)) return;
       if (F.rep) { replaceSlot(d, m, { id: "", date: d, meal: m, title, recipeId: "", people: "2", leftover: "", status: "作った" }, ups, rems, nutRecipe(title, ings, null)); return; }
       busy(true, "在庫を減らしています…", "数秒で終わります");
-      try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { busy(false); alert(e.message); return; }
+      try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { busy(false); sayErr(e); return; }
       busy(false); closeSheet(); toast(`在庫を${lines.length}品 減らしました`);
     };
   };
@@ -4312,7 +4324,7 @@ function subRows(name, amount, shown) {
 }
 function swapHtml(d, m) {
   const cs = swapCands(d, m); if (!cs.length) return "";
-  return `<div class="card swap"><h3>📅 ほかの日と入れ替えてもOK</h3><p class="note">作り置きの回し方が同じなので、作る日を入れ替えられます。</p><ul class="list">${cs.map(x => { const w = [...swapWarn(d, x, m), ...swapWarn(x, d, m)];
+  return `<div class="card swap"><h3>📅 ほかの日と入れ替えられます</h3><p class="note">作り置きの回し方が同じなので、作る日を入れ替えられます。</p><ul class="list">${cs.map(x => { const w = [...swapWarn(d, x, m), ...swapWarn(x, d, m)];
     return `<li><span><b>${fmtDay(x)}${MEAL_LABEL[m]}</b>: ${esc(uniqPlans(cookPlans(x, m)).map(p => p.title).join("・"))}</span><button class="btn ghost" data-swap="${x}">こちらを${fmtDay(d)}に作る</button></li>`; }).join("")}</ul></div>`;
 }
 function bindSwap(d, m) {
@@ -4324,7 +4336,7 @@ function bindSwap(d, m) {
     const mv = (from, n) => cookPlans(from, m).flatMap(p => [p, ...chainOf(p)]).map(p => { const { _row, ...o } = p; return { ...o, date: shiftDay(p.date, n) }; });
     const list = [...mv(d, k), ...mv(x, -k)].filter((p, i, a) => a.findIndex(y => y.id === p.id) === i);
     busy(true, "入れ替えています…", "数秒で終わります");
-    try { await run("savePlans", list); await load(); openSlot(d, m); } catch (e) { alert(e.message); }
+    try { await run("savePlans", list); await load(); openSlot(d, m); } catch (e) { sayErr(e); }
     busy(false);
   });
 }
@@ -4377,14 +4389,14 @@ function openCatEdit(cats, saveCats) {
     <button class="btn ghost wide" id="catAdd">＋ カテゴリを追加</button><button class="btn ghost wide" id="catClose">閉じる</button>`);
   const done = async (l, mv) => { closeSheet(); await saveCats(l, mv); };
   $("catClose").onclick = closeSheet;
-  $("catAdd").onclick = () => { const n = (prompt("新しいカテゴリの名前") || "").trim(); if (!n) return; if (cats.includes(n)) { alert("同じ名前のカテゴリがあります"); return; } done([...cats, n]); };
+  $("catAdd").onclick = () => { const n = (prompt("新しいカテゴリの名前") || "").trim(); if (!n) return; if (cats.includes(n)) { say("同じ名前のカテゴリがあります"); return; } done([...cats, n]); };
   document.querySelectorAll("#sheetBody [data-cup],#sheetBody [data-cdn]").forEach(b => b.onclick = () => { const i = +(b.dataset.cup ?? b.dataset.cdn), j = b.dataset.cup != null ? i - 1 : i + 1, l = [...cats]; [l[i], l[j]] = [l[j], l[i]]; done(l); });
-  document.querySelectorAll("#sheetBody [data-cren]").forEach(b => b.onclick = () => { const old = cats[+b.dataset.cren], n = (prompt("カテゴリの新しい名前", old) || "").trim(); if (!n || n === old) return; if (cats.includes(n)) { alert("同じ名前のカテゴリがあります"); return; } done(cats.map(c => c === old ? n : c), S.stock.filter(s => s.cat === old).map(s => ({ ...s, cat: n }))); });
-  document.querySelectorAll("#sheetBody [data-cdel]").forEach(b => b.onclick = () => { const old = cats[+b.dataset.cdel], k = S.stock.filter(s => s.cat === old); if (!confirm(`カテゴリ「${old}」を削除しますか？${k.length ? `\n中の${k.length}品は「その他」に移ります。` : ""}`)) return; done(cats.filter(c => c !== old), k.map(s => ({ ...s, cat: "" }))); });
+  document.querySelectorAll("#sheetBody [data-cren]").forEach(b => b.onclick = () => { const old = cats[+b.dataset.cren], n = (prompt("カテゴリの新しい名前", old) || "").trim(); if (!n || n === old) return; if (cats.includes(n)) { say("同じ名前のカテゴリがあります"); return; } done(cats.map(c => c === old ? n : c), S.stock.filter(s => s.cat === old).map(s => ({ ...s, cat: n }))); });
+  document.querySelectorAll("#sheetBody [data-cdel]").forEach(b => b.onclick = () => { const old = cats[+b.dataset.cdel], k = S.stock.filter(s => s.cat === old); if (!confirm(`カテゴリ「${old}」を消しますか？${k.length ? `\n中の${k.length}品は「その他」に移ります。` : ""}`)) return; done(cats.filter(c => c !== old), k.map(s => ({ ...s, cat: "" }))); });
 }
 function stockSortSetup(cats) {
   const sec = $("restSec"); if (!sec) return;
-  const saveCats = async (list, moves) => { busy(true, "保存しています…"); try { const v = list.join(","); S.settings["カテゴリ"] = v; await run("saveSetting", "カテゴリ", v); if (moves && moves.length) await run("saveStock", moves); await load(); } catch (e) { alert(e.message); } busy(false); };
+  const saveCats = async (list, moves) => { busy(true, "保存しています…"); try { const v = list.join(","); S.settings["カテゴリ"] = v; await run("saveSetting", "カテゴリ", v); if (moves && moves.length) await run("saveStock", moves); await load(); } catch (e) { sayErr(e); } busy(false); };
   if ($("catEdit")) $("catEdit").onclick = () => openCatEdit(cats, saveCats);
   if ($("vegSet")) $("vegSet").onclick = openVegSet;
   // ドラッグ: 0.35秒押し続けたら「つかむ」（すぐ動かしたらスクロール）。つかむと、カテゴリの一覧が大きく出るので、そこへ動かして離すと移る（カテゴリの中は色の順に自動で並ぶ）
@@ -4414,7 +4426,7 @@ function stockSortSetup(cats) {
     const moves = [{ ...s0, cat: to }]; if (normName(s0.name) === "長ねぎ白") S.stock.filter(s => normName(s.name) === "長ねぎ青").forEach(s => moves.push({ ...s, cat: to }));
     moves.forEach(m => { const x0 = S.stock.find(s => s.id === m.id); if (x0) x0.cat = m.cat; });
     draw();
-    try { await run("saveStock", moves); } catch (e) { alert("移せませんでした: " + e.message); }
+    try { await run("saveStock", moves); } catch (e) { sayErr(e, "移せませんでした"); }
   };
   const cancelHold = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
   $("app").querySelectorAll(".tile").forEach(li => {
@@ -4483,14 +4495,14 @@ document.addEventListener("click", async e => {
   if (e.target.closest("#wasteOk")) {
     const m = wasteOkMap(), ids = new Set((S.stock || []).map(s => s.id)); Object.keys(m).forEach(k => { if (!ids.has(k)) delete m[k]; });
     (S.wasteL || []).forEach(x => { m[x.s.id] = x.s.exp + "|" + x.left; }); const v = JSON.stringify(m); S.settings["使い切れない了承"] = v; draw();
-    try { await run("saveSetting", "使い切れない了承", v); } catch (er) { alert(er.message); }
+    try { await run("saveSetting", "使い切れない了承", v); } catch (er) { sayErr(er); }
     return;
   }
   if (!e.target.closest("#wasteUse")) return;
   const l0 = S.wasteL || []; if (!l0.length) return;
   // 使うレシピが1つも無い物は、組み直しても使えないので、先に知らせる（献立は変えない）
   const l = l0.filter(wasteHasR);
-  if (!l.length) { alert(`${l0.map(x => x.s.name).join("、")}を使うレシピがありません。献立は変えずにおきます。使わないなら「このまま」を押してください`); return; }
+  if (!l.length) { say(`${l0.map(x => x.s.name).join("、")}を使うレシピがありません。献立は変えずにおきます。使わないなら「このまま」を押してください`); return; }
   const end = l.reduce((m, x) => x.s.exp > m ? x.s.exp : m, today());
   const before = l.map(x => x.s.id);
   await loJob(before, end, true);
@@ -4658,19 +4670,18 @@ function openSubPick(i) {
     <ul class="list spl" style="max-height:40vh;overflow:auto">${list.map(s => `<li data-t="${esc(kanaN(s.name))}"><label class="spr"><input type="radio" name="sp" value="${esc(s.id)}" ${cur.use === s.name ? "checked" : ""}><span>${esc(s.name)}<small> ${esc(s.qty)}${s.cat ? "・" + esc(s.cat) : ""}</small></span></label></li>`).join("")}</ul>
     <p class="note" style="margin-top:10px">量の対応</p>
     <div class="spq"><span>レシピの</span><input id="spRn" inputmode="decimal" value="${esc(cur.rn || 1)}" aria-label="レシピの量"><input id="spRu" value="${esc(cur.ru || ru0)}" aria-label="レシピの単位"><span>＝ 在庫の</span><input id="spSn" inputmode="decimal" value="${esc(cur.sn || 1)}" aria-label="在庫の量"><input id="spSu" value="${esc(cur.su || "")}" placeholder="単位" aria-label="在庫の単位"></div>
-    <div class="grid2" style="margin-top:10px"><button class="btn" id="spGo">保存</button><button class="btn ghost" id="spNo">やめる</button></div>${cur.use ? `<button class="btn ghost wide" id="spDel" style="margin-top:8px">この代用をやめる（今は ${esc(cur.use)}）</button>` : ""}`);
+    <button class="btn wide" id="spGo" style="margin-top:10px">保存</button>${cur.use ? `<button class="btn ghost wide" id="spDel" style="margin-top:8px">この代用をやめる（今は ${esc(cur.use)}）</button>` : ""}`);
   const sel = () => { const r = document.querySelector('#sheetBody input[name=sp]:checked'); return r ? S.stock.find(s => s.id === r.value) : null; };
   $("spQ").oninput = () => { const q = kanaN($("spQ").value); document.querySelectorAll("#sheetBody .spl li").forEach(li => { li.hidden = !!q && !li.dataset.t.includes(q); }); };
   document.querySelectorAll("#sheetBody input[name=sp]").forEach(r => r.onchange = () => { const s = sel(); if (s) $("spSu").value = uOf(s); });
   if (!cur.su && sel()) $("spSu").value = uOf(sel());
   const num = t => { const m = String(t).trim().normalize("NFKC").match(/^(\d+)\/(\d+)$/); return m ? m[1] / m[2] : parseFloat(String(t).normalize("NFKC")); };
-  const save = async v => { busy(true, "保存しています…", "数秒で終わります"); try { S.settings["代用"] = v; await run("saveSetting", "代用", v); await load(); } catch (e) { alert(e.message); } busy(false); closeSheet(); };
-  $("spNo").onclick = () => closeSheet();
+  const save = async v => { busy(true, "保存しています…", "数秒で終わります"); try { S.settings["代用"] = v; await run("saveSetting", "代用", v); await load(); } catch (e) { sayErr(e); } busy(false); closeSheet(); };
   if ($("spDel")) $("spDel").onclick = () => { const all = { ...userSubs() }; delete all[k]; save(JSON.stringify(all)); };
   $("spGo").onclick = () => {
-    const s = sel(); if (!s) { alert("代わりに使う在庫を選んでください"); return; }
+    const s = sel(); if (!s) { say("代わりに使う在庫を選んでください"); return; }
     const rn = num($("spRn").value), sn = num($("spSn").value), ru = $("spRu").value.trim(), su = $("spSu").value.trim();
-    if (!(rn > 0) || !(sn > 0)) { alert("量は数字で入れてください（1/2 のような分数も使えます）"); return; }
+    if (!(rn > 0) || !(sn > 0)) { say("量は数字で入れてください（1/2 のような分数も使えます）"); return; }
     save(JSON.stringify({ ...userSubs(), [k]: { use: s.name, rn: exactNum(rn), ru, sn: exactNum(sn), su } }));
   };
 }
@@ -4714,7 +4725,7 @@ function expiredBind(root, done) {
       if (exps.length) await run("saveStock", exps.map(x => ({ ...x.s, exp: x.v.exp })));
       if (oks.length) await markExpOk(oks.map(x => [x.s.id, x.v.exp]));
       if (dels.length) await run("deleteStock", dels.map(x => x.s.id));
-    } catch (e) { alert(e.message || e); }
+    } catch (e) { sayErr(e); }
     done();
   };
 }
@@ -4881,9 +4892,9 @@ const wasteCard = () => (l => { if (!l.length) return ""; const xs = new Set([..
   const fx = S.wasteFx, fxIds = new Set(fx.map(f => f.x.s.id)), rest = l.filter(x => !fxIds.has(x.s.id)); S.wasteL = rest;
   return `<section class="card jobbn stack wrap"><div><b>🥕 期限までに使い切れない食材</b>${fx.map((f, i) => `<small>${nm(f.x)}: ${fmtDay(f.p.date)}${MEAL_LABEL[f.p.meal]}の「${esc(f.p.title)}」を「${esc(f.r.title)}」にすると使い切れます <button type="button" class="chip" data-wfix="${i}">入れ替える</button></small>`).join("")}${rest.map(x => `<small>${nm(x)}: 本のレシピで、今の在庫だけで作れて使い切れる料理がありません。料理に足して使うか、そのまま食べてください <button type="button" class="chip" data-wused="${esc(x.s.id)}">使った</button></small>`).join("")}</div>${rest.length ? `<span class="jbtn"><button type="button" class="chip" id="wasteOk">このまま</button></span>` : ""}</section>`; })(wasteRaw().filter(x => !wasteOkd(x)));
 document.addEventListener("click", async e => { const b = e.target.closest("[data-wused]"); if (!b) return; const st = S.stock.find(x => x.id === b.dataset.wused); if (!st) return;
-  busy(true, "在庫から消しています…"); try { const { _row, ...o } = st; await run("saveStock", [{ ...o, qty: OUT }]); await load(); draw(); if (!$("sheet").hidden && $("wsClose")) S.wastePaint(); } catch (x) { alert(x.message); } busy(false); });
+  busy(true, "在庫から消しています…"); try { const { _row, ...o } = st; await run("saveStock", [{ ...o, qty: OUT }]); await load(); draw(); if (!$("sheet").hidden && $("wsClose")) S.wastePaint(); } catch (x) { sayErr(x); } busy(false); });
 document.addEventListener("click", async e => { const b = e.target.closest("[data-wfix]"); if (!b) return; const f = (S.wasteFx || [])[+b.dataset.wfix]; if (!f) return;
-  busy(true, "入れ替えています…"); try { await run("savePlans", f.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: f.r.id, title: f.r.title }; })); await load(); draw(); if (!$("sheet").hidden && $("wsClose")) S.wastePaint(); } catch (x) { alert(x.message); } busy(false); });
+  busy(true, "入れ替えています…"); try { await run("savePlans", f.rows.map(q => { const { _row, ...o } = q; return { ...o, recipeId: f.r.id, title: f.r.title }; })); await load(); draw(); if (!$("sheet").hidden && $("wsClose")) S.wastePaint(); } catch (x) { sayErr(x); } busy(false); });
 // 2026-12-12: 期限までに使い切れない食材を、1件ずつ説明して、どうするかをボタンで聞く画面
 function wasteSheet() {
   const paint = () => {
@@ -4900,7 +4911,7 @@ function wasteSheet() {
     $("wsClose").onclick = closeSheet;
     $("sheetBody").querySelectorAll("[data-wok]").forEach(b => b.onclick = async () => { const x = l.find(z => z.s.id === b.dataset.wok); if (!x) return; b.disabled = true;
       const m = wasteOkMap(); m[x.s.id] = x.s.exp + "|" + x.left; const v = JSON.stringify(m); S.settings["使い切れない了承"] = v; paint(); draw();
-      try { await run("saveSetting", "使い切れない了承", v); } catch (er) { alert(er.message); } });
+      try { await run("saveSetting", "使い切れない了承", v); } catch (er) { sayErr(er); } });
   };
   S.wastePaint = paint; paint();
 }
@@ -4972,8 +4983,8 @@ function drawStock() {
       ${used.length ? byCatUse(used) : `<p class="note">献立で使う在庫はありません</p>`}
       ${missing.length ? `<p class="note red">在庫に無い材料: ${esc(missing.join("、"))}</p>` : ""}
       ${gs.length && lackSet.size ? `<div class="fixbox ng"><b>このままだと献立に足りない材料があります: ${esc([...lackSet].join("、"))}</b></div>` : ""}</section>` : ""}
-    ${sub === "later" ? `<section class="card"><div class="secthead"><small>${laterList.length}品</small></div>${laterList.length ? byCatLater(laterList) : `<p class="note">ありません</p>`}</section>` : ""}
-    ${sub === "rest" ? `<section class="card${sorting ? " sorting" : ""}" id="restSec"><div class="secthead"><small>${restList.length}品</small><span class="row" style="gap:6px;flex:none"><button class="chip" id="vegSet">📏 単位・買う単位</button><button class="chip" id="catEdit">✎ カテゴリ</button></span></div><details class="qhelp"><summary>？ この画面の見かた</summary><p class="note">今週の献立で使ったあとに残る物です。今週使わない物は今ある量、今週使う物は使ったあとに残る量（「今週使った残り」）を出します。使い切る物は出ません。カテゴリの中は色の順に並びます。タイルを長押しすると、ほかのカテゴリへ移せます。</p></details>${byCat(restList) || `<p class="note">ありません</p>`}</section>${(us => us.length ? `<section class="card"><h3>🔄 自分で決めた代用（${us.length}）</h3><p class="note">買い物リストの「代用」で決めた物です。レシピのこの材料は、在庫の物を代わりに使います。</p><ul class="list">${us.map(([k, u]) => `<li><span class="nm">${esc(k)} → <b>${esc(u.use)}</b><small>${u.ru && u.su ? `${esc(u.rn)}${esc(u.ru)}＝${esc(u.sn)}${esc(u.su)}` : "同量"}</small></span><button class="chip" data-usdel="${esc(k)}">やめる</button></li>`).join("")}</ul></section>` : "")(Object.entries(userSubs()).filter(([, u]) => u && u.use))}` : ""}</div>`;
+    ${sub === "later" ? `<section class="card"><div class="secthead"><small>${laterList.length}品</small></div>${laterList.length ? byCatLater(laterList) : `<p class="note">来週より先に使う物はありません</p>`}</section>` : ""}
+    ${sub === "rest" ? `<section class="card${sorting ? " sorting" : ""}" id="restSec"><div class="secthead"><small>${restList.length}品</small><span class="row" style="gap:6px;flex:none"><button class="chip" id="vegSet">📏 単位・買う単位</button><button class="chip" id="catEdit">✎ カテゴリ</button></span></div><details class="qhelp"><summary>？ この画面の見かた</summary><p class="note">今週の献立で使ったあとに残る物です。今週使わない物は今ある量、今週使う物は使ったあとに残る量（「今週使った残り」）を出します。使い切る物は出ません。カテゴリの中は色の順に並びます。タイルを長押しすると、ほかのカテゴリへ移せます。</p></details>${byCat(restList) || `<p class="note">残る物はありません</p>`}</section>${(us => us.length ? `<section class="card"><h3>🔄 自分で決めた代用（${us.length}）</h3><p class="note">買い物リストの「代用」で決めた物です。レシピのこの材料は、在庫の物を代わりに使います。</p><ul class="list">${us.map(([k, u]) => `<li><span class="nm">${esc(k)} → <b>${esc(u.use)}</b><small>${u.ru && u.su ? `${esc(u.rn)}${esc(u.ru)}＝${esc(u.sn)}${esc(u.su)}` : "同量"}</small></span><button class="chip" data-usdel="${esc(k)}">やめる</button></li>`).join("")}</ul></section>` : "")(Object.entries(userSubs()).filter(([, u]) => u && u.use))}` : ""}</div>`;
   // 2026-12-12: 台所の一覧は画面に収まるので、動かないように固定する（上下に揺れていた。本人の希望）。収まらないときは固定しない
   document.documentElement.classList.remove("lock");
   if (sub === "hub" && !isPc()) requestAnimationFrame(() => { if (S.tab !== "stock" || (S.stockSub || "hub") !== "hub") return; const fit = document.documentElement.scrollHeight <= innerHeight + 1; document.documentElement.classList.toggle("lock", fit); if (fit) window.scrollTo(0, 0); });
@@ -4986,7 +4997,7 @@ function drawStock() {
   $("moreBtn").onclick = () => { openSheet(`<h2>そのほか</h2><div style="display:grid;gap:8px"><button class="btn ghost wide" id="foodBtn">💴 食費の記録・予算</button><button class="btn ghost wide" id="ruleBtn">📜 献立のルール</button><button class="btn ghost wide" id="moBtn">🍳 献立にない物を作った（在庫を減らす）</button><button class="btn ghost wide" id="ckBtn">📋 在庫の確認</button><button class="btn wide" id="moreX">閉じる</button></div>`);
     $("foodBtn").onclick = openFoodLog; $("ruleBtn").onclick = openRules; $("ckBtn").onclick = () => openCheckMode(0); $("moBtn").onclick = openMadeOther; $("moreX").onclick = closeSheet; };
   if ($("nbBtn")) $("nbBtn").onclick = () => openNoBuy(items);
-  $("app").querySelectorAll("[data-usdel]").forEach(b => b.onclick = async () => { const k = b.dataset.usdel; if (!confirm(`「${k}」の代用をやめますか？`)) return; const all = { ...userSubs() }; delete all[k]; const v = JSON.stringify(all); busy(true, "保存しています…", "数秒で終わります"); try { S.settings["代用"] = v; await run("saveSetting", "代用", v); await load(); } catch (e) { alert(e.message); } busy(false); });
+  $("app").querySelectorAll("[data-usdel]").forEach(b => b.onclick = async () => { const k = b.dataset.usdel; const all = { ...userSubs() }, was = JSON.stringify(all); delete all[k]; const v = JSON.stringify(all); busy(true, "保存しています…", "数秒で終わります"); try { S.settings["代用"] = v; await run("saveSetting", "代用", v); await load(); sayUndo(`「${k}」の代用をやめました`, async () => { S.settings["代用"] = was; await run("saveSetting", "代用", was); }); } catch (e) { sayErr(e); } busy(false); });
   stockSortSetup(cats);
   // 買い物リスト: チェックと量の直しは、画面を描き直しても残す（在庫に入れたら消す）
   const sbl = $("sbList");
@@ -5005,7 +5016,7 @@ function drawStock() {
     upd();
     $("sbGo").onclick = async () => {
       const sel = boxes().filter(x => x.ck.checked); if (!sel.length) return;
-      const empty = sel.filter(x => !qtyVal(x.box)); if (empty.length) { alert(`量が空の物があります: ${empty.map(x => x.i.name).join("、")}`); return; }
+      const empty = sel.filter(x => !qtyVal(x.box)); if (empty.length) { say(`量が空の物があります: ${empty.map(x => x.i.name).join("、")}`); return; }
       // 2026-12-10: リストの量と違う量で入れた物（あとで、使う料理に配分する）
       const fitNames = sel.filter(x => { const a1 = pqAll(qtyVal(x.box))[0], a0 = pqAll(buyText(x.i))[0]; return a1 && a0 && (a1.u !== a0.u || Math.abs(a1.n - a0.n) > 1e-6); }).map(x => x.i.name);
       // 2026-12-01: 量を増やして入れた物は、その量を「お店で売っている量」として覚える（同じ単位のときだけ）
@@ -5025,7 +5036,7 @@ function drawStock() {
       { const got = new Set(); sel.forEach(x => { const hit = matchStock(x.i.name), k = hit ? hit.id : "new:" + x.i.name; if (got.has(k)) return; got.add(k); const u = ups.get(k); if (!u) return; u.cat = x.cat.value; u.exp = x.exp.value; }); }
       const list = [...ups.values()];
       busy(true, `${sel.length}品を在庫に入れています…`);
-      try { await run("saveStock", list.map(({ _add, ...u }) => u)); await load(); { const pr = list.map(u => { const h = u.id ? S.stock.find(x => x.id === u.id) : S.stock.find(x => x.name === u.name && x.exp === u.exp); return h && h.exp ? [h.id, h.exp] : null; }).filter(Boolean); if (pr.length) await markExpOk(pr); } logRiceSeas(sel.map(x => ({ name: x.i.name, qty: qtyVal(x.box) }))); const lt = lsGet("laterBuy") || {}; names.forEach(n => { delete lt[n]; delete ed[n]; }); lsSet("laterBuy", lt); await load(); } catch (e) { alert(e.message); busy(false); return; }
+      try { await run("saveStock", list.map(({ _add, ...u }) => u)); await load(); { const pr = list.map(u => { const h = u.id ? S.stock.find(x => x.id === u.id) : S.stock.find(x => x.name === u.name && x.exp === u.exp); return h && h.exp ? [h.id, h.exp] : null; }).filter(Boolean); if (pr.length) await markExpOk(pr); } logRiceSeas(sel.map(x => ({ name: x.i.name, qty: qtyVal(x.box) }))); const lt = lsGet("laterBuy") || {}; names.forEach(n => { delete lt[n]; delete ed[n]; }); lsSet("laterBuy", lt); await load(); } catch (e) { sayErr(e); busy(false); return; }
       busy(false);
       // 2026-12-10: 買った量を使う料理に配分し、買わなかった物なしで献立が回るか確かめる（自動。決まりを守れるときだけ入れ替える）
       try { if (fitNames.length) { await spreadExtra(fitNames, true); await load(); } await autoSwapAfterBuy(); } catch (e) { busy(false); console.warn("afterBuy", e); }
@@ -5128,7 +5139,7 @@ function openAdd(cats) {
     rows.forEach(r => { const hit = S.stock.find(s => normName(s.name) === normName(r.name)), k = hit ? hit.id : "new:" + normName(r.name), cur = ups.get(k);
       if (cur) cur.qty = addQty(cur.qty, r.qty);
       else ups.set(k, hit ? { ...hit, qty: hit.qty === OUT || !hit.qty ? r.qty : addQty(hit.qty, r.qty), exp: r.exp || hit.exp } : { name: r.name, qty: r.qty, cat: r.cat, exp: r.exp }); });
-    busy(true, `${rows.length}品を追加しています…`); try { await run("saveStock", [...ups.values()]); logRiceSeas(rows.map(r => ({ name: r.name, qty: r.qty }))); await load(); openAdd(cats); chainLater(); } catch (e) { alert(e.message); } busy(false);
+    busy(true, `${rows.length}品を追加しています…`); try { await run("saveStock", [...ups.values()]); logRiceSeas(rows.map(r => ({ name: r.name, qty: r.qty }))); await load(); openAdd(cats); chainLater(); } catch (e) { sayErr(e); } busy(false);
   };
 }
 // 在庫確認モード: カテゴリごとに1画面ずつ、量と期限を見直す。「なくなった」で消す・「＋ 追加」で足す。次へ進むときに、変えた分だけ保存する
@@ -5187,7 +5198,7 @@ function openCheckMode(idx, done) {
       ups.push(base ? { ...base, qty: base.qty === OUT || gone ? qty : addQty(base.qty, qty), exp: ex || base.exp } : { name, qty, cat: c === "その他" ? "" : c, exp: ex });
     });
     if (rems.length && !confirm(`${rems.map(id => S.stock.find(s => s.id === id).name).join("、")} を在庫から消します（なくなった）。よいですか？`)) return;
-    if (ups.length || rems.length) { busy(true, "保存しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { alert(e.message); busy(false); return; } busy(false); }
+    if (ups.length || rems.length) { busy(true, "保存しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { sayErr(e); busy(false); return; } busy(false); }
     done.add(c);
     if (to == null) { closeSheet(); draw(); return; }
     openCheckMode(to, done); $("sheetBody").scrollTop = 0;
@@ -5212,9 +5223,9 @@ function openStockItem(id) {
   $("sClose").onclick = closeSheet;
   // 2026-11-30: 量を空にして保存したら「なくなった」（在庫を順に確かめる画面と同じ）。前は「あり」に戻って保存されていた
   $("sSave").onclick = async () => { const q = qtyVal(document.querySelector("#sheetBody .qf"));
-    if (!q) { if (!confirm(`${s.name} の量が空です。なくなったとして在庫から消しますか？`)) return; busy(true, "消しています…"); try { await run("deleteStock", [s.id]); await load(); closeSheet(); } catch (e) { alert(e.message); } busy(false); return; }
-    const item = { ...s, qty: q, exp: $("sExp").value, cat: $("sCat").value }; busy(true, "保存しています…"); try { await run("saveStock", [item]); await load(); closeSheet(); } catch (e) { alert(e.message); } busy(false); };
-  $("sDel").onclick = async () => { if (!confirm(`${s.name} を在庫から消しますか？`)) return; busy(true, "消しています…"); try { await run("deleteStock", [s.id]); await load(); closeSheet(); } catch (e) { alert(e.message); } busy(false); };
+    if (!q) { busy(true, "消しています…"); try { await run("deleteStock", [s.id]); await load(); closeSheet(); sayUndo(`${s.name} を在庫から消しました`, () => run("saveStock", [noRow(s)])); } catch (e) { sayErr(e); } busy(false); return; }
+    const item = { ...s, qty: q, exp: $("sExp").value, cat: $("sCat").value }; busy(true, "保存しています…"); try { await run("saveStock", [item]); await load(); closeSheet(); } catch (e) { sayErr(e); } busy(false); };
+  $("sDel").onclick = async () => { busy(true, "消しています…"); try { await run("deleteStock", [s.id]); await load(); closeSheet(); sayUndo(`${s.name} を在庫から消しました`, () => run("saveStock", [noRow(s)])); } catch (e) { sayErr(e); } busy(false); };
 }
 
 // 2026-11-24: 単位を g・ml・個・袋 の4つにまとめる（本・株・節などの在庫と設定を「個」に）。1回だけ
@@ -5326,9 +5337,9 @@ function openVegSet() {
   $("vsSave").onclick = async () => {
     const add = {}, bad = [];
     document.querySelectorAll("#sheetBody .vpk").forEach(el => { const t = el.value.trim().normalize("NFKC"); if (t === el.dataset.v) return; const n = t ? numOf(t) : 0; if (t && !(n > 0)) { bad.push(el.dataset.n); return; } add[el.dataset.n] = { pack: n || 0 }; });
-    if (bad.length) { alert(`${bad.join("、")} の量が読めません（例: 3、1/2）`); return; }
+    if (bad.length) { say(`${bad.join("、")} の量が読めません（例: 3、1/2）`); return; }
     if (!Object.keys(add).length) { closeSheet(); return; }
-    busy(true, "保存しています…"); try { await saveVegUnits(add); closeSheet(); draw(); } catch (e) { alert(e.message); } busy(false);
+    busy(true, "保存しています…"); try { await saveVegUnits(add); closeSheet(); draw(); } catch (e) { sayErr(e); } busy(false);
   };
 }
 // 長ねぎ: 白い部分・青い部分の量を、1つの画面で直す
@@ -5344,7 +5355,7 @@ function openNegi() {
   $("sSave").onclick = async () => {
     const ups = [], rems = [], exp = $("sExp").value;
     [[w, "#ngW", NEGI_W], [g, "#ngG", NEGI_G]].forEach(([r, sel, nm]) => { const v = qtyVal(document.querySelector(sel + " .qf")); if (!v) { if (r) rems.push(r.id); return; } ups.push(r ? { ...r, qty: v, exp: exp || r.exp } : { name: nm, qty: v, cat: (w || g || {}).cat || "野菜室", exp }); });
-    busy(true, "保存しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); closeSheet(); } catch (e) { alert(e.message); } busy(false);
+    busy(true, "保存しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); closeSheet(); } catch (e) { sayErr(e); } busy(false);
   };
 }
 
@@ -5379,7 +5390,7 @@ function drawTools() {
   $("tAdd").onclick = () => openTool("");
   $("pref").onclick = openPref;
   // おすすめ: 「外す」は表示しない一覧に入れる。「持っている」は器具の追加画面を名前入りで開く
-  const hideRec = n => { const v = JSON.stringify([...new Set([...eqRecHide(), n])]); S.settings["器具おすすめ_非表示"] = v; run("saveSetting", "器具おすすめ_非表示", v).catch(e => alert(e.message)); drawTools(); };
+  const hideRec = n => { const v = JSON.stringify([...new Set([...eqRecHide(), n])]); S.settings["器具おすすめ_非表示"] = v; run("saveSetting", "器具おすすめ_非表示", v).catch(e => sayErr(e)); drawTools(); };
   { const d = $("app").querySelector(".eqrecs"); if (d) d.ontoggle = () => lsSet("eqRecOpen", d.open ? 1 : 0); }
   $("app").querySelectorAll("[data-rec-hide]").forEach(b => b.onclick = () => hideRec(b.dataset.recHide));
   $("app").querySelectorAll("[data-rec-own]").forEach(b => b.onclick = () => { const n = b.dataset.recOwn; hideRec(n); openTool(""); setTimeout(() => { const i = document.querySelector("#sheetBody input"); if (i && !i.value) i.value = n.replace(/（.*$/, ""); }, 50); });
@@ -5469,7 +5480,7 @@ function drawRecipes() {
 }
 // レシピのファイル（JSONの配列。1品 = レシピ表の1行と同じ形）を取り込む。同じid、または同じ本・同じ料理名のレシピは入れ直さない
 async function importRecipes(file) {
-  let list; try { list = JSON.parse(await file.text()); } catch (e) { alert("ファイルを読めませんでした（JSONではないようです）"); return; }
+  let list; try { list = JSON.parse(await file.text()); } catch (e) { say("ファイルを読めませんでした（JSONではないようです）"); return; }
   if (!Array.isArray(list)) list = [list];
   // 同じレシピ（同じid、または同じ本の同じ料理名）がもう入っていれば、ファイルの内容で上書きする（本の栄養価などを入れ直すため）
   const keyOf = r => (bookOf(r) ? bookOf(r).book + "|" : "") + r.title, F = ["title", "servings", "cuisine", "keepDays", "ingredients", "steps", "kcal", "p", "f", "c", "memo"];
@@ -5477,13 +5488,13 @@ async function importRecipes(file) {
   const all = list.filter(r => r && r.title && String(r.ingredients || "").trim()).map(r => ({ id: String(r.id || ""), title: String(r.title), servings: String(r.servings || "2"), cuisine: String(r.cuisine || ""), keepDays: String(r.keepDays || ""), ingredients: String(r.ingredients || ""), steps: String(r.steps || ""), kcal: r.kcal == null ? "" : String(r.kcal), p: r.p == null ? "" : String(r.p), f: r.f == null ? "" : String(r.f), c: r.c == null ? "" : String(r.c), memo: String(r.memo || "") }));
   const add = [], upd = []; let same = 0;
   all.forEach(r => { const old = (r.id && byId.get(r.id)) || byKey.get(keyOf(r)); if (!old) { add.push(r); return; } if (F.every(k => String(old[k] == null ? "" : old[k]) === r[k])) { same++; return; } upd.push({ ...r, id: old.id }); });
-  if (!add.length && !upd.length) { alert(`入れるレシピがありませんでした（${same}品はもう同じ内容で入っています）`); return; }
+  if (!add.length && !upd.length) { say(`入れるレシピがありませんでした（${same}品はもう同じ内容で入っています）`); return; }
   if (!confirm([add.length ? `${add.length}品を新しく取り込みます。` : "", upd.length ? `${upd.length}品は、もう入っているレシピをファイルの内容で上書きします（「直す」で変えた所も戻ります）。` : "", same ? `${same}品は同じ内容なので飛ばします。` : ""].join(""))) return;
   const save = [...upd, ...add];
   for (let i = 0; i < save.length; i += 40) run("saveRecipes", save.slice(i, i + 40));
   upd.forEach(r => { const o = byId.get(r.id); if (o) Object.assign(o, r); });
   S.rf = { q: "", kind: "", src: "" }; draw();
-  alert(`${add.length + upd.length}品を取り込みました。シートへの保存は裏で続きます（画面下の「保存中」が消えれば完了）。`);
+  say(`${add.length + upd.length}品を取り込みました。シートへの保存は裏で続きます（画面下の「保存中」が消えれば完了）。`);
 }
 function openRecipe(id) {
   const r = recipeOf(id); if (!r) return;
@@ -5512,16 +5523,15 @@ function editRecipe(id) {
     <label>作り方（1行に1つ）<textarea id="re_steps" rows="8">${esc(r.steps || "")}</textarea></label>
     <label>メモ<textarea id="re_memo" rows="2">${esc(r.memo || "")}</textarea></label>
     <p class="note">本から入れたレシピは、メモの先頭の「【本】…｜」を消すと本のレシピとして出なくなります。</p>
-    <div class="grid2"><button class="btn" id="reSave">保存</button><button class="btn ghost" id="reNo">やめる</button></div>`);
-  $("reNo").onclick = () => id ? openRecipe(id) : closeSheet();
+    <button class="btn wide" id="reSave">保存</button>`);
   $("reSave").onclick = async () => {
     const v = k => $("re_" + k).value.trim();
-    const title = v("title"); if (!title) { alert("料理名を入れてください"); return; }
+    const title = v("title"); if (!title) { say("料理名を入れてください"); return; }
     const ings = v("ings").split("\n").map(l => l.trim()).filter(Boolean).map(l => /：/.test(l) ? l : l.replace(/:/, "：")).join("\n");
     const o = { ...clean(r), title, servings: v("servings"), kcal: v("kcal"), keepDays: v("keepDays"), ingredients: ings, steps: v("steps"), memo: v("memo") };
     if (!id && !bookOf(o) && !isOwnR(o)) o.memo = "【自分】" + o.memo;
     if (id && o.kcal !== String(r.kcal || "")) { o.p = ""; o.f = ""; o.c = ""; }
-    try { const nid = (await run("saveRecipes", [o]))[0]; closeSheet(); draw(); if (nid) openRecipe(nid); } catch (e) { alert(e.message); }
+    try { const nid = (await run("saveRecipes", [o]))[0]; closeSheet(); draw(); if (nid) openRecipe(nid); } catch (e) { sayErr(e); }
   };
 }
 // 2026-12-01: 食費の記録・予算（在庫タブの上のボタン）。1か月の予算と、10月からの毎月の食費（家計簿の金額）を入れる。
@@ -5550,7 +5560,7 @@ function openFoodLog() {
     document.querySelectorAll("#sheetBody .flIn").forEach(el => { const k = el.dataset.ym, v = num(el.value); if (k === cur) now = el.value; else if (v) nl[k] = +v; else delete nl[k]; });
     const nv = JSON.stringify(nl); if (nv !== (SET("食費の記録") || "{}")) ch.push(["食費の記録", nv]);
     busy(true, "保存しています…");
-    try { for (const [k, v] of ch) { S.settings[k] = v; await run("saveSetting", k, v); } if (now != null) saveSpent(now); closeSheet(); draw(); toast("食費の記録を保存しました"); } catch (e) { alert(e.message); }
+    try { for (const [k, v] of ch) { S.settings[k] = v; await run("saveSetting", k, v); } if (now != null) saveSpent(now); closeSheet(); draw(); toast("食費の記録を保存しました"); } catch (e) { sayErr(e); }
     busy(false);
   };
 }
@@ -5571,7 +5581,7 @@ function openNoBuy(items) {
     const ng = sel().map(i => normName(i.name)); if (!ng.length) return;
     await busyPaint("売ってない物を除いて、献立を組み直しています…", "20秒ほどかかります（画面は止まって見えます）");
     const v = JSON.stringify([...nbList().filter(x => !ng.includes(x.n)), ...ng.map(n => ({ n, d: today() }))]); S.settings["買えない物"] = v;
-    try { await run("saveSetting", "買えない物", v); } catch (e) { busy(false); alert(e.message); return; }
+    try { await run("saveSetting", "買えない物", v); } catch (e) { busy(false); sayErr(e); return; }
     // 組み直す枠: その物を使う、まだ作っていない食事（食事ごと全部）と、その料理を食べる作り置きの食事
     const fut = S.plans.filter(p => notYet(p) && p.date >= today() && !isOut(p)), slots = new Set();
     fut.filter(p => usesNb(recipeOf(p.recipeId), ng)).forEach(p => { slots.add(p.date + "|" + p.meal); fut.filter(q => q.recipeId === p.recipeId && isLo(q) && q.date >= p.date).forEach(q => slots.add(q.date + "|" + q.meal)); });
@@ -5609,7 +5619,7 @@ function openPref() {
     const ch = Object.entries(vals).filter(([k, v]) => v !== String(SET(k)));
     if (!ch.length) { closeSheet(); return; }
     busy(true, "保存しています…");
-    try { for (const [k, v] of ch) await run("saveSetting", k, v); await load(); closeSheet(); } catch (e) { alert(e.message); }
+    try { for (const [k, v] of ch) await run("saveSetting", k, v); await load(); closeSheet(); } catch (e) { sayErr(e); }
     busy(false);
   };
 }
@@ -5620,11 +5630,11 @@ function openTool(id) {
     <label>品番<input id="tModel" value="${esc(e.model)}"></label>
     <label>仕様（サイズ・出力・機能など）<textarea id="tSpecs" rows="5">${esc(e.specs)}</textarea></label>
     <label>決まりごと（使い方の注意）<textarea id="tRule" rows="3">${esc(e.rule)}</textarea></label>
-    <div class="grid2"><button class="btn" id="tSave">保存</button>${id ? `<button class="btn danger" id="tDel">削除</button>` : ""}</div>
+    <div class="grid2"><button class="btn" id="tSave">保存</button>${id ? `<button class="btn danger" id="tDel">消す</button>` : ""}</div>
     <button class="btn ghost wide" id="tClose">閉じる</button>`);
   $("tClose").onclick = closeSheet;
-  $("tSave").onclick = async () => { const item = { ...e, name: $("tName").value.trim(), kind: $("tKind").value.trim(), model: $("tModel").value.trim(), specs: $("tSpecs").value, rule: $("tRule").value }; if (!item.name) return; busy(true, "保存しています…"); try { await run("saveEquipment", [item]); await load(); closeSheet(); } catch (er) { alert(er.message); } busy(false); };
-  const del = $("tDel"); if (del) del.onclick = async () => { if (!confirm(`${e.name} を削除しますか？`)) return; busy(true, "削除しています…"); try { await run("deleteEquipment", [e.id]); await load(); closeSheet(); } catch (er) { alert(er.message); } busy(false); };
+  $("tSave").onclick = async () => { const item = { ...e, name: $("tName").value.trim(), kind: $("tKind").value.trim(), model: $("tModel").value.trim(), specs: $("tSpecs").value, rule: $("tRule").value }; if (!item.name) return; busy(true, "保存しています…"); try { await run("saveEquipment", [item]); await load(); closeSheet(); } catch (er) { sayErr(er); } busy(false); };
+  const del = $("tDel"); if (del) del.onclick = async () => { busy(true, "消しています…"); try { await run("deleteEquipment", [e.id]); await load(); closeSheet(); sayUndo(`${e.name} を消しました`, () => run("saveEquipment", [noRow(e)])); } catch (er) { sayErr(er); } busy(false); };
 }
 
 // --- カレンダー（写真） ---
@@ -5967,10 +5977,9 @@ function askServings(cooks, d, m) {
   const draw = () => {
     openSheet(`<h2>何人分で始めますか？</h2><p class="note">献立の人数（作り置きの分も含む）を入れています。材料と手順の分量を、この人数で計算し直して表示します。ご飯は、炊く量（合）で出しています。</p>
       <ul class="list">${cooks.map((c, i) => `<li><span class="nm"><b>${esc(c.r.title)}</b><small>${esc(noteOf(c, i))}</small>${c.p && orphanLo(c.p) ? `<small style="color:var(--alert);font-weight:700">作り置きの元を作っていないので、今作る</small>` : ""}${c.p && !isSik(c.p) && !rice[i] && restDish(c.r) ? `<small style="color:var(--alert);font-weight:700">🌙 一晩おくので今回は食べない（${(c.chain || []).filter(x => x.lo).map(x => `${dayName(x.date)}の${MEAL_LABEL[x.meal]}`).join("・") || "次の食事"}から）</small>` : ""}<small>元のレシピは${esc(c.r.servings || 2)}人分</small></span><span class="row" style="flex:none;gap:6px"><button class="chip" data-dec="${i}" ${ns[i] <= (rice[i] ? .5 : 1) ? "disabled" : ""}>−</button><b>${rice[i] ? fmtGo(ns[i]) : `${nf(ns[i])}人分`}</b><button class="chip" data-inc="${i}" ${ns[i] >= (rice[i] ? 3.5 : 20) ? "disabled" : ""}>＋</button></span></li>`).join("")}</ul>
-      <div class="grid2 svbtns"><button class="btn" id="svGo">この人数ではじめる</button><button class="btn" id="svNo">やめる</button></div>`);
+      <div class="svbtns"><button class="btn wide" id="svGo">この人数ではじめる</button></div>`);
     document.querySelectorAll("#sheetBody [data-dec]").forEach(b => b.onclick = () => { const i = +b.dataset.dec; ns[i] = Math.max(rice[i] ? .5 : 1, ns[i] - (rice[i] ? .25 : 1)); draw(); });
     document.querySelectorAll("#sheetBody [data-inc]").forEach(b => b.onclick = () => { const i = +b.dataset.inc; ns[i] = Math.min(rice[i] ? RICE_MAX() : 20, ns[i] + (rice[i] ? .25 : 1)); draw(); });
-    $("svNo").onclick = () => openSlot(d, m);
     $("svGo").onclick = () => startCook(cooks.map((c, i) => { const k = rice[i] ? ns[i] / rGo(c) : ns[i] / (+c.r.servings || 2); return { ...c, total: rice[i] ? Math.round(k * (+c.r.servings || 2) * 10) / 10 : ns[i], k, firsts: null }; }), d, m);
   };
   draw();
@@ -6348,7 +6357,7 @@ function drawPrep() {
       CK.cooks.filter(c => CK.m === SIKOMI || (c.p && isSik(c.p))).forEach(c => { const o = stockOutOf(c.r); if (!o) return; const amt = scaleAmount(o.amount, c.k, o.name), old = S.stock.find(x => normName(x.name) === normName(o.name)), exp = shiftDay(today(), o.days);
         if (old) { const i = ups.findIndex(u => u.id === old.id), base = i >= 0 ? ups[i] : old, nx = { ...base, qty: sumAmounts([base.qty, amt]) || amt, exp }; if (i >= 0) ups[i] = nx; else ups.push(nx); }
         else ups.push({ id: "", name: o.name, qty: amt, cat: "冷蔵室", exp }); });
-      try { const ids = CK.d ? S.plans.filter(p => p.date === CK.d && (p.meal === CK.m || (CK.m === "夜" && isSik(p) && CK.cooks.some(c => c.p && c.p.recipeId === p.recipeId))) && p.status !== "作った").map(p => p.id) : []; if (ids.length) await run("markCooked", ids, ups, rems); else { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); } await load(); } catch (e) { busy(false); alert(e.message); return; }
+      try { const ids = CK.d ? S.plans.filter(p => p.date === CK.d && (p.meal === CK.m || (CK.m === "夜" && isSik(p) && CK.cooks.some(c => c.p && c.p.recipeId === p.recipeId))) && p.status !== "作った").map(p => p.id) : []; if (ids.length) await run("markCooked", ids, ups, rems); else { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); } await load(); } catch (e) { busy(false); sayErr(e); return; }
       busy(false); if (CK) invSave();
     }
     if (!CK) return;
@@ -6849,7 +6858,7 @@ const rsSpent = () => { const m = String(SET("今月の食費")).match(/^(\d+)�
   const ym = `${m[1]}-${String(m[2]).padStart(2, "0")}`, upto = m[3] || today(), items = rsLog().filter(x => x.d.slice(0, 7) === ym && (x.d <= upto || x.m));
   return { yen: items.reduce((s, x) => s + (+x.est || 0), 0), items }; };
 // 食費の欄の下の「米・調味料（食費から引く分）」の一覧: 金額を直す・消す・＋で足す（手で直した・足した物は m:true で、食費を入れた日より後でも引く）
-const saveRsLog = list => { const v = JSON.stringify(list); S.settings["米・調味料の買った記録"] = v; run("saveSetting", "米・調味料の買った記録", v).catch(e => alert(e.message));
+const saveRsLog = list => { const v = JSON.stringify(list); S.settings["米・調味料の買った記録"] = v; run("saveSetting", "米・調味料の買った記録", v).catch(e => sayErr(e));
   document.querySelectorAll(".rsEd").forEach(el => { el.innerHTML = rsEdHtml(); }); document.querySelectorAll(".spNote").forEach(el => { el.innerHTML = budgetNote(); }); };
 function rsEdHtml() {
   const ym = today().slice(0, 7), L = rsLog().map((x, i) => ({ ...x, i })).filter(x => x.d.slice(0, 7) === ym);
@@ -6861,10 +6870,10 @@ function rsEdHtml() {
 document.addEventListener("change", e => { const t = e.target; if (!t.classList || !t.classList.contains("rsYen")) return; const L = rsLog(), x = L[+t.dataset.rsi]; if (!x) return;
   x.est = +String(t.value).normalize("NFKC").replace(/[^\d]/g, "") || 0; x.m = true; saveRsLog(L); });
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest(".rsDel,.rsAdd,.rsOk"); if (!t) return; const box = t.closest(".rsEd"); e.preventDefault();
-  if (t.classList.contains("rsDel")) { const L = rsLog(); if (!L[+t.dataset.rsi] || !confirm(`${L[+t.dataset.rsi].name} を食費から引く分から外しますか？`)) return; L.splice(+t.dataset.rsi, 1); saveRsLog(L); return; }
+  if (t.classList.contains("rsDel")) { const L = rsLog(); const i = +t.dataset.rsi, x = L[i]; if (!x) return; L.splice(i, 1); saveRsLog(L); sayUndo(`${x.name} を外しました`, async () => { const M = rsLog(); M.splice(i, 0, x); saveRsLog(M); }); return; }
   if (t.classList.contains("rsAdd")) { box.querySelector(".rsAddRow").hidden = false; t.hidden = true; box.querySelector(".rsNm").focus(); return; }
   const nm = box.querySelector(".rsNm").value.trim(), y = +String(box.querySelector(".rsAy").value).normalize("NFKC").replace(/[^\d]/g, "") || 0;
-  if (!nm || !y) { alert("名前と金額を入れてください"); return; }
+  if (!nm || !y) { say("名前と金額を入れてください"); return; }
   const mm = nm.match(/^(.+?)\s+(\S*\d\S*)$/); saveRsLog([...rsLog(), { d: today(), name: mm ? mm[1] : nm, qty: mm ? mm[2] : "", est: y, m: true }]); });
 // 予算の残り具合: 1か月の食費の予算（材料・米・調味料）の残りの割合 ÷ 月の残り日数の割合。今月の日の材料費の目安を、この割合で増減する（0.5〜1.5倍）
 // 2026-12-01: 食費の記録（在庫タブの「食費の記録・予算」）。設定「食費の記録」に {"2026-10": 25000, …} の形で、今月より前の月の家計簿の食費を残す（今月は「今月の食費」）
@@ -6918,7 +6927,7 @@ function saveSpent(raw) {
   if (raw == null) return false;
   const v = String(raw).normalize("NFKC").replace(/[^\d]/g, ""), val = v ? `${ymKey()} ${+v} ${today()}` : "";
   if (val.replace(/ \S+$/, "") === String(SET("今月の食費")).replace(/^(\S+ \d+).*$/, "$1")) return false;
-  S.settings["今月の食費"] = val; run("saveSetting", "今月の食費", val).catch(e => alert(e.message)); return true;
+  S.settings["今月の食費"] = val; run("saveSetting", "今月の食費", val).catch(e => sayErr(e)); return true;
 }
 const bindSpent = id => { const el = $(id); if (!el) return; el.onchange = () => { saveSpent(el.value); const n = el.closest("label") && el.closest("label").nextElementSibling; if (n && n.classList.contains("spNote")) n.innerHTML = budgetNote(); }; };
 // 今月の食費の状況をAIに伝える: 家計簿の使った額には、買い物リストのまだ買っていない物（今回作り直さない料理の分）が入っていないので、それもこれから払う分として差し引いてもらう
@@ -7215,9 +7224,9 @@ function checkFocus() {
 }
 function openQuickCheck(ws) {
   const l = checkFocus();
-  openSheet(`<h2>① 在庫を確かめる（${l.length}品）</h2><p class="note">量が変わりやすい物だけです。合っていればそのまま、違えば今の量に直して「これでOK」。無い物は空欄にします。</p>
+  openSheet(`<h2>① 在庫を確かめる（${l.length}品）</h2><p class="note">量が変わりやすい物だけです。合っていればそのまま、違えば今の量に直して「決定」。無い物は空欄にします。</p>
     <ul class="list">${l.map((x, i) => `<li class="qrow"><span class="nm">${esc(x.name)}<small>${esc(x.cat || "")}${x.exp ? `・期限 ${esc(x.exp)}` : ""}</small></span>${qtyBox(x.qty, "q qcq", i, x.name)}</li>`).join("")}</ul>
-    <button class="btn wide" id="qcOk">これでOK</button><button class="chip" id="qcAll" style="justify-self:start">ぜんぶの在庫を順に確かめる</button><button class="btn ghost wide" id="qcNo">閉じる</button>`);
+    <button class="btn wide" id="qcOk">決定</button><button class="chip" id="qcAll" style="justify-self:start">ぜんぶの在庫を順に確かめる</button><button class="btn ghost wide" id="qcNo">閉じる</button>`);
   $("qcNo").onclick = closeSheet;
   $("qcAll").onclick = () => openCheckMode(0);
   $("qcOk").onclick = async () => {
@@ -7265,7 +7274,7 @@ function planCardHtml(ws) {
 function bindPlanCard(ws) {
   if ($("wizRe")) { $("wizRe").onclick = () => { S.wizForce = true; drawMenu(); }; return; }
   if ($("wizNext")) $("wizNext").onclick = () => { S.day = S.pg = nextWeekOf(ws); drawMenu(); window.scrollTo(0, 0); };
-  if ($("useTg")) $("useTg").onclick = () => { const v = useSlotOn() ? "off" : "on"; S.settings["余り物の枠を使う"] = v; run("saveSetting", "余り物の枠を使う", v).catch(e => alert(e.message)); S.slotSel = null; S.wizOpen = "2"; drawMenu(); };
+  if ($("useTg")) $("useTg").onclick = () => { const v = useSlotOn() ? "off" : "on"; S.settings["余り物の枠を使う"] = v; run("saveSetting", "余り物の枠を使う", v).catch(e => sayErr(e)); S.slotSel = null; S.wizOpen = "2"; drawMenu(); };
   const keep = () => { S.dealText = ""; S.wishText = $("wish").value; };
   $("app").querySelectorAll(".slot").forEach(b => b.onclick = () => {
     keep(); const [d, m] = b.dataset.k.split("|");
@@ -7299,12 +7308,11 @@ function openRebuild(ws) {
       <label>希望（任意）<input id="rbWish" value="${esc(S.rbWish)}" placeholder="例: 鮭、鶏むね肉、魚を2回（食材・料理の名前）"></label>
       ${ws <= today() ? `<label class="row" style="font-weight:400;color:inherit"><input type="checkbox" id="rbBuy" ${S.rbBuy ? "checked" : ""} style="width:auto"><span>これから買い物に行ける（買う物が増えてもよい）<br><small class="note">チェックしないと、次の買い物の日までの分は、今ある在庫だけで組み直します（買い物のあとに変えても、足りない物が出ないように）。</small></span></label>` : ""}
       ${spentHtml("rbSpent")}
-      <div class="grid2"><button class="btn" id="rbGo">次へ（在庫の確認）</button><button class="btn ghost" id="rbNo">やめる</button></div>`);
+      <button class="btn wide" id="rbGo">次へ（在庫の確認）</button>`);
     const keep = () => { S.rbWish = $("rbWish").value.trim(); if ($("rbBuy")) S.rbBuy = $("rbBuy").checked; saveSpent($("rbSpent").value); };
     bindSpent("rbSpent");
     $("sheetBody").querySelectorAll(".slot").forEach(b => b.onclick = () => { keep(); const x = S.slotSel.list.find(y => y.d + "|" + y.m === b.dataset.k); if (!x) return; const i = b.dataset.p ? +b.dataset.p - 1 : -1, cur = i >= 0 ? pOf(x)[i] : x.st;
       slotPick(b, cur, v => { if (i >= 0) { const pp = pOf(x).slice(); pp[i] = v; if (pp[0] === pp[1]) { delete x.p; x.st = pp[0]; } else { x.p = pp; x.st = slotPlan(x).st; } } else x.st = v; drawR(); }, `${+x.d.slice(5, 7)}/${+x.d.slice(8)} ${MEAL_LABEL[x.m] || x.m}${i >= 0 ? "（" + SET("人" + (i + 1)) + "）" : ""}`); });
-    $("rbNo").onclick = () => { S.slotSel = null; closeSheet(); };
     $("rbGo").onclick = () => { keep(); drawCheck(); };
   };
   // ② 今週使う予定だった在庫を確かめてから、組み直す
@@ -7312,18 +7320,17 @@ function openRebuild(ws) {
     const use = weekUse(planGroups().filter(x => x.date <= weekEndOf(ws))), items = S.stock.filter(s => use[s.id]).sort((a, b) => a.name.localeCompare(b.name, "ja"));
     openSheet(`<h2>🗓 作る日変更</h2><p class="note">② 在庫を確かめてください。今週の献立で使う予定だった食材です。量が違うものは直してください（空欄にすると「なくなった」）。</p>
       ${items.length ? `<ul class="list">${items.map((s, i) => `<li class="qrow"><span class="nm">${esc(s.name)}<small>使う予定: ${esc(use[s.id].map(x => fmtQ(x.amount)).join("＋"))}</small></span>${qtyBox(s.qty, "q", i, s.name)}</li>`).join("")}</ul>` : `<p class="note">使う予定の在庫はありません。</p>`}
-      <div class="grid2"><button class="btn" id="rcGo">献立を見直す</button><button class="btn ghost" id="rcNo">やめる</button></div><button class="btn ghost wide" id="rcBack">← 作る日の選択に戻る</button>`);
-    $("rcNo").onclick = () => { S.slotSel = null; closeSheet(); };
+      <button class="btn wide" id="rcGo">献立を見直す</button><button class="btn ghost wide" id="rcBack">← 作る日の選択に戻る</button>`);
     $("rcBack").onclick = drawR;
     $("rcGo").onclick = async () => {
       const ups = [], rems = [];
       document.querySelectorAll("#sheetBody .q").forEach(inp => { const s = items[+inp.dataset.i], v = qtyVal(inp); if (!v) rems.push(s.id); else if (v !== s.qty) ups.push({ ...s, qty: v }); });
-      if (ups.length || rems.length) { busy(true, "在庫を直しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { alert(e.message); busy(false); return; } busy(false); }
+      if (ups.length || rems.length) { busy(true, "在庫を直しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { sayErr(e); busy(false); return; } busy(false); }
       const changed = S.slotSel.list.some(x => !slSame(x) && !(x.auto && x.st === "skip")), lacks = planGroups(nowPlans()).some(x => lacksOf(x, null, true).length);
       if (changed) { closeSheet(); startWeek(S.rbWish); return; }
       // 枠を変えていないとき: 足りない料理だけ、栄養を考えて作り直す（買い足しの提案あり）
       if (lacks) { closeSheet(); S.slotSel = null; S.fixNoBuy = !S.rbBuy && ws <= today() ? nextWeekOf(ws) : ""; S.fixBuyOk = !!S.rbBuy; startFix("", null, true); return; }
-      alert("今の在庫で、予定の献立は全部作れます。枠も変えていないので、このままにします。"); S.slotSel = null; closeSheet(); draw();
+      say("今の在庫で、予定の献立は全部作れます。枠も変えていないので、このままにします。"); S.slotSel = null; closeSheet(); draw();
     };
   };
   drawR();
@@ -7863,7 +7870,7 @@ async function startWeek(wish, fixText, opts) {
   const quiet = !!opts.quiet;   // 裏で続きの週を組むとき
   // 枠の選び方は、なければ見ている案（またはしまってある案）から戻す
   const sl = S.slotSel || (S.slotSel = ((S.draft || S.holdDraft || lsGet("draftHold") || {}).ctx0 || {}).slotSel);
-  if (!sl) { alert("この週の枠の情報が見つかりませんでした。献立タブの「この週の献立を作る」から、もう一度お願いします。"); return; }
+  if (!sl) { say("この週の枠の情報が見つかりませんでした。献立タブの「この週の献立を作る」から、もう一度お願いします。"); return; }
   // 2026-11-30: 人ごとの選び方（弁当・1人だけ・別々に用意）を、献立を組む枠に直す
   const rb = sl.mode === "rebuild";
   // 2026-12-09: 作る日変更で組み直すのは、変えた枠だけ（前は、変えていない枠も全部組み直していて、買い物のあとに料理が入れ替わり、足りない物が出ていた）。
@@ -7878,7 +7885,7 @@ async function startWeek(wish, fixText, opts) {
     return set; })();
   const useK = new Set(rb || quiet ? [] : useKeysOf(sl));   // 余り物で作る枠（料理を入れずに空けておく）
   const tg = sl.list.filter(x => x.st !== "skip" && !useK.has(x.d + "|" + x.m) && !(x.keep && slSame(x)) && (!rbSet || rbSet.has(x.d + "|" + x.m))).flatMap(x => { const sp = slotPlan(x); return sp.split ? sp.split.map(y => ({ ...x, st: y.st, who: y.who, bento: y.bento, split: true })) : [{ ...x, st: sp.st, bento: sp.bento, free: !!sp.free }]; }).filter(x => x.st !== "skip"), keys = new Set(tg.map(x => x.d + "|" + x.m));
-  if (!tg.filter(x => x.st !== "out").length && !rb) { alert("献立を作る枠がありません"); return; }
+  if (!tg.filter(x => x.st !== "out").length && !rb) { say("献立を作る枠がありません"); return; }
   if (!rb && !quiet) saveSlotPat(sl);
   // 余り物で作る枠（空けたままの枠）を覚える。組む前に入れる（組むときの栄養の見方に使う）
   if (!rb) { const old = shiftDay(today(), -30), U = Object.fromEntries(Object.entries(useSlots()).filter(([k]) => k.slice(0, 10) >= old));
@@ -7893,7 +7900,7 @@ async function startWeek(wish, fixText, opts) {
   // 作る日変更では「なし」にした枠の予定も外す
   const clearKeys = rb ? sl.list.filter(x => x.st === "skip" && x.st0 !== "skip").map(x => x.d + "|" + x.m) : [];
   const removeIds = S.plans.filter(p => p.status !== "作った" && (keys.has(p.date + "|" + p.meal) || clearKeys.includes(p.date + "|" + p.meal))).map(p => p.id);
-  if (rb && !tg.length) { busy(true, "献立を変えています…", "数秒で終わります"); try { if (removeIds.length) await run("deletePlans", removeIds); S.slotSel = null; await load(); } catch (e) { alert(e.message); } busy(false); return; }
+  if (rb && !tg.length) { busy(true, "献立を変えています…", "数秒で終わります"); try { if (removeIds.length) await run("deletePlans", removeIds); S.slotSel = null; await load(); } catch (e) { sayErr(e); } busy(false); return; }
   const keepPlans = S.plans.filter(p => !removeIds.includes(p.id));
   const slotTypesNew = Object.fromEntries(sl.list.filter(x => !(rb && slSame(x)) && (x.st !== "skip" || !S.plans.some(p => p.date === x.d && p.meal === x.m && p.status !== "作った"))).map(x => [x.d + "|" + x.m, x.st]));
   // 2026-11-30: 献立はAIを使わず、決まりとタグでその場で組む（AIで考える仕組みはやめた）。fixText は「変えてほしいこと」（食材・料理の言葉を優先する）
@@ -7909,15 +7916,15 @@ async function startWeek(wish, fixText, opts) {
 async function startFix(extra, picked, all, ngShop) {
   const nb = S.fixNoBuy || "", buyOk = !!S.fixBuyOk; S.fixNoBuy = ""; S.fixBuyOk = false;   // 2026-12-09: 作る日変更から来たとき（買い物に行けない）は、在庫だけで作り直す
   const gs = planGroups(), bad0 = planGroups(nowPlans()).filter(x => lacksOf(x, null, true).length);
-  if (!bad0.length) { alert("足りない材料はありません。今の在庫で、予定の献立は全部作れます。"); draw(); return; }
+  if (!bad0.length) { say("足りない材料はありません。今の在庫で、予定の献立は全部作れます。"); draw(); return; }
   if (all && !picked) picked = bad0.map(x => x.key);   // 在庫タブからは、足りない料理を全部見直す
   // まだ買っていないだけの物もあるので、作り直す料理を選んでもらう
   if (!picked) {
     openSheet(`<h2>作り直す料理を選ぶ</h2><p class="note">足りない材料がある料理です。これから買う予定の物なら、チェックを外してください。</p>
       <ul class="list">${bad0.map((x, i) => `<li><label class="row" style="font-weight:400;color:inherit"><input type="checkbox" data-i="${i}" checked style="width:auto"><span>${fmtDay(x.date)} ${MEAL_LABEL[x.meal]}: ${esc(x.title)}<br><small class="red">足りない: ${esc(lacksOf(x, null, true).map(o => normName(o.it.name)).join("、"))}</small></span></label></li>`).join("")}</ul>
       ${spentHtml("fxSpent")}
-      <div class="grid2"><button class="btn" id="fxGo">選んだ料理を作り直す</button><button class="btn ghost" id="fxNo">やめる</button></div>`);
-    $("fxNo").onclick = closeSheet; bindSpent("fxSpent");
+      <button class="btn wide" id="fxGo">選んだ料理を作り直す</button>`);
+    bindSpent("fxSpent");
     $("fxGo").onclick = () => { saveSpent($("fxSpent").value); const keys = [...document.querySelectorAll("#sheetBody input:checked")].map(c => bad0[+c.dataset.i].key); closeSheet(); if (keys.length) startFix(extra, keys); };
     return;
   }
@@ -9024,7 +9031,7 @@ async function ruleRedo(slotKeys, removeIds, meta, opt) {
   const st0 = slotTypes();
   const tg = slotKeys.map(k => { const [d, m] = k.split("|"), l = S.plans.filter(p => p.date === d && p.meal === m && removeIds.includes(p.id));
     const st = st0[k] && st0[k] !== "skip" ? st0[k] : l.length && l.every(isLo) ? "lo" : m === "朝" ? "easy" : "new"; return { d, m, st }; }).filter(x => x.m !== SIKOMI);
-  if (!tg.length) { alert("組み直す枠がありません"); return; }
+  if (!tg.length) { say("組み直す枠がありません"); return; }
   busy(false); S.draft = null; return planJob(tg, removeIds, pjRules(tg, opt || {}, meta || {}), { ...meta, retried: true, rule: true });
 }
 
@@ -9032,7 +9039,7 @@ async function askAi(prompt, meta) {
   // 期限が切れた物があれば、先にどうするか聞く（自動の提案・作り直しのときは聞かない）
   if (!(meta && (meta.auto || meta.retried)) && !(S.jobWait && !S.jobWait.auto) && !(await expiredGate())) return;
   // 二重に頼まない: 作成中なら知らせて止める（終わるのを待つか、上の帯の「中止」を押してから）
-  if (S.jobWait && !S.jobWait.auto && !(meta && meta.retried)) { alert("いま、AIが献立を作成中です。\nできあがるまで待つか、上の「中止」を押してから、もう一度お願いします。"); window.scrollTo(0, 0); return; }
+  if (S.jobWait && !S.jobWait.auto && !(meta && meta.retried)) { say("いま、AIが献立を作成中です。\nできあがるまで待つか、上の「中止」を押してから、もう一度お願いします。"); window.scrollTo(0, 0); return; }
   const id = "j" + Date.now();
   if (S.jobFail) { S.jobFail = null; try { localStorage.removeItem("jobFail"); } catch (e) {} }
   meta = { ...meta, ctx: { slotSel: S.slotSel, rbWish: S.rbWish || "", dealText: S.dealText || "" } };
@@ -9197,7 +9204,7 @@ function openAskAi(pre) {
     rec.lang = "ja-JP"; rec.interimResults = true; rec.continuous = false; S.rec = rec;
     b.textContent = "● 聞いています…（もう一度押すと止める）";
     rec.onresult = e => { t.value = base + [...e.results].map(r => r[0].transcript).join(""); };
-    rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") alert("マイクが許可されていません。キーボードのマイクのボタンで話して入力してください。"); };
+    rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") say("マイクが許可されていません。キーボードのマイクのボタンで話して入力してください。"); };
     rec.onend = () => { S.rec = null; if ($("askMic")) $("askMic").textContent = "🎤 話して入力"; };
     try { rec.start(); } catch (e) { S.rec = null; b.textContent = "🎤 話して入力"; }
   };
@@ -9250,14 +9257,14 @@ async function applyAsk(res, meta) {
     if (pdel.length) await run("deletePlans", pdel.map(p => p.id));
     if (addP.length) await run("savePlans", addP);
     for (const o of solos) { await setSolo(o.date, o.meal, +o.who); lines.push(`👤 ${fmtDay(o.date)}${MEAL_LABEL[o.meal]}を${+o.who ? `${SET("人" + o.who)}だけ` : "2人"}にする`); }
-  } catch (e) { alert(e.message); }
+  } catch (e) { sayErr(e); }
   const undo = { prevStock, prevPlans, newStock, newPlans, prevSolo, solo: solos.length > 0 };
   draw(); chime();
   openSheet(`<h2>✨ ${lines.length ? "直しました" : "AIからの返事"}</h2><p class="note">頼んだこと: ${esc(meta.text || "")}</p>
     ${res.reply ? `<div class="ok">${esc(res.reply)}</div>` : ""}
     ${lines.length ? `<ul class="list">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
     ${res.replan ? `<div class="msg">献立の組み直しが必要です: ${esc(res.replan)}</div><button class="btn wide" id="askRe">🗓 献立をAIで組み直す</button>` : ""}
-    <div class="grid2">${lines.length ? `<button class="btn ghost" id="askUndo">↩︎ 取り消す</button>` : `<span></span>`}<button class="btn" id="askOk">OK</button></div>
+    <div class="grid2">${lines.length ? `<button class="btn ghost" id="askUndo">↩︎ 取り消す</button>` : `<span></span>`}<button class="btn" id="askOk">決定</button></div>
 `);
   $("askOk").onclick = closeSheet;
   if ($("askRe")) $("askRe").onclick = () => { openRebuild(weekStartOf(today())); S.rbWish = res.replan; const w = $("rbWish"); if (w) w.value = res.replan; };
@@ -9267,7 +9274,7 @@ async function applyAsk(res, meta) {
     if (undo.newPlans.length) await run("deletePlans", undo.newPlans);
     if (undo.prevPlans.length) await run("savePlans", undo.prevPlans);
     if (undo.solo) await run("saveSetting", "食べる人", undo.prevSolo);
-    closeSheet(); draw(); alert("元に戻しました");
+    closeSheet(); draw(); say("元に戻しました");
   };
 }
 // 2026-11-26: 右下の「✨ AIに頼む」ボタンはやめた（献立・在庫の直しは各画面のボタンで行う）
@@ -9522,7 +9529,7 @@ function drawDraft() {
   $("dfAgain").onclick = () => redo(wish());
   // 安くならなかった時は、前の案に戻して伝える
   if ($("dfCheap")) $("dfCheap").onclick = async () => { const prev = D, c0 = +D.cost || 0; await redo(wish(), { avoid: dear.map(x => x.id), seed: String(Date.now()), cw: 2, cheap: true });
-    if (S.draft && S.draft !== prev && c0 && (+S.draft.cost || 0) >= c0) { S.draft = prev; keepDraft(); drawDraft(); alert("これ以上は安くできませんでした。高い料理を「変えてほしいこと」で別の料理にするか、予算の目安を見直してください。"); } };
+    if (S.draft && S.draft !== prev && c0 && (+S.draft.cost || 0) >= c0) { S.draft = prev; keepDraft(); drawDraft(); say("これ以上は安くできませんでした。高い料理を「変えてほしいこと」で別の料理にするか、予算の目安を見直してください。"); } };
   $("app").querySelectorAll("[data-lp]").forEach(b => b.onclick = () => { const id = b.dataset.lp; pick.has(id) ? pick.delete(id) : pick.add(id); drawDraft(); });
   const lb = $("loBtn"); if (lb) lb.onclick = () => { if (!pick.size) { D.loMode = !D.loMode; drawDraft(); return; } redo(wish()); };
   $("fixText").oninput = () => { $("dfFix").hidden = !wish(); };
@@ -9553,7 +9560,7 @@ async function commitDraft(D, tab, quiet) {   // quiet: 裏で組んだ献立（
     const warn = String(D.note || "").match(/予算をこえています。|栄養が目標に届かない日があります: [^。]*。/g);
     toast(`献立を決めました${items.length ? `（買い物リスト ${items.length}品は在庫タブ）` : ""}${warn ? "。" + warn.join("") : ""}`);
     return true;
-  } catch (e) { if (!quiet) { busy(false); alert(e.message); } return false; }
+  } catch (e) { if (!quiet) { busy(false); sayErr(e); } return false; }
 }
 // 数字だけの量に、買い物リストの単位を付ける（"2" → "2本"、"1/2" → "1/2個"）
 function withUnit(i, v) { const t = String(v || "").trim().normalize("NFKC"); if (!/^\d+(?:\.\d+)?(?:\/\d+)?$|^\d+と\d+\/\d+$/.test(t)) return t; const u = (pqAll(buyText(i))[0] || {}).u || ""; return t + u; }
@@ -9592,7 +9599,7 @@ function openBuyCheck() {
       const a = pq(v), b = pq(it.plan); if (a && b && a.u === b.u && a.n > b.n) more.push(it.name);
     });
     const total = +String($("bcTotal").value).normalize("NFKC").replace(/[^\d]/g, "") || 0, l = cks(), estC = l.reduce((s, x) => s + (x.est || 0), 0);
-    if (total && !l.length) { alert("合計金額に含まれる物にチェックしてください"); return; }
+    if (total && !l.length) { say("合計金額に含まれる物にチェックしてください"); return; }
     if (rems.length && !confirm(`${rems.map(id => S.stock.find(s => s.id === id).name).join("、")} は、在庫から消します（今回買った分が0のため）。よいですか？`)) return;
     busy(true, "保存しています…");
     try {
@@ -9603,7 +9610,7 @@ function openBuyCheck() {
         S.settings["相場記録"] = v; await run("saveSetting", "相場記録", v);
       }
       await load(); if (more.length) await spreadExtra(more);
-    } catch (e) { busy(false); alert(e.message); return; }
+    } catch (e) { busy(false); sayErr(e); return; }
     busy(false); lsDel("buyChk");
     // 実際の金額で予算に余裕があり、カロリーが目標に届かない日があれば、追加の買い物を提案する
     const actual = total && estC && B.cost ? B.cost - estC + total : null, rest = actual != null ? Math.round(B.lim - actual) : null;
@@ -9616,13 +9623,13 @@ function openBuyCheck() {
       return;
     }
     closeSheet(); draw();
-    alert(`保存しました。${rest != null ? `\n実際の金額で計算した、この期間の予算の${rest >= 0 ? `残り: 約${yen(rest)}円` : `こえた分: 約${yen(-rest)}円`}` : ""}`);
+    say(`保存しました。${rest != null ? `\n実際の金額で計算した、この期間の予算の${rest >= 0 ? `残り: 約${yen(rest)}円` : `こえた分: 約${yen(-rest)}円`}` : ""}`);
   };
 }
 // 予算の余りで買い足して、栄養が足りない日の献立を足す・作り直す（変える枠はAIが選ぶ）
 async function boostPlan(yen, days, ngShop, wish) {
   const fut = S.plans.filter(p => notYet(p)), keys = [...new Set(fut.map(p => p.date + "|" + p.meal))].sort();
-  if (!keys.length) { alert("これからの献立がありません"); return; }
+  if (!keys.length) { say("これからの献立がありません"); return; }
   const tg = { kcal: Math.round((target(1).kcal + target(2).kcal) / 2), p: Math.round((target(1).p + target(2).p) / 2) };
   const ask = `${context()}
 ${rules()}
@@ -9702,12 +9709,12 @@ const leftoverText = l => l.map(x => `${x.s.name} ${x.left}${x.s.exp ? `（期�
 // 余る見込みの食材を使い切るように、これからの献立（まだ作っていない枠）を、AIを使わずに組み直す
 async function useLeftovers(items, wish, opts) {
   opts = opts || {}; if (opts.auto) return;   // 自動の提案はやめた
-  if (!S.plans.some(p => notYet(p) && !isOut(p) && !isSik(p))) { alert("これからの献立がありません"); return; }
+  if (!S.plans.some(p => notYet(p) && !isOut(p) && !isSik(p))) { say("これからの献立がありません"); return; }
   return loJob(items.map(x => x.s.id), nextWeekOf(weekStartOf(today())), false, { wish: wish || "", seed: opts.seed || "", avoid: opts.avoid || [] });
 }
 // 2026-12-10: 余り物で作る枠を、今の在庫だけで組む（残る見込みの食材を優先して使う。夜は作る・昼はその作り置き）
 async function fillUseSlots() {
-  const u = useOpen(); if (!u.length) { alert("空いている余り物の枠はありません"); draw(); return; }
+  const u = useOpen(); if (!u.length) { say("空いている余り物の枠はありません"); draw(); return; }
   const ws = usePeriod(u[0]), list = u.filter(x => usePeriod(x) === ws);
   const st0 = slotTypes(), types = Object.fromEntries(list.map((x, i) => [x.k, st0[x.k] && st0[x.k] !== "skip" ? st0[x.k] : i ? "lo" : "new"]));
   S.settings["枠の種類"] = JSON.stringify({ ...slotTypes(), ...types });   // 組むときの枠の種類（決めたときに保存される）
@@ -9910,7 +9917,7 @@ async function autoSwapAfterBuy(dry) {
   if (dry) return { ...info, why: "入れ替える（試し）" };
   const strip = ({ _row, updatedAt, ...o }) => o, prev = S.plans.filter(p => ch.has(p.id)).map(strip);
   busy(true, "在庫で作れる料理に入れ替えています…");
-  try { await run("savePlans", [...ch.values()].map(strip)); lsSet("autoSwap", { at: t, prev, from: shop0, to: shop1, titles: swaps.map(w => w.replace(/^\d+[^:]*:/, "")).slice(0, 6) }); await load(); } catch (e) { busy(false); alert(e.message); return { ...info, why: "保存できない" }; }
+  try { await run("savePlans", [...ch.values()].map(strip)); lsSet("autoSwap", { at: t, prev, from: shop0, to: shop1, titles: swaps.map(w => w.replace(/^\d+[^:]*:/, "")).slice(0, 6) }); await load(); } catch (e) { busy(false); sayErr(e); return { ...info, why: "保存できない" }; }
   busy(false); return { ...info, why: "入れ替えた" };
 }
 // 自動の入れ替えを元に戻す（入れた予定を外し、外した予定を戻す）
@@ -9918,7 +9925,7 @@ async function undoAutoSwap() {
   const a = lsGet("autoSwap"); if (!a) return;
   if (!confirm("自動で入れ替えた献立を、元に戻しますか？（買い物リストも元に戻ります）")) return;
   busy(true, "元に戻しています…");
-  try { const back = a.prev.filter(o => S.plans.some(p => p.id === o.id && p.status !== "作った")); if (back.length) await run("savePlans", back); lsDel("autoSwap"); await load(); } catch (e) { alert(e.message); }
+  try { const back = a.prev.filter(o => S.plans.some(p => p.id === o.id && p.status !== "作った")); if (back.length) await run("savePlans", back); lsDel("autoSwap"); await load(); } catch (e) { sayErr(e); }
   busy(false); draw();
 }
 // 2026-12-10: both = true のとき、肉・魚は少なく買った分（7割以上）も、使う料理の分量を同じ割合で減らして合わせる（買い足しの行を出さない）
@@ -9942,7 +9949,7 @@ async function spreadExtra(names, both) {
     const ids = await run("saveRecipes", ups.map(u => u.r));
     ups.forEach((u, i) => S.plans.filter(p => p.recipeId === u.from && notYet(p)).forEach(p => { const { _row, ...o } = p; moves.push({ ...o, recipeId: ids[i] }); }));
     if (moves.length) await run("savePlans", moves);
-  } catch (e) { alert(e.message); }
+  } catch (e) { sayErr(e); }
   busy(false);
 }
 // 案の在庫を直す → 足りなくなった材料があれば、考え直す
@@ -9950,7 +9957,7 @@ async function checkDraftStock(D, used) {
   const ups = [], rems = [];
   document.querySelectorAll("#app .dq").forEach(inp => { const s = used[+inp.dataset.i], v = qtyVal(inp); if (!v) rems.push(s.id); else if (v !== s.qty) ups.push({ ...s, qty: v }); });
   const before = new Set(shopItems(draftState(D).plans).map(i => i.name));
-  if (ups.length || rems.length) { busy(true, "在庫を直しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { alert(e.message); busy(false); return; } busy(false); }
+  if (ups.length || rems.length) { busy(true, "在庫を直しています…"); try { if (ups.length) await run("saveStock", ups); if (rems.length) await run("deleteStock", rems); await load(); } catch (e) { sayErr(e); busy(false); return; } busy(false); }
   const st = draftState(D), newShort = shopItems(st.plans).map(i => i.name).filter(n => !before.has(n)), lacks = D.mode === "fix" ? draftLacks(D) : [];
   const bad = [...new Set([...newShort, ...lacks])];
   if (!bad.length) { D.checked = true; draw(); window.scrollTo(0, document.body.scrollHeight); return; }
@@ -9985,7 +9992,7 @@ const bootCache = (async () => {
 { const k0 = lsGet("draftKeep"), t0 = k0 && k0.draft ? +String(k0.draft.jobId || "").replace(/^\D+/, "") : 0; if (k0 && (!t0 || Date.now() - t0 > 12 * 3600e3)) { try { localStorage.removeItem("draftKeep"); } catch (e) {} } }
 { const k = lsGet("draftKeep"); if (k && k.draft && !S.draft) { S.draft = k.draft; S.applied = k.draft.jobId; const c = k.ctx || {}; S.slotSel = S.slotSel || c.slotSel; S.rbWish = S.rbWish || c.rbWish || ""; S.dealText = S.dealText || c.dealText || ""; S.tab = "menu"; } }
 { const f = lsGet("jobFail"); if (f) S.jobFail = f; }
-if (!SRV) bootCache.then(load).then(planResume).catch(e => { if (S.stale) { const b = $("staleBn"); b.textContent = "最新の内容を読み込めませんでした（前回の内容を表示中）: " + String(e && e.message || e).slice(0, 120); return; } $("app").innerHTML = `<div class="msg">読み込めませんでした: ${esc(e.message)}<br>スプレッドシートで setup() を実行したか確かめてください。</div>`; });
+if (!SRV) bootCache.then(load).then(planResume).catch(e => { if (S.stale) { const b = $("staleBn"); b.textContent = "最新の内容を読み込めませんでした。前回の内容を出しています。電波のよい所で開き直してください。"; return; } $("app").innerHTML = `<div class="msg">献立を読み込めませんでした。${esc(errWhy(e))}<br>電波のよい所で、アプリを開き直してください。</div>`; });
 </script>
 <datalist id="qUnits"><option value="個"><option value="本"><option value="枚"><option value="パック"><option value="袋"><option value="束"><option value="株"><option value="切れ"><option value="玉"><option value="丁"><option value="節"><option value="尾"><option value="g"><option value="ml"><option value="あり"></datalist>
 </body>

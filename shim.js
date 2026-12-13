@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v654';
+  var CACHE = 'matome-v655';
   try {
     var rc = window.caches;
     if (rc) {
@@ -180,7 +180,7 @@
   try { var lq = /[?&]look=([a0])/.exec(location.search); if (lq) { if (lq[1] === '0') RS.setItem(NS + 'look', '0'); else RS.removeItem(NS + 'look'); } if (RS.getItem(NS + 'look') === '0') LOOK = ''; } catch (e) {}
   // 黒い見た目のときに直書きした色を、明るい見た目の色に読み替える
   var LKMAP = { 'a8a8ae': 'fff', '9e9ea4': 'fff', '94949b': 'e9e9ee', 'd6d6db': '8a8a8e', '98989f': '8a8a8e', '88b8a0': '007aff', '2f7a5f': '007aff', '38383c': '8a8a8e', '8e8e93': '8a8a8e', '3a3a3c': 'd1d1d6', '1c1c1e': '000',
-    '7d1212': 'd70015', '0c4a20': '1f7a36', '5e4000': '9a5b00', '4e4e54': '8a8a8e', '0f4a2c': '1f7a36', '6e2416': 'c2320f', '4f3d00': '8a5a00', '133f69': '0062d6' };
+    '7d1212': 'ff3b30', '0c4a20': '1f7a36', '5e4000': '9a5b00', '4e4e54': '8a8a8e', '0f4a2c': '1f7a36', '6e2416': 'c2320f', '4f3d00': '8a5a00', '133f69': '0062d6' };
   function lk(t) { return LOOK ? t.replace(/#([0-9a-f]{6})\b/g, function (m, h) { return LKMAP[h] ? '#' + LKMAP[h] : m; }).replace('rgba(168,168,174,.96)', 'rgba(242,242,247,.97)') : t; }
   var TOK_FILL = '--card:#a8a8ae;--surface:#a8a8ae;--soft:#93b3a3;--fill:#88b8a0;--lav:#94949b;--blue2:#88b8a0;--frame-bg:#b0b0b5;--accent-ink:#fff;' +
     '--butter:#bfae5c;--alert-fill:#cf9289;--miso-bg:#cc9f84;--sky:#8fb0d2;--free:#8fb0d2;--b-fill:#8fb0d2;--sp-fill:#bfae5c;--iv-fill:#86ba9f;--r-fill:#c4a09b;--warn2:#ccb06e;--ok2:#84bd95;--bad2:#cc9793;--k-bg-l:66%;';
@@ -192,7 +192,7 @@
   if (LOOK) {
     TOK_FILL = '--card:#fff;--surface:#fff;--soft:#e3efff;--fill:#dcebff;--lav:#e5e5ea;--blue2:#dcebff;--frame-bg:#fff;--accent-ink:#fff;' +
       '--butter:#fff0c2;--alert-fill:#ffe1de;--miso-bg:#ffe6d6;--sky:#dcebff;--free:#dcebff;--b-fill:#dcebff;--sp-fill:#fff0c2;--iv-fill:#dcf3e3;--r-fill:#ffe1de;--warn2:#ffe9b8;--ok2:#d3f0db;--bad2:#ffd9d6;--k-bg-l:93%;';
-    TOK_ROOT = '--bg:#f2f2f7;--ink:#000;--sub:#8a8a8e;--muted:#8a8a8e;--line:#d8d8dc;--acc:#007aff;--accent:#007aff;--blue:#007aff;--star:#007aff;--alert:#d70015;--bad:#d70015;--neg:#d70015;--ok:#1f7a36;--warn:#a85b00;' +
+    TOK_ROOT = '--bg:#f2f2f7;--ink:#000;--sub:#8a8a8e;--muted:#8a8a8e;--line:#d8d8dc;--acc:#007aff;--accent:#007aff;--blue:#007aff;--star:#007aff;--alert:#ff3b30;--bad:#ff3b30;--neg:#ff3b30;--ok:#1f7a36;--warn:#a85b00;' +
       '--butter-ink:#7a5200;--miso:#a3431a;--sky-ink:#0062d6;--free-ink:#0062d6;--b-ink:#0062d6;--b-strong:#007aff;--fill-ink:#0062d6;--iv-ink:#1f7a36;--r-ink:#b3261e;--faint:#aeaeb2;--mut2:#8a8a8e;--ink2:#000;--sep:#d8d8dc;--leg:#8a8a8e;--frame-line:#d8d8dc;--k-fg-l:30%;';
     TOK_SCOPE = TOK_ROOT;
   }
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '654', updOff = false, updLast = 0, updNew = false;
+  var SVER = '655', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -762,15 +762,26 @@
     // 家計予算帳（2026-12-13 本人の希望）: 右下はトップ・ライフ（献立買物帳の献立・台所と同じ形）、左下は「今月」と「！」。月の ‹ › は上の段の ‹ › で兼ねる。「実績・予算」は月の枠の外に月と同じくらいの字で
     kakeibo: 'nav.tabs.bottom{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;left:auto;right:@X;width:auto;max-width:none;transform:none;bottom:@Q;padding:4px;height:@H;box-sizing:border-box;grid-template-columns:repeat(2,62px);gap:0}nav.tabs.bottom::before{left:0;right:0;top:0;bottom:0;border-radius:999px}nav.tabs.bottom button{height:44px;min-height:44px;width:62px;padding:2px 0;border-radius:999px}' +
       '#kfabs{position:fixed;left:@X;bottom:@Q;z-index:9;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16)}#kfabs[hidden],#kfabs [hidden]{display:none}' +
-      '#kfabs button{height:44px;border:0;background:none;padding:0;display:grid;place-items:center;border-radius:999px;color:#1c1c1e;cursor:pointer}#kfabs .kft{min-width:66px;font-size:17px;font-weight:400}#kfabs .kfal{width:44px}#kfabs .kfal i{width:26px;height:26px;border-radius:50%;background:#d70015;color:#fff;font-style:normal;font-weight:700;font-size:16px;line-height:26px;text-align:center}' +
+      '#kfabs button{height:44px;border:0;background:none;padding:0;display:grid;place-items:center;border-radius:999px;color:#1c1c1e;cursor:pointer}#kfabs .kft{min-width:66px;font-size:17px;font-weight:400}#kfabs .kfal{width:44px}#kfabs .kfal i{width:26px;height:26px;border-radius:50%;background:#ff3b30;color:#fff;font-style:normal;font-weight:700;font-size:16px;line-height:26px;text-align:center}' +
       '#kfBub{position:fixed;left:@X;bottom:calc(@Q + 60px);z-index:30;max-width:calc(100vw - 16px)}#kfBub[hidden]{display:none}#kfBub .pn{background:#fff;border-radius:22px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:14px 16px;transform-origin:20px calc(100% + 30px);animation:mtNavIn .32s cubic-bezier(.2,.9,.25,1.12) both}#kfBub.out .pn{animation:mtNavOut .18s ease-in both}' +
-      '#kfBub .kfm{margin:0;font-size:15px;line-height:1.45;font-weight:600;color:#1c1c1e}#kfBub .kfm.neg{color:#d70015}#kfBub .kfn{display:block;width:100%;margin-top:10px;height:40px;border:0;border-radius:12px;background:#f2f2f7;font-size:15px;color:#1c1c1e}#kfBub .kfm:only-child{margin:0}' +
+      '#kfBub .kfm{margin:0;font-size:15px;line-height:1.45;font-weight:600;color:#1c1c1e}#kfBub .kfm.neg{color:#ff3b30}#kfBub .kfn{display:block;width:100%;margin-top:10px;height:40px;border:0;border-radius:12px;background:#f2f2f7;font-size:15px;color:#1c1c1e}#kfBub .kfm:only-child{margin:0}' +
       '.ios .imsg{display:none}.monthnav .navbtn,.monthnav .alicon.inl{display:none}.pgnav .pgtag{padding:5px 12px;margin:0 0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.2;border-radius:999px}.pgnav.act .pgtag{background:#ecdcdd;color:#6b4a4e}.pgnav.bud .pgtag{background:#e5e5ea;color:#3a3a3c}' +
       // 2026-12-13（本人の希望）: 月の段を詰める。月は真ん中のまま、実績・予算はそのすぐ右（左はしは取りやめ）。右上のスプレッドシートのボタンは「…」の中へ移したので出さない
       '.monthnav.pgnav{padding:0;margin:-5px 0 -6px;min-height:0;height:30px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.monthnav.pgnav .ssbtn,.monthnav.pgnav .ckic{display:none}.monthnav.pgnav strong{grid-column:2;padding-top:0;padding-bottom:0;height:30px;display:grid;align-items:center}.monthnav.pgnav .pgtag{grid-column:3;justify-self:start;position:static;transform:none;margin:0 0 0 6px;padding:0 12px;height:30px;line-height:30px;font-size:.85rem}',
     // ぼかし（backdrop-filter）は、下で予定がスクロールするたびに描き直すので重い。ぼかさず、ほぼ白にする（2026-12-13 本人の指摘：スクロールがカクつく）
     shiori: '.pill,.plus{-webkit-backdrop-filter:none;backdrop-filter:none}.pill,.plus:not(.on){background:rgba(255,255,255,.97)}.nbar{position:fixed;left:@X;right:@X;bottom:@Q;padding:0;height:@H;gap:8px}.pill{padding:4px}.pill button{height:44px;min-width:88px;padding:0 12px;font-size:11px;gap:1px}.pill svg{width:23px;height:23px}.plus{width:@H;height:@H}.plus svg{width:25px;height:25px}.nbar .xbtn{width:@H;height:@H;margin-right:0}#list .dvl{padding-bottom:calc(@Q + 68px)}#col,#trips{padding-bottom:calc(@Q + 72px)}'
   }[FACE] || '';
+  // 2026-12-13（本人が1つずつ決めた）: アプリどうしでそろえる。下のバー（52px・同じ余白）、家計の＋、入力らんの字（16px・勝手な拡大を防ぐ）、
+  //   小さいボタンの押せる範囲（見た目はそのままで44px）、押した感じ（縮む・灰色の背景をやめる）。下の余白の変数（--qb --qx --bb）も新しい式にそろえる
+  var SAME = 'html:not(.pc){--qb:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));--qx:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));--bb:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))}html:not(.pc) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){font-size:16px!important}' + ({
+    hibi: ".phs .x{position:absolute}.phs .x::before{content:'';position:absolute;inset:-11px}",
+    sakuhin: ".phs .x::before{content:'';position:absolute;inset:-11px}html:not(.pc) .qback{width:52px!important;height:52px!important}html:not(.pc) #selMenu button:active{background:none!important}",
+    squat: "html:not(.pc):not(.indet0) #dbar{left:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important}html:not(.pc) #dbar .cir{width:52px!important;height:52px!important}html:not(.pc) #dbar .dpill{height:52px!important;padding:0 4px!important}html:not(.pc) #dbar .dpill button{height:44px!important}html:not(.pc) .ib:active{background:none!important}html:not(.pc) .chip{position:relative}html:not(.pc) .chip::before{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}",
+    sanpo: "html:not(.pc):not(.styping) #sbar{left:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important}html:not(.pc) #sbar .spill{height:52px!important}html:not(.pc) #sclose{width:52px!important;height:52px!important}html:not(.pc) #sqx{width:44px!important}html:not(.pc) #pl{left:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;height:52px!important;border-radius:999px!important}html:not(.pc) .seg button,html:not(.pc) .show button{position:relative}html:not(.pc) .seg button::before,html:not(.pc) .show button::before{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}",
+    shomo: "html:not(.pc):not(.cqtyping) #cqbar{left:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important}html:not(.pc) #cqbar .cqp{height:52px!important}html:not(.pc) #cqbar .cqx{width:52px!important;height:52px!important}html:not(.pc) #cqbar .cqc{width:44px!important}",
+    kakeibo: "html:not(.pc) .fab{right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;bottom:calc(max(8px,calc(env(safe-area-inset-bottom,0px) - 16px)) + 64px)!important;width:52px!important;height:52px!important;background:#fff!important;color:#1c1c1e!important;box-shadow:0 2px 14px rgba(0,0,0,.16)!important;font-size:22px!important}html:not(.pc) .fab.on{background:#007aff!important;color:#fff!important}html:not(.pc) .pgnav .pgtag{position:relative}html:not(.pc) .pgnav .pgtag::before{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}",
+    kondate: "html:not(.pc) .tilebtn:active,html:not(.pc) .brow:active,html:not(.pc) .bstamp:active{transform:none!important}html:not(.pc) .sheet-body.ms .mstb button:active{background:none!important}html:not(.pc) .seg button,html:not(.pc) .chip,html:not(.pc) .cartbtn .ck{position:relative}html:not(.pc) .seg button::before,html:not(.pc) .chip::before{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}html:not(.pc) .cartbtn .ck::before{content:'';position:absolute;inset:-9px}"
+  }[FACE] || '');
   var BTMCSS = BTM ? BTM.replace(/@Q/g, BQ).replace(/@X/g, BX).replace(/@H/g, BH).replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { x = x.trim(); var i = x.indexOf('::'); return i < 0 ? TQ + x + TN + TN : TQ + x.slice(0, i) + TN + TN + x.slice(i); }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '';
   // 作品鑑賞帳のトップでは、絞り込みのボタンは見えないのに場所だけ取っていた。大きくしたボタンで検索の枠がせまくなるので、場所も取らないようにする
   if (FACE === 'sakuhin') BTMCSS += 'html.skhome:not(.pc) #qForm #fbtn' + TN + TN + '{display:none!important}';
@@ -785,7 +796,7 @@
     (NAVC && NAVC.room ? NAVC.room.replace(/@B/g, 'calc(env(safe-area-inset-top,0px) + 120px)').replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '') +
     (NAVC && NAVC.hide ? NAVC.hide.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{display:none!important}' : '') +
     (NAVC && FACE !== 'shomo' ? ['#updBar', '#mtPill', '#mtHint', '#testBn', '#wqPill', '#dropZones', '.sysalert', '#staleBadge'].map(function (x) { return NQ + x + TN + TN; }).join(',') + '{top:calc(env(safe-area-inset-top,0px) + 126px)!important}' : '') +
-    'html:not(.mtNB) #mtNav{display:none!important}' + BTMCSS +
+    'html:not(.mtNB) #mtNav{display:none!important}' + BTMCSS + SAME +
     '.mtWait>*{visibility:hidden!important}#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.12;transition:opacity .12s ease-out}' +
     //   2026-12-13（本人の希望）: 下の虫眼鏡・＋・検索の×も、矢印と同じ「絵だけ薄くなる」手ごたえにする。全体が薄くなる共通の動きは重ねない
     (NAVC && NAVC.glyph ? NAVC.glyph + '{-webkit-tap-highlight-color:transparent!important}' + NAVC.glyph.split(',').map(function (x) { return x + ' svg'; }).join(',') + '{transition:opacity .25s ease-out}' +
@@ -1685,11 +1696,13 @@
       OPEN.split(',').map(function (s) { return 'html:not(.pc) ' + s; }).join(',') + '{animation:mtShIn .42s cubic-bezier(.32,.72,0,1)!important}' +
       'html:not(.pc) dialog[open]:not(#big)::backdrop,html:not(.pc) .sheet-wrap:not([hidden]) > .sheet-bg,html:not(.pc) #sheet:not([hidden]) > .sheet-bg{animation:mtShBg .3s ease-out}' +
       'html:not(.pc) .modal.on,html:not(.pc) .ov:not([hidden]){animation:mtShBc .3s ease-out}' +
+      // 2026-12-13（本人が決めた）：後ろを暗くする濃さと色を、全アプリで黒の35%にそろえる
+      'html:not(.pc) dialog::backdrop,html:not(.pc) .sheet-wrap > .sheet-bg,html:not(.pc) #sheet > .sheet-bg,html:not(.pc) .modal.on,html:not(.pc) .ov:not([hidden]),html:not(.pc) #csbk{background-color:rgba(0,0,0,.35)!important;background-image:none!important}' +
       P + '{border-top-left-radius:34px!important;border-top-right-radius:34px!important;padding-top:0!important}' +
       P + ' > .sheet-grip,' + P + ' > .grab{display:none!important}' +
       // 2026-12-13（本人の希望）：上の真ん中に、つかんで上下に動かせると分かる横線（iPhone の地図アプリと同じ）
       '.mtShG{display:none}html:not(.pc) .mtShP > .mtShG' + TN + '{display:block;position:sticky;top:0;height:0;margin:0;padding:0;border:0;z-index:31;pointer-events:none}html:not(.pc) .mtShP > .mtShG' + TN + '::after{content:"";position:absolute;left:50%;top:6px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(60,60,67,.3)}' +
-      '.mtShX{display:none}html:not(.pc) .mtShP > .mtShX' + TN + '{position:sticky;top:12px;z-index:30;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-width:0;min-height:0;margin:12px 0 10px -6px;padding:0;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.1);box-shadow:0 2px 10px rgba(0,0,0,.12);color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+      '.mtShX{display:none}html:not(.pc) .mtShP > .mtShX' + TN + '{position:sticky;top:12px;z-index:30;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-width:0;min-height:0;margin:12px -6px 10px auto;padding:0;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.1);box-shadow:0 2px 10px rgba(0,0,0,.12);color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
       'html:not(.pc) .mtShP > .mtShX' + TN + ':active{opacity:1!important;background:#fff!important}.mtShX svg{width:19px;height:19px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none;transition:opacity .25s}.mtShX.dn svg{opacity:.2;transition:opacity .12s}';
     if (CLS) {
       var L = CLS.split(','), IN = function (s) { return L.map(function (x) { return P + ' ' + s.replace(/@/g, x.trim()); }).join(','); };
