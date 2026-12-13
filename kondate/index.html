@@ -1117,10 +1117,14 @@ html:not(.pc) #app.fill .jobbn.stack .chip { padding: 3px 12px; }
 #app.cmp6 .calhd .daystrip .dhalf:not(#_):not(#_) { display: block; }
 /* 2026-12-13: 食事をタップした時の画面を、iPhoneの「マップ」のお店の画面のようにする（本人の希望・動画）
    半分の高さで浮いたカード → 上に引くと全画面 → 下に引くと半分・閉じる。上に「つまみ」、右上に丸い×、ボタンは青 */
-html:not(.pc) .sheet.ms .sheet-bg { background: rgba(30, 25, 45, .18); transition: background .3s; }
+html:not(.pc) .sheet.ms .sheet-bg { background: rgba(30, 25, 45, .06); transition: background .3s; }
+html:not(.pc) .sheet.ms.msmin .sheet-bg { background: transparent; }
 html:not(.pc) .sheet.ms.msfull .sheet-bg { background: rgba(30, 25, 45, .35); }
-html:not(.pc) .sheet-body.ms { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: auto; max-height: 72vh; border-radius: 34px 34px 0 0; padding: 0 14px calc(78px + env(safe-area-inset-bottom, 0px)); background: #f2f2f7; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); overflow: hidden; align-content: start; transition: left .32s cubic-bezier(.2, .9, .25, 1), right .32s cubic-bezier(.2, .9, .25, 1), bottom .32s cubic-bezier(.2, .9, .25, 1), height .32s cubic-bezier(.2, .9, .25, 1), border-radius .32s; }
-html:not(.pc) .sheet-body.ms.msfull { height: calc(100% - env(safe-area-inset-top, 0px) - 10px); max-height: none; overflow: auto; }
+html:not(.pc) .sheet-body.ms { position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); top: auto; height: 58vh; max-height: none; border-radius: 34px; padding: 0 14px calc(78px + env(safe-area-inset-bottom, 0px)); background: #f2f2f7; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); overflow: hidden; align-content: start; transition: left .32s cubic-bezier(.2, .9, .25, 1), right .32s cubic-bezier(.2, .9, .25, 1), bottom .32s cubic-bezier(.2, .9, .25, 1), height .32s cubic-bezier(.2, .9, .25, 1), border-radius .32s; }
+html:not(.pc) .sheet-body.ms.msfull { left: 0; right: 0; bottom: 0; border-radius: 34px 34px 0 0; height: calc(100% - env(safe-area-inset-top, 0px) - 10px); max-height: none; overflow: auto; }
+/* 2026-12-13: マップと同じく、いちばん小さい形（名前だけの浮いた帯）も作る。下に引くと 全画面→半分→小さい→閉じる */
+html:not(.pc) .sheet-body.ms.msmin { height: 86px; padding-bottom: 0; cursor: pointer; }
+html:not(.pc) .sheet-body.ms.msmin .mstb { display: none; }
 html:not(.pc) .sheet-body.ms.msin { animation: msUp .38s cubic-bezier(.2, .9, .25, 1); }
 html:not(.pc) .sheet-body.ms.msdrag { transition: none; }
 @keyframes msUp { from { transform: translateY(105%); } to { transform: none; } }
@@ -2828,7 +2832,7 @@ window.addEventListener("unhandledrejection", e => {
 // ただし閉じたあとにプログラムが自分で位置を変えたとき（「一番上へ」など）は、そちらを優先する
 const _scrollTo = window.scrollTo.bind(window); let _lastScroll = 0;
 window.scrollTo = (...a) => { _lastScroll = Date.now(); return _scrollTo(...a); };
-function openSheet(html) { const wasMs = $("sheetBody").classList.contains("ms") && !$("sheet").hidden; S.msWas = wasMs; $("sheetBody").classList.remove("mosheet", "ms", "msfull", "msin", "msscr", "msdrag"); $("sheet").classList.remove("ms", "msfull"); { const sb = $("sheetBody"); sb.style.transform = ""; sb.onscroll = sb.ontouchstart = sb.ontouchmove = sb.ontouchend = sb.onclick = null; } $("sheetBody").dataset.slot = ""; delete $("sheetBody").dataset.nutri; if ($("sheet").hidden) S.sheetY = { y: window.scrollY, tab: S.tab, draft: !!S.draft }; $("sheetBody").innerHTML = html; $("sheet").hidden = false; document.documentElement.classList.add("sheetOpen"); fitSheet(); sheetMark(); }
+function openSheet(html) { const wasMs = $("sheetBody").classList.contains("ms") && !$("sheet").hidden; S.msWas = wasMs; $("sheetBody").classList.remove("mosheet", "ms", "msfull", "msmin", "msin", "msscr", "msdrag"); $("sheet").classList.remove("ms", "msfull", "msmin"); { const sb = $("sheetBody"); sb.style.transform = ""; sb.onscroll = sb.ontouchstart = sb.ontouchmove = sb.ontouchend = sb.onclick = null; } $("sheetBody").dataset.slot = ""; delete $("sheetBody").dataset.nutri; if ($("sheet").hidden) S.sheetY = { y: window.scrollY, tab: S.tab, draft: !!S.draft }; $("sheetBody").innerHTML = html; $("sheet").hidden = false; document.documentElement.classList.add("sheetOpen"); fitSheet(); sheetMark(); }
 // 背景を押したら閉じる。開いたときの入力欄の値を控えておき、何か変えていたら確かめてから閉じる
 let sheet0 = "", sheetTouched = false;
 function sheetSnap() { return JSON.stringify([...$("sheetBody").querySelectorAll("input,textarea,select")].map(i => i.type === "checkbox" || i.type === "radio" ? i.checked : i.value)); }
@@ -3930,21 +3934,30 @@ function msInit(key) {
     if (sk) { const b = document.createElement("button"); b.type = "button"; b.innerHTML = "<span>🚫</span>食べない"; b.onclick = () => sk.click(); tb.appendChild(b); }
     sb.appendChild(tb); }
   sb.classList.add("ms"); sh.classList.add("ms");
-  const setFull = f => { sb.classList.toggle("msfull", f); sh.classList.toggle("msfull", f); S.msFull = f; if (!f) sb.scrollTop = 0; };
-  setFull(keep ? !!S.msFull : false);
+  const setSt = st => { sb.classList.toggle("msfull", st === "full"); sh.classList.toggle("msfull", st === "full"); sb.classList.toggle("msmin", st === "min"); sh.classList.toggle("msmin", st === "min"); S.msSt = st; if (st !== "full") sb.scrollTop = 0; };
+  const stOf = () => sb.classList.contains("msfull") ? "full" : sb.classList.contains("msmin") ? "min" : "half";
+  const setFull = f => setSt(f ? "full" : "half");
+  setSt(keep && S.msSt ? S.msSt : "half");
   if (!keep) { sb.classList.add("msin"); setTimeout(() => sb.classList.remove("msin"), 420); }
   sb.onscroll = () => sb.classList.toggle("msscr", sb.scrollTop > 30);
   // 指で引く
-  let y0 = null, dy = 0, fromHd = false, x0 = 0;
-  sb.ontouchstart = e => { if (e.touches.length !== 1) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; fromHd = !!e.target.closest(".mshd"); };
-  sb.ontouchmove = e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; const full = sb.classList.contains("msfull");
-    if (!full) { if (Math.abs(dy) > 6) { e.preventDefault(); if (dy > 0) { sb.classList.add("msdrag"); sb.style.transform = `translateY(${dy}px)`; } } return; }
-    if ((fromHd || sb.scrollTop <= 0) && dy > 0) { e.preventDefault(); sb.classList.add("msdrag"); sb.style.transform = `translateY(${dy}px)`; } };
-  sb.ontouchend = () => { if (y0 == null) return; const full = sb.classList.contains("msfull"), d = dy; y0 = null; sb.classList.remove("msdrag"); sb.style.transform = "";
-    if (!full) { if (d < -30) setFull(true); else if (d > 90) sheetLeave(); return; }
-    if (d > 90 && (fromHd || sb.scrollTop <= 0)) setFull(false); };
-  // 半分の時に中身をタップしても、ボタン以外なら全画面にする（マップと同じ）
-  sb.onclick = e => { if (!sb.classList.contains("msfull") && !e.target.closest("button,a,input,select,textarea,label,img,.mshd,.msmenu") && Math.abs(dy) < 6) setFull(true); };
+  // 指で引く: 指に合わせて高さが変わり、離した所で 小さい／半分／全画面 のどれかに止まる
+  let y0 = null, dy = 0, fromHd = false, x0 = 0, h0 = 0, drag = false;
+  sb.ontouchstart = e => { if (e.touches.length !== 1) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; drag = false; h0 = sb.getBoundingClientRect().height; fromHd = !!e.target.closest(".mshd"); };
+  sb.ontouchmove = e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; const st = stOf();
+    if (st === "full" && !((fromHd || sb.scrollTop <= 0) && dy > 0) && !drag) return;
+    if (!drag && Math.abs(dy) <= 6) return;
+    e.preventDefault(); drag = true; sb.classList.add("msdrag");
+    const maxH = innerHeight - 10, h = Math.max(60, Math.min(maxH, h0 - dy)); sb.style.height = h + "px"; };
+  sb.ontouchend = () => { if (y0 == null) return; const st = stOf(), d = dy, was = drag; y0 = null; drag = false; sb.classList.remove("msdrag"); sb.style.height = "";
+    if (!was) return;
+    if (st === "full") { if (d > 90) setSt(d > 320 ? "min" : "half"); return; }
+    if (st === "half") { if (d < -30) setSt("full"); else if (d > 50) setSt("min"); return; }
+    if (d < -30) setSt(d < -260 ? "full" : "half"); else if (d > 40) sheetLeave(); };
+  // 半分の時に中身をタップしても、ボタン以外なら全画面に。小さい時はタップで半分に（マップと同じ）
+  sb.onclick = e => { if (Math.abs(dy) >= 6) return; const st = stOf();
+    if (st === "min") { if (!e.target.closest(".msx")) setSt("half"); return; }
+    if (st === "half" && !e.target.closest("button,a,input,select,textarea,label,img,.mshd,.msmenu")) setFull(true); };
 }
 function openSlot(d, m) {
   const { list, uniq, cooks } = slotInfo(d, m), ph = photoOf(d, m), gs = planGroups();
