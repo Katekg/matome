@@ -1159,7 +1159,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // ===== テスト版（URLに ?test を付けて開く・2026-11-25）=====
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 5;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 6;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -2029,17 +2029,20 @@ function reservations(groups, stock) {
 }
 //   肉・魚だけ（しょうが「2枚」・赤とうがらし「1本」などは、グラムに直すと大きくずれる）
 const MEATFISH_RE = /肉|鶏|豚|牛|ひき|魚|鮭|サケ|ザケ|さば|サバ|たら|タラ|ダラ|あじ|アジ|ぶり|ブリ|えび|エビ|いか|イカ/;
+// 少々・適量・ひとつかみ など、量にしない材料（残りの計算では引かない）
+const VAGUE_AMT_RE = /^(あれば|お好みで|好みで)?\s*(少々|少量|適量|適宜|ひとつまみ|ひとつかみ|ひとにぎり|お好み)/;
 function availableQty(s, res) {
   const list = res[s.id]; if (!list) return null;
   for (const m of pqAll(s.qty)) {
     let left = m.n, ok = true;
-    for (const x of list) { const a = convIn(pqAll(x.amount), m.u); if (a == null) { ok = false; break; } left -= a; }
+    for (const x of list) { if (VAGUE_AMT_RE.test(String(x.amount || "").trim())) continue; const a = convIn(pqAll(x.amount), m.u); if (a == null) { ok = false; break; } left -= a; }
     if (ok) return exactNum(Math.max(0, left)) + m.u;
   }
+  // 2026-12-13: 肉・魚以外も、単位がまざるとき（豆腐「640g」と料理「1丁」、豆苗「1袋」と「0.5パック(30g)」など）はグラムに直して比べる。
+  // 比べられないと「残る物」に、献立で使う物まで出ていた（使い切るまで組む決まりも、その食材の残りを見られなかった）
   // 2026-12-01: 単位がまざるとき（在庫「3枚」、料理「1枚」と「175g」など）は、グラムに直して比べる（比べられず、足りないのに買い物リストに出なかった）
-  if (!MEATFISH_RE.test(normName(s.name))) return null;
   const m = pqAll(s.qty)[0], all = gramsOf(s.name, s.qty), per = m && gramsOf(s.name, "1" + m.u);
-  if (all != null && per > 0) { let g = all; for (const x of list) { const y = gramsOf(s.name, x.amount); if (y == null) return null; g -= y; } return exactNum(Math.round(Math.max(0, g) / per * 100) / 100) + m.u; }
+  if (all != null && per > 0) { let g = all; for (const x of list) { if (VAGUE_AMT_RE.test(String(x.amount || "").trim())) continue; const y = gramsOf(s.name, x.amount); if (y == null) return null; g -= y; } return exactNum(Math.round(Math.max(0, g) / per * 100) / 100) + m.u; }
   return null;
 }
 const GARNISH_RE = /パセリ|ピンクペッパー|木の芽|パクチー|香菜|ミント|ディル|チャービル|セルフィーユ|クレソン|ローズマリー|タイム|バジル|小ねぎ|万能ねぎ|青ねぎ|三つ葉|貝割れ|かいわれ|白ごま|黒ごま|いりごま|糸とうがらし|フライドオニオン|粉チーズ/;
@@ -2065,7 +2068,7 @@ function stockLack0(x, k, res, stock) {
     return null;
   }
   // 2026-12-01: 単位が違って比べられないとき（在庫「1枚」、料理「175g」など）は、グラムで比べる
-  if (MEATFISH_RE.test(normName(s.name))) { const ng = gramsOf(x.name, sq || scaleExact(x.amount, k * partK(x.name))), lg = gramsOf(s.name, av != null ? av : s.qty);
+  { const ng = gramsOf(x.name, sq || scaleExact(x.amount, k * partK(x.name))), lg = gramsOf(s.name, av != null ? av : s.qty);
     if (ng != null && lg != null && lg < ng * .95) { const b = Math.ceil((ng - lg) / 10) * 10; return { buy: `${b}g`, red: `${b}g足りない`, seas }; } }
   return null;
 }
@@ -4414,9 +4417,10 @@ function drawStock() {
   // 2026-11-28: 残る食材の欄では、今週使う物は使ったあとに残る量を出す（使い切る物は出さない）
   // 戻り値: null = 使い切る（残らない）。{ q: 残る量, t: タイルの小さい字 }
   const leftOf = x => {
+    if (!hasQty(x)) return null;   // 2026-12-13: 在庫が「なし」の物は出さない（みかんが出ていた）
     if (!useA[x.id]) return { q: nowQ(x), t: "" };
     if (!resA[x.id]) return { q: nowQ(x), t: "少し使う" };   // 少々・適量だけ使う物は、ほぼそのまま残る
-    const a = availableQty(x, resA); if (a == null) return { q: nowQ(x), t: "献立で使う" };   // 量で計算できない物
+    const a = availableQty(x, resA); if (a == null) return null;   // 2026-12-13: 量で計算できない物は、献立で使う物として「残る物」には出さない（使う予定の一覧に出る）
     const r = restQty(x); return r ? { q: vegQ(x.name, r), t: "献立で使った残り" } : null;
   };
   let restMode = false;
