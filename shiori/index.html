@@ -1361,8 +1361,8 @@ function paneDraw() {
 function colHtml() {
   var t = function (c, ic, name, sub) { return '<button type="button" class="tile" data-c="' + c + '"><i>' + ic + '</i><b>' + name + (sub ? '<small>' + sub + '</small>' : '') + '</b></button>'; };
   var total = costs().reduce(function (a, c) { return a + c.v; }, 0), bc = bringCount(), nw = wishes().length, ml = String(S.trip.memo || '').split('\n').filter(function (l) { return l.trim(); }).length;
-  return '<h2>ポケット</h2><p class="ps">' + esc(S.trip.title) + '</p>' +
-    '<h3>予約・準備</h3><div class="cgrid" style="flex-grow:2">' + t('memo', '📋', '予約・メモ', ml ? ml + '行' : 'まだありません') + t('bring', '🎒', '持ち物', bc ? 'チェック ' + bc : '') + t('cost', '💴', '料金', yen(total) + '（2人分）') + t('wx', '🌤', '天気と服装', '') + '</div>' +
+  // 2026-12-13（本人）：左上の大きな「ポケット」と旅の名前は、上の段にも出ているのでやめる
+  return '<h3>予約・準備</h3><div class="cgrid" style="flex-grow:2">' + t('memo', '📋', '予約・メモ', ml ? ml + '行' : 'まだありません') + t('bring', '🎒', '持ち物', bc ? 'チェック ' + bc : '') + t('cost', '💴', '料金', yen(total) + '（2人分）') + t('wx', '🌤', '天気と服装', '') + '</div>' +
     '<h3>たのしみ</h3><div class="cgrid" style="flex-grow:3">' + t('replay', '🎬', '写真でふりかえる', '') + t('wish', '🛍', '気になるリスト', nw + '件') + t('photo', '📸', '写真スポット', '') + t('roul', '🎲', '迷ったらルーレット', '') + t('recap', '📔', '旅の振り返り', '') + t('help', '💡', '使い方', '') + '</div>';
 }
 function tripsHtml() {
@@ -1615,7 +1615,7 @@ applyLayout();
 // 画面の版。新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる。
 // 2026-12-09: ここで shiori/version.txt（27）と VER（32）を比べていたため、更新しても「新しい版があります」が出続けていた。
 // 古い版の画面のために shiori/version.txt は 32 のままにし、ここでは確かめない（VER も shiori/version.txt も、もう上げなくてよい）
-var VER = '32';
+var VER = '33';
 var lastCheck = 0;
 function checkUpdate() {
   return;
