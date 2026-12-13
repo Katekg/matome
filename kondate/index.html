@@ -1118,8 +1118,8 @@ html:not(.pc) #app.fill .jobbn.stack .chip { padding: 3px 12px; }
    半分の高さで浮いたカード → 上に引くと全画面 → 下に引くと半分・閉じる。上に「つまみ」、右上に丸い×、ボタンは青 */
 html:not(.pc) .sheet.ms .sheet-bg { background: rgba(30, 25, 45, .18); transition: background .3s; }
 html:not(.pc) .sheet.ms.msfull .sheet-bg { background: rgba(30, 25, 45, .35); }
-html:not(.pc) .sheet-body.ms { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); top: auto; height: var(--msh, 56vh); max-height: none; border-radius: 34px; padding: 0 14px 84px; background: #f2f2f7; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); overflow: hidden; align-content: start; transition: left .32s cubic-bezier(.2, .9, .25, 1), right .32s cubic-bezier(.2, .9, .25, 1), bottom .32s cubic-bezier(.2, .9, .25, 1), height .32s cubic-bezier(.2, .9, .25, 1), border-radius .32s; }
-html:not(.pc) .sheet-body.ms.msfull { left: 0; right: 0; bottom: 0; height: calc(100% - env(safe-area-inset-top, 0px) - 10px); border-radius: 34px 34px 0 0; overflow: auto; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+html:not(.pc) .sheet-body.ms { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: auto; max-height: 72vh; border-radius: 34px 34px 0 0; padding: 0 14px calc(78px + env(safe-area-inset-bottom, 0px)); background: #f2f2f7; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); overflow: hidden; align-content: start; transition: left .32s cubic-bezier(.2, .9, .25, 1), right .32s cubic-bezier(.2, .9, .25, 1), bottom .32s cubic-bezier(.2, .9, .25, 1), height .32s cubic-bezier(.2, .9, .25, 1), border-radius .32s; }
+html:not(.pc) .sheet-body.ms.msfull { height: calc(100% - env(safe-area-inset-top, 0px) - 10px); max-height: none; overflow: auto; }
 html:not(.pc) .sheet-body.ms.msin { animation: msUp .38s cubic-bezier(.2, .9, .25, 1); }
 html:not(.pc) .sheet-body.ms.msdrag { transition: none; }
 @keyframes msUp { from { transform: translateY(105%); } to { transform: none; } }
@@ -1130,7 +1130,6 @@ html:not(.pc) .sheet-body.ms.msdrag { transition: none; }
 .sheet-body.ms .mshd .mscir { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #e3e3e8; color: #3c3c43; display: grid; place-items: center; padding: 0; cursor: pointer; font: inherit; }
 .sheet-body.ms .mshd .mscir svg { width: 16px; height: 16px; }
 .sheet-body.ms .mshd .msx { grid-column: 3; }
-.sheet-body.ms .mshd .msph { grid-column: 1; }
 .sheet-body.ms .slotacts { gap: 8px; }
 .sheet-body.ms .slotacts .btn { display: grid; justify-items: center; gap: 3px; padding: 9px 4px 7px; border: 0; border-radius: 16px; background: rgba(0, 122, 255, .12); color: #007aff; font-size: .72rem; font-weight: 600; }
 .sheet-body.ms .slotacts .btn::before { font-size: 1.2rem; line-height: 1; }
@@ -1139,8 +1138,22 @@ html:not(.pc) .sheet-body.ms.msdrag { transition: none; }
 .sheet-body.ms .slotacts #slCook::before { content: "🍳"; } .sheet-body.ms .slotacts #slPhAdd::before { content: "📷"; } .sheet-body.ms .slotacts #slBook::before { content: "📖"; }
 .sheet-body.ms .card, .sheet-body.ms > ul.list, .sheet-body.ms > .note, .sheet-body.ms > p { background: #fff; border-radius: 18px; box-shadow: none; }
 .sheet-body.ms .slalts, .sheet-body.ms #slClose { display: none; }
-.sheet-body.ms .mstb { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 4; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 4px 18px rgba(0, 0, 0, .16); }
-.sheet-body.ms:not(.msfull) .mstb { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+.sheet-body.ms .mstb { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 8px)); z-index: 4; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 4px 18px rgba(0, 0, 0, .16); }
+/* 2026-12-13: マップの「営業時間・評価・予算・距離」の行のように、カロリー・盛り分け・食べる人を短く並べる（本人の希望） */
+.sheet-body.ms .msinfo { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; }
+.sheet-body.ms .msinfo::-webkit-scrollbar { display: none; }
+.sheet-body.ms .msinfo > * { flex: 1 0 auto; min-width: 64px; display: grid; gap: 2px; align-content: start; padding: 0 6px; border: 0; background: none; font: inherit; text-align: left; color: inherit; }
+.sheet-body.ms .msinfo > * + * { border-left: 1px solid #d8d8de; }
+.sheet-body.ms .msinfo small { font-size: .66rem; color: #8e8e93; font-weight: 600; white-space: nowrap; }
+.sheet-body.ms .msinfo b { font-size: .95rem; font-weight: 700; white-space: nowrap; }
+.sheet-body.ms .msinfo i { font-style: normal; font-size: .68rem; color: #8e8e93; white-space: nowrap; }
+.sheet-body.ms .msinfo .msWho { cursor: pointer; } .sheet-body.ms .msinfo .msWho b { color: #007aff; }
+.sheet-body.ms .msinfo .msWho b::after { content: " ›"; font-weight: 600; }
+.sheet-body.ms .msmenu { display: flex; gap: 6px; padding: 8px; background: #fff; border-radius: 18px; }
+.sheet-body.ms .msmenu[hidden] { display: none; }
+.sheet-body.ms .msmenu button { flex: 1; border: 0; border-radius: 14px; padding: 10px 4px; font: inherit; font-size: .85rem; font-weight: 600; background: rgba(0, 122, 255, .12); color: #007aff; cursor: pointer; }
+.sheet-body.ms .msmenu button[aria-pressed="true"] { background: #007aff; color: #fff; }
+.sheet-body.ms .msdish, .sheet-body.ms .msdrop, .sheet-body.ms #slNut { display: none; }
 .sheet-body.ms .mstb button { border: 0; background: none; font: inherit; font-size: .74rem; font-weight: 600; color: #1c1c1e; padding: 7px 14px; border-radius: 999px; display: grid; justify-items: center; gap: 1px; cursor: pointer; white-space: nowrap; }
 .sheet-body.ms .mstb button span { font-size: 1.15rem; line-height: 1.1; }
 .sheet-body.ms .mstb button:active { background: #e5e5ea; }
@@ -3841,10 +3854,24 @@ function msInit(key) {
   const sb = $("sheetBody"), sh = $("sheet"), h2 = sb.querySelector(":scope > h2"); if (!h2) return;
   const keep = S.msWas && S.msKey === key; S.msKey = key;
   const hd = document.createElement("div"); hd.className = "mshd";
-  hd.innerHTML = `<button type="button" class="mscir msph" aria-label="写真"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="mscir msx" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  hd.innerHTML = `<button type="button" class="mscir msx" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
   sb.insertBefore(hd, h2); hd.insertBefore(h2, hd.querySelector(".msx"));
   hd.querySelector(".msx").onclick = () => sheetLeave();
-  hd.querySelector(".msph").onclick = () => { const b = $("slPhAdd"); if (b) b.click(); };
+  // 料理の一覧のカードは隠し、カロリー・盛り分け・食べる人だけを短い行にする。材料・作り方・カロリー計算も隠す（調理を始めれば出るため。本人の希望）
+  const dc = [...sb.querySelectorAll(":scope > .card")].find(c => c.querySelector(".dishes"));
+  sb.querySelectorAll(":scope > .card").forEach(c => { const t = (c.querySelector("h3") || {}).textContent || ""; if (/^(材料|作り方)/.test(t)) c.classList.add("msdrop"); });
+  if (dc) { dc.classList.add("msdish"); const tx = dc.textContent, cols = [];
+    const eb = [...dc.querySelectorAll("[data-eat]")], cur = eb.find(b => b.getAttribute("aria-pressed") === "true"), ci = cur ? +cur.dataset.eat : 0;
+    if (eb.length) cols.push(`<button type="button" class="msWho"><small>食べる人</small><b>${["2人", "🧑🏻だけ", "👩🏼だけ"][ci] || "2人"}</b></button>`);
+    const rice = {}; (tx.match(/ご飯は([^）)]*)/) || ["", ""])[1].replace(/(🧑🏻|👩🏼)\s*約(\d+)g/g, (z, w, g) => rice[w] = g);
+    [...tx.matchAll(/(🧑🏻|👩🏼)\s*約(\d+)kcal(?:・P(\d+))?/g)].forEach(m => cols.push(`<div><small>${m[1]} カロリー</small><b>${m[2]}kcal</b>${m[3] ? `<i>たんぱく質 ${m[3]}g</i>` : ""}</div>`));
+    const mr = tx.match(/盛り分けの目安:\s*🧑🏻\s*(\d+)%・👩🏼\s*(\d+)%/); if (mr) cols.push(`<div><small>盛り分け</small><b>${mr[1]}：${mr[2]}</b>${rice["🧑🏻"] ? `<i>ご飯 ${rice["🧑🏻"]}g／${rice["👩🏼"] || "-"}g</i>` : ""}</div>`);
+    const rc = tx.match(/ご飯は明日の分もまとめて\s*([\d.]+)合/); if (rc) cols.push(`<div><small>ご飯を炊く</small><b>${rc[1]}合</b><i>明日の分も</i></div>`);
+    if (cols.length) { const row = document.createElement("div"); row.className = "msinfo"; row.innerHTML = cols.join("");
+      const menu = document.createElement("div"); menu.className = "msmenu"; menu.hidden = true; menu.innerHTML = ["2人とも", "🧑🏻だけ", "👩🏼だけ"].map((t, i) => `<button type="button" data-mse="${i}" aria-pressed="${i === ci}">${t}</button>`).join("");
+      const acts = sb.querySelector(":scope > .slotacts"); (acts ? acts.nextSibling : dc) && sb.insertBefore(row, acts ? acts.nextSibling : dc); sb.insertBefore(menu, row.nextSibling);
+      const wb = row.querySelector(".msWho"); if (wb) wb.onclick = () => { menu.hidden = !menu.hidden; };
+      menu.querySelectorAll("[data-mse]").forEach(b => b.onclick = () => { const i = +b.dataset.mse; menu.hidden = true; if (i === ci) return; const o = eb.find(x => +x.dataset.eat === i); if (o) o.click(); }); } }
   // 下の丸い帯（違うものを食べたい・食べない）
   const alt = $("slAlt"), sk = $("slSkip");
   if (alt || sk) { const tb = document.createElement("div"); tb.className = "mstb";
@@ -3863,10 +3890,10 @@ function msInit(key) {
     if (!full) { if (Math.abs(dy) > 6) { e.preventDefault(); if (dy > 0) { sb.classList.add("msdrag"); sb.style.transform = `translateY(${dy}px)`; } } return; }
     if ((fromHd || sb.scrollTop <= 0) && dy > 0) { e.preventDefault(); sb.classList.add("msdrag"); sb.style.transform = `translateY(${dy}px)`; } };
   sb.ontouchend = () => { if (y0 == null) return; const full = sb.classList.contains("msfull"), d = dy; y0 = null; sb.classList.remove("msdrag"); sb.style.transform = "";
-    if (!full) { if (d < -30) setFull(true); else if (d > 90) sheetLeave(); return; }
+    if (!full) { if (d < -30 && sb.scrollHeight > sb.clientHeight + 4) setFull(true); else if (d > 90) sheetLeave(); return; }
     if (d > 90 && (fromHd || sb.scrollTop <= 0)) setFull(false); };
   // 半分の時に中身をタップしても、ボタン以外なら全画面にする（マップと同じ）
-  sb.onclick = e => { if (!sb.classList.contains("msfull") && !e.target.closest("button,a,input,select,textarea,label,img,.mshd") && Math.abs(dy) < 6) setFull(true); };
+  sb.onclick = e => { if (!sb.classList.contains("msfull") && sb.scrollHeight > sb.clientHeight + 4 && !e.target.closest("button,a,input,select,textarea,label,img,.mshd,.msmenu") && Math.abs(dy) < 6) setFull(true); };
 }
 function openSlot(d, m) {
   const { list, uniq, cooks } = slotInfo(d, m), ph = photoOf(d, m), gs = planGroups();
