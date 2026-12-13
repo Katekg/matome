@@ -114,6 +114,8 @@ html.lifedrag, html.lifedrag body { overflow: hidden; touch-action: none; }
 html.toplock .wrap { gap: 8px !important; padding-left: max(8px, env(safe-area-inset-left, 0px)) !important; padding-right: max(8px, env(safe-area-inset-right, 0px)) !important; }
 html.toplock .fg.f5 { column-gap: 5px !important; } html.toplock .fg .cb .cn2 { letter-spacing: -.02em; }
 .wrap:has(.zform) { gap: 8px !important; }
+/* 2026-12-13: トップの画面の上にアプリの名前（ニュースとレーニングと同じ大きさ。本人の希望） */
+.apph1{margin:2px 2px 10px;font-size:25px;font-weight:800;letter-spacing:.25px;line-height:1.3;color:var(--ink,#000)}
 </style></head><body>
 <title>👩🏼‍🤝‍👨🏻家計予算帳</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1889,7 +1891,7 @@ function whoSheet(){ const ck = `<svg class="ck" viewBox="0 0 24 24"><path d="m5
       <div class="fltl">そのほか:</div><div class="flg">${row("fpick", "m:1", UI.imiss, "金額が未入力の品目")}</div>`; }
   openSheet(`<div class="flhd"><span></span><b>フィルタ</b><button type="button" class="flok" data-act="close" aria-label="決定"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></div>${body}${fOn() ? `<button type="button" class="flclr" data-act="fclear">すべて表示に戻す</button>` : ""}`); $("sheet").classList.add("flt"); }
 let SALE_ON = false;   /* 2026-12-09：「買うもの」の見出しの横の「セール中」。入れると${SALE_DAYS}日以内になくなる物まで出す（端末に覚えない。開くたびに切） */
-const consMainView = () => !shomoF() ? avgView() + soonView() + itemsView() : !UI.box ? avgView() + boxRows() : bhead() + (UI.box === "soon" ? soonView() : UI.box === "howto" ? howtoView() : itemsView());   /* 2026-12-12 本人の希望：平均金額 → 2人の合計 → なくなりそうなもの → 買ったけど使っていない → 品目の一覧 */
+const consMainView = () => !shomoF() ? avgView() + soonView() + itemsView() : !UI.box ? `<h1 class="apph1">消耗品帳</h1>` + avgView() + boxRows() : bhead() + (UI.box === "soon" ? soonView() : UI.box === "howto" ? howtoView() : itemsView());   /* 2026-12-12 本人の希望：平均金額 → 2人の合計 → なくなりそうなもの → 買ったけど使っていない → 品目の一覧 */
 function soonView(){ const all = essentials("consumable").filter(mine), L = Object.fromEntries(all.map(it => [it.id, lifeOf(it)])), d = SALE_ON ? SALE_DAYS : SOON_DAYS;
   const soon = all.filter(it => isGone(it) || (L[it.id] && L[it.id].dOut <= d)).sort((a, b) => (isGone(b) - isGone(a)) || ((L[a.id]?.dOut ?? -999) - (L[b.id]?.dOut ?? -999)));
   return `<div class="group soon soon1"><h3><span>なくなりそう<small>あと${d}日以内・${soon.length}品</small></span><button type="button" class="salesw" role="switch" aria-checked="${SALE_ON}" data-act="salesw"><i></i>セール中</button></h3>${soon.length ? `<ul class="list">${soon.map(it => itemRow(it, true)).join("")}</ul>` : `<p class="note" style="padding:0 6px">あと${d}日以内になくなる品目はありません。</p>`}</div>`; }
