@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v598';
+  var CACHE = 'matome-v599';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '598', updOff = false, updLast = 0, updNew = false;
+  var SVER = '599', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -747,14 +747,14 @@
   //   日々記録帳・作品鑑賞帳・さんぽっどキャスト・スクワットニュースは、もともとこの形。旅のしおりは、ボタンの後ろの帯をなくして、後ろの画面を透かす
   // 2026-12-13（本人の希望・電話アプリの画像）: 上の縁の位置は変えずに、下へ大きく（高さ48px → 62px）。下のすき間は ホームバーの高さ−14px（iPhone 13 mini で20px）
   var BQ = 'max(8px,calc(env(safe-area-inset-bottom,0px) - 20px))', BX = '8px', BH = '52px';
-  var CIRC = function (box, cir, pill) { return box + '{bottom:@Q;height:@H}' + cir.split(',').map(function (c) { return box + ' ' + c; }).join(',') + '{width:@H;height:@H}' + cir.split(',').map(function (c) { return box + ' ' + c + ' svg'; }).join(',') + '{width:25px;height:25px}' + (pill ? box + ' ' + pill + '{height:@H}' : ''); };
+  var CIRC = function (box, cir, pill, side) { return box + '{bottom:@Q;height:@H' + (side === 'r' ? ';right:@X' : ';left:@X;right:@X') + '}' + cir.split(',').map(function (c) { return box + ' ' + c; }).join(',') + '{width:@H;height:@H}' + cir.split(',').map(function (c) { return box + ' ' + c + ' svg'; }).join(',') + '{width:25px;height:25px}' + (pill ? box + ' ' + pill + '{height:@H}' : ''); };
   var BTM = {
     hibi: CIRC('#bar', '.cir', '.qp'),
     sakuhin: CIRC('#qForm', '.qside', '.qpill'),
     squat: CIRC('#qbar', '.cir', '.qp'),
-    sanpo: CIRC('#fab', '.cir', ''),
+    sanpo: CIRC('#fab', '.cir', '', 'r'),
     shomo: '#cdock{left:@X;right:@X;bottom:@Q;height:@H}#cdock .cds,#cdock .cda{width:@H;height:@H}#cdock .cds svg{width:25px;height:25px}#cdock .cda svg{width:28px;height:28px}#cdock .cdw{height:@H;padding:4px}#cdock .cdw button{height:44px;min-width:44px}#cdock nav{height:@H}',
-    kondate: '#fabs{left:@X;bottom:@Q;padding:4px}#fabs .fab,#fabs .fab2{height:44px;width:56px}#fabs .fabtoday{width:66px}#fabs svg{width:25px;height:25px}#tabs{right:@X;bottom:@Q;padding:4px}#tabs button{height:44px;min-height:44px;min-width:60px}',
+    kondate: '.calbar{height:@H;margin:3px -6px 0}.calbar .calpill{height:@H}.calbar .calacts button{height:@H;width:50px}#fabs{left:@X;bottom:@Q;padding:4px}#fabs .fab,#fabs .fab2{height:44px;width:56px}#fabs .fabtoday{width:66px}#fabs svg{width:25px;height:25px}#tabs{right:@X;bottom:@Q;padding:4px}#tabs button{height:44px;min-height:44px;min-width:60px}',
     // 家計予算帳（2026-12-13 本人の希望）: 右下はトップ・ライフ（献立買物帳の献立・台所と同じ形）、左下は「今月」と「！」。月の ‹ › は上の段の ‹ › で兼ねる。「実績・予算」は月の枠の外に月と同じくらいの字で
     kakeibo: 'nav.tabs.bottom{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;left:auto;right:@X;width:auto;max-width:none;transform:none;bottom:@Q;padding:4px;height:@H;box-sizing:border-box;grid-template-columns:repeat(2,62px);gap:0}nav.tabs.bottom::before{left:0;right:0;top:0;bottom:0;border-radius:999px}nav.tabs.bottom button{height:44px;min-height:44px;width:62px;padding:2px 0;border-radius:999px}' +
       '#kfabs{position:fixed;left:@X;bottom:@Q;z-index:9;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16)}#kfabs[hidden],#kfabs [hidden]{display:none}' +
