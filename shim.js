@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v688';
+  var CACHE = 'matome-v689';
   try {
     var rc = window.caches;
     if (rc) {
@@ -567,7 +567,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '688', updOff = false, updLast = 0, updNew = false;
+  var SVER = '689', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -896,7 +896,8 @@
     // 画面の左のすきま（余白）も、動く画面と一緒に塗る。塗らないと、左はしに前の画面が最後まで残って見える（本人の指摘）
     //   上のすきま（上の段と画面の間）も同じく塗る。塗らないと、暗くなる画面との間に横線の境目が見える（本人の指摘）。ぼかした影も上にはみ出して線に見えたので使わない
     var L = Math.max(0, Math.round(A ? r.left - aR.left : r.left)), T = Math.max(0, Math.round(A ? r.top - aR.top : r.top)), ext = '-' + L + 'px 0 0 0 #f2f2f7,0 -' + T + 'px 0 0 #f2f2f7,-' + L + 'px -' + T + 'px 0 0 #f2f2f7', sh0 = ext, sh1 = ext;
-    var o = { duration: 380, easing: 'cubic-bezier(.25,.85,.3,1)', fill: 'both' }, a, b;
+    // 2026-12-14（本人の希望）: 戻るときは、iPhone の戻る動きに近い速さの変わり方（最初に飛ばず、なめらかに速く出て、ゆっくり止まる）
+    var o = d > 0 ? { duration: 380, easing: 'cubic-bezier(.25,.85,.3,1)', fill: 'both' } : { duration: 400, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }, a, b;
     // 2026-12-14: 影（左と上のすきまを塗るもの）は動かさない値なので、動きには入れず、見た目に直接付ける。動きに影を入れると、
     //   iPhoneでは画面の動きが別の係（画面を描く係）に回らず、次の画面を作っている間カクついた。動きは横の位置だけにする
     E.style.boxShadow = ext; if (d < 0) C.style.boxShadow = ext;
