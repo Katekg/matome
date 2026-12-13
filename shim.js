@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v573';
+  var CACHE = 'matome-v574';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '573', updOff = false, updLast = 0, updNew = false;
+  var SVER = '574', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1622,9 +1622,9 @@
       OPEN.split(',').map(function (s) { return 'html:not(.pc) ' + s; }).join(',') + '{animation:mtShIn .42s cubic-bezier(.32,.72,0,1)!important}' +
       'html:not(.pc) dialog[open]:not(#big)::backdrop,html:not(.pc) .sheet-wrap:not([hidden]) > .sheet-bg,html:not(.pc) #sheet:not([hidden]) > .sheet-bg{animation:mtShBg .3s ease-out}' +
       'html:not(.pc) .modal.on,html:not(.pc) .ov:not([hidden]){animation:mtShBc .3s ease-out}' +
-      P + '{border-top-left-radius:34px!important;border-top-right-radius:34px!important;padding-top:66px!important}' +
+      P + '{border-top-left-radius:34px!important;border-top-right-radius:34px!important;padding-top:0!important}' +
       P + ' > .sheet-grip,' + P + ' > .grab{display:none!important}' +
-      '.mtShX{display:none}html:not(.pc) .mtShP > .mtShX' + TN + '{position:sticky;top:12px;z-index:30;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-width:0;min-height:0;margin:-54px 0 10px -6px;padding:0;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.1);box-shadow:0 2px 10px rgba(0,0,0,.12);color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+      '.mtShX{display:none}html:not(.pc) .mtShP > .mtShX' + TN + '{position:sticky;top:12px;z-index:30;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-width:0;min-height:0;margin:12px 0 10px -6px;padding:0;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.1);box-shadow:0 2px 10px rgba(0,0,0,.12);color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
       'html:not(.pc) .mtShP > .mtShX' + TN + ':active{opacity:1!important;background:#fff!important}.mtShX svg{width:19px;height:19px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none;transition:opacity .25s}.mtShX.dn svg{opacity:.2;transition:opacity .12s}';
     if (CLS) {
       var L = CLS.split(','), IN = function (s) { return L.map(function (x) { return P + ' ' + s.replace(/@/g, x.trim()); }).join(','); };
