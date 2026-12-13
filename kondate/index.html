@@ -1142,6 +1142,16 @@ html.pc body:has(#mtUpd) #planBar { bottom: 72px; }
 #app .daycard .dbox > .tag:not(#_):not(#_) { grid-column: 2; }
 .daycard .dbox .dt .dmk { display: inline-block; width: 1.35em; font-style: normal; text-align: left; }
 .subk { color: var(--accent); font-size: .72rem; font-weight: 700; white-space: nowrap; }
+
+/* 2026-12-13: 「何人分で始めますか？」の2つのボタン。はじめる＝青く塗る（主のボタン）、やめる＝灰色（純正アプリの形）。前は主のボタンが灰色・やめるが青い枠で逆に見えていた */
+#svGo:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: #007aff !important; color: #fff !important; border-color: transparent !important; }
+#svNo:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: rgb(236 238 243) !important; color: #007aff !important; border-color: transparent !important; }
+/* 2026-12-13: 調理前の材料の確認は、メモアプリの一覧のように1枚の白い枠にまとめ、行の間を詰める（本人の希望）。区切り線は文字の位置から右へ */
+.cprep .plist .list.pcks:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: block; gap: 0; background: var(--surface); border-radius: 16px; padding: 0 0 0 14px; overflow: hidden; }
+.cprep li.pck:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: transparent; border-radius: 0; padding: 8px 14px 8px 0; gap: 4px; border: 0; border-top: .5px solid var(--line); }
+.cprep li.pck:first-child:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { border-top: 0; }
+.cprep .pother:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 0 14px; }
+.cprep ul.pother li:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 7px 0; }
 </style>
 </head>
 <body>
@@ -5585,7 +5595,7 @@ function askServings(cooks, d, m) {
   const draw = () => {
     openSheet(`<h2>何人分で始めますか？</h2><p class="note">献立の人数（作り置きの分も含む）を入れています。材料と手順の分量を、この人数で計算し直して表示します。ご飯は、炊く量（合）で出しています。</p>
       <ul class="list">${cooks.map((c, i) => `<li><span class="nm"><b>${esc(c.r.title)}</b><small>${esc(noteOf(c, i))}</small>${c.p && orphanLo(c.p) ? `<small style="color:var(--alert);font-weight:700">作り置きの元を作っていないので、今作る</small>` : ""}${c.p && !isSik(c.p) && !rice[i] && restDish(c.r) ? `<small style="color:var(--alert);font-weight:700">🌙 一晩おくので今回は食べない（${(c.chain || []).filter(x => x.lo).map(x => `${dayName(x.date)}の${MEAL_LABEL[x.meal]}`).join("・") || "次の食事"}から）</small>` : ""}<small>元のレシピは${esc(c.r.servings || 2)}人分</small></span><span class="row" style="flex:none;gap:6px"><button class="chip" data-dec="${i}" ${ns[i] <= (rice[i] ? .5 : 1) ? "disabled" : ""}>−</button><b>${rice[i] ? fmtGo(ns[i]) : `${nf(ns[i])}人分`}</b><button class="chip" data-inc="${i}" ${ns[i] >= (rice[i] ? 3.5 : 20) ? "disabled" : ""}>＋</button></span></li>`).join("")}</ul>
-      <div class="grid2"><button class="btn" id="svGo">この人数ではじめる</button><button class="btn ghost" id="svNo">やめる</button></div>`);
+      <div class="grid2 svbtns"><button class="btn" id="svGo">この人数ではじめる</button><button class="btn" id="svNo">やめる</button></div>`);
     document.querySelectorAll("#sheetBody [data-dec]").forEach(b => b.onclick = () => { const i = +b.dataset.dec; ns[i] = Math.max(rice[i] ? .5 : 1, ns[i] - (rice[i] ? .25 : 1)); draw(); });
     document.querySelectorAll("#sheetBody [data-inc]").forEach(b => b.onclick = () => { const i = +b.dataset.inc; ns[i] = Math.min(rice[i] ? RICE_MAX() : 20, ns[i] + (rice[i] ? .25 : 1)); draw(); });
     $("svNo").onclick = () => openSlot(d, m);
@@ -5946,6 +5956,8 @@ function drawPrep() {
     return `<li class="pck"><div class="pckh"><b>${esc(subPlain(i.st) || i.show || i.name)}</b><span class="puse">${amtHtml(fracFirst(cmAmt(row.s.name, total(row.s.name, i.amts, row.s.qty))))}</span></div>
       <div class="pck3"><span class="pc pin${/[（(]約?\d/.test(v != null ? v : row.after || "") ? " pg" : ""}"><small>残り</small>${qtyBox(v != null ? v : row.after, "q pq", i.ri, row.s.name)}</span></div></li>`; };
   const otherHtml = i => { if (i.st.st === "skip") return ""; const lb = i.st.st === "skip" ? "在庫に無いので省く" : subNote(i), amt = i.amts.length > 1 ? i.amts.join("＋") : i.amts[0] || "";
+    // 2026-12-13: 代用は、代用した後の材料と量だけ（青い「代用」を添える）。材料一覧の画面と同じ（本人の希望）
+    if (!done && i.st.st === "sub" && !subPlain(i.st)) return subRows(i.name, sumAmounts(i.amts) || i.amts[0], amt).map(o => { const st = matchStock(o.name); return `<li><span><b>${esc(o.name)}</b> <span class="subk">代用</span> ${esc(o.qty)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${st ? `在庫 ${esc(st.qty || "なし")}` : ""}</small></li>`; }).join("");
     return `<li${i.st.st === "skip" ? ` class="pskp"` : ""}><span><b>${esc(subPlain(i.st) || i.show || i.name)}</b> ${i.st.st === "skip" ? `<s>${esc(amt)}</s>` : esc(amt)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${done && i.st.st !== "skip" ? "調理済み" : lb ? esc(lb) : i.s ? `在庫 ${esc(i.s.qty || "なし")}` : "在庫なし"}</small></li>`; };
   $("cStep").innerHTML = `<div class="cprep" id="cprep">${CK.d ? riceNote(CK.d, CK.m) : ""}<h3>${done ? "使った材料（振り返り）" : "材料の確認"}</h3>
     <p class="note">${done ? "この食事は調理済みです。在庫はもう引いてあるので、ここでは引きません。手順を振り返れます。" : "残りが違っていたら直してください。"}</p>
