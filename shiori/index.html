@@ -652,7 +652,6 @@ function render() {
   var nm = now.getHours() * 60 + now.getMinutes();
   if (!autoDone) { autoDone = true; autoDeep(); }
   deep = null;   // 2026-12-12：まとまりに分けず、その日の予定を最初から全部出す（全体の流れを見たい。本人）
-  if (deep) day = deep.day;
   document.documentElement.classList.toggle('roomy', !isPc() && all.some(function (d) { return groups(d); }));
   if (all.indexOf(day) < 0) day = all.indexOf(today) >= 0 ? today : all[0];
   $('title').textContent = S.trip.title;
@@ -685,27 +684,6 @@ function render() {
   paneDraw();
 }
 // 1日分の予定の並び（スマホ版は選んだ日だけ、パソコン版は全部の日を横に並べる）
-// 1枚目：その日のまとまりを並べた全体の画面
-function overHtml(g, d, today, nm) {
-  var nxDone = false;
-  return '<div class="ov' + (g.length >= 7 ? ' n5 n7' : g.length >= 5 ? ' n5' : '') + '">' + g.map(function (x, i) {
-    var a = mins(x.items[0].start), b = mins(x.items[x.items.length - 1].end);
-    var past = d < today || (d === today && b <= nm), on = d === today && a <= nm && nm < b, nx = d === today && !on && !past && !nxDone, tip = '';
-    if (on) {
-      var cur = x.items.filter(function (e) { return mins(e.start) <= nm && nm < mins(e.end); })[0], nxt = x.items.filter(function (e) { return mins(e.start) > nm; })[0];
-      tip = cur ? 'いま：' + parts(cur.title).name + '（残り' + span(mins(cur.end) - nm) + '）' : nxt ? 'つぎ：' + parts(nxt.title).name + '（' + clock(mins(nxt.start)) + 'から）' : '';
-      nxDone = true;
-    } else if (nx) { tip = 'つぎ：' + clock(a) + 'から'; nxDone = true; }
-    return '<button class="blk' + (past ? ' past' : '') + (on ? ' now' : '') + (nx ? ' nx' : '') + '" data-g="' + i + '" data-gday="' + d + '"><div class="bh"><b>' + esc(x.name) + '</b><small>' + clock(a) + '〜' + clock(b) + '</small></div>' +
-      (x.desc ? '<div class="bd">' + esc(x.desc) + '</div>' : '') + (tip ? '<div class="bn">' + esc(tip) + '</div>' : '') + '</button>';
-  }).join('') + '</div>';
-}
-// 2枚目：まとまりの中の詳しい予定（右へなぞるか、‹ で全体の画面に戻る）
-function deepHtml(x, d, today, nm) {
-  var a = mins(x.items[0].start), b = mins(x.items[x.items.length - 1].end);
-  return '<div class="dv"><div class="dvh"><button class="bk" data-back="1" aria-label="全体の画面に戻る">‹</button><b>' + esc(x.name) + '</b><small>' + clock(a) + '〜' + clock(b) + '</small></div>' +
-    '<div class="dvl">' + dayHtml(d, today, nm, x.items) + '</div></div>';
-}
 function dayHtml(day, today, nm, only) {
   var list = only || S.events.filter(function (e) { return e.day === day; });
   var nextDone = false, out = '', shown = null, heads = {}, lineDone = !!only, nowLine = '<div class="nowl"><span>' + clock(nm) + '</span></div>';
@@ -1306,6 +1284,9 @@ function wear(x) {
 }
 function loadWx(force) {
   if (!hasWx() || window.SAMPLE || (!force && wx && Date.now() - wx.at < 3 * 36e5)) return;
+  // 2026-12-14: 旅が終わったあとや、始まるのが15日より先なら、天気の予報（16日先まで）は出ないので読まない
+  var td0 = new Date(), td = td0.getFullYear() + '-' + pad(td0.getMonth() + 1) + '-' + pad(td0.getDate()), ds0 = days();
+  if (!ds0.length || ds0[ds0.length - 1] < td || (new Date(ds0[0] + 'T00:00:00') - new Date(td + 'T00:00:00')) / 864e5 > 15) return;
   var url = 'https://api.open-meteo.com/v1/forecast?latitude=33.087&longitude=129.787&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=16';
   fetch(url).then(function (r) { return r.json(); }).then(function (j) {
     var d = j.daily, out = {};
@@ -1829,7 +1810,14 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 // 1分ごとに「今」の印を直す。ただしスクロール中・直後は描き直さない（2026-12-13 本人の指摘：カクつく・頭に戻る）
 var lastScrollT = 0; document.addEventListener('scroll', function () { lastScrollT = Date.now(); }, { capture: true, passive: true });
-setInterval(function () { if (Date.now() - lastScrollT < 3000 || $('dlg').open) return; render(); }, 60000);
+// 2026-12-14: 裏に回っているとき・しおりの画面でないとき・旅の日でないときは描き直さない（むだな計算）。日付が変わったときは1回だけ描き直す
+var lastRenderDay = '';
+setInterval(function () {
+  if (document.hidden || !S || Date.now() - lastScrollT < 3000 || $('dlg').open) return;
+  var n = new Date(), td = n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate());
+  if (td === lastRenderDay && (view !== 'shiori' || days().indexOf(td) < 0)) return;
+  lastRenderDay = td; render();
+}, 60000);
 
 // パソコン版の見え方。上の小さいアイコン（スマホ・パソコン）で切り替える。選んだ方を端末に覚え、選んでいなければ画面の幅（900px以上でパソコン版）で決める
 function layoutMode() { var v = null; try { v = localStorage.getItem('shioriLayout'); } catch (e) {} return v === 'pc' || v === 'sp' ? v : (window.innerWidth >= 900 ? 'pc' : 'sp'); }
@@ -1848,16 +1836,6 @@ applyLayout();
 // 2026-12-09: ここで shiori/version.txt（27）と VER（32）を比べていたため、更新しても「新しい版があります」が出続けていた。
 // 古い版の画面のために shiori/version.txt は 32 のままにし、ここでは確かめない（VER も shiori/version.txt も、もう上げなくてよい）
 var VER = '37';
-var lastCheck = 0;
-function checkUpdate() {
-  return;
-  if (Date.now() - lastCheck < 60000) return;   // 確かめるのは1分に1回まで
-  lastCheck = Date.now();
-  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.text() : ''; })
-    .then(function (v) { if (v.trim()) $('update').hidden = v.trim() === VER; })
-    .catch(function () {});
-}
 $('update').onclick = function () {
   var b = $('update');
   b.textContent = '更新中…';
@@ -1865,11 +1843,6 @@ $('update').onclick = function () {
   if (!window.caches) return done();
   caches.keys().then(function (names) { return Promise.all(names.map(function (n) { return caches.delete(n); })); }).then(done, done);
 };
-checkUpdate();
-document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
-// パソコンでは開いたまま裏に回らないことが多いので、窓に戻ったときと、画面に出ている間は5分ごとにも確かめる
-window.addEventListener('focus', checkUpdate);
-setInterval(function () { if (document.visibilityState === 'visible') checkUpdate(); }, 5 * 60 * 1000);
 </script>
 </body>
 </html>

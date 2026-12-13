@@ -428,7 +428,6 @@ function go(v) {
   view = v; VIEWS.forEach(function (x) { $(x).hidden = x !== v; });
   document.body.classList.toggle('rt', v === 'route');   // 散歩のルートは1画面に固定する
   if (v === 'route') openRoute(); else stopPos();
-  if (v === 'pod') aplFind();
   $('back').hidden = v === 'box';
   $('ttl').textContent = TITLES[v] || 'ニュースとレーニング';
   $('scr').scrollTop = 0;
@@ -498,7 +497,6 @@ function paintHeads() {
   head('pod', np, busyRefresh, D.settings && D.settings.refreshedAt, D.feedOn === false ? '<button class="btn" data-h="watch">Apple Podcast とつなぐ</button>' : updBtn('ep', busyRefresh) || podBtn(), '回');
   if (y.ready) head('yt', ny, busyYt, y.builtAt, y.url ? updBtn('yt', busyYt) || '<a class="btn" href="' + esc(y.url) + '" target="_blank" rel="noopener">YouTube で聞く</a>' : '<button class="btn" data-h="fill">再生リストを作る</button>', '動画');
   else document.querySelector('#yt .ihead').innerHTML = y.mine === false ? '<div class="card sq"><h2>YouTubeは、いまは 🧑🏻 の分だけです</h2><p>サーバーが 🧑🏻 のYouTubeアカウントとして動いているためです。ポッドキャストと好み診断は、同じように使えます。</p></div>' : takeoutCard(y, true);
-  document.querySelector('#arch .ihead').innerHTML = '<p class="upd">アーカイブしたものです。右から左になぞると、一覧に戻ります。</p>';
 }
 function paint() {
   if (!D) return;
@@ -507,12 +505,11 @@ function paint() {
   var ls = function (id, html, none) { document.querySelector('#' + id + ' .mls').innerHTML = html || (none ? '<p class="msg">' + none + '</p>' : ''); };
   ls('pod', sorted(D.eps).map(function (e) { return rowHtml('ep', e); }).join(''), '');
   ls('yt', sorted((D.yt && D.yt.videos) || []).map(function (v) { return rowHtml('yt', v); }).join(''), '');
-  ls('arch', sorted((D.arch || []).map(function (x) { return { at: x.at, k: 'ep', x: x }; }).concat(((D.yt && D.yt.arch) || []).map(function (x) { return { at: x.at, k: 'yt', x: x }; }))).map(function (o) { return rowHtml(o.k, o.x); }).join(''), 'アーカイブしたものはありません');
   $('subs').innerHTML = D.shows.length ? D.shows.map(function (s) {
     return '<div class="show"><img src="' + esc(s.art) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><div>' + esc(s.name) + '<span>' + esc(fieldName(s.field)) + '</span></div><button data-unsub="' + esc(s.id) + '">外す</button></div>';
   }).join('') : '<p class="msg">まだありません。「番組をさがす」か、一覧の番組を押して「次も聞く」で足せます。</p>';
   $('subSub').textContent = D.shows.length ? D.shows.length + '番組' : '';
-  aplFind(); paintPl();
+  paintPl();
 }
 // ===== 左右になぞる（メールと同じ）=====
 // 左→右：聞いた／まだ、の切り替え（一覧には残る）。右→左：いまいち（アーカイブへしまい、出る回数を下げる）。途中で止めるとボタンが残り、大きくなぞるとその場でしまう
@@ -616,10 +613,6 @@ function openItem(k, x) {   // 2026-12-12: 押したときは説明を見るだ�
   openOv('<div class="dhd"><img src="' + (yt ? 'https://i.ytimg.com/vi/' + esc(x.id) + '/mqdefault.jpg' : esc(x.art)) + '" alt="" referrerpolicy="no-referrer"><div><b>' + esc(x.title) + '</b><span>' + esc([yt ? x.ch : x.show, mins(x.sec)].filter(Boolean).join('・')) + '</span></div></div>' +
     '<p class="dab">' + (x.about ? esc(x.about) : '説明はありません。') + '</p>');
 }
-function ytDown(v) {   // しまって、「元に戻す」が消えてから、評価もサーバーへ送る
-  var was = v.st || ''; setSt('yt', v, isHeard(v) ? 'archh' : 'arch');
-  toastUndo('アーカイブしました。こういう動画は減らします', '元に戻す', function () { setSt('yt', v, was); }, function () { v.rate = -1; lsSet('data', D); api('ytRate', [v.id, -1]).catch(function () { toast('保存できませんでした'); }); });
-}
 // 一覧の上の「…」と「集める」
 function headMenu(yt) {
   var s = openOv('<h2>' + (yt ? 'YouTube' : 'Apple Podcast') + '</h2>' +
@@ -653,36 +646,7 @@ function whenText(d) {
   var t = new Date(), n = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(y, m - 1, x)) / 86400000);
   return n <= 0 ? '今日' : n === 1 ? '昨日' : n < 7 ? n + '日前' : (y === t.getFullYear() ? '' : y + '年') + m + '月' + x + '日';
 }
-// 2026-12-11: 「Appleで開く」で、おすすめの回のページを直接開く（番組のページだと、そこで回を探し直すことになるため）。
-// Apple の番組の情報から、音のファイルの場所か回の名前が同じ物を探して番号を覚える。押してから調べると iPhone が開くのを止めるので、一覧を開いたときに先に調べておく。
-var APL = lsGet('apl', {}), aplBusy = false;   // {回のid: {n: Apple の回の番号（見つからないときは 0）, at: 調べた時刻}}
-function aplUrl(e) { var a = APL[e.id]; return 'https://podcasts.apple.com/jp/podcast/id' + e.showId + (a && a.n ? '?i=' + a.n : ''); }
-function aplNorm(t) { return String(t || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase(); }
-function aplFind() {
-  if (aplBusy || view !== 'pod' || !D) return;
-  var need = {};
-  D.eps.forEach(function (e) {
-    var a = APL[e.id];
-    if (!/^\d{6,}$/.test(String(e.showId || '')) || (a && (a.n || Date.now() - a.at < 12 * 3600000))) return;   // 見つからなかった回は、半日たったら調べ直す
-    (need[e.showId] = need[e.showId] || []).push(e);
-  });
-  var ids = Object.keys(need); if (!ids.length) return;
-  aplBusy = true;
-  var next = function () {
-    var id = ids.shift();
-    if (!id) { aplBusy = false; var keep = {}; D.eps.forEach(function (e) { if (APL[e.id]) keep[e.id] = APL[e.id]; }); APL = keep; lsSet('apl', APL); aplFind(); return; }   // 調べている間に一覧が新しくなっていたら、その分も調べる
-    fetch('https://itunes.apple.com/lookup?id=' + id + '&country=jp&entity=podcastEpisode&limit=50').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
-      var list = (j.results || []).filter(function (x) { return x.wrapperType === 'podcastEpisode'; });
-      need[id].forEach(function (e) {
-        var hit = list.filter(function (x) { return x.episodeUrl === e.url; })[0] || list.filter(function (x) { return aplNorm(x.trackName).slice(0, 180) === aplNorm(e.title).slice(0, 180); })[0];
-        APL[e.id] = { n: hit ? hit.trackId : 0, at: Date.now() };
-      });
-      lsSet('apl', APL);
-      setTimeout(next, 250);
-    }).catch(function () { aplBusy = false; });   // 電波がない・混んでいるときはやめて、次に開いたときに調べ直す。それまでは番組のページを開く
-  };
-  next();
-}
+try { localStorage.removeItem('apl'); } catch (e) { }   // 2026-12-14: Apple の回の番号を調べていた（使う所がなかったのでやめた）。ためていた分を消す
 function takeoutCard(y, first) {
   return '<div class="card sq"><h2>' + (first ? 'YouTubeの好みを読み込む' : '好みを読み込み直す') + '</h2>' +
     (first ? '<p>ふだん使うYouTubeのチャンネルの「登録チャンネル」と「再生履歴」から好みをつかみ、流し聞き向きの動画を集めた再生リストを自動で作ります。見るのはYouTubeアプリです。</p>' : '') +
@@ -927,7 +891,7 @@ A.addEventListener('error', function () {
 A.addEventListener('timeupdate', function () {
   if (!cur) return;
   var t = A.currentTime, d = A.duration;
-  if (!seeking) paintTime();
+  if (!seeking && !$('np').hidden && !document.hidden) paintTime();
   if (Date.now() - lastSave > 5000) { lastSave = Date.now(); pos[cur.id] = Math.floor(t); lsSet('pos', pos); state(); }
   if (d && isFinite(d) && t / d > 0.85) markDone();
 });
@@ -937,7 +901,7 @@ function paintPl() { var sb = !!cur && isSub(cur); $('plSub').textContent = (sb 
 $('pp').onclick = $('mpp').onclick = toggle;
 $('mnx').onclick = function () { next(false); };
 // 再生の画面。後ろを押す・下へ引く（shim の sheetSwipe が「後ろを押した」ことにする）・Esc で閉じる
-function npOpen(on) { $('np').hidden = !on; document.body.classList.toggle('npo', !!on); }
+function npOpen(on) { $('np').hidden = !on; document.body.classList.toggle('npo', !!on); if (on) paintTime(); }
 $('plOpen').onclick = function () { npOpen(true); };
 $('np').addEventListener('click', function (e) { if (e.target === this) npOpen(false); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') npOpen(false); });

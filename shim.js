@@ -41,23 +41,8 @@
   var PCMIN = APP === 'home' ? 700 : 1100, pcWant = false, pcBarOff = false, pcBarGone = false, pcBarT = 0;
   try { pcBarOff = window.sessionStorage.getItem('mtPcBarOff') === '1'; } catch (e) { }
   function pcNarrow() { return window.innerWidth < PCMIN; }
-  function pcBar() {
-    var b0 = document.getElementById('mtPcBar'); if (b0) b0.remove(); return;   // 2026-12-09: 細い画面では切り替えの印ごと隠すことにしたので、この帯は出さない（下は残してあるだけ）
-    var b = document.getElementById('mtPcBar'), show = pcWant && pcNarrow() && !pcBarOff && !pcBarGone && !document.getElementById('mtUpd');
-    if (!show) { if (b) b.remove(); return; }
-    if (b || !document.body) return;
-    b = document.createElement('div'); b.id = 'mtPcBar'; b.setAttribute('role', 'status');
-    b.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99995;box-sizing:border-box;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:14px;background:#2c2b3a;color:#fff;font:600 12px/1.35 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent';
-    b.innerHTML = '<span style="flex:1">画面が細いので、スマホ版の形で出しています</span><button type="button" data-a="sp" style="flex:none;border:0;margin:0;border-radius:10px;padding:9px 11px;font:inherit;background:#fff;color:#2c2b3a;cursor:pointer;white-space:nowrap">スマホ版にする</button><button type="button" data-a="x" aria-label="閉じる" style="flex:none;border:0;margin:0;background:none;color:#fff;font:inherit;font-size:15px;padding:9px 8px;cursor:pointer">✕</button>';
-    b.addEventListener('click', function (e) {
-      var t = e.target.closest('button'); if (!t) return;
-      if (t.getAttribute('data-a') === 'sp') { var x = document.querySelector('.layb[data-lay="sp"]'); if (x) x.click(); else { pcWant = false; } }
-      else { pcBarOff = true; try { window.sessionStorage.setItem('mtPcBarOff', '1'); } catch (er) { } }
-      setTimeout(pcBar, 0);
-    });
-    document.body.appendChild(b);
-    clearTimeout(pcBarT); pcBarT = setTimeout(function () { pcBarGone = true; pcBar(); }, 7000);   // 上の段を隠し続けないよう、7秒で消える（パソコン版の印を押し直すと、また出る）
-  }
+  // 2026-12-09: 細い画面では切り替えの印ごと隠すことにしたので、「スマホ版の形で出しています」の帯は出さない（残っていたら消すだけ）
+  function pcBar() { var b0 = document.getElementById('mtPcBar'); if (b0) b0.remove(); }
   document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.layb[data-lay="pc"]')) { pcBarGone = false; setTimeout(pcBar, 0); } }, true);
   try {
     var CL = document.documentElement.classList, clT = CL.toggle, clA = CL.add;
@@ -136,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v703';
+  var CACHE = 'matome-v704';
   try {
     var rc = window.caches;
     if (rc) {
@@ -568,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '703', updOff = false, updLast = 0, updNew = false;
+  var SVER = '704', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1259,6 +1244,7 @@
       // 切り替えアイコンが画面の隅に固定されているアプリ（家計のスマホ版）では、重ならないようにそのすぐ右に置く
       var pos = getComputedStyle(box).position, st = btn.style;
       btn.classList.toggle('mt-ld', !!document.querySelector('#staleBadge,#staleBn:not([hidden])') && Date.now() - preAt0 > 20 * 60e3);
+      if (!document.documentElement.classList.contains('pc')) return;   // 2026-12-14: スマホでは #mtHome を隠しているので、位置を測らない（むだな計算）
       if ((pos === 'absolute' || pos === 'fixed') && pcNarrow()) {   // 2026-12-09: 細い画面では切り替えの印を隠したので、その場所（上の段）に顔の印を置く
         var cs = getComputedStyle(box);
         st.position = pos; st.left = cs.left; st.right = cs.right; st.top = cs.top; st.bottom = cs.bottom; st.transform = /%$/.test(cs.top) ? 'translateY(-50%)' : ''; st.zIndex = '5'; st.marginRight = '0'; st.background = 'rgba(127,127,127,.14)'; st.boxShadow = ''; st.color = 'inherit';
@@ -1761,19 +1747,9 @@
   //   ×は各アプリの「背景を押して閉じる」と同じ動き（入力中なら確かめる）。下の「閉じる」は×と同じなので出さない
 
   // 2026-12-13：時計の所を透明（black-translucent）にしたら、iPhoneが画面の高さを時計の分だけ短く測り、下に固定したボタンが浮いた。
-  //   ホーム画面から開いたときだけ、足りない分（--mtSB）を下げる。測った数は「…」の版の下に小さく出す（実物で確かめるため）
-  function envPx(side) { try { var p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-' + side + ',0px)'; document.body.appendChild(p); var h = p.offsetHeight; p.remove(); return h; } catch (e) { return 0; } }
   // 2026-12-13：iOS 26 の不具合。ホーム画面から開くと、アプリが描ける場所が時計の分だけ短くなる（下のボタンが浮く）。
   //   ページの高さを画面いっぱい（100vh）にすると、iOSが描ける場所を画面の下まで広げ直す（github.com/LivingSparks10/ios-pwa-status-bar-gap）
   (function () { var st = document.createElement('style'); st.id = 'mtVhFix'; st.textContent = '@media (display-mode: standalone),(display-mode: fullscreen){html{height:100vh!important}}'; (document.head || document.documentElement).appendChild(st); })();
-  function sbFix() {
-    try {
-      var sa = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches), port = window.innerHeight > window.innerWidth;
-      var g = sa && port ? Math.round(screen.height - window.innerHeight) : 0;
-      document.documentElement.style.setProperty('--mtSB', (g >= 20 && g <= 80 ? g : 0) + 'px');
-    } catch (e) { }
-  }
-  function scrInfo() { var g = getComputedStyle(document.documentElement).getPropertyValue('--mtSB').trim(); return '画面 ' + screen.height + '・中 ' + window.innerHeight + '・上 ' + envPx('top') + '・下 ' + envPx('bottom') + '・補正 ' + (g || '0px') + '・スク ' + Math.round(window.scrollY) + ['#app', '#view', '.cpgrid', '.monthnav', 'section.ios', '.tabs'].map(function (q) { var e = document.querySelector(q); if (!e) return ''; var r = e.getBoundingClientRect(), c = getComputedStyle(e); return '・' + q.replace(/[#.]/g, '').slice(0, 5) + ' ' + Math.round(r.top) + '/' + Math.round(r.height) + (q === '#app' ? ' mt' + parseInt(c.marginTop) + ' pt' + parseInt(c.paddingTop) : ''); }).join('') + '・子 ' + (function () { var a = document.getElementById('app'); return a ? [].slice.call(a.children).map(function (e) { var r = e.getBoundingClientRect(); return (e.id || e.className || '').toString().slice(0, 6) + Math.round(r.top) + '/' + Math.round(r.height); }).join(',') : '-'; })() + '・bf ' + (function () { var e = document.querySelector('#app'); return e ? getComputedStyle(e, '::before').height : '-'; })() + '・b pt' + parseInt(getComputedStyle(document.body).paddingTop) + ' h' + document.documentElement.scrollHeight; }
   function sheetLook() {
     var OPEN = 'dialog[open]:not(#big):not(.mtShC),.sheet-wrap:not([hidden]):not(.top):not(.mtShC) > .sheet,#sheet:not([hidden]):not(.mtShC) > .sheet-body,.modal.on:not(.mtShC) > .sheet,.ov:not([hidden]):not(.mtShC) > .sheet';
     var CLS = {
@@ -1938,7 +1914,7 @@
   //   新しい中身がそろうまで隠して、まとめてふわっと出す。チェックを付けたなど、同じ画面の書き直し（中身の始まりが同じ）や、入力中は何もしない
   function fadeNav() {
     if (!window.matchMedia || matchMedia('(prefers-reduced-motion:reduce)').matches || !document.body || !document.body.animate) return;
-    var armT = 0, last = 0, held = [], snap = null;
+    var armT = 0, held = [], snap = null;
     // 押した瞬間（アプリが画面を変える前）に、大きな入れ物が見えているかを覚えておく（ページ全体の印で画面を切り替えるアプリのため）
     function boxes() { var out = [], k = document.body.children; for (var i = 0; i < k.length; i++) { var e = k[i]; if (/^mt/.test(e.id || '') || /^(SCRIPT|STYLE|LINK)$/.test(e.tagName)) continue; out.push(e); var k2 = e.children; for (var j = 0; j < k2.length && j < 40; j++) out.push(k2[j]); } return out; }
     function arm(e) { if (e && e.isTrusted === false) return; armT = Date.now(); snap = null; try { snap = new Map(); boxes().forEach(function (b) { snap.set(b, b.getClientRects().length > 0); }); } catch (x) { snap = null; } }
@@ -1946,13 +1922,9 @@
     function norm(t) { return (t || '').replace(/[\s\d,.:\/+\-−%円¥（）()]+/g, '').slice(0, 24); }
     function txt(list) { var t = ''; for (var i = 0; i < list.length && t.length < 200; i++) { var n = list[i]; if (n.nodeType === 1 && /^mt/.test(n.id || '')) continue; t += n.textContent || ''; } return t; }
     function inMt(el) { for (var e = el; e && e !== document.body; e = e.parentElement) if (/^mt/.test(e.id || '')) return true; return false; }
-    function release() { var now = Date.now();
-      held = held.filter(function (h) { if (false) return true;
-        try { h.a.cancel(); h.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); } catch (e) { } return false; });
-      if (held.length) setTimeout(release, 20); }
     var mo = new MutationObserver(function (ms) { cb(ms); });
     function cb(ms) {
-      var now = Date.now(); if (now - armT > 600) return; last = now;
+      var now = Date.now(); if (now - armT > 600) return;
       if (document.documentElement.classList.contains('mtFade') || document.documentElement.classList.contains('mtVT')) return;
       var ae = document.activeElement; if (ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
       var by = new Map();
@@ -1973,7 +1945,7 @@
         if (g.show || !g.add.length) { pieces.push(el); return; }
         if (!g.rem.length) { pieces = pieces.concat(g.add); return; }
         g.add.forEach(function (n, i) { var o = g.rem[i]; if (!o || o.textContent !== n.textContent) pieces.push(n); }); });
-      var vw = innerWidth, vh = innerHeight, start = !held.length, area = 0, rs = [];
+      var vw = innerWidth, vh = innerHeight, area = 0;
       pieces = pieces.filter(function (el) { if (!el.isConnected) return false; var cs = getComputedStyle(el); if (cs.position === 'fixed' || cs.display === 'none') return false;
         var r = el.getBoundingClientRect(); area += Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)); return true; });
       if (!pieces.length || area < vw * vh * 0.2) return;
@@ -2016,7 +1988,7 @@
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:' + (LOOK ? '#f2f2f7' : '#000') + ';z-index:40;pointer-events:none'; document.body.appendChild(bd); }
-    place(); markLoading(); emojiWatch(); sheetSwipe(); try { sheetLook(); } catch (e) { } sbFix(); window.addEventListener('resize', sbFix); window.addEventListener('orientationchange', function () { setTimeout(sbFix, 300); });
+    place(); markLoading(); emojiWatch(); sheetSwipe(); try { sheetLook(); } catch (e) { }
     lookA();
     // 2026-12-12: 画面が少し変わるたびに place()（位置を測る＝描き直しを待たせる）をその場で呼んでいて重かった。1こまに1回にまとめる
     try { new MutationObserver(function () { placeSoon(); clearTimeout(loadT); loadT = setTimeout(markLoading, 120); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }

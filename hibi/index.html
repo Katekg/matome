@@ -251,7 +251,6 @@ function today() { return ymd(new Date()); }
 function dOf(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function addDays(s, n) { var d = dOf(s); d.setDate(d.getDate() + n); return ymd(d); }
 function diff(a, b) { return Math.round((dOf(a) - dOf(b)) / 864e5); }
-function relLabel(n) { return n === 0 ? '今日' : n === 1 ? '昨日' : n + '日前'; }
 function md(s) { var d = dOf(s); return (d.getMonth() + 1) + '/' + d.getDate(); }
 function stars(n) { n = +n || 0; return n ? '★'.repeat(n) : ''; }
 function photosOf(r) { try { return r.photos ? JSON.parse(r.photos) : []; } catch (e) { return []; } }
@@ -351,7 +350,6 @@ function drawFl() {
 function fitTop() { document.documentElement.style.setProperty('--hh', document.querySelector('#app>header').offsetHeight + 'px'); }
 window.addEventListener('resize', fitTop);
 function byDate() { var m = {}; S.list.forEach(function (r) { if (!r.date || r.imported) return; (m[r.date] = m[r.date] || []).push(r); }); return m; }
-function dayLabel(s) { var d = dOf(s); return md(s) + '（' + WD[d.getDay()] + '）'; }
 var OPENGAP = {};   // 開いた「記録なし」のまとまり（描き直しても開いたままにする）
 document.addEventListener('toggle', function (e) { var g = e.target && e.target.dataset && e.target.dataset.gap; if (g) OPENGAP[g] = e.target.open; }, true);
 // 一覧（iPhoneのカレンダーの形）。見出し＝「12月12日・土曜日」（今日は赤）、押すとその日の日記を書ける。その下の白い面に1件1行
@@ -590,31 +588,8 @@ S = ls.get('hibi1', { list: [] }); Q = ls.get('hibiQ', []);
 // 2026-12-12: 作品鑑賞帳の「見た・読んだの記録」から ?kind=映像,本 で開くので、カンマで区切って複数も受ける
 (function () { try { var ks = String(new URLSearchParams(location.search).get('kind') || '').split(',').filter(function (k) { return EMO[k]; }); if (ks.length) { F.kinds = ks; F.n = 80; } } catch (e) { } })();
 render(); sync();
-document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (!$('ed').open) render(); sync(); checkVer(); } });
-// 新しい版の確認：開いたとき・裏から戻ったとき・窓に戻ったとき・画面に出ている間は5分ごと（1分に1回まで）。違えば上に帯を出す
-var verLast = 0;
-// 2026-12-09: 新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる。
-// ここで hibi/version.txt と VER を比べると、片方だけ上げたときに「新しい版があります」が出続ける（旅のしおりで起きた）ので、確かめない。VER と hibi/version.txt はもう上げなくてよい
-function checkVer() {
-  return;
-  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
-    v = v.trim(); if (!v || v === VER || $('updBar')) return;
-    var bar = document.createElement('div'); bar.id = 'updBar';
-    bar.innerHTML = '<span>新しい版があります</span><button type="button">更新する</button><button type="button" class="updX" aria-label="閉じる">×</button>';
-    bar.querySelector('button').onclick = goUpdate;
-    bar.querySelector('.updX').onclick = function () { bar.remove(); };
-    document.body.appendChild(bar);
-  }).catch(function () {});
-}
-function goUpdate() {
-  // 入力画面が開いていて何か入れているときは、消えないように確かめる
-  if ($('ed').open && edDirty() && !confirm('入力中の内容を捨てて更新しますか？')) return;
-  var go = function () { location.replace(location.pathname + '?v=' + Date.now()); };
-  if (window.caches) caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(go, go); else go();
-}
-checkVer();
-window.addEventListener('focus', checkVer);
-setInterval(function () { if (document.visibilityState === 'visible') checkVer(); }, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (!$('ed').open) render(); sync(); } });
+// 新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる（2026-12-09）。ここでは確かめない
 if ('serviceWorker' in navigator && API_URL !== '/api') navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
