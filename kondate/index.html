@@ -4007,7 +4007,7 @@ function subRows(name, amount, shown) {
   const qn = t => { t = cl(t).replace(/[（(][^）)]*[）)]/g, ""); const k = t.search(/大さじ|小さじ|カップ|\d/); if (k < 0) return null; t = t.slice(k); for (const u of ["ml", "g"]) { const v = convIn(pqAll(spoonQ("", t) || t), u); if (v != null && v > 0) return { u, v }; } return null; };
   const done = l => { const ns = l.map(o => o.name); return ns.length === new Set(ns).size ? l.map(o => ({ ...o, qty: cl(o.qty) })) : [{ name: use, qty: cl(shown) }]; };
   if (/＝/.test(a)) { const [left, right] = [a.slice(0, a.lastIndexOf("＝")), a.slice(a.lastIndexOf("＝") + 1)], l = right.split("＋").map(part);
-    if (l.length && l.every(Boolean)) { const b = qn(left.split("＝").pop()), n = qn(amount), r = b && n && b.u === n.u ? n.v / b.v : 1;
+    if (l.length && l.every(Boolean)) { const b = qn(left.split("＝").pop()), n0 = qn(amount), np = (String(amount).match(/[（(]約?([^）)]*)[）)]/) || [])[1], n = n0 && b && n0.u === b.u ? n0 : (np && qn(np)) || n0, r = b && n && b.u === n.u ? n.v / b.v : 1;
       return done(Math.abs(r - 1) > .01 ? l.map(o => /^約?[\d.]/.test(o.qty) || /^(大さじ|小さじ|カップ)/.test(o.qty) ? { ...o, qty: (o.qty.startsWith("約") ? "約" : "") + scaleAmount(o.qty.replace(/^約/, ""), r, o.name) } : o) : l); } }
   const ps = a ? a.split("＋") : [], first = (ps.shift() || "").trim(), qOnly = first.match(new RegExp("^" + SUB_QTY_RE.source + "$"));
   const rest = ps.map(part); if (rest.some(o => !o)) return [{ name: use, qty: cl(shown) }];
