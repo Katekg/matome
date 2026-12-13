@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v650';
+  var CACHE = 'matome-v651';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '650', updOff = false, updLast = 0, updNew = false;
+  var SVER = '651', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1331,11 +1331,13 @@
     tv: "<rect x='3.5' y='7' width='17' height='12' rx='2.5'/><path d='M8.5 3.5 12 7l3.5-3.5M8 21h8'/>",
     // 2026-12-13（本人の希望）: 2人の顔（🧑🏻＝和也さん：短髪の天パ・耳つき、👩🏼＝美穂さん：セミロング・流した前髪）を線の絵に
     kazu: "<g transform='scale(.5)' stroke-width='3.8'><path d='M13 25 C13 35 18 40 24 40 C30 40 35 35 35 25'/><path d='M13 26 C10 22 12 17 15 17 C14 13 19 11 21 13 C22 9.5 27 9.5 28 13 C30 11 35 13 33.5 17 C37 17 38 22 35 26 C33 24 31 22.5 29 23.5 C27 21.5 25 21.5 23.5 23 C21.5 21.5 18.5 22 17.5 24 C16 23 14 24 13 26Z'/><path d='M13 29 c-2.6 -0.4 -3 3.8 0.2 4.2'/><path d='M35 29 c2.6 -0.4 3 3.8 -0.2 4.2'/><circle cx='19.5' cy='29.5' r='1.7' fill='black' stroke='none'/><circle cx='28.5' cy='29.5' r='1.7' fill='black' stroke='none'/><path d='M21.5 34.5 q2.5 2 5 0'/></g>",
+    grad: "<path d='M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5v4.5c3 2.5 8 2.5 11 0v-4.5M21.5 9.5v5'/>",
+    tooth: "<path d='M7 4c2 0 3 1 5 1s3-1 5-1c2.5 0 3.5 2.5 3 5-.5 3-2 4-2.5 7s-.5 4.5-2 4.5-1.5-2.5-2-4.5-1-2.5-1.5-2.5-1 .5-1.5 2.5-.5 4.5-2 4.5-1.5-1.5-2-4.5S4 12 3.5 9C3 6.5 4.5 4 7 4z'/>",
     baby: "<circle cx='12' cy='13' r='7.5'/><path d='M12 5.5c-1.5-2 1-3.5 2-2'/><circle cx='9.3' cy='12.5' r='.7' fill='black' stroke='none'/><circle cx='14.7' cy='12.5' r='.7' fill='black' stroke='none'/><path d='M10.5 16.2q1.5 1 3 0'/>",
     miho: "<g transform='scale(.5)' stroke-width='3.8'><path d='M10.5 38 C9 26 12 11 24 11 C36 11 39 26 37.5 38'/><path d='M15 24 C15 33 19 37 24 37 C29 37 33 33 33 24'/><path d='M34 23.5 C30 23 24 20 21 14.5'/><path d='M21 14.5 C19 18.5 16.5 21 14 22.5'/><circle cx='20' cy='27.5' r='1.7' fill='black' stroke='none'/><circle cx='28' cy='27.5' r='1.7' fill='black' stroke='none'/><path d='M21.5 32.5 q2.5 2 5 0'/></g>"
   };
   // 絵文字 → 絵の名前。ここに無い絵文字（めずらしい物）は、絵文字のまま出る。顔（👩🏼 🧑🏻）は 2026-12-13 から2人の線の絵（kazu・miho）にする（字は絵文字のままなので、だれかの判定は変わらない）
-  var EMOJI = { '👩🏼\u200d🤝\u200d👨🏻': 'people', '👩🏼\u200d🤝\u200d🧑🏻': 'people', '🧑🏻': 'kazu', '👩🏼': 'miho', '👨🏻': 'kazu', '👶': 'baby', '🏠': 'home', '🛒': 'cart', '🔍': 'search', '🔎': 'search', '⚙': 'gear', '⚠': 'warn', '🚨': 'warn', '✅': 'ok', '❌': 'no', '🚫': 'ban',
+  var EMOJI = { '👩🏼\u200d🤝\u200d👨🏻': 'people', '👩🏼\u200d🤝\u200d🧑🏻': 'people', '🧑🏻': 'kazu', '👩🏼': 'miho', '👨🏻': 'kazu', '👶': 'baby', '🎓': 'grad', '🦷': 'tooth', '🏠': 'home', '🛒': 'cart', '🔍': 'search', '🔎': 'search', '⚙': 'gear', '⚠': 'warn', '🚨': 'warn', '✅': 'ok', '❌': 'no', '🚫': 'ban',
     '📋': 'clip', '📝': 'pen', '✏': 'pen', '✎': 'pen', '🖍': 'pen', '🚃': 'train', '🚌': 'bus', '🚶': 'walk', '🚗': 'car', '🚢': 'ship', '✈': 'plane', '📸': 'camera',
     '👍': 'thumb', '👎': 'thumbd', '✨': 'spark', '🎉': 'spark', '🎊': 'spark', '❄': 'snow', '🧊': 'snow', '⏰': 'clock', '⏱': 'clock', '⏳': 'clock', '🔄': 'redo', '🔁': 'redo', '🔗': 'link', '💡': 'bulb',
     '💴': 'yen', '💰': 'yen', '📊': 'chart', '💹': 'chart', '📅': 'cal', '🗓': 'cal', '☰': 'list', '🗺': 'map', '📍': 'pin', '📌': 'pin', '📖': 'book', '📓': 'book', '📗': 'book', '📔': 'book', '📦': 'box',
@@ -1971,6 +1973,8 @@
     // 2026-12-13: 在庫の札を純正ショートカットアプリの札のような見た目に（本人の希望）。くすんだ色（あざやかさ半分ほど）の決まりはそのまま、濃いめのグラデーションに白い字。
     //   字がのる下の方は明るさ44%にして、白い字との比 4.5 を保つ
     if (FACE === 'kondate') css += '.tilebtn' + N + '{background:linear-gradient(160deg,hsl(var(--h) calc(var(--s) * .75) 66%),hsl(var(--h) calc(var(--s) * .75) 52%))!important;color:#fff!important}.tilebtn .tuse' + N + '{color:rgb(255 255 255 / .9)!important}.tilebtn .tname' + N + '{color:#fff!important}';
+    // 2026-12-13（本人の指摘：小さくて気持ち悪い）: 家計予算帳のトップの数字の上の顔の絵は、字の大きさに合わせず 22px にする
+    if (FACE === 'kakeibo') css += ':is(.ipc,.mjn)>.mt-e:is(.mt-e-kazu,.mt-e-miho,.mt-e-people):not(#_):not(#_):not(#_){width:22px!important;height:22px!important;vertical-align:middle!important}';
     if (FACE === 'kondate') css += '.tilebtn .tuse' + N + ',.tilebtn .tname' + N + '{filter:none!important}';
     // 2026-12-13（本人の希望・iPhoneの入力欄のように）: 右上の数量の札は、札の色を透かさず、決まった薄い灰色の地に黒い字。足りない物だけ赤い字
     if (FACE === 'kondate') css += '.tilebtn .tqty' + N + '{background:#f2f2f7!important;color:#1c1c1e!important;font-weight:500!important}.tile.lack .tilebtn .tqty' + N + '{color:#ff3b30!important;font-weight:700!important}';
