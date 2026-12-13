@@ -114,8 +114,6 @@ html.lifedrag, html.lifedrag body { overflow: hidden; touch-action: none; }
 html.toplock .wrap { gap: 8px !important; padding-left: max(8px, env(safe-area-inset-left, 0px)) !important; padding-right: max(8px, env(safe-area-inset-right, 0px)) !important; }
 html.toplock .fg.f5 { column-gap: 5px !important; } html.toplock .fg .cb .cn2 { letter-spacing: -.02em; }
 .wrap:has(.zform) { gap: 8px !important; }
-/* 2026-12-13: トップの画面の上にアプリの名前（ニュースとレーニングと同じ大きさ。本人の希望） */
-.apph1{margin:2px 2px 10px;font-size:25px;font-weight:800;letter-spacing:.25px;line-height:1.3;color:var(--ink,#000)}
 </style></head><body>
 <title>👩🏼‍🤝‍👨🏻家計予算帳</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -240,7 +238,10 @@ button { font: inherit; color: inherit; }
 .hist .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: sheetUp .2s ease-out; } @keyframes sheetUp { from { transform: translateY(40px); } } .bar i, .mbar i { transition: width .3s ease; } }
 
-.toast { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 60; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow); max-width: calc(100% - 32px); text-align: center; }
+/* 2026-12-13（アプリどうしでそろえる）：小さい知らせは、下のボタンのすぐ上に黒っぽい丸い札で約3秒（「元に戻す」付きは6秒）。class は shim.js の .toast（上に出す決まり）に当たらないよう ktoast */
+.ktoast { position: fixed; left: 50%; bottom: calc(max(8px, env(safe-area-inset-bottom, 0px) - 16px) + 62px); transform: translateX(-50%); z-index: 60; background: rgba(28,28,30,.92); color: #fff; font-weight: 600; font-size: 15px; line-height: 1.35; padding: 12px 18px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.22); max-width: calc(100% - 32px); width: max-content; text-align: center; display: flex; align-items: center; gap: 14px; }
+.ktoast[hidden] { display: none; } .ktoast .tu { flex: none; border: 0; background: none; padding: 6px 2px; margin: -6px 0; min-height: 44px; font: inherit; font-weight: 700; color: var(--acc, #007aff); filter: brightness(1.35); cursor: pointer; }
+html.pc .ktoast { bottom: 24px; }
 .empty { color: var(--muted); text-align: center; padding: 24px 8px; }
 
 /* 残高・家計簿 */
@@ -1500,7 +1501,6 @@ html:not(.pc).shomo #cdock .cdf{flex:none;width:48px;height:48px;align-self:cent
 html.shomo #cdock .cdf.on{background:#007aff!important;color:#fff!important}#cdock .cdf .cdfe{display:none}#cdock .cdf.face svg{display:none}#cdock .cdf.face .cdfe{display:block;font-size:24px;line-height:1}
 html:not(.pc).shomo.isqon #view > .isqhit{display:block!important}html.shomo:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .isqhit{margin:0 4px!important}
 html.pc #cqbar,#cqbar[hidden],html.shomo:not(.pc) #view .htcard .htq{display:none!important}html.cqon #cdock{display:none!important}
-.srg{display:grid;gap:10px;margin-bottom:14px}.srg[hidden],.srg [hidden],#view .srnone[hidden],.srg .isqhit{display:none!important}.srh{display:flex;align-items:center;gap:8px;margin:6px 2px 0;font-size:22px;font-weight:700;color:#1c1c1e}.srh i{flex:none;width:26px;height:26px;color:#007aff;display:grid;place-items:center}.srh i svg{display:block;width:26px;height:26px}.srg .htcard{padding-top:6px}
 #cqbar{position:fixed;left:14px;right:14px;bottom:calc(max(5px,env(safe-area-inset-bottom,0px) - 14px) + 1px);z-index:23;display:flex;align-items:center;gap:8px}
 html.cqtyping #cqbar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px)}html.cqtyping #mtFanB{visibility:hidden}
 #cqbar svg{fill:none;stroke:currentColor;stroke-width:2.100;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -1633,12 +1633,15 @@ html.pc #subnav { max-width: 520px; }
     <button data-tab="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5Z"/></svg><span>トップ</span></button>
     <button data-tab="life"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>ライフ</span></button>
   </nav>
+  <!-- 2026-12-13 本人の希望：献立買物帳と同じく、左下に「今月」と「！」（一言・お知らせは押すと広がる）。右下はトップ・ライフ -->
+  <div id="kfabs" hidden><button type="button" class="kft" data-tab="top">今月</button><button type="button" class="kfal" id="kfAl" aria-label="一言とお知らせ" aria-expanded="false"><i>!</i></button></div>
+  <div id="kfBub" hidden></div>
   <main id="view" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px"><div class="empty">データを読み込んでいます…</div></main>
 </div>
 <div class="sheet-wrap" id="sheetWrap" hidden lang="ja"><div class="sheet-bg" data-act="bgclose"></div><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div id="cdock" hidden><div class="cdw" role="group" aria-label="だれの分を出すか"><button type="button" data-act="whotap" data-k="miho" aria-label="👩🏼の分だけ" aria-pressed="false">👩🏼</button><button type="button" data-act="whotap" data-k="kazu" aria-label="🧑🏻の分だけ" aria-pressed="false">🧑🏻</button></div><nav aria-label="消耗品の画面"><button type="button" data-act="sub" data-k="items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.500 6h.01M4.500 12h.01M4.500 18h.01" stroke-width="3"/></svg><span>月平均と品目</span></button><button type="button" data-act="sub" data-k="howto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-1.600-4.600-2-8-2v13c3.400 0 6 .4 8 2 2-1.600 4.600-2 8-2V5c-3.400 0-6 .4-8 2Zm0 0v13"/></svg><span>使い道</span></button></nav><button type="button" class="cds" data-act="isqopen" aria-label="さがす"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></button><button type="button" class="cda" data-act="dockadd" aria-label="品目を追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <div id="cqbar" hidden><label class="cqp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg><input id="cq" type="search" enterkeyhint="search" autocomplete="off" placeholder="さがす" aria-label="さがす"><button type="button" class="cqc" data-act="cqclear" aria-label="消す" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></label><button type="button" class="cqx" data-act="isqoff" aria-label="検索をやめる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+<div class="ktoast" id="toast" hidden role="status" aria-live="polite"></div>
 <div class="tip" id="tip" hidden></div>
 
 <script>
@@ -1800,7 +1803,7 @@ function applyIsq(){ const q = kana(UI.isq || "").trim(), n = $("isqn"); let hit
     b.hidden = !!q && !bh; hit += bh; });
   if (n){ n.hidden = !q; n.textContent = q ? (hit ? `${hit}品` : "見つかりません。「＋ 品目を追加」で足せます") : ""; } }
 document.addEventListener("input", e => { if (e.target && e.target.id === "isq"){ UI.isq = e.target.value; applyIsq(); } });
-document.addEventListener("input", e => { if (e.target && e.target.id === "cq"){ UI.isq = e.target.value; $("cqbar").querySelector(".cqc").hidden = !UI.isq; if (shomoF() && !UI.box){ render(); srchPost(); } else if (UI.sub === "howto") htFilter(UI.isq); else applyIsq(); } });
+document.addEventListener("input", e => { if (e.target && e.target.id === "cq"){ UI.isq = e.target.value; $("cqbar").querySelector(".cqc").hidden = !UI.isq; if (UI.sub === "howto") htFilter(UI.isq); else applyIsq(); } });
 document.addEventListener("keydown", e => { if (e.target && e.target.id === "cq" && e.key === "Enter" && !e.isComposing){ e.preventDefault(); e.target.blur(); } });
 /* キーボードが出ている間は、検索の窓をキーボードのすぐ上に置く（スクワットニュースと同じ） */
 (() => { const vv = window.visualViewport, root = document.documentElement; if (!vv) return;
@@ -1826,6 +1829,18 @@ function notices(){
   if (ymList().length && S.catmap){ const ym = curYm(), a = monthAgg(ym); if (a.unkN) out.push({t: `未分類の明細（${ymLabel(ym)}）`, body: `<p>未分類が${a.unkN}件（${yen(a.unk)}）あります。支出計に入っています。</p><button type="button" class="btn ghost" data-act="gounk">家計簿で振り分ける</button>`}); }
   return out;
 }
+/* 2026-12-13 本人の希望：トップの一言（毎月○万オーバーすると…）とお知らせは、左下の「！」にしまい、押すと広がる */
+function kfUpd(){ const fb = $("kfabs"); if (!fb) return; const on = !SHOMO && UI.tab === "top" && !UI.nav.length && S.ready >= 2; fb.hidden = !on; if (!on){ kfClose(); return; }
+  if (document.documentElement.classList.contains("pc")){ fb.hidden = true; return; }
+  const m = document.querySelector("#view .topmsg[data-ym]"), t = m ? m.textContent.trim() : "", n = notices().length; $("kfAl").hidden = !t && !n;
+  if (!kfUpd.mo){ kfUpd.mo = new MutationObserver(() => { if (!kfUpd.t) kfUpd.t = requestAnimationFrame(() => { kfUpd.t = 0; kfUpd(); }); }); kfUpd.mo.observe($("view"), {childList: true, subtree: true, characterData: true}); }
+  if (!$("kfBub").hidden) kfFill(); }
+function kfFill(){ const m = document.querySelector("#view .topmsg[data-ym]"), t = m ? m.textContent.trim() : "", cls = m && m.classList.contains("neg") ? "neg" : "", n = notices().length;
+  $("kfBub").innerHTML = `<div class="pn">${t ? `<p class="kfm ${cls}">${esc(t)}</p>` : ""}${n ? `<button type="button" class="kfn" data-act="sysal">⚠️ お知らせ（${n}件）を見る</button>` : ""}</div>`; }
+function kfClose(){ const b = $("kfBub"); if (!b || b.hidden) return; b.classList.add("out"); $("kfAl").setAttribute("aria-expanded", "false"); setTimeout(() => { b.hidden = true; b.classList.remove("out"); }, 180); }
+document.addEventListener("click", e => { const b = $("kfBub"); if (!b) return;
+  if (e.target.closest("#kfAl")){ if (b.hidden){ kfFill(); b.hidden = false; $("kfAl").setAttribute("aria-expanded", "true"); } else kfClose(); return; }
+  if (!b.hidden && (!e.target.closest("#kfBub") || e.target.closest(".kfn"))) kfClose(); }, true);
 function render(){
   const isqF = document.activeElement && document.activeElement.id === "isq";   // 2026-12-04：さがす欄に打っている途中で画面が作り直されても、続けて打てるように
   syncBadge();
@@ -1839,10 +1854,10 @@ function render(){
   // 2026-12-12 本人の希望：タブは左下、その右に検索（消耗品帳のスマホ版）。検索の間は、上の金額などを隠して品目だけにする
   { const dk = $("cdock"), on = SHOMO && UI.tab === "cons" && !UI.nav.length; if (dk){ dk.hidden = !on; dk.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-current", x.dataset.k === UI.sub ? "page" : "false"));
       dk.querySelectorAll(".cdw button").forEach(x => { x.setAttribute("aria-pressed", String(UI.who === x.dataset.k)); x.classList.toggle("dim", !!UI.who && UI.who !== x.dataset.k); }); dk.classList.toggle("dkht", UI.box === "howto"); dk.querySelector(".cda").setAttribute("aria-label", UI.sub === "howto" ? "使い道を足す" : "品目を追加"); }
-    const qo = on && !!UI.isqOn; $("cqbar").hidden = !qo; document.documentElement.classList.toggle("isqon", qo && UI.sub === "items" && !!UI.box); document.documentElement.classList.toggle("cqon", qo); document.documentElement.classList.toggle("inbox", on && !!UI.box);
+    const qo = on && !!UI.isqOn; $("cqbar").hidden = !qo; document.documentElement.classList.toggle("isqon", qo && UI.sub === "items"); document.documentElement.classList.toggle("cqon", qo); document.documentElement.classList.toggle("inbox", on && !!UI.box);
     if (qo){ const q = $("cq"); if (q.value !== (UI.isq || "")) q.value = UI.isq || ""; q.placeholder = UI.sub === "howto" ? "使い道をさがす（例 におい・カビ）" : "品目をさがす（名前・製品・カテゴリー）"; $("cqbar").querySelector(".cqc").hidden = !UI.isq; }
     if (on && UI.sub === "howto") htFilter(UI.isqOn ? UI.isq || "" : ""); }
-  $("view").innerHTML = UI.nav.length ? navView() : UI.tab === "cons" ? shomoF() ? consMainView() : ({avg: consMainView, items: consMainView, review: itemsView, howto: howtoView, shops: howtoView})[UI.sub]() : ({tx: txView, cf: cfView, bal: balView, top: topView, tax: taxView, life: lifeView})[UI.tab](); if (typeof isqTop === "function" && isqTop()) srchPost();   /* 検索の結果を、書き直すたびに絞り直す */
+  $("view").innerHTML = UI.nav.length ? navView() : UI.tab === "cons" ? shomoF() ? consMainView() : ({avg: consMainView, items: consMainView, review: itemsView, howto: howtoView, shops: howtoView})[UI.sub]() : ({tx: txView, cf: cfView, bal: balView, top: topView, tax: taxView, life: lifeView})[UI.tab]();
   { const alEl = $("sysAlert"), n = notices().length; alEl.hidden = !n || !!document.querySelector("#view .monthnav"); if (!alEl.hidden) alEl.innerHTML = `<button class="alicon" data-act="sysal" aria-label="お知らせ ${n}件">!</button>`; }
     document.documentElement.classList.toggle("toplock", UI.tab === "top" && !UI.nav.length); document.documentElement.classList.toggle("pgbud", UI.tab === "top" && !UI.nav.length && TPG() === "bud"); document.documentElement.classList.toggle("pgact", UI.tab === "top" && !UI.nav.length && TPG() === "act"); document.documentElement.classList.toggle("lifelock", UI.tab === "life" && !UI.nav.length); document.documentElement.classList.toggle("lifewide", UI.tab === "life" && !UI.nav.length && lifeWide());
   { const tc = document.querySelector('meta[name="theme-color"]'), op = c => c && !/^rgba\(.*,\s*0\)$/.test(c) && c !== "transparent", hex = c => { const m = String(c).match(/\d+(\.\d+)?/g); return m && m.length >= 3 ? "#" + m.slice(0, 3).map(x => Math.round(+x).toString(16).padStart(2, "0")).join("") : c; },
@@ -1850,7 +1865,7 @@ function render(){
     if (tc && bg && tc.content !== bg){ const nm = document.createElement("meta"); nm.name = "theme-color"; nm.content = bg; tc.replaceWith(nm); } }   // 2026-11-21：上のステータスバーの色をページの色に合わせる（ほかのタブで上がもやっと見えないように）
   document.documentElement.classList.toggle("mjon", UI.muji !== false && UI.tab === "top");
   document.documentElement.classList.toggle("wigon", !!UI.wig && UI.tab === "cons" && UI.sub === "items" && !UI.nav.length);
-  placeTabs(); if (UI.tab === "top" && !UI.nav.length && 1) fitTop(); if (UI.tab === "life" && !UI.nav.length){ fitLife(); lifeScrollBack(); }
+  kfUpd(); placeTabs(); if (UI.tab === "top" && !UI.nav.length && 1) fitTop(); if (UI.tab === "life" && !UI.nav.length){ fitLife(); lifeScrollBack(); }
   if (typeof sqSoon === "function") sqSoon();
   if (UI.tab === "cons" && !UI.nav.length) applyIsq();
   if (isqF){ const q = $("isq"); if (q){ q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
@@ -1892,21 +1907,7 @@ function whoSheet(){ const ck = `<svg class="ck" viewBox="0 0 24 24"><path d="m5
       <div class="fltl">そのほか:</div><div class="flg">${row("fpick", "m:1", UI.imiss, "金額が未入力の品目")}</div>`; }
   openSheet(`<div class="flhd"><span></span><b>フィルタ</b><button type="button" class="flok" data-act="close" aria-label="決定"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></div>${body}${fOn() ? `<button type="button" class="flclr" data-act="fclear">すべて表示に戻す</button>` : ""}`); $("sheet").classList.add("flt"); }
 let SALE_ON = false;   /* 2026-12-09：「買うもの」の見出しの横の「セール中」。入れると${SALE_DAYS}日以内になくなる物まで出す（端末に覚えない。開くたびに切） */
-/* 2026-12-13 本人の希望：トップで虫眼鏡を押しても、トップのまま検索する（消耗品の一覧には移らない）。何か入れたら、当てはまる品目と使い道をトップに出す。×でトップに戻る */
-const isqTop = () => shomoF() && !UI.box && !!UI.isqOn && !!kana(UI.isq || "").trim();
-/* 検索の結果は、入っているフォルダごとに分けて出す（2026-12-13 本人の希望・リマインダーの検索と同じ形）。フォルダの名前 → その中で当てはまる物 */
-const srchView = () => { const b = UI.box; let h = "";
-  const part = (k, f) => { UI.box = k; let x = ""; try { x = f(); } catch (e) { x = ""; } return `<section class="srg" data-k="${k}"><h2 class="srh"><i>${boxIcon(BOXI[k])}</i>${BOXL2[k]}</h2>${x}</section>`; };
-  try { h = part("soon", soonView) + part("wait", itemsView) + part("items", itemsView) + part("howto", howtoView); } finally { UI.box = b; }
-  return `<p class="note srnone" hidden>見つかりません。</p>` + h; };
-function srchPost(){ if (!isqTop()) return; const q = kana(UI.isq || "").trim(), q0 = String(UI.isq || "").trim();
-  document.querySelectorAll("#view .srg li").forEach(li => { const id = li.dataset.id || li.querySelector("[data-id]")?.dataset.id, it = id && S.items[id]; if (!it) return; li.hidden = !kana([it.name, it.product, it.cat, it.note].join(" ")).includes(q); });
-  htFilter(q0);
-  document.querySelectorAll("#view .srg .subblk, #view .srg .group, #view .srg .whoblk").forEach(g => { if (!g.querySelector("li")) return; g.hidden = ![...g.querySelectorAll("li")].some(li => !li.hidden); });
-  document.querySelectorAll("#view .btnrow, #view .wighint, #view .rechelp, #view .group.acc, #view .group.sale, #view .htwait, #view .htq, #view .srg .note, #view .srg .group > h3, #view .srg .card-head, #view #isqn").forEach(x => x.hidden = true);
-  let any = false; document.querySelectorAll("#view .srg").forEach(sg => { const hit = sg.dataset.k === "howto" ? [...sg.querySelectorAll("details.ht")].some(d => !d.hidden) : [...sg.querySelectorAll("li")].some(li => !li.hidden && li.closest(".srg") === sg && !li.closest("[hidden]")); sg.hidden = !hit; if (hit) any = true; });
-  const n = document.querySelector("#view .srnone"); if (n) n.hidden = any; }
-const consMainView = () => !shomoF() ? avgView() + soonView() + itemsView() : !UI.box ? (isqTop() ? srchView() : `<h1 class="apph1">消耗品帳</h1>` + avgView() + boxRows()) : bhead() + (UI.box === "soon" ? soonView() : UI.box === "howto" ? howtoView() : itemsView());   /* 2026-12-12 本人の希望：平均金額 → 2人の合計 → なくなりそうなもの → 買ったけど使っていない → 品目の一覧 */
+const consMainView = () => !shomoF() ? avgView() + soonView() + itemsView() : !UI.box ? avgView() + boxRows() : bhead() + (UI.box === "soon" ? soonView() : UI.box === "howto" ? howtoView() : itemsView());   /* 2026-12-12 本人の希望：平均金額 → 2人の合計 → なくなりそうなもの → 買ったけど使っていない → 品目の一覧 */
 function soonView(){ const all = essentials("consumable").filter(mine), L = Object.fromEntries(all.map(it => [it.id, lifeOf(it)])), d = SALE_ON ? SALE_DAYS : SOON_DAYS;
   const soon = all.filter(it => isGone(it) || (L[it.id] && L[it.id].dOut <= d)).sort((a, b) => (isGone(b) - isGone(a)) || ((L[a.id]?.dOut ?? -999) - (L[b.id]?.dOut ?? -999)));
   return `<div class="group soon soon1"><h3><span>なくなりそう<small>あと${d}日以内・${soon.length}品</small></span><button type="button" class="salesw" role="switch" aria-checked="${SALE_ON}" data-act="salesw"><i></i>セール中</button></h3>${soon.length ? `<ul class="list">${soon.map(it => itemRow(it, true)).join("")}</ul>` : `<p class="note" style="padding:0 6px">あと${d}日以内になくなる品目はありません。</p>`}</div>`; }
@@ -2010,12 +2011,12 @@ function shopsView(){
   const L = shopsOf(), sales = (S.shops?.sales || []).slice().sort((a, b) => a.from < b.from ? -1 : 1);
   return `<section class="card"><div class="card-head"><h2>よく使うお店</h2></div>
     <p class="note">還元率（%）は、いつも付くポイントの目安です。最安値の提案で、ポイントを引いた実質の単価に使います。最安値の提案は、楽天市場・Qoo10の検索ページと、価格.com（Amazon・ヨドバシなどの値段が載っている）を読みます。Amazonは読めないこともあり、ヨドバシ.comは直接は読めません。セールは楽天市場とQoo10のページを読みます。</p>
-    <ul class="shopl">${L.map((x, i) => `<li><span class="n">${esc(x.name)}<small>${x.url ? "検索ページ○" : "検索ページなし"}・${x.saleUrl ? "セールのページ○" : "セールのページなし"}</small></span><label class="rt"><input class="shr" data-i="${i}" inputmode="decimal" value="${x.rate ?? ""}"><span>%</span></label><button type="button" class="sbtn ghost2" data-act="shopdel" data-i="${i}" aria-label="${esc(x.name)}を消す">削除</button></li>`).join("")}</ul>
+    <ul class="shopl">${L.map((x, i) => `<li><span class="n">${esc(x.name)}<small>${x.url ? "検索ページ○" : "検索ページなし"}・${x.saleUrl ? "セールのページ○" : "セールのページなし"}</small></span><label class="rt"><input class="shr" data-i="${i}" inputmode="decimal" value="${x.rate ?? ""}"><span>%</span></label><button type="button" class="sbtn ghost2" data-act="shopdel" data-i="${i}" aria-label="${esc(x.name)}を消す">消す</button></li>`).join("")}</ul>
     <div class="shopadd"><input id="shn" placeholder="お店の名前（例 LOHACO）"><input id="shu" placeholder="検索ページのURL（{q}が商品名。最安値の提案に使う）"><input id="shs" placeholder="セールのページのURL（セールを調べるのに使う）"><button type="button" class="btn" data-act="shopadd">追加</button></div>
   </section>
   <section class="card"><div class="card-head"><h2>セールの予定</h2><button type="button" class="btn" data-act="aisales">Geminiで調べる</button></div>
     <p class="note" id="aist">${S.shops?.salesAt ? `前回調べた日時 ${localDT(S.shops.salesAt)}` : "まだ調べていません"}。開催中か7日以内に始まるセールがあると、「品目」の一番上に買いだめ候補が出ます。</p>
-    ${sales.length ? `<ul class="shopl sales">${sales.map((x, i) => `<li class="${x.to < TODAY ? "past" : x.from <= TODAY ? "now" : ""}"><span class="n"><b>${esc(x.shop)}</b> ${esc(x.name)}<small>${md(x.from)}〜${md(x.to)}${x.note ? `・${esc(x.note)}` : ""}${x.src ? "・Gemini" : ""}</small></span>${x.url ? `<a class="sbtn ghost2" href="${esc(x.url)}" target="_blank" rel="noopener">見る</a>` : ""}<button type="button" class="sbtn ghost2" data-act="saledel" data-i="${(S.shops?.sales || []).indexOf(x)}">削除</button></li>`).join("")}</ul>` : `<p class="note">登録されたセールはありません。</p>`}
+    ${sales.length ? `<ul class="shopl sales">${sales.map((x, i) => `<li class="${x.to < TODAY ? "past" : x.from <= TODAY ? "now" : ""}"><span class="n"><b>${esc(x.shop)}</b> ${esc(x.name)}<small>${md(x.from)}〜${md(x.to)}${x.note ? `・${esc(x.note)}` : ""}${x.src ? "・Gemini" : ""}</small></span>${x.url ? `<a class="sbtn ghost2" href="${esc(x.url)}" target="_blank" rel="noopener">見る</a>` : ""}<button type="button" class="sbtn ghost2" data-act="saledel" data-i="${(S.shops?.sales || []).indexOf(x)}">消す</button></li>`).join("")}</ul>` : `<p class="note">登録されたセールはありません。</p>`}
     <details class="saleadd"><summary>自分で追加する</summary><div class="fgrid"><div class="field"><label for="sas">お店</label><select id="sas">${L.map(x => `<option>${esc(x.name)}</option>`).join("")}</select></div><div class="field"><label for="san">セールの名前</label><input id="san" placeholder="例 お買い物マラソン"></div><div class="field"><label for="saf">始まり</label><input id="saf" type="date"></div><div class="field"><label for="sat">終わり</label><input id="sat" type="date"></div></div><button type="button" class="btn" data-act="saleadd">追加</button></details>
   </section>`;
 }
@@ -2384,7 +2385,7 @@ function bookView(){
   </section>
   <button class="totbar${UI.open === "total" ? " on" : ""}" data-act="fopen" data-id="total"><span class="tb"><span class="tl">支出計</span><span><b class="num">${kY(c.spendA - contrib)}</b><small>万円</small></span></span><span class="tb"><span class="tl">投資</span><span><b class="num">${kY(contrib)}</b><small>万円</small></span></span><span class="tb"><span class="tl">貯蓄額</span><span><b class="num ${savedMove < 0 ? "neg" : "pos"}">${kS(savedMove)}</b><small>万円</small></span></span><span class="tb tate"><span class="tl">一時建替</span><span><b class="num">${kY(advCum)}</b><small>万円</small></span><span class="tsub">${advM ? `今月${kY(advM)}・` : ""}未返却の合計</span><span class="tnote">どの記録からも計算外（建替の返却後に記録を消します）</span></span></button>
   ${det ? `<div class="fdetail">${det}</div>` : ""}`);
-  out.push(`<div class="btnrow${ym >= nowYm ? " three" : ""}"><button class="btn ghost" data-act="targets" data-ym="${ym}">目標を変える</button><button class="btn ghost" data-act="savmove" data-ym="${ym}">貯蓄の内訳を移す</button>${ym >= nowYm ? `<button class="btn ghost" data-act="ymdel" data-ym="${ym}" style="color:var(--alert);border-color:var(--alert)">この月を削除</button>` : ""}</div>`);
+  out.push(`<div class="btnrow${ym >= nowYm ? " three" : ""}"><button class="btn ghost" data-act="targets" data-ym="${ym}">目標を変える</button><button class="btn ghost" data-act="savmove" data-ym="${ym}">貯蓄の内訳を移す</button>${ym >= nowYm ? `<button class="btn ghost" data-act="ymdel" data-ym="${ym}" style="color:var(--alert);border-color:var(--alert)">この月を消す</button>` : ""}</div>`);
   out.push(`<p class="fnote">万円単位（四捨五入）・ どの箱・矢印もタップで見て変更 ・ 入力も万円単位${m.note ? " ・ メモあり" : ""}</p>`);
   // 振り返り（2026-10-19：貯蓄は緊急用も含めた「貯蓄計」で見る。🧑🏻・👩🏼・共通の割合の円グラフ）
   const all = ms;
@@ -2802,7 +2803,7 @@ async function aiPriceRun(id, b){ const it = S.items[id], out = $("aiout"); if (
     await save(() => db.doc("items/" + id).update({ai: {at: new Date().toISOString(), list: r.list || [], miss: r.miss || []}}), `${(r.list || []).length}件見つけました`);
     const o2 = $("aiout"); if (o2) o2.innerHTML = aiPriceHtml(S.items[id]); }
   catch (e){ const o2 = $("aiout"); if (o2) o2.innerHTML = `<p class="note">${esc(aiErr(e))}</p>`; } finally { b.disabled = false; } }
-const aiErr = e => { const m = String(e?.message || e || ""); return /GEMINI_KEY/.test(m) ? "GeminiのAPIキーがまだ入っていません（Apps Script のスクリプト プロパティに GEMINI_KEY を入れてください）" : /429|quota|RESOURCE_EXHAUSTED/i.test(m) ? "Geminiの無料枠の上限に達しました。時間をおいてください" : /権限|authoriz|permission/i.test(m) ? "Geminiを使う許可がまだです（Apps Script で一度「実行」して許可してください）" : "Geminiで調べられませんでした：" + m.slice(0, 120); };
+const aiErr = e => { const m = String(e?.message || e || ""); return /GEMINI_KEY/.test(m) ? "GeminiのAPIキーがまだ入っていません（Apps Script のスクリプト プロパティに GEMINI_KEY を入れてください）" : /429|quota|RESOURCE_EXHAUSTED/i.test(m) ? "Geminiの無料枠の上限に達しました。時間をおいてください" : /権限|authoriz|permission/i.test(m) ? "Geminiを使う許可がまだです（Apps Script で一度「実行」して許可してください）" : "Geminiで調べられませんでした。少し時間をおいて、もう一度押してください"; };
 function compareSheet(it){
   const h = histOf(it.id);
   openSheet(`<h3>${esc(it.name)}の値段を比べる</h3>
@@ -2816,7 +2817,7 @@ function compareSheet(it){
     ${/トイレット/.test(it.name) ? `<p class="note">ダブルは1mをシングル${PLY}m分として、シングル換算の単価で比べます（ダブルでも使う長さは半分にはならないため）。製品名に「ダブル」と入っている記録はダブルとして計算します。</p>` : ""}
     <div class="mf-preview" id="cmpout"><span class="note">量と金額を入れると、これまでの単価と比べます。</span></div>
   </form>
-  ${h.length ? `<details class="group cmph"><summary>これまでの単価（${h.length}件）</summary><ul class="hist">${h.map(p => `<li><button type="button" class="hrow" data-act="editp" data-id="${p._id}"><span class="d">${p.date ? p.date.replace(/-/g, "/") : "日付不明"}</span><span class="p">${esc([p.product, p.qty, p.shop].filter(Boolean).join(" ・ "))}</span><span class="num">${unitTxt(unitOf(p)) || (p.price ? yen(p.price) : "—")}</span></button></li>`).join("")}</ul></details>` : `<p class="note">まだ購入の記録がありません。</p>`}
+  ${h.length ? `<details class="group cmph"><summary>これまでの単価（${h.length}件）</summary><ul class="hist">${h.map(p => `<li><button type="button" class="hrow" data-act="editp" data-id="${p._id}"><span class="d">${p.date ? p.date.replace(/-/g, "/") : "日付不明"}</span><span class="p">${esc([p.product, p.qty, p.shop].filter(Boolean).join(" ・ "))}</span><span class="num">${unitTxt(unitOf(p)) || (p.price ? yen(p.price) : "—")}</span></button></li>`).join("")}</ul></details>` : `<p class="note">まだ購入の記録がありません。買ったら「買った」で記録してください。</p>`}
   <section class="aibox"><div class="card-head"><b>最安値の提案</b><button type="button" class="btn" data-act="aiprice" data-id="${it.id}">Geminiで探す</button></div><div id="aiout">${aiPriceHtml(it)}</div>
     <div class="shoplinks">${shopsOf().filter(x => x.url).map(x => `<a class="sbtn ghost2" target="_blank" rel="noopener" href="${esc(x.url.replace("{q}", encodeURIComponent([it.product || it.name, it.qty].filter(Boolean).join(" "))))}">${esc(x.name)}で探す</a>`).join("")}</div></section>
   <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">閉じる</button><button type="button" class="btn" data-act="buy" data-id="${it.id}">この値段で買った</button></div>`);
@@ -2835,7 +2836,7 @@ function calcCompare(){
 function itemSheet(it){
   const v = k => esc(it?.[k] ?? "");
   const cats = [...new Set([...itemsArr().map(i => i.cat).filter(Boolean), ...(S.settings.cats || [])])];
-  openSheet(`<h3>${it ? esc(it.name) + "を編集" : "品目を追加"}</h3>
+  openSheet(`<h3>${it ? esc(it.name) + "を直す" : "品目を追加"}</h3>
   <form data-form="item" data-id="${it ? it.id : "new"}" class="cform">
     <div class="fg3">
       <div class="field s2"><label for="in">品目</label><input id="in" value="${v("name")}" placeholder="例 シャンプー"></div>
@@ -3229,7 +3230,7 @@ function dayList(rows){
 /* 入出金：新着（この1週間）と、月ごとの一覧 */
 function txView(){
   // 2026-10-25：固定費一覧を戻す（自動作成も。MFの繰り返しルールは本人が止める）
-  const seg = `<div class="seg txseg seg3"><button data-act="txsub" data-k="fixed" aria-pressed="${UI.txSub === "fixed"}">固定費一覧</button><button data-act="txsub" data-k="list" aria-pressed="${UI.txSub !== "fixed" && UI.txSub !== "trash"}">入出金</button><button data-act="txsub" data-k="trash" aria-pressed="${UI.txSub === "trash"}">削除履歴</button></div>`;
+  const seg = `<div class="seg txseg seg3"><button data-act="txsub" data-k="fixed" aria-pressed="${UI.txSub === "fixed"}">固定費一覧</button><button data-act="txsub" data-k="list" aria-pressed="${UI.txSub !== "fixed" && UI.txSub !== "trash"}">入出金</button><button data-act="txsub" data-k="trash" aria-pressed="${UI.txSub === "trash"}">消した明細</button></div>`;
   if (UI.txSub === "fixed") return seg + fixedView();
   if (UI.txSub === "trash") return seg + trashView();
   return seg + txListView();
@@ -3237,8 +3238,8 @@ function txView(){
 /* 削除履歴：削除してから30日間の明細。元に戻せる */
 function trashView(){
   const lim = Date.now() - 30 * 864e5, rows = txAll().filter(x => x.del && x.deletedAt && Date.parse(x.deletedAt) >= lim).sort((p, q) => p.deletedAt < q.deletedAt ? 1 : -1);
-  if (!rows.length) return `<p class="note" style="text-align:center;padding:20px">この30日間に削除した明細はありません</p>`;
-  return `<p class="note">削除してから30日間ここに残ります。「元に戻す」で一覧に戻せます。</p><div class="txbox"><ul class="txl">${rows.map(x => `<li><div class="txr trr"><span class="tt"><span class="c">${esc(dispTitle(x))}</span><span class="s">${md(x.d)}の明細・${md(x.deletedAt.slice(0, 10))}に削除</span></span><span class="trc"><span class="a num${x.a > 0 ? " in" : ""}">${x.a > 0 ? "+" : ""}${yen(num0(x.a))}</span><button class="badge bbtn" data-act="undel" data-id="${esc(x.id)}">元に戻す</button></span></div></li>`).join("")}</ul></div>`;
+  if (!rows.length) return `<p class="note" style="text-align:center;padding:20px">この30日間に消した明細はありません</p>`;
+  return `<p class="note">消してから30日間ここに残ります。「元に戻す」で一覧に戻せます。</p><div class="txbox"><ul class="txl">${rows.map(x => `<li><div class="txr trr"><span class="tt"><span class="c">${esc(dispTitle(x))}</span><span class="s">${md(x.d)}の明細・${md(x.deletedAt.slice(0, 10))}に消した</span></span><span class="trc"><span class="a num${x.a > 0 ? " in" : ""}">${x.a > 0 ? "+" : ""}${yen(num0(x.a))}</span><button class="badge bbtn" data-act="undel" data-id="${esc(x.id)}">元に戻す</button></span></div></li>`).join("")}</ul></div>`;
 }
 /* 右下の＋（記録を足す）と🔗（反映前の記録を、反映後の記録にまとめる） */
 // 案内は🔗ボタンの中に置き、ボタンの左横にぴったり出す（画面の位置の計算に左右されない）
@@ -3255,7 +3256,7 @@ function linkSheet(a, b, dPick){
   const d = dPick || B.d, sg = num0(B.a) < 0 || (num0(B.a) === 0 && num0(A.a) < 0) ? -1 : 1, small = Math.min(Math.abs(num0(A.a)), Math.abs(num0(B.a))), rest = Math.abs(Math.abs(num0(A.a)) - Math.abs(num0(B.a)));
   UI.linkCtx = {a, b, d, amt: sg * small, rest};
   if (!rest){ openSheet(`<h3>🔗 2つの記録をまとめますか？</h3><ul class="kv">${row("手入力", A)}${row("自動入力", B)}</ul>
-    <p class="note">手入力の内容・カテゴリ・メモを自動入力の記録に上書きし（日付 ${md(d)}）、手入力の記録は削除します（30日間は削除履歴から戻せます）。</p>
+    <p class="note">手入力の内容・カテゴリ・メモを自動入力の記録に上書きし（日付 ${md(d)}）、手入力の記録は消します（30日間は「消した明細」から戻せます）。</p>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="linkoff">戻って確認する</button><button class="btn" data-act="linkok">はい</button></div>`); return; }
   openSheet(`<h3>🔗 金額が ${yen(rest)} 違います</h3><ul class="kv">${row("手入力", A)}${row("自動入力", B)}</ul>
     <p class="note">まとめた記録は ${yen(sg * small)}（日付 ${md(d)}）にし、差額 ${yen(sg * rest)} を「(余り)${esc(dispTitle(A))}」として新しく記録します。差額の入力画面を開くので、確かめて「記録する」を押すとまとめます。</p>
@@ -3288,7 +3289,7 @@ const fixedRules = () => (S.fixed?.rules || []).slice().sort((a, b) => (a.order 
 function fixedView(){
   const rs = fixedRules(), on = rs.filter(r => r.active !== false), sumOut = on.filter(r => r.a < 0).reduce((t, r) => t - r.a, 0), sumIn = on.filter(r => r.a > 0).reduce((t, r) => t + r.a, 0);
   return `<section class="card"><div class="cfsum"><div><span class="k">固定費（支出）</span><span class="v">${yen(sumOut)}</span></div><div><span class="k">固定の収入</span><span class="v">${yen(sumIn)}</span></div><div><span class="k">件数</span><span class="v">${on.length}件</span></div></div>
-    <p class="note">毎月1日に、その月の固定費の明細を自動で作ります（2026年11月から）。支出元は「⚠️固定費反映前」です。タップで内容を変えたり削除したりできます。</p></section>
+    <p class="note">毎月1日に、その月の固定費の明細を自動で作ります（2026年11月から）。支出元は「⚠️固定費反映前」です。押すと内容を直したり消したりできます。</p></section>
     <ul class="txl">${rs.map(r => { const key = r.l ? txKey({k: classify({l: r.l, m: r.m, c: r.name, t: true}), l: r.l, m: r.m}) : null, col = key ? keyColor(key) : "#b9b5c6";
       return `<li><button class="txr${r.active === false ? " off" : ""}" data-act="fixedit" data-id="${esc(r.id)}"><span class="txic"><span class="txi" style="background:${col}">${r.a > 0 ? "収" : "固"}</span>${r.who ? `<span class="whoe">${WHO_E[r.who]}</span>` : ""}</span><span class="tt"><span class="c">${esc(r.name)}${r.active === false ? `<small class="note">（停止中）</small>` : ""}</span><span class="s">${esc([String(r.m || r.l || "").replace(/\d+$/, ""), accName(fixAcc(r)) || "支出元未選択"].filter(Boolean).join(" ・ "))}</span></span><span class="a num${r.a > 0 ? " in" : ""}">${r.a > 0 ? "+" : ""}${yen(r.a)}</span></button></li>`; }).join("")}</ul>
     <button class="btn wide" data-act="fixedit" data-id="">＋ 固定費を追加</button>`;
@@ -3303,7 +3304,7 @@ function fixedSheet(id){
     <div class="field"><label for="fxacc">支出元</label><select id="fxacc"><option value="">未選択</option>${ACC6.map(a => `<option value="${esc(a)}" ${a === fixAcc(r) ? "selected" : ""}>${esc(accName(a))}</option>`).join("")}</select></div>
     <div class="fgrid"><div class="field"><label for="fxd">毎月の日</label><input id="fxd" inputmode="numeric" value="${r.day || 1}"></div></div>
     <div class="fgrid">${""}<div class="field"><label for="fxst">開始月</label><input id="fxst" type="month" value="${esc(r.startYm || "")}"></div><div class="field"><span class="flbl">自動で作る</span><label class="check fxon"><input type="checkbox" id="fxon" ${r.active === false ? "" : "checked"}> 毎月作る</label></div></div>
-    ${id ? `<button type="button" class="linkbtn" style="color:var(--alert)" data-act="fixdel" data-id="${esc(id)}">この固定費を削除</button>` : ""}
+    ${id ? `<button type="button" class="linkbtn" style="color:var(--alert)" data-act="fixdel" data-id="${esc(id)}">この固定費を消す</button>` : ""}
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">保存</button></div>
   </form>`);
 }
@@ -3609,7 +3610,7 @@ function taxItemSheet(i){ const T = taxDoc(), it = i === "" ? {name: "", who: "k
     <div class="field"><label>車の排気量（自動車税のとき）</label><select id="tc"><option value="">—</option>${CARTAX.map(([l, v]) => `<option value="${v}">${l}（年${v.toLocaleString("ja-JP")}円）</option>`).join("")}</select></div>
     <div class="field"><label>年額（円）</label><input id="ta" class="yenin" inputmode="numeric" value="${it.annual ? num0(it.annual).toLocaleString("ja-JP") : ""}"></div>
     <div class="field"><label>支払月（カンマ区切り）</label><input id="tm" value="${esc(it.months || "")}" placeholder="例 4,7,12,2"></div></div>
-    <div class="sheet-actions">${i === "" ? `<button type="button" class="btn ghost" data-act="close">やめる</button>` : `<button type="button" class="btn ghost" data-act="taxdel" data-i="${i}">削除</button>`}<button class="btn" type="submit">保存</button></div></form>`); }
+    <div class="sheet-actions">${i === "" ? `<button type="button" class="btn ghost" data-act="close">やめる</button>` : `<button type="button" class="btn ghost" data-act="taxdel" data-i="${i}">消す</button>`}<button class="btn" type="submit">保存</button></div></form>`); }
 /* 説明は「？」を押したときだけ出す（画面はシンプルに） */
 const info = t => `<details class="info"><summary aria-label="説明">?</summary><div class="infop">${t}</div></details>`;
 /* ---------- ライフプラン ---------- */
@@ -4137,7 +4138,7 @@ function lifeEvSheet(i){ const L = lifeDoc(), isNew = String(i).startsWith("new"
   openSheet(`<div class="lfhead"><h3>${e.type === "car" ? "車" : e.type === "child" ? "子ども" : "予定"}${isNew ? "を追加" : "を直す"}</h3>${info(help)}</div><form data-form="lifeev" data-i="${i}" data-rk="${e.type === "rep" ? rk : ""}" style="display:grid;gap:10px"><div class="fgrid">
     ${f("name", "名前", "", "text")}${e.type === "child" ? `${f("start", "生まれる月", "", "month")}${f("birthCost", "出産費用")}${f("nursery", "保育料（月）", "0＝家庭")}${f("live", "生活費（月）")}${sel("k", "幼稚園", pp)}${sel("es", "小学校", pp)}${sel("js", "中学校", pp)}${sel("hs", "高校", pp)}${sel("uni", "大学", [["nat", "国公立"], ["lit", "私立文系"], ["sci", "私立理系"], ["none", "行かない"]])}${f("away", "仕送り（月）", "0＝自宅")}${f("leaveM", "育休 👩🏼（か月）", "産休を含む", "int")}${f("leaveK", "育休 🧑🏻（か月）", "", "int")}` : e.type === "car" ? `${f("start", "購入する月", "", "month")}${f("end", "手放す月", "", "month")}${f("price", "購入金額")}${f("replace", "買い替え（年ごと）", "0＝しない")}${f("tax", "自動車税（年）", "軽 10,800")}${f("ins", "保険（年）")}${f("shaken", "車検（1回）")}${f("gas", "ガソリン（月）")}${f("park", "駐車場（月）")}` : `${`<div class="field"><label>分類</label><select id="le_cat">${[["event", "一時的な支出"], ["house", "住居関連費"], ["ins", "保険料"], ["other", "その他の支出"], ["income", "収入（売却・補助金・控除など）"]].map(([v, t]) => `<option value="${v}" ${(e.cat || (e.once ? "event" : e.monthly ? "other" : "event")) === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>`}${`<div class="field"><label>くり返し</label><select id="le_rk" onchange="this.form.dataset.rk = this.value">${[["once", "1回だけ"], ["year", "毎年・何年ごと"], ["month", "毎月"]].map(([v, t]) => `<option value="${v}" ${rk === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>`}${f("amount", "金額（1回）")}${f("once", "いつ", "", "month", "rk-once")}${f("month", "何月", "", "int", "rk-year")}${f("every", "何年ごと", "1＝毎年", "int", "rk-year")}${f("from", "始まりの年", "", "int", "rk-span")}${f("to", "終わりの年", "空＝ずっと", "int", "rk-year")}${f("until", "終わりの月", "空＝ずっと", "month", "rk-month")}`}</div>
     ${e.type === "car" ? `<label class="check"><input id="le_used" type="checkbox" ${e.used ? "checked" : ""}> 中古車</label><div class="field"><label>買う車の条件メモ</label><textarea id="le_memo" rows="7" placeholder="例：軽・3〜5年落ち・4万km以下・総額120万以下">${esc(e.memo || "")}</textarea></div>` : e.type === "child" ? "" : `<label class="check"><input id="le_fixed" type="checkbox" ${e.fixed ? "checked" : ""}> 金額が決まっている（ローン・奨学金など。物価で増やさない）</label>`}
-    <div class="sheet-actions">${isNew ? `<button type="button" class="btn ghost" data-act="lifeSet">戻る</button>` : `<button type="button" class="btn ghost" data-act="lifeEvDel" data-i="${i}">削除</button>`}<button class="btn" type="submit">保存</button></div></form>`); }
+    <div class="sheet-actions">${isNew ? `<button type="button" class="btn ghost" data-act="lifeSet">戻る</button>` : `<button type="button" class="btn ghost" data-act="lifeEvDel" data-i="${i}">消す</button>`}<button class="btn" type="submit">保存</button></div></form>`); }
 /* 2026-11-11（2回目）：トップは月に1ページ。月のはじめは「予算」（薄い水色）で、支出・収入は予算の額。
    支出か収入を予算と違う額にしようとすると「実績入力しますか？」→ はい で「実績」（薄いピンク。monthin/<月>.mode = "act"）に切り替わる。
    左の段：収入・分配・支出・移行額・貯蓄。生活費・特別費・非常時用の貯金は「共通の貯蓄」1つの枠（投資は枠の外）。余り貯金（monthin.amari）は特別費の移行額に足す */
@@ -4173,7 +4174,7 @@ const mvArrow = (j, m, p, act, k, nm) => { const {y, b, r} = mvParts(m, p); if (
   return `<button class="ca ${r ? "up" : "down"} mvc" ${tAt(j, 5)} data-act="${act}" data-id="${k}" aria-label="${nm}：${[y ? `積立${kY(y)}万` : "", b ? `余り${kY(b)}万` : "", r ? `貯蓄から${kY(r)}万を使った` : ""].filter(Boolean).join("・")}"><span class="pair">${y ? one("py", y, "積立") : ""}${b ? one("pb", b, y ? "余り" : "万円") : ""}${r ? one("pr", r, "貯蓄から", "↑") : ""}</span></button>`; };
 const cnm = c => `<span class="cnm" style="--gc:${c.inv ? GCOL.invest : GCOL[c.k]}">${c.n}</span>`;
 function topNav(ym){ const L = topYms(), i = L.indexOf(ym);
-  return `<div class="monthnav mn2 stk pgnav ${TPG()}">${layHtml()}<button class="navbtn" data-act="cym" data-ym="${L[i - 1] || ""}" ${i > 0 ? "" : "disabled"} aria-label="前の月">‹</button><strong>${ymLabel(ym)}<span class="pgtag">${isAct(ym) ? "実績" : "予算"}</span>${notices().length ? `<button class="alicon inl" data-act="sysal" aria-label="お知らせ ${notices().length}件">!</button>` : ""}</strong><button class="navbtn" data-act="cym" data-ym="${L[i + 1] || ""}" ${L[i + 1] ? "" : "disabled"} aria-label="次の月">›</button><span class="ckic" aria-hidden="true" style="visibility:hidden"></span>${`<button type="button" class="ssbtn" data-act="topmenu" aria-label="メニュー（スプレッドシート・家計簿のつけ方・消耗品帳）" title="メニュー"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></button>`}</div>`; }
+  return `<div class="monthnav mn2 stk pgnav ${TPG()}">${layHtml()}<button class="navbtn" data-act="cym" data-ym="${L[i - 1] || ""}" ${i > 0 ? "" : "disabled"} aria-label="前の月">‹</button><strong>${ymLabel(ym)}</strong><span class="pgtag">${isAct(ym) ? "実績" : "予算"}</span>${notices().length ? `<button class="alicon inl" data-act="sysal" aria-label="お知らせ ${notices().length}件">!</button>` : ""}<button class="navbtn" data-act="cym" data-ym="${L[i + 1] || ""}" ${L[i + 1] ? "" : "disabled"} aria-label="次の月">›</button><span class="ckic" aria-hidden="true" style="visibility:hidden"></span>${`<button type="button" class="ssbtn" data-act="topmenu" aria-label="メニュー（スプレッドシート・家計簿のつけ方・消耗品帳）" title="メニュー"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></button>`}</div>`; }
 /* 2026-11-23：トップの見た目。左の縦の名前（収入・分配・支出・移行額・貯蓄）はやめて、「収入」「支出」「貯蓄」を横いっぱいの見出しにする。
    見出しの行を足すため、topView0 が作った行の番号を付けかえる（1収入→2、3分配→4、4支出→6、5移行額→7、6貯蓄→9）。
    各列は、カテゴリーの色で左右の縁を太めに塗り、真ん中に向かって背景に溶けるようにする（数字の後ろは背景のまま） */
@@ -4195,7 +4196,7 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     else t = m >= 500 ? `<span class="gr">+${kY(m)}</span>` : m <= -500 ? `<span class="neg">−${kY(-m)}</span>` : `<span class="z">0</span>`;
     return `<button class="mjm" data-act="allocrule" data-id="${c.k}">${t}</button>`; }).join("");
   const save = cols.map(c => { const v = svBal(c), behind = isG(c) && goalBehind(ym, c.k, v);
-    return `<button class="mjc" ${""}data-act="${c.inv ? "invlist" : c.k === "adv" ? "balset" : c.k === "event" ? "goals" : c.k === "irregular" ? "goals" : "balset"}" data-id="${c.inv ? "" : c.k === "adv" ? "adv" : c.k === "living" ? "__liv" : c.k === "irregular" ? "irregular" : c.k === "event" ? "event" : c.b}" aria-label="${esc(c.n)}の貯蓄"><b class="num${v <= -500 || behind ? " neg" : ""}">${kY(v)}</b><small>${c.k === "living" && keep ? `目標 ${kY(keep)}` : behind ? "予定より<wbr>少ない" : ""}</small></button>`; }).join("");   /* 2026-12-04：500円未満のマイナスは0と同じ色。赤の理由（予定の積立より少ない）を下に */
+    return `<button class="mjc" ${""}data-act="${c.inv ? "invlist" : c.k === "adv" ? "balset" : c.k === "event" ? "goals" : c.k === "irregular" ? "goals" : "balset"}" data-id="${c.inv ? "" : c.k === "adv" ? "adv" : c.k === "living" ? "__liv" : c.k === "irregular" ? "irregular" : c.k === "event" ? "event" : c.b}" aria-label="${esc(c.n)}の貯蓄"><b class="num${v <= -500 || behind ? " neg" : ""}">${kY(v)}</b><small>${c.k === "living" && keep ? `目標 ${kY(keep)}` : ""}</small></button>`; }).join("");   /* 2026-12-04：500円未満のマイナスは0と同じ色。赤の理由（予定の積立より少ない）を下に */
   const msg = GCACHE["__msg" + ym] || (topMsgSoon(ym), tmLast(ym)), adv = null;   /* 2026-11-23：建替中の枠はやめて、支出・貯蓄の「建替」の列に */
   /* 2026-11-23：見出しの右に合計、枠の中は内訳（🧑🏻・👩🏼）。合計の枠はやめて、貯蓄の増減は貯蓄の枠の下に（「増減」の文字なし） */
   const hv = (t, v) => `<span class="iht">${t}<b class="ihv num">${kY(v)}</b><small>万円</small></span>`;
@@ -4424,8 +4425,11 @@ function grpGoalsSheet(grp){ const ym = curYm(), gb0 = goalBase(ym), gb = {...gb
   const gs = grpd.map(a => a.length === 1 ? a[0] : {id: "grp:" + a.map(g => g.id).join(","), name: base(a[0].name) + "（2人）", target: a.reduce((t, g) => t + goalTgt(g, ym), 0) || null, autoT: a.some(g => g.auto && !(num0(g.target) > 0)), due: "", members: a});
   if (grpd.some(a => a.length > 1)){ gs.forEach(g => { if (g.members){ gb.m[g.id] = g.members.reduce((t, x) => t + num0(gb.m[x.id]), 0); ge[g.id] = g.members.reduce((t, x) => t + num0(ge[x.id]), 0); } }); }
   const nxt = g => (autoInfo().lumps[g.auto] || []).find(x => x.ym >= ym && x.what !== "ガソリン" && x.what !== "駐車場"), sub = g => isPool(g) ? `2人の予算の合計 毎月 ${yen(num0(gb.m[g.id]))}・余りを貯める` : g.auto ? (x => [x ? `次：${x.what} ${ymLabel(x.ym)}までに ${yen(x.amt)}` : "", `毎月 ${yen(num0(gb.m[g.id]))}`, "ライフプランから"].filter(Boolean).join("・"))(nxt(g)) : [num0(g.target) > 0 ? `目標 ${yen(num0(g.target))}${g.due ? `（${ymLabel(g.due)}まで）` : g.autoT ? "（次の1年に払う額）" : ""}` : "", `毎月 ${yen(num0(gb.m[g.id]))}`].filter(Boolean).join("・");
+  /* 2026-12-13 本人の希望：トップには「予定より少ない」と書かず数字を赤くするだけ。どの項目が少ないかは、ここ（押した先）の項目に書く（トップの赤と同じ計算） */
+  const ga = adjOf(ym).gadd || {}, need1 = x => x.start && ym >= x.start ? Math.max(0, num0(gb0.bal[x.id]) + num0(gb0.m[x.id]) + num0(ga[x.id]) - goalSpendDef(ym, x)) : 0;
+  const short = g => { const n = (g.members || [g]).reduce((t, x) => t + need1(x), 0), v = num0(ge[g.id]); return n > 0 && v < n - 500 ? n - v : 0; };
   openSheet(`<h3>${GN[grp]}の貯蓄（${ymLabel(ym)}末）</h3>
-  <section class="cgrp" style="--zc:${GCOL[grp]}">${gs.map(g => `<button type="button" class="cmid" data-act="goalEdit" data-id="${esc(g.id)}" data-g="${grp}"><span class="n"><span class="dot" style="background:${GCOL[grp]}"></span> ${esc(g.name)}<small class="gsub">${sub(g)}</small></span><span class="num${num0(ge[g.id]) < 0 ? " neg" : ""}">${yen(num0(ge[g.id]))}</span><span class="chev">›</span></button>`).join("") || `<p class="note" style="padding:8px">まだありません</p>`}
+  <section class="cgrp" style="--zc:${GCOL[grp]}">${gs.map(g => `<button type="button" class="cmid" data-act="goalEdit" data-id="${esc(g.id)}" data-g="${grp}"><span class="n"><span class="dot" style="background:${GCOL[grp]}"></span> ${esc(g.name)}<small class="gsub">${sub(g)}</small>${short(g) ? `<small class="gsub neg">予定より ${yen(short(g))} 少ない</small>` : ""}</span><span class="num${num0(ge[g.id]) < 0 || short(g) ? " neg" : ""}">${yen(num0(ge[g.id]))}</span><span class="chev">›</span></button>`).join("") || `<p class="note" style="padding:8px">まだありません</p>`}
     <div class="cmid tot"><span class="n"><b>合計</b>${Math.round(bb - sumG) ? `<small class="gsub">どれにも入っていない分 ${yen(bb - sumG)}</small>` : ""}</span><span class="num"><b>${yen(bb)}</b></span><span></span></div></section>
   <button type="button" class="btn ghost" data-act="goalEdit" data-id="" data-g="${grp}">＋ ${grp === "event" ? "イベント" : "特別費の項目"}を足す</button>
   <p class="note">${grp === "event" ? "目標額と「いつまで」を入れると、その月に間に合うよう毎月の積立（予算）を自動で出します。期限のないもの（👬こづかいなど）は「毎月」の額を積み立てます。" : "毎月の額を積み立てます。目標額を入れると、そこに着いたら積立が止まります。"}名前はカテゴリになり、使ったときはそのカテゴリで支出を入れます。</p>
@@ -4454,7 +4458,7 @@ function goalEditSheet(id, grp){ if (String(id).startsWith("grp:")){ const ids =
 /* 2026-11-21：消した目標は、その月の予算（積立）もなくなるので、移せるのは先月末までに貯まった分だけ */
 const goalDelBal = (g, ym) => g?.start && g.start < ym ? Math.round(num0(goalEnd(prevYmOf(ym))[g.id])) : 0;
 function goalDelSheet(id){ const g = goalsAll().find(x => x.id === id); if (!g) return; const ym = curYm(), bal = goalDelBal(g, ym);
-  if (!bal){ if (!confirm(`「${g.name}」を消しますか？`)) return; goalSaveAll(goalsAll().map(x => x.id === id ? {...x, off: true} : x), "消しました").then(ok => ok && closeSheet()); return; }
+  if (!bal){ const prev = goalsAll(); delDone(goalSaveAll(prev.map(x => x.id === id ? {...x, off: true} : x), "消しました").then(ok => { ok && closeSheet(); return ok; }), () => goalSaveAll(prev, "元に戻しました")); return; }
   const opts = [...goalsOn().filter(x => x.id !== id).map(x => [x.id, `${GN[goalGrp(x)]}：${x.name}`]), ["b:common", "生活費の貯蓄"], ["b:miho", "👩🏼の貯蓄"], ["b:kazu", "🧑🏻の貯蓄"]];
   openSheet(`<h3>「${esc(g.name)}」を消す</h3><form data-form="goaldel" data-id="${esc(id)}" style="display:grid;gap:10px">
     <p>貯蓄が <b class="num${bal < 0 ? " neg" : ""}">${yen(bal)}</b> 残っています。どこかに移しますか？</p>
@@ -4759,7 +4763,7 @@ const ioBtn = (id, sign) => `<input type="hidden" id="${id}" value="${sign}"><bu
 function txForm(o){
   const accOpts = [...new Set([...ACC6, ...(o.acc && !PEND_ACC.includes(o.acc) ? [o.acc] : [])])];
   openSheet(`<form data-form="${o.form}" data-id="${esc(o.id || "")}" data-linked="${o.linked ? 1 : 0}" data-advfor="${esc(o.advFor || "")}" data-amt="${o.amtRO ? o.sign * o.amt : ""}" class="cf2">
-    <div class="cfh"><strong>${esc(o.title)}</strong>${o.del ? `<button type="button" class="txd-del" data-act="txdel" data-id="${esc(o.id)}">削除</button>` : ""}<button type="button" class="txd-x" data-act="close" aria-label="閉じる">×</button></div>
+    <div class="cfh"><strong>${esc(o.title)}</strong>${o.del ? `<button type="button" class="txd-del" data-act="txdel" data-id="${esc(o.id)}">消す</button>` : ""}<button type="button" class="txd-x" data-act="close" aria-label="閉じる">×</button></div>
     <div class="cfr">${flowBtn(o.sign, o.tr, o.amtRO ? (o.roNote || "") : null)}<label class="cfc"><span>金額</span><span class="yenw">${o.amtRO ? `<b class="num">${o.amt.toLocaleString("ja-JP")}</b>` : `<input id="ea" class="yenin" inputmode="numeric" value="${o.amt ? o.amt.toLocaleString("ja-JP") : ""}" placeholder="0">`}<span>円</span></span></label></div>
     <div class="cfr"><label class="cfc"><span>日付</span>${o.dateRO ? `<span class="rov">${esc(String(o.d).replace(/-/g, "/"))}</span><input type="hidden" id="ed" value="${esc(o.d)}">` : `<input type="date" id="ed" value="${esc(o.d)}">`}</label><label class="cfc" id="catw"><span>カテゴリ</span><select id="tc">${o.blankCat ? `<option value="" selected>カテゴリを選ぶ</option>` : ""}${catOptions(o.blankCat ? "\t" : `${o.l || ""}\t${o.m || ""}`)}</select></label></div>
     <div class="cfr cm2"><label class="cfc"><span>内容</span><input id="ec" value="${esc(o.c || "")}" placeholder="例 ランチ"></label><label class="cfc"><span>メモ</span><input id="tm" value="${esc(o.memo || "")}"></label></div>
@@ -4863,7 +4867,7 @@ function shErr(e){
     case "server_not_connected": return "claude.ai の設定 → コネクタで Google Sheets を追加すると、シートに書けます";
     case "needs_reauth": return "claude.ai の設定 → コネクタで Google Sheets をつなぎ直してください";
     case "not_in_manifest": case "approval_required": case "consent_required": case "not_granted": return "シートへの書き込みが許可されていません";
-    case "tool_error": return "シートに書けませんでした：" + String(e.message || "").slice(0, 60);
+    case "tool_error": return "シートに書けませんでした。あとで「シートへ反映」から送れます";
     default: return "シートに書けませんでした。あとで「シートへ反映」から送れます";
   }
 }
@@ -4939,7 +4943,7 @@ function histSheet(it){
   const CNT = /^(個|本|枚|袋|箱|ロール|回|錠|包|パック|セット|足|組)?$/, cntOf = p => { const q = qtyNum(p.qty), k = Number(p.packs) || 1; return q && q.n > 0 && CNT.test(q.u) ? {n: q.n * k, u: q.u || "個"} : k > 1 ? {n: k, u: "個"} : null; };
   const dInfo = p => { const x = segs.find(y => y.p === p); if (!x || !x.days) return {d: "", per: ""}; const c = cntOf(p);
     return {d: x.done ? `${x.days}日もった` : x.start > TODAY ? `${md(x.start)}から${x.days}日の予定` : `${x.days}日の予定`, per: c ? `1${c.u}あたり${fmtD(x.days / c.n)}日` : ""}; };
-  openSheet(`<div class="hhead"><h3>${esc(it.name)}</h3><button type="button" class="sbtn ghost2" data-act="edit" data-id="${it.id}">✏️ 品目を編集</button></div>${histBody(it)}
+  openSheet(`<div class="hhead"><h3>${esc(it.name)}</h3><button type="button" class="sbtn ghost2" data-act="edit" data-id="${it.id}">✏️ 品目を直す</button></div>${histBody(it)}
   <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">閉じる</button></div>`);
 }
 /* 2026-11-21：品目の中身（一覧の中で開く・シートでも使う）：説明・ボタン（比べる・買った・なくなった）・これまでの購入 */
@@ -4951,8 +4955,8 @@ function histBody(it, inline = false){
   return `${it.note ? `<p class="note">${esc(it.note)}</p>` : ""}
   <div class="btnrow three hbtns"><button type="button" class="btn ghost" data-act="compare" data-id="${it.id}">比べる</button><button type="button" class="btn" data-act="buy" data-id="${it.id}">買った</button>${isGone(it) ? `<button type="button" class="btn ghost" data-act="ungone" data-id="${it.id}">まだあった</button>` : `<button type="button" class="btn ghost" data-act="gone" data-id="${it.id}">なくなった</button>`}</div>
   <p class="note">${esc([it.product, it.shop].filter(Boolean).join(" ・ "))}${m != null ? `${it.product || it.shop ? " ・ " : ""}月 ${yen(m)}` : ""}${a.n ? ` ・ 平均${a.d}日もつ（${a.n}回分）` : ""}</p>
-  ${inline ? `<div class="ilinks"><button type="button" class="linkbtn iedit" data-act="edit" data-id="${it.id}">✏️ 品目を編集</button>${lifeOf(it) && !isGone(it) ? `<button type="button" class="linkbtn iedit" data-act="later" data-id="${it.id}">⏳ まだ少し持ちそう</button>` : ""}<button type="button" class="linkbtn iedit idel" data-act="itemdel" data-id="${it.id}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:3px"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>消す</button></div>` : ""}
-  ${h.length ? `<h4 class="sh4">これまでの購入（タップで直せます）</h4><ul class="hlist">${h.map(p => { const u = unitOf(p), di = dInfo(p); return `<li><button type="button" class="hl" data-act="editp" data-id="${p._id}"><span class="d">${p.date ? p.date.replace(/-/g, "/") : "日付不明"}</span><span class="pr num">${p.price ? yen(p.price) : "—"}${di.d ? `<small> ・ ${di.d}</small>` : ""}</span><span class="q">${esc([p.product, qtyLabel(p)].filter(Boolean).join(" ・ "))}</span><span class="u num">${[u ? unitTxt(u) : "", di.per].filter(Boolean).join(" ・ ")}</span></button></li>`; }).join("")}</ul>` : `<p class="note">まだ購入の記録がありません。</p>`}`;
+  ${inline ? `<div class="ilinks"><button type="button" class="linkbtn iedit" data-act="edit" data-id="${it.id}">✏️ 品目を直す</button>${lifeOf(it) && !isGone(it) ? `<button type="button" class="linkbtn iedit" data-act="later" data-id="${it.id}">⏳ まだ少し持ちそう</button>` : ""}<button type="button" class="linkbtn iedit idel" data-act="itemdel" data-id="${it.id}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:3px"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>消す</button></div>` : ""}
+  ${h.length ? `<h4 class="sh4">これまでの購入（タップで直せます）</h4><ul class="hlist">${h.map(p => { const u = unitOf(p), di = dInfo(p); return `<li><button type="button" class="hl" data-act="editp" data-id="${p._id}"><span class="d">${p.date ? p.date.replace(/-/g, "/") : "日付不明"}</span><span class="pr num">${p.price ? yen(p.price) : "—"}${di.d ? `<small> ・ ${di.d}</small>` : ""}</span><span class="q">${esc([p.product, qtyLabel(p)].filter(Boolean).join(" ・ "))}</span><span class="u num">${[u ? unitTxt(u) : "", di.per].filter(Boolean).join(" ・ ")}</span></button></li>`; }).join("")}</ul>` : `<p class="note">まだ購入の記録がありません。買ったら「買った」で記録してください。</p>`}`;
 }
 function startUseSheet(p){
   const it = S.items[p.itemId]; if (!it) return; const cs = chainOf(it), k = cs.findIndex(s => s.p === p), x = cs[k], pv = k > 0 ? cs[k - 1] : null;
@@ -5138,7 +5142,10 @@ function placeTabs(){ const t = document.querySelector(".tabs"); if (!t || !matc
   const r = document.documentElement.style; r.setProperty("--fabTop", `${top - 70}px`); r.setProperty("--hidB", `${innerHeight - visH()}px`); r.setProperty("--visH", `${visH()}px`); } else { t.style.top = ""; t.style.bottom = ""; ["--fabTop", "--hidB", "--visH"].forEach(k => document.documentElement.style.removeProperty(k)); } }
 /* 2026-11-23：iPhone風のトップは、下のタブの上までの高さにして、支出と貯蓄のカードで余白を分け合う */
 function fitIOS(){ const el = document.querySelector("section.ios"); if (!el) return false; const tb = document.querySelector(".tabs")?.getBoundingClientRect().top || visH(), h = Math.floor(tb - el.getBoundingClientRect().top - 10); if (h > 200) el.style.height = h + "px";
-  el.classList.remove("cmp", "cmp2", "cmp3"); if (!el.dataset.fx){ el.dataset.fx = 1; setTimeout(fitIOS, 350); } if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp"); if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp2"); if (el.scrollHeight > el.clientHeight + 1) el.classList.add("cmp3"); } } return true; }   /* 2026-11-23：入りきらない時は、余白→文字の順に詰める */
+  el.classList.remove("cmp", "cmp2", "cmp3"); if (!el.dataset.fx){ el.dataset.fx = 1; setTimeout(fitIOS, 350); } if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp"); if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp2"); if (el.scrollHeight > el.clientHeight + 1) el.classList.add("cmp3"); } }
+  /* 2026-12-13（本人の指摘：証券が見切れる）: 詰めても入らない小さな画面では、下のボタンの後ろまで使い、残りはスクロールで見られるようにする（ボタンの後ろは透けている） */
+  el.style.paddingBottom = ""; if (el.scrollHeight > el.clientHeight + 1){ const vh = visH(), t = el.getBoundingClientRect().top; el.style.boxSizing = "border-box"; el.style.height = Math.floor(vh - t) + "px"; el.style.paddingBottom = Math.ceil(vh - tb + 10) + "px"; }
+  return true; }   /* 2026-11-23：入りきらない時は、余白→文字の順に詰める */
 function fitTop(){ if (fitIOS()) return;
   const fg = document.querySelector(".fg.f5"); if (!fg) return;
   const H = visH();
@@ -5155,12 +5162,23 @@ function fitTop(){ if (fitIOS()) return;
 }
 
 /* ---------- actions ---------- */
-function toast(msg){ const t = $("toast"); t.textContent = msg; t.hidden = false; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }
+/* 2026-12-13（アプリどうしでそろえる）：名前を聞くのは iPhone の入力の窓（prompt）ではなく、下から出る画面で。決定で文字、×や背景で null */
+function askText(title, def = ""){ return new Promise(res => { let done = false; const fin = v => { if (done) return; done = true; res(v); };
+  openSheet(`<h3>${esc(title)}</h3><form class="askf"><input id="askIn" type="text" value="${esc(def)}" style="font-size:16px;width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px" enterkeyhint="done"><div class="sheet-actions"><button type="submit" class="btn">決定</button></div></form>`);
+  const f = document.querySelector("#sheet .askf"), inp = $("askIn"); if (!f){ fin(null); return; }
+  f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); fin(v); closeSheet(); };
+  const mo = new MutationObserver(() => { if ($("sheetWrap").hidden || !document.body.contains(f)){ mo.disconnect(); fin(null); } }); mo.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"]});
+  setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) {} }, 300); }); }
+function toast(msg, o = {}){ const t = $("toast"); t.textContent = ""; const sp = document.createElement("span"); sp.textContent = msg; t.appendChild(sp);
+  if (o.undo){ const b = document.createElement("button"); b.type = "button"; b.className = "tu"; b.textContent = "元に戻す"; b.onclick = e => { e.stopPropagation(); clearTimeout(toast.t); t.hidden = true; o.undo(); }; t.appendChild(b); }
+  t.hidden = false; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, o.undo ? 6000 : 3000); }
+/* 2026-12-13（アプリどうしでそろえる）：消すときは確かめずにすぐ消して、「消しました　元に戻す」を出す。undo は消す前の中身を保存し直す */
+const delDone = (p, undo) => p.then(ok => { if (ok) toast("消しました", {undo: () => Promise.resolve(undo()).then(r => r !== false && toast("元に戻しました"))}); return ok; });
 async function save(fn, ok){
   if (!db){ toast("claude.ai で開くと保存できます"); return false; }
   const done = window.MATOME?.tapBusy ? MATOME.tapBusy() : () => {};   // 2026-12-07：押したボタンを「⟳ 保存中…」にする（生活改善帳の共通の仕組み。shim.js）
   try { await fn(); done(true); toast(ok); return true; }
-  catch (e){ done(false); toast(e?.code === "stale" ? "ほかの画面で先に変更されていたので、保存をやめて読み込み直しました。もう一度入れてください" : e?.code === "invalid_argument" ? "保存する権限がありません。共有の設定を確認してください" : "保存できませんでした。もう一度お試しください"); return false; }
+  catch (e){ done(false); toast(e?.code === "stale" ? "ほかの画面で先に変更されていたので、保存をやめて読み込み直しました。もう一度入れてください" : e?.code === "invalid_argument" ? "保存する権限がありません。共有の設定を確認してください" : "保存できませんでした。電波のよい所で、もう一度押してください"); return false; }
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act],[data-tab]"); if (!b) return;
@@ -5185,7 +5203,7 @@ document.addEventListener("click", e => {
       (x._app ? save(() => db.doc("txapp/" + x._app).update({del: false, deletedAt: null, synced: false}), "元に戻しました") : save(() => db.doc("txov/" + id).set({...(S.txov[id] || {}), del: false, deletedAt: null, synced: false, updatedAt: now}), "元に戻しました")).then(ok => ok && syncTxSoon([String(id)])); break; }
     case "pendtog": { const h = $("epend"), v = h.value === "1" ? 0 : 1; h.value = v; b.classList.toggle("on", !!v); b.textContent = v ? "⚠️カード等反映前" : "✅反映済み"; break; }
     case "fixedit": fixedSheet(id); break;
-    case "fixdel": { const rules = fixedRules().filter(r => r.id !== id); save(() => db.doc("settings/fixed").set({...(S.fixed || {}), rules}), "削除しました").then(ok => ok && closeSheet()); break; }
+    case "fixdel": { const prev = fixedRules(), rules = prev.filter(r => r.id !== id); delDone(save(() => db.doc("settings/fixed").set({...(S.fixed || {}), rules}), "消しました").then(ok => { ok && closeSheet(); return ok; }), () => save(() => db.doc("settings/fixed").set({...(S.fixed || {}), rules: prev}), "元に戻しました")); break; }
     case "flowpick": { const w = b.closest(".flw"), old = w.querySelector(".flpop"); if (old){ old.remove(); break; }
       const sign = Number($("esign").value) || -1, ks = w.dataset.ro === "1" ? [sign < 0 ? "o" : "i", "t"] : ["o", "i", "t"];
       w.insertAdjacentHTML("beforeend", `<div class="flpop"><p>お金の流れを選択してください</p>${ks.map(k => `<button type="button" data-act="flowset" data-k="${k}">${FLOW_N[k].slice(2)}</button>`).join("")}</div>`); break; }
@@ -5217,7 +5235,7 @@ document.addEventListener("click", e => {
     case "ungone": { const it = S.items[id]; save(() => db.doc("items/" + id).update({outAt: null, sh: false}), `${it.name}を「なくなりそう」から外しました`).then(ok => { if (ok){ closeSheet(); render(); } }); break; }
     case "wigoff": UI.wig = false; render(); break;
     case "later": laterSheet(S.items[id]); break;
-    case "shopdel": { const L = shopsOf().slice(), x = L[Number(b.dataset.i)]; if (!x || !confirm(`${x.name}をお店の一覧から消しますか？`)) break; L.splice(Number(b.dataset.i), 1); save(() => shopsDoc({list: L}), "消しました"); break; }
+    case "shopdel": { const prev = shopsOf().slice(), L = prev.slice(), x = L[Number(b.dataset.i)]; if (!x) break; L.splice(Number(b.dataset.i), 1); delDone(save(() => shopsDoc({list: L}), "消しました"), () => save(() => shopsDoc({list: prev}), "元に戻しました")); break; }
     case "shopadd": { const n = $("shn").value.trim(); if (!n){ toast("お店の名前を入れてください"); break; } if (shopsOf().some(x => x.name === n)){ toast("もうあります"); break; } save(() => shopsDoc({list: [...shopsOf(), {name: n, rate: 1, url: $("shu").value.trim(), saleUrl: $("shs").value.trim()}]}), `${n}を追加しました`); break; }
     case "saledel": { const a = (S.shops?.sales || []).slice(); a.splice(Number(b.dataset.i), 1); save(() => shopsDoc({sales: a}), "消しました"); break; }
     case "saleadd": { const x = {shop: $("sas").value, name: $("san").value.trim(), from: $("saf").value, to: $("sat").value || $("saf").value}; if (!x.name || !x.from){ toast("名前と始まりの日を入れてください"); break; } save(() => shopsDoc({sales: [...(S.shops?.sales || []), x]}), "追加しました"); break; }
@@ -5285,10 +5303,9 @@ document.addEventListener("click", e => {
       setTimeout(() => txAddSheet(null, {amt: c.rest, sign: c.amt < 0 ? -1 : 1, d: c.d, c: "(余り)" + dispTitle(A), l: A.l, m: A.m, acc: effAcc(A), linked: true}), 60); break; }
     case "txadd": if (UI.modal){ UI.backModal = UI.modal; UI.backSY = $("sheet").scrollTop; UI.modal = null; } txAddSheet(id || null); break;
     case "txreset": save(() => db.doc("txov/" + id).delete(), "マネーフォワードの分類に戻しました").then(ok => ok && closeSheet()); break;
-    case "txdel": { const x = txAll().find(t => t.id === id); if (!x) break; openSheet(`<h3>この明細を削除しますか？</h3><p class="note">${x._app ? "アプリで入力した明細を消します。元に戻せません。" : "マネーフォワードで手入力した明細を、アプリとシートの計算から外します（マネーフォワードには残ります）。"}</p><div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" style="background:var(--alert);color:var(--surface)" data-act="txdelok" data-id="${esc(id)}">削除する</button></div>`); break; }
-    case "txdelok": { const x = txAll().find(t => t.id === id); if (!x) break;
-      if (x._app) save(() => db.doc("txapp/" + x._app).update({del: true, deletedAt: new Date().toISOString(), synced: false}), "削除しました（30日間は削除履歴から戻せます）").then(ok => { if (ok){ closeSheet(); syncTxSoon([String(id)]); } });
-      else save(() => db.doc("txov/" + id).set({...(S.txov[id] || {}), del: true, deletedAt: new Date().toISOString(), synced: false, updatedAt: new Date().toISOString()}), "削除しました（30日間は削除履歴から戻せます）").then(ok => { if (ok){ closeSheet(); syncTxSoon([String(id)]); } }); break; }
+    case "txdel": case "txdelok": { const x = txAll().find(t => t.id === id); if (!x) break; const now = new Date().toISOString();   // 2026-12-13：確かめの窓をやめて、すぐ消して「元に戻す」（30日間は「消した明細」からも戻せる）
+      const undo = () => (x._app ? save(() => db.doc("txapp/" + x._app).update({del: false, deletedAt: null, synced: false}), "元に戻しました") : save(() => db.doc("txov/" + id).set({...(S.txov[id] || {}), del: false, deletedAt: null, synced: false, updatedAt: new Date().toISOString()}), "元に戻しました")).then(ok => { ok && syncTxSoon([String(id)]); return ok; });
+      delDone((x._app ? save(() => db.doc("txapp/" + x._app).update({del: true, deletedAt: now, synced: false}), "消しました") : save(() => db.doc("txov/" + id).set({...(S.txov[id] || {}), del: true, deletedAt: now, synced: false, updatedAt: now}), "消しました")).then(ok => { if (ok){ closeSheet(); syncTxSoon([String(id)]); } return ok; }), undo); break; }
     case "align": alignSheet(); break;
     case "alignok": { const sv = snapsArr().slice(-1)[0]?.values || {}, cur = bucketBal(TODAY.slice(0, 7)), op = S.buckets?.opening || {}, opening = {};
       Object.keys(BK).forEach(k => opening[k] = sv[SVKEY[k]] != null ? num0(op[k]) + num0(sv[SVKEY[k]]) - num0(cur[k]) : num0(op[k]));
@@ -5320,8 +5337,9 @@ document.addEventListener("click", e => {
       if (inS){ lifeBusy(true, b); setTimeout(() => { UI.lifeBr = id; render(); lifeTreeSheet(); }, 40); break; } UI.lifeBr = id; render(); break; }
     case "lifeTree": openSheet(`<div class="ltsheet busy"><div class="lspin"><i></i>計算中…</div></div>`); setTimeout(lifeTreeSheet, 40); break;
     case "lifeBrCombo": { const all = S.life?.branches || [], ids = String(UI.lifeBr || "").split(",").filter(id => all.some(b => b.id === id)); if (ids.length < 2) break;
-      const nm = ids.map(id => (all.find(b => b.id === id)?.title || "").replace(/^もし/, "").replace(/\s*[（(][^（()）]*[)）]\s*$/, "")), t = (prompt("組み合わせの名前", "もし" + nm.join("、")) || "").trim(); if (!t) break; const id = "b" + Date.now().toString(36);
-      lifeSave({branches: [...all, {id, title: t, of: ids, add: [], set: {}}]}, "組み合わせを保存しました").then(ok => { if (ok){ UI.lifeBr = id; render(); } }); break; }
+      const nm = ids.map(id => (all.find(b => b.id === id)?.title || "").replace(/^もし/, "").replace(/\s*[（(][^（()）]*[)）]\s*$/, ""));
+      askText("組み合わせの名前", "もし" + nm.join("、")).then(t => { if (!t) return; const id = "b" + Date.now().toString(36);
+      lifeSave({branches: [...all, {id, title: t, of: ids, add: [], set: {}}]}, "組み合わせを保存しました").then(ok => { if (ok){ UI.lifeBr = id; render(); } }); }); break; }
     case "lifeRetFind": { const PA = [0, 65, 68, 70], RA = []; for (let a = 55; a <= 75; a++) RA.push(a); const res = {};   // 0＝今の年金の設定のまま
       try { RA.forEach(a => PA.forEach(pa => { UI.lifeTmp = pa ? {retAge: a, penAge: pa} : {retAge: a}; res[a + "-" + pa] = lifeBrSum(UI.lifeBr || ""); })); } finally { UI.lifeTmp = null; }
       const L = lifeDoc(), man = v => `${v < 0 ? "−" : ""}${Math.round(Math.abs(v) / 10000).toLocaleString("ja-JP")}万`;
@@ -5345,10 +5363,10 @@ document.addEventListener("click", e => {
       lifeSave({people: ppl}, `${ra}歳退職・年金は👩🏼${m}歳・🧑🏻${kz}歳からにしました`).then(ok => ok && closeSheet()); break; }
     case "lifeRetSet": { const a = Number(b.dataset.a), pa = Number(b.dataset.p) || null, ppl = JSON.parse(JSON.stringify(S.life?.people || {})); TAXP.forEach(([k]) => { ppl[k] = {...(ppl[k] || {}), retAge: a, ...(pa ? {penAge: pa} : {})}; });
       lifeSave({people: ppl}, `2人とも${a}歳で退職${pa ? `・年金${pa}歳から` : ""}にしました`).then(ok => ok && closeSheet()); break; }
-    case "lifeBrNew": { const t = (prompt("案の名前", "もし〇〇としたら") || "").trim(); if (!t) break; const id = "b" + Date.now().toString(36);
-      lifeSave({branches: [...(S.life?.branches || []), {id, title: t, add: [], set: {}}]}, "案を足しました").then(ok => { if (ok){ UI.lifeBr = id; render(); lifeBrSheet(id); } }); break; }
-    case "lifeBrDel": { const id = b.dataset.id, br = (S.life?.branches || []).find(x => x.id === id); if (!br || !confirm(`「${br.title}」を消しますか？`)) break; UI.lifeBr = "";
-      lifeSave({branches: (S.life.branches || []).filter(x => x.id !== id)}, "消しました").then(ok => ok && closeSheet()); break; }
+    case "lifeBrNew": { askText("案の名前", "もし〇〇としたら").then(t => { if (!t) return; const id = "b" + Date.now().toString(36);
+      lifeSave({branches: [...(S.life?.branches || []), {id, title: t, add: [], set: {}}]}, "案を足しました").then(ok => { if (ok){ UI.lifeBr = id; render(); lifeBrSheet(id); } }); }); break; }
+    case "lifeBrDel": { const id = b.dataset.id, prev = (S.life?.branches || []).slice(), br = prev.find(x => x.id === id); if (!br) break; UI.lifeBr = "";
+      delDone(lifeSave({branches: prev.filter(x => x.id !== id)}, "消しました").then(ok => { ok && closeSheet(); return ok; }), () => lifeSave({branches: prev}, "元に戻しました")); break; }
     case "lifeEdit": { const id = b.dataset.id, L = lifeDoc(), num = x => Number(String(id).split("-")[1]);
       if (id === "lvg-event") lifeGoalEvSheet(""); else if (id === "lvg-koz" || /^lv-c-.*こづかい/.test(id)) lifeKozSheet(); else if (/^(irr-tax|taxw|lvg-irregular)/.test(id)) taxSelfSheet(); else
       if (/^(inc|aid|allow|lvpay|once-in|rb-)/.test(id)) lifeIncomeSheet(); else if (/^nisa(out|w|s)/.test(id)) lifeNisaSheet(); else if (/^(living|lv-|lvg-)/.test(id)) lifeLivingSheet(); else if (id === "bal") lifeSavSheet(); else if (id === "nisa") lifeNisaSheet();
@@ -5359,17 +5377,17 @@ document.addEventListener("click", e => {
       else if (/^(house|ins|event|other)$/.test(id)) lifeCatSheet(id, {house: "住居関連費", ins: "保険料", event: "一時的な支出", other: "その他の支出"}[id]);
       else if (/^(tax|titem)/.test(id)) taxSelfSheet(); break; }
     case "lifeEv": lifeEvSheet(b.dataset.i); break;
-    case "lifePatSave": { const nm = (prompt("案の名前", "案 " + TODAY) || "").trim(); if (!nm) break; const pats = {...(S.life?.patterns || {})}; if (pats[nm] && !confirm(`「${nm}」を上書きしますか？`)) break; pats[nm] = lifeSnap(); lifeSave({patterns: pats}, "保存しました").then(ok => ok && lifeSetSheet()); break; }
+    case "lifePatSave": { askText("案の名前", "案 " + TODAY).then(nm => { if (!nm) return lifeSetSheet(); const pats = {...(S.life?.patterns || {})}; if (pats[nm] && !confirm(`「${nm}」を上書きしますか？`)) return lifeSetSheet(); pats[nm] = lifeSnap(); lifeSave({patterns: pats}, "保存しました").then(ok => ok && lifeSetSheet()); }); break; }
     case "lifePatLoad": { const nm = b.dataset.n, pats = {...(S.life?.patterns || {})}, snap = pats[nm]; if (!snap || !confirm(`「${nm}」を表に出しますか？\n今の表の内容は「呼び出す前（${TODAY}）」として取っておきます。`)) break;
       const cur = lifeSnap(); pats[`呼び出す前（${TODAY}）`] = cur; const up = {patterns: pats}; Object.keys(cur).forEach(k => up[k] = k in snap ? snap[k] : null); Object.assign(up, snap);
       lifeSave(up, `「${nm}」を出しました`).then(ok => ok && closeSheet()); break; }
-    case "lifePatDel": { const nm = b.dataset.n; if (!confirm(`「${nm}」を消しますか？`)) break; const pats = {...(S.life?.patterns || {})}; delete pats[nm]; lifeSave({patterns: pats}, "消しました").then(ok => ok && lifeSetSheet()); break; }
-    case "lifeEvDel": { const L = lifeDoc(), i = Number(b.dataset.i); if (!confirm(`${L.events[i]?.name || ""}を消しますか？`)) break; const ev = L.events.slice(); ev.splice(i, 1); lifeSaveEv(ev, "消しました").then(ok => ok && closeSheet()); break; }
+    case "lifePatDel": { const nm = b.dataset.n, prev = {...(S.life?.patterns || {})}, pats = {...prev}; delete pats[nm]; delDone(lifeSave({patterns: pats}, "消しました").then(ok => { ok && lifeSetSheet(); return ok; }), () => lifeSave({patterns: prev}, "元に戻しました").then(ok => { ok && !$("sheetWrap").hidden && lifeSetSheet(); return ok; })); break; }
+    case "lifeEvDel": { const L = lifeDoc(), i = Number(b.dataset.i), prev = L.events.slice(), ev = prev.slice(); ev.splice(i, 1); delDone(lifeSaveEv(ev, "消しました").then(ok => { ok && closeSheet(); return ok; }), () => lifeSaveEv(prev, "元に戻しました")); break; }
     case "taxsub": UI.taxsub = b.dataset.k; render(); toTop(); break;
     case "taxitem": taxItemSheet(b.dataset.i); break;
     case "capmode": clearTimeout(CAPT[b.dataset.l + ":" + b.dataset.k]); capSave(b.dataset.l, b.dataset.k, {m: b.dataset.m}); break;
     case "taxCond": closeSheet(); UI.tab = "tax"; UI.taxsub = "in"; render(); toTop(); break;   // 2026-11-21：税金タブはやめたが、条件の画面はここから開く
-    case "taxdel": { const T = taxDoc(), i = Number(b.dataset.i); if (!confirm(`${T.items[i]?.name || ""}を消しますか？`)) break; T.items.splice(i, 1); save(() => db.doc("settings/tax").set({...T, ratesSrc: TAXRSRC, updatedAt: new Date().toISOString()}), "消しました").then(ok => ok && closeSheet()); break; }
+    case "taxdel": { const T = taxDoc(), i = Number(b.dataset.i), prev = T.items.slice(); T.items.splice(i, 1); delDone(save(() => db.doc("settings/tax").set({...T, ratesSrc: TAXRSRC, updatedAt: new Date().toISOString()}), "消しました").then(ok => { ok && closeSheet(); return ok; }), () => save(() => db.doc("settings/tax").set({...taxDoc(), items: prev, ratesSrc: TAXRSRC, updatedAt: new Date().toISOString()}), "元に戻しました")); break; }
     case "balset": if (["__liv", "miho", "kazu", "adv", "common", "emergency"].includes(id)) savChartSheet(id === "common" || id === "emergency" ? "__liv" : id); else if (!id) savTotalSheet(); else balSheet(id); break;
     case "savtotal": savTotalSheet(); break;
     case "goalEdit": goalEditSheet(b.dataset.id || "", b.dataset.g || "irregular"); break;
@@ -5403,9 +5421,9 @@ document.addEventListener("click", e => {
     case "drawset": drawSheet(id); break;
     case "zsign": { b.classList.toggle("m"); b.textContent = b.classList.contains("m") ? "−" : "＋"; $("zsum").innerHTML = zanSumHtml(zanRead()); zanAuto(true); break; }
     case "zanclear": { if (!confirm(`${ymLabel(curYm())}の入力を空にしますか？`)) break; const ym = curYm(); save(() => db.doc("monthin/" + ym).update({zan: null, used: null, updatedAt: new Date().toISOString()}), "空にしました"); break; }
-    case "isqopen": { if (shomoF() && UI.box && UI.box !== "items" && UI.box !== "howto"){ UI.box = "items"; UI.sub = "items"; } if (UI.wig) UI.wig = false; UI.isqOn = true; $("cqbar").hidden = false; $("cq").focus(); render(); setSY(0); $("cq").focus(); break; }
+    case "isqopen": { if (shomoF() && UI.box !== "items" && UI.box !== "howto"){ UI.box = "items"; UI.sub = "items"; } if (UI.wig) UI.wig = false; UI.isqOn = true; $("cqbar").hidden = false; $("cq").focus(); render(); setSY(0); $("cq").focus(); break; }
     case "isqoff": UI.isqOn = false; UI.isq = ""; document.activeElement?.blur?.(); render(); setSY(0); break;
-    case "cqclear": UI.isq = ""; $("cq").value = ""; $("cq").focus(); render(); srchPost(); break;
+    case "cqclear": UI.isq = ""; $("cq").value = ""; $("cq").focus(); render(); break;
     case "whof": if (fOn()){ if (UI.sub === "howto") UI.hcat = ""; else { UI.icat = ""; UI.imiss = false; setWho(""); break; } render(); } else whoSheet(); break;   /* 絞っている時（青い時）に押すと全部に戻す（スクワットニュース・メールと同じ） */
     case "fpick": { const [t, v] = [b.dataset.k.slice(0, 1), b.dataset.k.slice(2)];   /* 同じ物をもう一度押すと外す。シートは開いたまま（✓で閉じる） */
       if (t === "h") UI.hcat = UI.hcat === v ? "" : v; else if (t === "c") UI.icat = UI.icat === v ? "" : v; else if (t === "m") UI.imiss = !UI.imiss;
@@ -5415,24 +5433,22 @@ document.addEventListener("click", e => {
     case "box": UI.box = b.dataset.k || ""; UI.sub = UI.box === "howto" ? "howto" : "items"; UI.isqOn = false; UI.isq = ""; UI.sim = null; render(); setSY(0); break;
     case "whotap": setWho(UI.who === b.dataset.k ? "" : b.dataset.k); break;   /* 同じ顔をもう一度押すと両方に戻す */
     case "itemdel": { const it = S.items[id]; if (!it) break; const n = histOf(id).length;
-      delAsk(`${esc(it.name)}を消しますか？`, `品目と、これまでの購入記録${n ? `（${n}件）` : ""}を消します。消すと元に戻せません。<br>使うのをやめただけなら、「品目を編集」で「決まって買うもの」のチェックを外すと、記録を残したまま月平均から外せます。`, "itemdelok", id); break; }
+      delAsk(`${esc(it.name)}を消しますか？`, `品目と、これまでの購入記録${n ? `（${n}件）` : ""}を消します。消すと元に戻せません。<br>使うのをやめただけなら、「品目を直す」で「決まって買うもの」のチェックを外すと、記録を残したまま月平均から外せます。`, "itemdelok", id); break; }
     case "itemdelok": { const it = S.items[id]; if (!it) break; const ps = histOf(id);
       save(async () => { for (const p of ps) await db.doc("purchases/" + p._id).delete(); await db.doc("items/" + id).delete(); }, `${it.name}を消しました`).then(ok => { if (ok){ UI.itOpen = null; closeSheet(); render(); } }); break; }
-    case "purdel": { const p = S.purchases[id]; if (!p) break;
-      delAsk("この購入記録を消しますか？", `${esc(p.name || "")}の${p.date ? p.date.replace(/-/g, "/") : "日付不明"}の記録${p.price ? `（${yen(p.price)}）` : ""}を消します。消すと元に戻せません。`, "purdelok", id); break; }
-    case "purdelok": { const p = S.purchases[id]; if (!p) break; const it = S.items[p.itemId], rest = histOf(p.itemId).filter(x => x._id !== id && x.date).sort((a, b) => a.date < b.date ? 1 : -1);
-      save(async () => { await db.doc("purchases/" + id).delete(); if (it && (it.lastBought || "") <= (p.date || "") ) await db.doc("items/" + it.id).update({lastBought: rest[0]?.date || null, sh: false}); }, "購入記録を消しました").then(ok => { if (ok){ closeSheet(); render(); } }); break; }
+    case "purdel": case "purdelok": { const p = S.purchases[id]; if (!p) break; const old = {...p}; delete old._id; const itOld = S.items[p.itemId] ? {lastBought: S.items[p.itemId].lastBought ?? null, sh: S.items[p.itemId].sh ?? false} : null; const it = S.items[p.itemId], rest = histOf(p.itemId).filter(x => x._id !== id && x.date).sort((a, b) => a.date < b.date ? 1 : -1);
+      const pr = save(async () => { await db.doc("purchases/" + id).delete(); if (it && (it.lastBought || "") <= (p.date || "") ) await db.doc("items/" + it.id).update({lastBought: rest[0]?.date || null, sh: false}); }, "消しました").then(ok => { if (ok){ closeSheet(); render(); } return ok; }); delDone(pr, () => save(async () => { await db.doc("purchases/" + id).set(old); if (itOld) await db.doc("items/" + p.itemId).update(itOld); }, "元に戻しました").then(ok => { ok && render(); return ok; })); break; }
     case "dockadd": if (UI.sub === "howto") htEditSheet(""); else itemSheet(null); break;
     case "sub": UI.isqOn = false; UI.isq = ""; UI.sub = b.dataset.k; UI.sim = null; render(); toTop(); setSY(0); break;
     case "rvedit": rvEditSheet(b.dataset.id || ""); break;
     case "htedit": htEditSheet(b.dataset.id || ""); break;
-    case "htdel": { const hid = b.dataset.id; if (!confirm("この使い道を消しますか？")) break; htPut({list: htList().filter(x => x.id !== hid)}, "消しました").then(ok => ok && closeSheet()); break; }
+    case "htdel": { const hid = b.dataset.id, prev = htList().slice(); delDone(htPut({list: prev.filter(x => x.id !== hid)}, "消しました").then(ok => { ok && closeSheet(); return ok; }), () => htPut({list: prev}, "元に戻しました")); break; }
     case "htbought": { const nm = b.dataset.name; if (!confirm(nm + "を買いましたか？\n使い道を" + nm + "での方法に切り替えます。")) break; htPut({bought: [...new Set([...htBought(), nm])]}, "切り替えました"); break; }
     case "htunbuy": htPut({bought: []}, "重曹での方法に戻しました"); break;
     case "rvgo": UI.sub = "review"; render(); toTop(); break;
     case "rvfadd": { const L = $("rvfl"), t = $("rvftpl"); if (L && t) L.insertAdjacentHTML("beforeend", t.innerHTML); break; }
     case "rvfdel": b.closest(".rvfr")?.remove(); break;
-    case "rvdel": { const gid = b.dataset.id; if (!confirm("この見直しを消しますか？")) break; rvSave(rvGroups().filter(g => g.id !== gid), "消しました").then(ok => ok && closeSheet()); break; }
+    case "rvdel": { const gid = b.dataset.id, prev = rvGroups().slice(); delDone(rvSave(prev.filter(g => g.id !== gid), "消しました").then(ok => { ok && closeSheet(); return ok; }), () => rvSave(prev, "元に戻しました")); break; }
     case "rvdone": { const gid = b.dataset.id, g = rvGroups().find(x => x.id === gid); if (!g) break; const outs = (g.from || []).filter(f => f.itemId && S.items[f.itemId] && f.itemId !== g.to.itemId && S.items[f.itemId].essential !== false);
       const q = outs.length ? `\n今の品目（${outs.map(f => S.items[f.itemId].name).join("・")}）を「決まって買うもの」から外します。` : "";
       if (!confirm(`「${(g.from || []).map(f => f.name).join("・") || g.to.name}」を切り替えた（${g.to.type === "drop" ? "やめた" : g.to.name}）にしますか？${q}${g.to.type === "new" && !g.to.itemId ? "\n見直し後のものは、品目に足してください。" : ""}`)) break;
@@ -5461,8 +5477,8 @@ document.addEventListener("click", e => {
     case "automoveok": { const y = b.dataset.ym, adj = {}; GROUPS.forEach(g => adj[g.k] = 0); save(() => db.doc("months/" + y).update({adjust: adj, synced: false, updatedAt: new Date().toISOString()}), "移行額を自動計算しました").then(ok => ok && closeSheet()); break; }
     case "ymnew": confirmNewMonth(b.dataset.ym); break;
     case "ymcreate": newMonth(b.dataset.ym); break;
-    case "ymdel": openSheet(`<h3>${ymLabel(b.dataset.ym)}を削除しますか？</h3><p class="note">この月に入れた目標・実績・移行額がすべて消えます。元に戻せません。</p><div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" style="background:var(--alert);color:var(--surface)" data-act="ymdelok" data-ym="${b.dataset.ym}">削除する</button></div>`); break;
-    case "ymdelok": { const y = b.dataset.ym, prev = monthsArr().filter(mm => mm.ym < y).slice(-1)[0]; save(() => db.doc("months/" + y).delete(), `${ymLabel(y)}を削除しました`).then(ok => { if (ok){ UI.ym = prev ? prev.ym : null; closeSheet(); render(); } }); break; }
+    case "ymdel": openSheet(`<h3>${ymLabel(b.dataset.ym)}を消しますか？</h3><p class="note">この月に入れた目標・実績・移行額がすべて消えます。元に戻せません。</p><div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" style="background:var(--alert);color:var(--surface)" data-act="ymdelok" data-ym="${b.dataset.ym}">消す</button></div>`); break;
+    case "ymdelok": { const y = b.dataset.ym, prev = monthsArr().filter(mm => mm.ym < y).slice(-1)[0]; save(() => db.doc("months/" + y).delete(), `${ymLabel(y)}を消しました`).then(ok => { if (ok){ UI.ym = prev ? prev.ym : null; closeSheet(); render(); } }); break; }
     case "editinc": incSheet(); break;
     case "editspend": spendSheet(id); break;
     case "editsave": saveSheet(id); break;
