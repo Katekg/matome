@@ -234,7 +234,9 @@ html.v-col #col,html.v-trips #trips{display:flex}
 .mvsc{flex:1;min-height:0;scroll-padding-bottom:70px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative;overscroll-behavior:contain}
 .mvbox{position:relative}.mvbox img{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mvbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.mvvia{position:absolute;transform:translate(-14px,-50%);display:flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;z-index:1}
+.mvvia{position:absolute;transform:translate(-50%,-50%);min-width:24px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#fff;color:#1c1c1e;border:2px solid #34a853;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:1}
+.mvvia.on{background:#ff3b30;border-color:#fff;color:#fff;z-index:3}
+.mvlist button.vi b{background:#fff;color:#1c1c1e;border:2px solid #34a853;box-sizing:border-box}.mvlist button.vi.on b{background:#ff3b30;border-color:#ff3b30;color:#fff}
 .mvvia.l{flex-direction:row-reverse;transform:translate(calc(-100% + 14px),-50%)}
 .mvvia i{width:26px;height:26px;border-radius:8px;background:#fff;border:2px solid #34a853;display:grid;place-items:center;font-style:normal;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .mvvia span{background:rgba(255,255,255,.92);color:#1d1d1f;font-size:11px;font-weight:600;padding:2px 6px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2)}
@@ -1461,7 +1463,7 @@ window.addEventListener('popstate', function () { mapClose(); });
 function mapStops() {
   var list = dayList(MV.day).slice().sort(function (a, b) { return mins(a.start) - mins(b.start); });
   var out = [], n = 0;
-  list.forEach(function (e) { var ps = pinsOf(e), p = pinOf(e); if (p) { n++; out.push({ e: e, p: p, n: n, route: ps }); } });
+  list.forEach(function (e) { var ps = pinsOf(e), p = pinOf(e); if (p) { n++; var k = 0; out.push({ e: e, p: p, n: n, route: ps, vias: ps.filter(function (q) { return q.name; }).map(function (q) { k++; return { p: q, n: n + '-' + k, id: e.id + '#' + k }; }) }); } });
   return out;
 }
 function mapDraw() {
@@ -1493,17 +1495,18 @@ function mapDraw() {
     segs += '<line ' + xy + ' stroke="#fff" stroke-opacity=".9" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
       '<line ' + xy + ' stroke="' + (bus ? '#34a853' : '#007aff') + '" stroke-width="' + (bus ? 5 : 4) + '" stroke-linecap="round"' + (bus ? '' : ' stroke-dasharray="10 7"') + ' vector-effect="non-scaling-stroke"/>';
   }
-  route.forEach(function (r) {
-    if (!r.p.name) return;
-    vias += '<button type="button" class="mvvia' + (r.p.x > 60 ? ' l' : '') + '" data-pin="' + esc(r.e.id) + '" style="left:' + r.p.x + '%;top:' + r.p.y + '%"><i>' + (/バス/.test(r.p.name) ? '🚌' : '•') + '</i><span>' + esc(r.p.name) + '</span></button>';
-  });
+  // 2026-12-14（本人）：途中で寄る所（バス停など）は、地図には名前を書かず、枝番（10-1 など）の小さな印だけ。名前は下の一覧に出す
+  st.forEach(function (s) { s.vias.forEach(function (w) {
+    vias += '<button type="button" class="mvvia' + (w.id === MV.sel ? ' on' : '') + '" data-pin="' + esc(w.id) + '" style="left:' + w.p.x + '%;top:' + w.p.y + '%">' + w.n + '</button>';
+  }); });
   var line = segs;
   v.innerHTML = '<div class="mvtop"><button type="button" class="mvx" data-m="x" aria-label="閉じる">×</button><div class="mvdays">' +
     ds.map(function (d, i) { return '<button type="button" data-m="day" data-d="' + d + '" class="' + (d === MV.day ? 'on' : '') + '">' + (i + 1) + '日目 ' + label(d) + '</button>'; }).join('') + '</div></div>' +
     '<div class="mvsc" id="mvsc">' + (MV.url ? '<div class="mvbox" id="mvbox"><img src="' + MV.url + '" alt="地図" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + line + '</svg>' + vias + pins + lab + '</div>' : '') +
     (MV.msg && !MV.url ? '<div class="mvmsg">' + esc(MV.msg) + '</div>' : '') + '</div>' +
     '<div class="mvzoom" id="mvzoom"><button type="button" data-m="in" aria-label="拡大">＋</button><button type="button" data-m="out" aria-label="縮小">−</button><button type="button" class="mvnum' + (MV.num ? ' on' : '') + '" data-m="num" aria-label="番号を出す・消す" aria-pressed="' + MV.num + '">' + '番号' + '</button></div>' +
-    '<div class="mvlist" id="mvlist">' + (st.length ? st.map(function (s) { var t = parts(s.e.title); return '<button type="button" data-pin="' + esc(s.e.id) + '" class="' + (s.e.id === MV.sel ? 'on' : '') + '"><b>' + s.n + '</b><small>' + clock(mins(s.e.start)) + '</small><span>' + esc(t.name.split('：')[0]) + '</span></button>'; }).join('') : '<span style="color:#8a8a8e;font-size:13px;padding:6px">この日は地図に印のある予定がありません</span>') + '</div>';
+    '<div class="mvlist" id="mvlist">' + (st.length ? st.map(function (s) { var t = parts(s.e.title); return '<button type="button" data-pin="' + esc(s.e.id) + '" class="' + (s.e.id === MV.sel ? 'on' : '') + '"><b>' + s.n + '</b><small>' + clock(mins(s.e.start)) + '</small><span>' + esc(t.name.split('：')[0]) + '</span></button>' +
+      s.vias.map(function (w) { return '<button type="button" class="vi' + (w.id === MV.sel ? ' on' : '') + '" data-pin="' + esc(w.id) + '"><b>' + w.n + '</b><span>' + esc(w.p.name) + '</span></button>'; }).join(''); }).join('') : '<span style="color:#8a8a8e;font-size:13px;padding:6px">この日は地図に印のある予定がありません</span>') + '</div>';
   var sc = $('mvsc'), img = v.querySelector('.mvbox img');
   v.classList.toggle('nonum', !MV.num);
   if (!img) return;
@@ -1543,7 +1546,7 @@ $('mapv').addEventListener('click', function (ev) {
   if (b.dataset.pin) {
     var id = b.dataset.pin, fromList = !!b.closest('.mvlist');
     MV.sel = MV.sel === id && !fromList ? '' : id; mapDraw();
-    if (fromList) { var s = mapStops().filter(function (x) { return x.e.id === id; })[0]; if (s) mapCenter(s.p.x, s.p.y); }
+    if (fromList) { var s = mapStops().filter(function (x) { return x.e.id === id.split('#')[0]; })[0], w = s && s.vias.filter(function (x) { return x.id === id; })[0], q = w ? w.p : s && s.p; if (q) mapCenter(q.x, q.y); }
     return;
   }
   var m = b.dataset.m;
