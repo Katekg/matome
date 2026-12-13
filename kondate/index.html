@@ -1114,6 +1114,35 @@ html:not(.pc) #app.fill .jobbn.stack { padding-top: 3px; padding-bottom: 3px; }
 html:not(.pc) #app.fill .jobbn.stack small { display: none; }
 html:not(.pc) #app.fill .jobbn.stack .chip { padding: 3px 12px; }
 #app.cmp6 .calhd .daystrip .dhalf:not(#_):not(#_) { display: block; }
+/* 2026-12-13: 食事をタップした時の画面を、iPhoneの「マップ」のお店の画面のようにする（本人の希望・動画）
+   半分の高さで浮いたカード → 上に引くと全画面 → 下に引くと半分・閉じる。上に「つまみ」、右上に丸い×、ボタンは青 */
+html:not(.pc) .sheet.ms .sheet-bg { background: rgba(30, 25, 45, .18); transition: background .3s; }
+html:not(.pc) .sheet.ms.msfull .sheet-bg { background: rgba(30, 25, 45, .35); }
+html:not(.pc) .sheet-body.ms { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); top: auto; height: var(--msh, 56vh); max-height: none; border-radius: 34px; padding: 0 14px 84px; background: #f2f2f7; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); overflow: hidden; align-content: start; transition: left .32s cubic-bezier(.2, .9, .25, 1), right .32s cubic-bezier(.2, .9, .25, 1), bottom .32s cubic-bezier(.2, .9, .25, 1), height .32s cubic-bezier(.2, .9, .25, 1), border-radius .32s; }
+html:not(.pc) .sheet-body.ms.msfull { left: 0; right: 0; bottom: 0; height: calc(100% - env(safe-area-inset-top, 0px) - 10px); border-radius: 34px 34px 0 0; overflow: auto; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+html:not(.pc) .sheet-body.ms.msin { animation: msUp .38s cubic-bezier(.2, .9, .25, 1); }
+html:not(.pc) .sheet-body.ms.msdrag { transition: none; }
+@keyframes msUp { from { transform: translateY(105%); } to { transform: none; } }
+.sheet-body.ms .mshd { position: sticky; top: 0; z-index: 3; margin: 0 -14px; padding: 6px 12px 8px; background: #f2f2f7; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 6px; touch-action: none; }
+.sheet-body.ms .mshd::before { content: ""; grid-column: 1 / -1; justify-self: center; width: 38px; height: 5px; border-radius: 3px; background: #c7c7cc; margin-bottom: 4px; }
+.sheet-body.ms .mshd h2 { grid-column: 2; margin: 0; text-align: center; font-size: 1.15rem; font-weight: 800; line-height: 1.25; transition: font-size .2s; }
+.sheet-body.ms.msfull:not(.msscr) .mshd h2 { font-size: 1.35rem; }
+.sheet-body.ms .mshd .mscir { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #e3e3e8; color: #3c3c43; display: grid; place-items: center; padding: 0; cursor: pointer; font: inherit; }
+.sheet-body.ms .mshd .mscir svg { width: 16px; height: 16px; }
+.sheet-body.ms .mshd .msx { grid-column: 3; }
+.sheet-body.ms .mshd .msph { grid-column: 1; }
+.sheet-body.ms .slotacts { gap: 8px; }
+.sheet-body.ms .slotacts .btn { display: grid; justify-items: center; gap: 3px; padding: 9px 4px 7px; border: 0; border-radius: 16px; background: rgba(0, 122, 255, .12); color: #007aff; font-size: .72rem; font-weight: 600; }
+.sheet-body.ms .slotacts .btn::before { font-size: 1.2rem; line-height: 1; }
+.sheet-body.ms .slotacts #slCook { background: #007aff; color: #fff; }
+.sheet-body.ms .slotacts #slCook::before { content: "🍳"; } .sheet-body.ms .slotacts #slPhAdd::before { content: "📷"; } .sheet-body.ms .slotacts #slBook::before { content: "📖"; }
+.sheet-body.ms .card, .sheet-body.ms > ul.list, .sheet-body.ms > .note, .sheet-body.ms > p { background: #fff; border-radius: 18px; box-shadow: none; }
+.sheet-body.ms .slalts, .sheet-body.ms #slClose { display: none; }
+.sheet-body.ms .mstb { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 4; display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 4px 18px rgba(0, 0, 0, .16); }
+.sheet-body.ms:not(.msfull) .mstb { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+.sheet-body.ms .mstb button { border: 0; background: none; font: inherit; font-size: .74rem; font-weight: 600; color: #1c1c1e; padding: 7px 14px; border-radius: 999px; display: grid; justify-items: center; gap: 1px; cursor: pointer; white-space: nowrap; }
+.sheet-body.ms .mstb button span { font-size: 1.15rem; line-height: 1.1; }
+.sheet-body.ms .mstb button:active { background: #e5e5ea; }
 /* 使った食材の札 */
 .sheet-body.mosheet { max-height: 100%; align-content: start; }
 .mochips { --mz: 1; display: flex; flex-wrap: wrap; gap: calc(7px * var(--mz)); }
@@ -2749,7 +2778,7 @@ window.addEventListener("unhandledrejection", e => {
 // ただし閉じたあとにプログラムが自分で位置を変えたとき（「一番上へ」など）は、そちらを優先する
 const _scrollTo = window.scrollTo.bind(window); let _lastScroll = 0;
 window.scrollTo = (...a) => { _lastScroll = Date.now(); return _scrollTo(...a); };
-function openSheet(html) { $("sheetBody").classList.remove("mosheet"); $("sheetBody").dataset.slot = ""; delete $("sheetBody").dataset.nutri; if ($("sheet").hidden) S.sheetY = { y: window.scrollY, tab: S.tab, draft: !!S.draft }; $("sheetBody").innerHTML = html; $("sheet").hidden = false; document.documentElement.classList.add("sheetOpen"); fitSheet(); sheetMark(); }
+function openSheet(html) { const wasMs = $("sheetBody").classList.contains("ms") && !$("sheet").hidden; S.msWas = wasMs; $("sheetBody").classList.remove("mosheet", "ms", "msfull", "msin", "msscr", "msdrag"); $("sheet").classList.remove("ms", "msfull"); { const sb = $("sheetBody"); sb.style.transform = ""; sb.onscroll = sb.ontouchstart = sb.ontouchmove = sb.ontouchend = sb.onclick = null; } $("sheetBody").dataset.slot = ""; delete $("sheetBody").dataset.nutri; if ($("sheet").hidden) S.sheetY = { y: window.scrollY, tab: S.tab, draft: !!S.draft }; $("sheetBody").innerHTML = html; $("sheet").hidden = false; document.documentElement.classList.add("sheetOpen"); fitSheet(); sheetMark(); }
 // 背景を押したら閉じる。開いたときの入力欄の値を控えておき、何か変えていたら確かめてから閉じる
 let sheet0 = "", sheetTouched = false;
 function sheetSnap() { return JSON.stringify([...$("sheetBody").querySelectorAll("input,textarea,select")].map(i => i.type === "checkbox" || i.type === "radio" ? i.checked : i.value)); }
@@ -3805,6 +3834,39 @@ async function setSolo(d, m, so) {
   try { S.settings["食べる人"] = v; await run("saveSetting", "食べる人", v); if (ps.length) await run("savePlans", ps.map(p => { const { _row, ...o } = p; return { ...o, people: String(soloPeople(so)) }; })); await load(); } catch (e) { alert(e.message); }
   busy(false); openSlot(d, m);
 }
+// 2026-12-13: 食事の画面を「マップ」のお店の画面の形にする（半分の高さの浮いたカード ⇄ 全画面。つまみを引いて切り替え、下に引くと閉じる）
+function msInit(key) {
+  if (document.documentElement.classList.contains("pc")) return;
+  const sb = $("sheetBody"), sh = $("sheet"), h2 = sb.querySelector(":scope > h2"); if (!h2) return;
+  const keep = S.msWas && S.msKey === key; S.msKey = key;
+  const hd = document.createElement("div"); hd.className = "mshd";
+  hd.innerHTML = `<button type="button" class="mscir msph" aria-label="写真"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="mscir msx" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  sb.insertBefore(hd, h2); hd.insertBefore(h2, hd.querySelector(".msx"));
+  hd.querySelector(".msx").onclick = () => sheetLeave();
+  hd.querySelector(".msph").onclick = () => { const b = $("slPhAdd"); if (b) b.click(); };
+  // 下の丸い帯（違うものを食べたい・食べない）
+  const alt = $("slAlt"), sk = $("slSkip");
+  if (alt || sk) { const tb = document.createElement("div"); tb.className = "mstb";
+    if (alt) { const b = document.createElement("button"); b.type = "button"; b.innerHTML = "<span>🔁</span>違うもの"; b.onclick = () => alt.click(); tb.appendChild(b); }
+    if (sk) { const b = document.createElement("button"); b.type = "button"; b.innerHTML = "<span>🚫</span>食べない"; b.onclick = () => sk.click(); tb.appendChild(b); }
+    sb.appendChild(tb); }
+  sb.classList.add("ms"); sh.classList.add("ms");
+  const setFull = f => { sb.classList.toggle("msfull", f); sh.classList.toggle("msfull", f); S.msFull = f; if (!f) sb.scrollTop = 0; };
+  setFull(keep ? !!S.msFull : false);
+  if (!keep) { sb.classList.add("msin"); setTimeout(() => sb.classList.remove("msin"), 420); }
+  sb.onscroll = () => sb.classList.toggle("msscr", sb.scrollTop > 30);
+  // 指で引く
+  let y0 = null, dy = 0, fromHd = false, x0 = 0;
+  sb.ontouchstart = e => { if (e.touches.length !== 1) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; fromHd = !!e.target.closest(".mshd"); };
+  sb.ontouchmove = e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; const full = sb.classList.contains("msfull");
+    if (!full) { if (Math.abs(dy) > 6) { e.preventDefault(); if (dy > 0) { sb.classList.add("msdrag"); sb.style.transform = `translateY(${dy}px)`; } } return; }
+    if ((fromHd || sb.scrollTop <= 0) && dy > 0) { e.preventDefault(); sb.classList.add("msdrag"); sb.style.transform = `translateY(${dy}px)`; } };
+  sb.ontouchend = () => { if (y0 == null) return; const full = sb.classList.contains("msfull"), d = dy; y0 = null; sb.classList.remove("msdrag"); sb.style.transform = "";
+    if (!full) { if (d < -30) setFull(true); else if (d > 90) sheetLeave(); return; }
+    if (d > 90 && (fromHd || sb.scrollTop <= 0)) setFull(false); };
+  // 半分の時に中身をタップしても、ボタン以外なら全画面にする（マップと同じ）
+  sb.onclick = e => { if (!sb.classList.contains("msfull") && !e.target.closest("button,a,input,select,textarea,label,img,.mshd") && Math.abs(dy) < 6) setFull(true); };
+}
 function openSlot(d, m) {
   const { list, uniq, cooks } = slotInfo(d, m), ph = photoOf(d, m), gs = planGroups();
   // 2026-11-29: 夜ごはんには、その日の仕込みも入れる（材料・手順を出し、調理開始で一緒に作る）
@@ -3840,6 +3902,7 @@ function openSlot(d, m) {
     ${m === SIKOMI && !list.length ? `<div class="card"><h3>仕込みのレシピから選ぶ</h3><p class="note">浅漬けは、翌日の夜と翌々日の朝の副菜（作り置き）にも入ります。塩麹は、できたら在庫に入ります。</p><div class="grid2">${S.recipes.filter(r => /仕込み用/.test(r.memo || "")).map(r => `<button class="btn ghost" data-sik="${esc(r.id)}">${esc(r.title)}</button>`).join("")}</div></div>` : ""}
     ${!done && m !== SIKOMI ? `<div class="grid2 slalts"><button class="btn ghost" id="slAlt">🔁 違うものを食べたい</button>${list.some(p => p.status !== "作った") ? `<button class="btn ghost" id="slSkip">🚫 食べない</button>` : ""}</div>` : ""}
     <button class="btn ghost wide" id="slClose">閉じる</button>`);
+  msInit(d + "|" + m);
   $("sheetBody").dataset.slot = d + "|" + m;   // 写真の保存が終わった時に、この食事を開いていれば開き直す
   $("slClose").onclick = closeSheet;
   document.querySelectorAll("#sheetBody [data-sik]").forEach(b => b.onclick = async () => {
