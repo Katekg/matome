@@ -234,6 +234,7 @@ html.v-col #col,html.v-trips #trips{display:flex}
 .mvbox{position:relative}.mvbox img{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mvbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mvvia{position:absolute;transform:translate(-14px,-50%);display:flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;z-index:1}
+.mvvia.l{flex-direction:row-reverse;transform:translate(calc(-100% + 14px),-50%)}
 .mvvia i{width:26px;height:26px;border-radius:8px;background:#fff;border:2px solid #34a853;display:grid;place-items:center;font-style:normal;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .mvvia span{background:rgba(255,255,255,.92);color:#1d1d1f;font-size:11px;font-weight:600;padding:2px 6px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .mvpin{position:absolute;transform:translate(-50%,-50%);min-width:28px;height:28px;padding:0 6px;border-radius:999px;background:#007aff;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
@@ -1468,7 +1469,7 @@ function mapDraw() {
   }
   route.forEach(function (r) {
     if (!r.p.name) return;
-    vias += '<button type="button" class="mvvia" data-pin="' + esc(r.e.id) + '" style="left:' + r.p.x + '%;top:' + r.p.y + '%"><i>' + (/バス/.test(r.p.name) ? '🚌' : '•') + '</i><span>' + esc(r.p.name) + '</span></button>';
+    vias += '<button type="button" class="mvvia' + (r.p.x > 60 ? ' l' : '') + '" data-pin="' + esc(r.e.id) + '" style="left:' + r.p.x + '%;top:' + r.p.y + '%"><i>' + (/バス/.test(r.p.name) ? '🚌' : '•') + '</i><span>' + esc(r.p.name) + '</span></button>';
   });
   var line = segs;
   v.innerHTML = '<div class="mvtop"><button type="button" class="mvx" data-m="x" aria-label="閉じる">×</button><div class="mvdays">' +
@@ -1810,7 +1811,7 @@ applyLayout();
 // 画面の版。新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる。
 // 2026-12-09: ここで shiori/version.txt（27）と VER（32）を比べていたため、更新しても「新しい版があります」が出続けていた。
 // 古い版の画面のために shiori/version.txt は 32 のままにし、ここでは確かめない（VER も shiori/version.txt も、もう上げなくてよい）
-var VER = '36';
+var VER = '37';
 var lastCheck = 0;
 function checkUpdate() {
   return;
