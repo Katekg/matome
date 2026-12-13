@@ -1453,16 +1453,17 @@ function mapOpen(d, sel) {
   if (!S) return;
   var ds = days();
   // 2026-12-14（本人）：ポケットなど、予定を決めずに開いたときは、前に閉じたときの日・選んだ番号・大きさ・位置のまま開く
+  if (!MV.last) try { MV.last = JSON.parse(localStorage.getItem('shioriMapLast') || 'null'); } catch (e) {}
   var L = !d && !sel && MV.last && MV.last.tid === S.trip.id && ds.indexOf(MV.last.day) >= 0 ? MV.last : null;
   MV.day = L ? L.day : d || (ds.indexOf(day) >= 0 ? day : ds[0]); MV.sel = L ? L.sel : sel || ''; MV.msg = '地図を読み込み中…'; MV.fit = !L;
-  if (L) { MV.z = L.z; MV.ar = L.ar; MV.restore = { l: L.l, t: L.t }; }
+  if (L) { MV.z = L.z; MV.ar = L.ar; MV.restore = { l: L.l, t: L.t }; if (L.num === false) MV.num = false; }
   $('mapv').hidden = false; document.documentElement.classList.add('mapOpen');
   try { history.pushState({ mapv: 1 }, ''); } catch (e) {}
   mapDraw();
   mapImgLoad(function (err) { MV.msg = err || ''; MV.fit = !L && !MV.restore ? true : MV.fit; if (!$('mapv').hidden) mapDraw(); });
 }
 function mapClose() { var v = $('mapv'); if (v.hidden) return; var sc = $('mvsc');
-  if (S && sc && $('mvbox')) MV.last = { tid: S.trip.id, day: MV.day, sel: MV.sel, z: MV.z, ar: MV.ar, l: sc.scrollLeft, t: sc.scrollTop };   // 次にポケットから開いたとき、このままの所から
+  if (S && sc && $('mvbox')) { MV.last = { tid: S.trip.id, day: MV.day, sel: MV.sel, z: MV.z, ar: MV.ar, l: sc.scrollLeft, t: sc.scrollTop, num: MV.num }; try { localStorage.setItem('shioriMapLast', JSON.stringify(MV.last)); } catch (e) {} }   // 次にポケットから開いたとき、このままの所から（アプリを開き直しても）
   v.hidden = true; document.documentElement.classList.remove('mapOpen'); }
 window.addEventListener('popstate', function () { mapClose(); });
 function mapStops() {
