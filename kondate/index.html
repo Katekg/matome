@@ -1859,7 +1859,10 @@ function matchStock0(name, stock, noSub) {
 // 2026-11-29: 自分で決めた代用（買い物リストの「代用」から）。設定「代用」に {材料名: {use: 在庫の名前, rn, ru, sn, su}}（レシピの rn ru ＝ 在庫の sn su）。代用の表より先に使う
 let US_ = { t: null, v: {} };
 const userSubs = () => { const t = (S.settings || {})["代用"] || ""; if (US_.t !== t) { let v = {}; try { v = JSON.parse(t || "{}") || {}; } catch (e) {} US_ = { t, v }; } return US_.v; };
-const subsOf = k => { const u = userSubs()[k]; return u && u.use ? [{ use: u.use, amount: u.ru && u.su ? `${u.rn}${u.ru}＝${u.sn}${u.su}` : "同量", note: "自分で決めた代用", user: true }] : ING_SUB[k]; };
+// 2026-12-13: 材料名の決まり（nameRule）で名前をまとめた物は、元の名前に付いていた代用も使う（「めんつゆ」→「めんつゆ2倍濃縮」で、醤油・みりんでの代用が外れていた）
+let SUBA_ = null;
+const subAlias = k => { if (!SUBA_) { SUBA_ = {}; Object.keys(ING_SUB).forEach(K => { const t = normName(K); if (t && t !== K && !ING_SUB[t] && !SUBA_[t]) SUBA_[t] = ING_SUB[K]; }); } return SUBA_[k]; };
+const subsOf = k => { const u = userSubs()[k]; return u && u.use ? [{ use: u.use, amount: u.ru && u.su ? `${u.rn}${u.ru}＝${u.sn}${u.su}` : "同量", note: "自分で決めた代用", user: true }] : ING_SUB[k] || subAlias(k); };
 // 自分で決めた代用の量: レシピの単位（ru）の量を、在庫の単位（su）に直す（その材料そのものが在庫にあるときは直さない）
 const userSubAmt = (name, amount) => { const u = userSubs()[normName(name)]; if (!u || !u.use || !u.ru || !u.su || !(+u.rn > 0) || !(+u.sn > 0)) return amount; if (matchStock(name, null, true)) return amount; const p = pqAll(amount).find(x => x.u === u.ru); return p ? `${exactNum(p.n * u.sn / u.rn)}${u.su}` : amount; };
 // 量を変えずにそのまま使う代用（「同量」）。在庫から引ける
