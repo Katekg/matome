@@ -110,7 +110,7 @@ body.test #topband { background: #f59e0b; }
 .daycard .mcard.empty .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: transparent !important; outline: 1px dashed #d1d1d6; outline-offset: -1px; }
 .daycard .mcard.out .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #ff3b30; --mb: #ffeceb; }
 /* 2026-12-13: 写真は上下を合わせて（少し内側で切って）真ん中に置き、左右の余りは写真の色から選んだ色で塗る。全体を薄く（本人の希望） */
-.daycard .mcard.hasph .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: linear-gradient(color-mix(in srgb, var(--mb) 62%, transparent), color-mix(in srgb, var(--mb) 62%, transparent)), var(--ph) center / auto 116% no-repeat, var(--phc, var(--mb)) !important; }
+.daycard .mcard.hasph .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: linear-gradient(color-mix(in srgb, var(--mb) 42%, transparent), color-mix(in srgb, var(--mb) 42%, transparent)), var(--ph) center / auto 84% no-repeat, var(--phc, var(--mb)) !important; }
 .daycard .slabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: none !important; color: var(--mc) !important; padding: 0 !important; font-weight: 700 !important; font-size: .92rem !important; }
 .daycard .mcard.done .slabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #8e8e93 !important; }
 .daycard .mcard.nextrec .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { box-shadow: inset 0 0 0 2px #007aff !important; background: var(--mb) padding-box !important; border-radius: 10px !important; }   /* 外側の線は左はしが切れるので、内側に線を引く */   /* 次に記録する食事 */
@@ -1187,6 +1187,7 @@ html.pc body:has(#mtUpd) #planBar { bottom: 72px; }
 #app .daycard .dbox > *:not(#_):not(#_) { grid-column: 2; }
 #app .daycard .dbox > .slcol.dhd.mico:not(#_):not(#_) { grid-column: 1; grid-row: 1 / span 30; display: flex; align-items: flex-start; justify-content: center; height: auto; max-height: none; margin: 0; padding: 0; color: var(--mc); align-self: start; }
 #app .daycard .mcard.done .dbox > .slcol.dhd.mico { color: #8e8e93; }
+#app .daycard .dbox > .slcol.dhd.mico:not(#_):not(#_):not(#_) { color: #1c1c1e; }   /* 2026-12-13: 朝・昼・夜の絵は黒（本人の希望） */
 #app .daycard .dbox > .slcol.dhd.mico svg { width: 1.45rem; height: 1.45rem; margin-top: calc((var(--rh) - 1.45rem) / 2 + 1px); }
 #app .daycard .dbox > .tag:not(#_):not(#_) { grid-column: 2; }
 .bsub { display: block; margin-top: 3px; font-size: .85em; color: #2f6f4f; font-weight: 600; }   /* 2026-12-13: 手順の下の代用の量 */
@@ -3861,8 +3862,11 @@ function phTint(root) {
   (root || document).querySelectorAll(".mcard.hasph").forEach(el => { const u = (el.style.getPropertyValue("--ph").match(/url\(['"]?(.*?)['"]?\)$/) || [])[1]; if (!u) return;
     const k = u.length + u.slice(-40), put = c => el.style.setProperty("--phc", c); if (PHC.has(k)) { put(PHC.get(k)); return; }
     const im = new Image(); im.onload = () => { try { const W = 24, H = Math.max(8, Math.round(24 * im.height / im.width)), cv = document.createElement("canvas"); cv.width = W; cv.height = H; const cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, W, H);
-      const d = cx.getImageData(0, 0, W, H).data; let r = 0, g = 0, b = 0, n = 0; for (let y = 0; y < H; y++) for (const x of [0, 1, 2, W - 3, W - 2, W - 1]) { const o = (y * W + x) * 4; r += d[o]; g += d[o + 1]; b += d[o + 2]; n++; }
-      const c = `rgb(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)})`; PHC.set(k, c); put(c); } catch (e) {} }; im.src = u; });
+      // 2026-12-13: 写真の外まわり（上下左右の端の帯）の色の平均。色が抜けて見えないよう、少しだけ色を濃くする
+      const d = cx.getImageData(0, 0, W, H).data, bw = Math.max(2, Math.round(Math.min(W, H) * .18)); let r = 0, g = 0, b = 0, n = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (x >= bw && x < W - bw && y >= bw && y < H - bw) continue; const o = (y * W + x) * 4; r += d[o]; g += d[o + 1]; b += d[o + 2]; n++; }
+      r /= n; g /= n; b /= n; const av = (r + g + b) / 3, k = 1.35, cl = v => Math.max(0, Math.min(255, Math.round(av + (v - av) * k)));
+      const c = `rgb(${cl(r)}, ${cl(g)}, ${cl(b)})`; PHC.set(k, c); put(c); } catch (e) {} }; im.src = u; });
 }
 let _phT = 0; new MutationObserver(() => { if (_phT) return; _phT = requestAnimationFrame(() => { _phT = 0; phTint(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 // 2026-12-13: 食事の画面を「マップ」のお店の画面の形にする（半分の高さの浮いたカード ⇄ 全画面。つまみを引いて切り替え、下に引くと閉じる）
@@ -3909,10 +3913,10 @@ function msInit(key) {
     if (!full) { if (Math.abs(dy) > 6) { e.preventDefault(); if (dy > 0) { sb.classList.add("msdrag"); sb.style.transform = `translateY(${dy}px)`; } } return; }
     if ((fromHd || sb.scrollTop <= 0) && dy > 0) { e.preventDefault(); sb.classList.add("msdrag"); sb.style.transform = `translateY(${dy}px)`; } };
   sb.ontouchend = () => { if (y0 == null) return; const full = sb.classList.contains("msfull"), d = dy; y0 = null; sb.classList.remove("msdrag"); sb.style.transform = "";
-    if (!full) { if (d < -30 && sb.scrollHeight > sb.clientHeight + 4) setFull(true); else if (d > 90) sheetLeave(); return; }
+    if (!full) { if (d < -30) setFull(true); else if (d > 90) sheetLeave(); return; }
     if (d > 90 && (fromHd || sb.scrollTop <= 0)) setFull(false); };
   // 半分の時に中身をタップしても、ボタン以外なら全画面にする（マップと同じ）
-  sb.onclick = e => { if (!sb.classList.contains("msfull") && sb.scrollHeight > sb.clientHeight + 4 && !e.target.closest("button,a,input,select,textarea,label,img,.mshd,.msmenu") && Math.abs(dy) < 6) setFull(true); };
+  sb.onclick = e => { if (!sb.classList.contains("msfull") && !e.target.closest("button,a,input,select,textarea,label,img,.mshd,.msmenu") && Math.abs(dy) < 6) setFull(true); };
 }
 function openSlot(d, m) {
   const { list, uniq, cooks } = slotInfo(d, m), ph = photoOf(d, m), gs = planGroups();
