@@ -1223,7 +1223,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
 const BUD_TOL = { "2026-12": 1.1 };   // 2026-12-13: 月ごとに、予算をこえてよい上限（その月だけ）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 11;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 12;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -7186,7 +7186,9 @@ function rulePlan(tg, keepPlans, opt) {
   if (PLC_ && !PLC_.pool) PLC_.pool = pool;
   const single = re => pool.find(r => !bookOf(r) && re.test(String(r.title || "")));
   // 2026-12-01: 朝の納豆・牛乳は、週に何回までにする（納豆9パック・牛乳3Lと、実際に食べる量より多かった）。1回＝その食事に1品（2人分）
-  const NATTO_MAX = 7, MILK_MAX = 7;   // 2026-12-10: 「納豆は週2回・牛乳は週3回まで」はやめた（本人の決定）。1日1回まで
+  // 2026-12-13: 同じ朝（納豆・牛乳）は週3回まで（本人の決定）。ただし期限が近い納豆・牛乳が在庫にある時は、使い切るために超えてよい（本人の決定「仕方ない」）
+  const nearExp = re => S.stock.some(x => hasQty(x) && re(normName(x.name)) && expW(x) > 0);
+  const NATTO_MAX = nearExp(n => /^納豆|ひき割り納豆/.test(n)) ? 7 : 3, MILK_MAX = nearExp(n => /^牛乳$/.test(n)) ? 7 : 3;
   //   牛乳・納豆の料理は同じ名前で何件かあるので、回数は料理名で数える
   const isMilkT = t => /^牛乳$/.test(String(t || "")), isNattoT = t => /^納豆$/.test(String(t || ""));
   // 2026-12-03: 同じ週の、組み直さない献立の納豆・牛乳も数える（今週は納豆が4回になっていた）
@@ -7346,6 +7348,9 @@ function rulePlan(tg, keepPlans, opt) {
   // 朝: 主食（ご飯かパンの料理）＋たんぱく質のおかず。足りなければ牛乳・バナナ
   const breakfast = (d, m) => {
     const key = d + m, out = [];
+    // 2026-12-13: 前の夜に作った汁物・副菜（日持ちが1日以上）。次の朝にも食べてよい（本人の決定）
+    const prevSide = () => { if (slots.some(y => y.d === d && y.m === "昼" && y.st === "lo")) return null; const c = cooked.find(c => c.d === shiftDay(d, -1) && c.m === "夜" && !c.amUsed); if (!c) return null;
+      const r = c.dishes.find(r => { const y = info.get(r.id) || {}; return (y.kind === "汁物" || (y.kind === "副菜" && y.veg)) && (y.keep || 0) >= 1; }); if (!r) return null; const y = info.get(r.id) || {}; return { c, r, kind: y.kind, cu: (y.t || {}).cu }; };
     // 前の日の朝がご飯ならパンを、パンならご飯を少し優先する（同じ朝が続かないように）
     const prevB = meals.filter(y => y.date === shiftDay(d, -1) && y.meal === "朝"), prevRice = prevB.some(y => y.recipe_id === RICE_AM), prevIds = new Set(prevB.map(y => y.recipe_id));
     const shB = 0;   // 朝の主食は、値段で比べない（ご飯とパンの差は小さく、値段で比べるとご飯ばかりになる）
@@ -7358,7 +7363,9 @@ function rulePlan(tg, keepPlans, opt) {
     const vStaple = staple ? base(staple, d, key, shB) + (staple.prot ? 1 : -1) + (staple.bread && prevRice ? 5 : 0) : -Infinity, vRice = riceSide ? base(riceSide, d, key + "r") + (prevIds.has(riceSide.id) ? -3 : 0) + (riceSide.book ? 1 : -1.5 * usedN(riceSide.id)) + (prevRice ? -1.5 : 0.5) : -Infinity;
     // 2026-11-30: パンの朝に納豆・冷ややっこ・和のおかずは付けない
     if (staple && vStaple >= vRice) { out.push(staple); commit(staple, d); if (!staple.prot) { const s2 = best(prots.filter(x => x.kind !== "主食" && !(staple.bread && (x === I(NATTO) || x === I(TOFU) || (x.book && x.t.cu === "和")))), x => base(x, d, key + "p")); if (s2) { out.push(s2); commit(s2, d); } } }
-    else { if (RAM) out.push(I(RAM)); if (riceSide) { out.push(riceSide); commit(riceSide, d); } else if (NATTO && !nattoFull) out.push(I(NATTO)); else if (TOFU && !tofuFull) out.push(I(TOFU)); }
+    else { if (RAM) out.push(I(RAM)); if (riceSide) { out.push(riceSide); commit(riceSide, d); } else if (prevSide()) { const ps = prevSide(); ps.c.amUsed = true; push(d, m, ps.r, true); } else if (NATTO && !nattoFull) out.push(I(NATTO)); else if (TOFU && !tofuFull) out.push(I(TOFU)); }
+    // 2026-12-13: 前の夜の汁物・副菜を、次の朝にも食べてよい（本人の決定）。ご飯の朝に汁物があれば付ける。その日の昼が作り置きの日は使わない（同じ副菜が3回になる）
+    { const ps = prevSide(); if (ps && ps.kind === "汁物" && !(staple && vStaple >= vRice && ps.cu === "和")) { ps.c.amUsed = true; push(d, m, ps.r, true); } }
     const kc = () => out.reduce((t, x) => t + (x ? x.kcal : 0), 0);
     // 2026-11-30: 牛乳・バナナがもう入っている時は、2つめを足さない（「牛乳/牛乳」の朝になっていた）
     const inOut = r => r && out.some(x => x && x.id === r.id);
