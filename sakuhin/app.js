@@ -349,14 +349,14 @@ function picSheet(id) {
     <p class="pictitle">${esc(w.title)}</p>
     <label class="btn picfile">${has ? "写真から選んで入れ替える" : "写真から選ぶ"}<input type="file" accept="image/*" hidden></label>
     <p class="msg picmsg"></p>
-    <div class="row picend">${has ? `<button class="linkbtn" type="button" data-pd>画像を外す</button>` : "<span></span>"}<button class="btn ghost" type="button" data-pc>閉じる</button></div></div>`;
+    <div class="row picend">${has ? `<button class="linkbtn" type="button" data-pd>画像を外す</button>` : "<span></span>"}</div><button class="picx" type="button" data-pc aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
   document.body.appendChild(ov);
   const msg = ov.querySelector(".picmsg"), close = () => ov.remove();
   const save = async (v, label) => {
     if (!db) return; msg.textContent = label; ov.querySelectorAll("button, input").forEach(x => x.disabled = true);
     const prev = w.img || "";
     try { await db.doc("works/" + id).update({ img: v, updatedAt: now() }); close(); }
-    catch (e) { w.img = prev; refresh(); msg.textContent = "保存できませんでした。もう一度お試しください。"; ov.querySelectorAll("button, input").forEach(x => x.disabled = false); }
+    catch (e) { w.img = prev; refresh(); msg.textContent = "保存できませんでした。もう一度試してください。"; ov.querySelectorAll("button, input").forEach(x => x.disabled = false); }
   };
   ov.addEventListener("click", e => { if (e.target === ov) close(); });   // 外側を押すと閉じる
   ov.querySelector("[data-pc]").onclick = close;
@@ -1174,7 +1174,7 @@ function detailFormHtml(w) {
       <div class="actions">
         <button class="btn full" type="submit">保存する</button>
         <button class="btn ghost" type="button" id="finish">見終わった状態にする</button>
-        <button class="btn danger" type="button" id="del">削除</button>
+        <button class="btn danger" type="button" id="del">消す</button>
       </div>
       <span class="ok" id="saved" role="status">${justSaved(w.id) ? "保存しました" : ""}</span>
       <span class="src">${esc(w.id)} ・ 出所: ${esc(w.source || "app")}</span>
@@ -1214,8 +1214,9 @@ function bindDetailForm(w, onGone) {
   };
   const del = $("#del");
   del.onclick = async () => {
-    if (!del.classList.contains("armed")) { del.classList.add("armed"); del.textContent = "本当に削除する"; setTimeout(() => { if (del.isConnected) { del.classList.remove("armed"); del.textContent = "削除"; } }, 4000); return; }
-    try { await db.doc("works/" + w.id).delete(); formDirty = false; onGone(); } catch { del.textContent = "削除できませんでした"; }
+    const keep = { ...w }; delete keep.id; del.disabled = true;
+    try { await db.doc("works/" + w.id).delete(); formDirty = false; onGone(); showUndo(`「${w.title}」を消しました`, () => db.doc("works/" + w.id).set(keep)); }
+    catch { del.disabled = false; noteMsg("消せませんでした。通信を確かめて、もう一度試してください"); }
   };
 }
 function backToList() {
@@ -1229,7 +1230,7 @@ function drawTaste() {
   const box = $("#tasteBox"); if (!box) return;
   if (taste === null) { box.innerHTML = loadingHtml(); return; }
   const traits = Array.isArray(taste.traits) ? taste.traits : [], learned = Array.isArray(taste.learned) ? taste.learned : [];
-  const li = (t, i, key) => `<li><span class="${t.kind === "dislike" ? "dis" : "lik"}">${t.kind === "dislike" ? "苦手" : "好き"}</span><div><div class="tl">${esc(t.label || "")}</div></div><button class="x" type="button" data-key="${key}" data-i="${i}">削除</button><div class="tt">${esc(t.text)}</div></li>`;
+  const li = (t, i, key) => `<li><span class="${t.kind === "dislike" ? "dis" : "lik"}">${t.kind === "dislike" ? "苦手" : "好き"}</span><div><div class="tl">${esc(t.label || "")}</div></div><button class="x" type="button" data-key="${key}" data-i="${i}">消す</button><div class="tt">${esc(t.text)}</div></li>`;
   const watched = works.filter(w => w.status === "watched");
   const rows = KINDS.map(([k, l]) => {
     const ws = watched.filter(w => w.kind === k); if (!ws.length) return "";
@@ -1247,15 +1248,14 @@ function drawTaste() {
     </section>
     <section class="panel" id="recBox"></section>
     <section class="panel"><h3>AIが学んだこと</h3>
-      ${learned.length ? `<ul class="traits">${learned.map((t, i) => `<li><span class="lik">${esc(t.date || "")}</span><div class="tl" style="font-weight:400">${esc(t.text)}</div><button class="x" type="button" data-key="learned" data-i="${i}">削除</button></li>`).join("")}</ul>` : `<p class="note">見終わった感想から分かったことを、同意のうえでここに足します。</p>`}
+      ${learned.length ? `<ul class="traits">${learned.map((t, i) => `<li><span class="lik">${esc(t.date || "")}</span><div class="tl" style="font-weight:400">${esc(t.text)}</div><button class="x" type="button" data-key="learned" data-i="${i}">消す</button></li>`).join("")}</ul>` : `<p class="note">見終わった感想から分かったことを、同意のうえでここに足します。</p>`}
     </section>
     <section class="panel"><h3>記録の集計</h3>
       <div class="tblwrap"><table class="stat"><thead><tr><th>種類</th><th>見た</th><th>平均★</th><th>観たい</th></tr></thead><tbody>${rows || `<tr><td colspan="4" class="note">記録がありません</td></tr>`}</tbody></table></div>
     </section>`;
   box.querySelectorAll(".x").forEach(b => b.onclick = async () => {
-    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "本当に削除"; setTimeout(() => { if (b.isConnected) { b.classList.remove("armed"); b.textContent = "削除"; } }, 3500); return; }
-    const key = b.dataset.key, arr = (taste[key] || []).filter((_, i) => i !== +b.dataset.i);
-    try { await saveTaste({ [key]: arr }); } catch { b.textContent = "失敗"; }
+    const key = b.dataset.key, old = (taste[key] || []).slice(), arr = old.filter((_, i) => i !== +b.dataset.i); b.disabled = true;
+    try { await saveTaste({ [key]: arr }); showUndo("消しました", () => saveTaste({ [key]: old })); } catch { b.disabled = false; noteMsg("消せませんでした。もう一度試してください"); }
   });
   $("#tForm").addEventListener("submit", async e => {
     e.preventDefault(); const fd = new FormData(e.target), text = String(fd.get("text") || "").trim(); if (!text) return;
@@ -1636,12 +1636,13 @@ function drawChatListOld() {   // 前の相談の一覧（使っていない。�
   el.innerHTML = ["taste", "services"].map(k => `<button class="citem pin" type="button" data-go="${k}"><span class="cico">${PIN[k].icon}</span><span class="ctx"><b>${PIN[k].title}</b><span class="meta">${esc(pinMeta[k])}</span></span></button>`).join("") +
     `<button class="btn newc" type="button" id="newC">＋ 新規相談</button>` +
     (frees.length ? `<h3 class="chead">これまでの相談</h3>` : `<p class="note">「新規相談」で、次に見るものや記録の相談を別のチャットとして始められます。</p>`) +
-    frees.map(c => { const last = [...(c.log || [])].reverse().find(m => m.kind === "ai" || m.kind === "me"); return `<div class="citem"><button class="ctx2" type="button" data-go="${esc(c.id)}"><b>${esc(c.title)}</b><span class="meta">${esc(d(c.updatedAt))} ・ ${esc(String(last ? last.text : "").replace(/\s+/g, " ").slice(0, 40))}</span></button><button class="linkbtn" type="button" data-del="${esc(c.id)}">削除</button></div>`; }).join("");
+    frees.map(c => { const last = [...(c.log || [])].reverse().find(m => m.kind === "ai" || m.kind === "me"); return `<div class="citem"><button class="ctx2" type="button" data-go="${esc(c.id)}"><b>${esc(c.title)}</b><span class="meta">${esc(d(c.updatedAt))} ・ ${esc(String(last ? last.text : "").replace(/\s+/g, " ").slice(0, 40))}</span></button><button class="linkbtn" type="button" data-del="${esc(c.id)}">消す</button></div>`; }).join("");
   el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { location.hash = "chat-" + b.dataset.go; });
   $("#newC").onclick = () => { location.hash = "chat-c" + Date.now().toString(36); };
   el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
-    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "本当に削除"; setTimeout(() => { if (b.isConnected) { b.classList.remove("armed"); b.textContent = "削除"; } }, 3500); return; }
-    const id = b.dataset.del; chats = chats.filter(x => x.id !== id); drawChatList(); rpc("removeChat", id).catch(() => {});
+    const id = b.dataset.del, c = chats.find(x => x.id === id), at = chats.indexOf(c); chats = chats.filter(x => x.id !== id); drawChatList();
+    const p = rpc("removeChat", id).catch(() => { noteMsg("消せませんでした。もう一度試してください"); });
+    showUndo("相談を消しました", async () => { await p; if (c) { chats.splice(Math.max(0, at), 0, c); drawChatList(); await rpc("saveChat", clean(packChat(c))); } });
   });
 }
 const startersFor = kind => ({
