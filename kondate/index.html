@@ -6576,6 +6576,7 @@ function drawNav() {
   const cnt = CK.cooks.map(bkCount);
   const bot = `<div class="nvbot${CK.nvOpen ? " open" : ""}" id="nvBot"><div class="nvgrip"></div><div class="nvstats" data-nvt="1"><div><b>${pad(fin.getHours())}:${pad(fin.getMinutes())}</b><small>でき上がり</small></div><div><b>${Math.ceil(remSec / 60)}</b><small>残り（分）</small></div><div><b>${left.length}</b><small>残りの手順</small></div></div>
     <div class="nvmore">${CK.cooks.map((c, j) => `<button class="nvdish" data-nvdish="${j}"><span>${bkDishIcon(c)}</span><span>${esc(no(c) + c.r.title)}</span><b>${cnt[j].d}/${cnt[j].n}</b></button>`).join("")}<div class="nvtbar" id="nvTbar"></div><button class="nvend" data-nv="end">調理を終了</button></div></div>`;
+  { const tb0 = $("cTbar"), al0 = $("cAlms"); if (tb0 && box.contains(tb0)) ov.appendChild(tb0); if (al0 && box.contains(al0)) ov.appendChild(al0); }   // 書きかえる前に、借りていた部品を返す
   box.innerHTML = top + `<div class="nvmid" id="nvMid"><div class="nvalms" id="nvAlms"></div>${mid}</div>` + btns + bot;
   // アラームの札（動いているタイマー）は、まん中のいちばん上に。ストップウォッチは下のカードの中に
   $("nvAlms").appendChild($("cAlms")); $("nvTbar").appendChild($("cTbar"));
