@@ -1799,7 +1799,7 @@ function applyIsq(){ const q = kana(UI.isq || "").trim(), n = $("isqn"); let hit
     b.hidden = !!q && !bh; hit += bh; });
   if (n){ n.hidden = !q; n.textContent = q ? (hit ? `${hit}品` : "見つかりません。「＋ 品目を追加」で足せます") : ""; } }
 document.addEventListener("input", e => { if (e.target && e.target.id === "isq"){ UI.isq = e.target.value; applyIsq(); } });
-document.addEventListener("input", e => { if (e.target && e.target.id === "cq"){ UI.isq = e.target.value; $("cqbar").querySelector(".cqc").hidden = !UI.isq; if (UI.sub === "howto") htFilter(UI.isq); else applyIsq(); } });
+document.addEventListener("input", e => { if (e.target && e.target.id === "cq"){ UI.isq = e.target.value; $("cqbar").querySelector(".cqc").hidden = !UI.isq; if (shomoF() && !UI.box){ render(); srchPost(); } else if (UI.sub === "howto") htFilter(UI.isq); else applyIsq(); } });
 document.addEventListener("keydown", e => { if (e.target && e.target.id === "cq" && e.key === "Enter" && !e.isComposing){ e.preventDefault(); e.target.blur(); } });
 /* キーボードが出ている間は、検索の窓をキーボードのすぐ上に置く（スクワットニュースと同じ） */
 (() => { const vv = window.visualViewport, root = document.documentElement; if (!vv) return;
@@ -1838,7 +1838,7 @@ function render(){
   // 2026-12-12 本人の希望：タブは左下、その右に検索（消耗品帳のスマホ版）。検索の間は、上の金額などを隠して品目だけにする
   { const dk = $("cdock"), on = SHOMO && UI.tab === "cons" && !UI.nav.length; if (dk){ dk.hidden = !on; dk.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-current", x.dataset.k === UI.sub ? "page" : "false"));
       dk.querySelectorAll(".cdw button").forEach(x => { x.setAttribute("aria-pressed", String(UI.who === x.dataset.k)); x.classList.toggle("dim", !!UI.who && UI.who !== x.dataset.k); }); dk.classList.toggle("dkht", UI.box === "howto"); dk.querySelector(".cda").setAttribute("aria-label", UI.sub === "howto" ? "使い道を足す" : "品目を追加"); }
-    const qo = on && !!UI.isqOn; $("cqbar").hidden = !qo; document.documentElement.classList.toggle("isqon", qo && UI.sub === "items"); document.documentElement.classList.toggle("cqon", qo); document.documentElement.classList.toggle("inbox", on && !!UI.box);
+    const qo = on && !!UI.isqOn; $("cqbar").hidden = !qo; document.documentElement.classList.toggle("isqon", qo && UI.sub === "items" && !!UI.box); document.documentElement.classList.toggle("cqon", qo); document.documentElement.classList.toggle("inbox", on && !!UI.box);
     if (qo){ const q = $("cq"); if (q.value !== (UI.isq || "")) q.value = UI.isq || ""; q.placeholder = UI.sub === "howto" ? "使い道をさがす（例 におい・カビ）" : "品目をさがす（名前・製品・カテゴリー）"; $("cqbar").querySelector(".cqc").hidden = !UI.isq; }
     if (on && UI.sub === "howto") htFilter(UI.isqOn ? UI.isq || "" : ""); }
   $("view").innerHTML = UI.nav.length ? navView() : UI.tab === "cons" ? shomoF() ? consMainView() : ({avg: consMainView, items: consMainView, review: itemsView, howto: howtoView, shops: howtoView})[UI.sub]() : ({tx: txView, cf: cfView, bal: balView, top: topView, tax: taxView, life: lifeView})[UI.tab]();
@@ -1891,7 +1891,13 @@ function whoSheet(){ const ck = `<svg class="ck" viewBox="0 0 24 24"><path d="m5
       <div class="fltl">そのほか:</div><div class="flg">${row("fpick", "m:1", UI.imiss, "金額が未入力の品目")}</div>`; }
   openSheet(`<div class="flhd"><span></span><b>フィルタ</b><button type="button" class="flok" data-act="close" aria-label="決定"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></div>${body}${fOn() ? `<button type="button" class="flclr" data-act="fclear">すべて表示に戻す</button>` : ""}`); $("sheet").classList.add("flt"); }
 let SALE_ON = false;   /* 2026-12-09：「買うもの」の見出しの横の「セール中」。入れると${SALE_DAYS}日以内になくなる物まで出す（端末に覚えない。開くたびに切） */
-const consMainView = () => !shomoF() ? avgView() + soonView() + itemsView() : !UI.box ? `<h1 class="apph1">消耗品帳</h1>` + avgView() + boxRows() : bhead() + (UI.box === "soon" ? soonView() : UI.box === "howto" ? howtoView() : itemsView());   /* 2026-12-12 本人の希望：平均金額 → 2人の合計 → なくなりそうなもの → 買ったけど使っていない → 品目の一覧 */
+/* 2026-12-13 本人の希望：トップで虫眼鏡を押しても、トップのまま検索する（消耗品の一覧には移らない）。何か入れたら、当てはまる品目と使い道をトップに出す。×でトップに戻る */
+const isqTop = () => shomoF() && !UI.box && !!UI.isqOn && !!kana(UI.isq || "").trim();
+const srchView = () => { const b = UI.box; UI.box = "items"; let h = ""; try { h = itemsView(); } finally { UI.box = b; } return h + howtoView(); };
+function srchPost(){ if (!isqTop()) return; applyIsq(); const q = String(UI.isq || "").trim(); htFilter(q);
+  document.querySelectorAll("#view .btnrow, #view .wighint, #view .rechelp, #view .group.acc, #view .group.sale, #view .htwait, #view .htq").forEach(x => x.hidden = true);
+  document.querySelectorAll("#view .htcard").forEach(c => { c.hidden = ![...c.querySelectorAll("details.ht")].some(d => !d.hidden); const n = c.querySelector(".card-head .btn"); if (n) n.hidden = true; }); }
+const consMainView = () => !shomoF() ? avgView() + soonView() + itemsView() : !UI.box ? (isqTop() ? srchView() : `<h1 class="apph1">消耗品帳</h1>` + avgView() + boxRows()) : bhead() + (UI.box === "soon" ? soonView() : UI.box === "howto" ? howtoView() : itemsView());   /* 2026-12-12 本人の希望：平均金額 → 2人の合計 → なくなりそうなもの → 買ったけど使っていない → 品目の一覧 */
 function soonView(){ const all = essentials("consumable").filter(mine), L = Object.fromEntries(all.map(it => [it.id, lifeOf(it)])), d = SALE_ON ? SALE_DAYS : SOON_DAYS;
   const soon = all.filter(it => isGone(it) || (L[it.id] && L[it.id].dOut <= d)).sort((a, b) => (isGone(b) - isGone(a)) || ((L[a.id]?.dOut ?? -999) - (L[b.id]?.dOut ?? -999)));
   return `<div class="group soon soon1"><h3><span>なくなりそう<small>あと${d}日以内・${soon.length}品</small></span><button type="button" class="salesw" role="switch" aria-checked="${SALE_ON}" data-act="salesw"><i></i>セール中</button></h3>${soon.length ? `<ul class="list">${soon.map(it => itemRow(it, true)).join("")}</ul>` : `<p class="note" style="padding:0 6px">あと${d}日以内になくなる品目はありません。</p>`}</div>`; }
@@ -5388,9 +5394,9 @@ document.addEventListener("click", e => {
     case "drawset": drawSheet(id); break;
     case "zsign": { b.classList.toggle("m"); b.textContent = b.classList.contains("m") ? "−" : "＋"; $("zsum").innerHTML = zanSumHtml(zanRead()); zanAuto(true); break; }
     case "zanclear": { if (!confirm(`${ymLabel(curYm())}の入力を空にしますか？`)) break; const ym = curYm(); save(() => db.doc("monthin/" + ym).update({zan: null, used: null, updatedAt: new Date().toISOString()}), "空にしました"); break; }
-    case "isqopen": { if (shomoF() && UI.box !== "items" && UI.box !== "howto"){ UI.box = "items"; UI.sub = "items"; } if (UI.wig) UI.wig = false; UI.isqOn = true; $("cqbar").hidden = false; $("cq").focus(); render(); setSY(0); $("cq").focus(); break; }
+    case "isqopen": { if (shomoF() && UI.box && UI.box !== "items" && UI.box !== "howto"){ UI.box = "items"; UI.sub = "items"; } if (UI.wig) UI.wig = false; UI.isqOn = true; $("cqbar").hidden = false; $("cq").focus(); render(); setSY(0); $("cq").focus(); break; }
     case "isqoff": UI.isqOn = false; UI.isq = ""; document.activeElement?.blur?.(); render(); setSY(0); break;
-    case "cqclear": UI.isq = ""; $("cq").value = ""; $("cq").focus(); render(); break;
+    case "cqclear": UI.isq = ""; $("cq").value = ""; $("cq").focus(); render(); srchPost(); break;
     case "whof": if (fOn()){ if (UI.sub === "howto") UI.hcat = ""; else { UI.icat = ""; UI.imiss = false; setWho(""); break; } render(); } else whoSheet(); break;   /* 絞っている時（青い時）に押すと全部に戻す（スクワットニュース・メールと同じ） */
     case "fpick": { const [t, v] = [b.dataset.k.slice(0, 1), b.dataset.k.slice(2)];   /* 同じ物をもう一度押すと外す。シートは開いたまま（✓で閉じる） */
       if (t === "h") UI.hcat = UI.hcat === v ? "" : v; else if (t === "c") UI.icat = UI.icat === v ? "" : v; else if (t === "m") UI.imiss = !UI.imiss;

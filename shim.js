@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v536';
+  var CACHE = 'matome-v537';
   try {
     var rc = window.caches;
     if (rc) {
@@ -354,7 +354,7 @@
   window.addEventListener('pointerdown', function (e) {
     clearTimeout(prTimer); prWait = null;
     var el = clickable(e.target); if (!el || big(el)) return;
-    if (el.closest && el.closest('#mtNav')) return;   // 2026-12-13（本人の指摘）: 上の段のボタンは灰色に塗らない（押した矢印だけが薄くなる、お手本どおりの動きにする）
+    if (el.closest && (el.closest('#mtNav') || (NAVC && NAVC.sel && el.closest(NAVC.sel)) || (NAVC && NAVC.glyph && el.closest(NAVC.glyph)))) return;   // 2026-12-13（本人の指摘）: 上の段のボタンは灰色に塗らない（押した矢印だけが薄くなる、お手本どおりの動きにする）
     if (e.pointerType === 'touch') { prWait = el; prXY = [e.clientX, e.clientY]; prTimer = setTimeout(function () { prWait = null; pressOn(el); }, 50); }   // なぞって動かし始めただけのときは光らせない
     else pressOn(el);
   }, true);
@@ -545,7 +545,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '536', updOff = false, updLast = 0, updNew = false;
+  var SVER = '537', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -680,7 +680,7 @@
     shomo: { home: '', get: function () { var U = g('UI'); return U ? (U.box || '') : null; },
       set: function (k) { var v = document.getElementById('view'); if (!v) return; var b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.act = 'box'; b.dataset.k = k; v.appendChild(b); b.click(); if (b.isConnected) b.remove(); },
       title: function (k) { var L = g('BOXL2'); return (k && L && L[k]) || '消耗品帳'; },
-      sel: '[data-act="box"]', el: '#view', dirOf: function (el) { return el.dataset.k ? 1 : -1; } }
+      sel: '[data-act="box"]', el: '#view', glyph: '#cdock .cds,#cdock .cda,#cqbar .cqx,#cqbar .cqc', dirOf: function (el) { return el.dataset.k ? 1 : -1; } }
   }[FACE];
   var navW = null, navS = { b: [], f: [], c: null }, navBusy = false;
   var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:96px 1fr 96px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
@@ -689,7 +689,13 @@
     '#mtNav button' + TN + '{all:unset;display:grid;place-items:center;width:44px;height:40px;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
     // 押した瞬間に、押した矢印だけがすっと薄くなり、離すと戻る（2026-12-13 本人の希望・ファイルアプリの矢印のように）
     //   お手本の動画に合わせて：押すと 0.12 秒でなめらかに薄くなり、画面が変わったあと 0.25 秒で新しい色に戻る。ボタン全体が薄くなる共通の動き・四角い灰色は出さない
-    '#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.12;transition:opacity .12s ease-out}' +
+    '.mtWait>*{visibility:hidden!important}#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.12;transition:opacity .12s ease-out}' +
+    //   2026-12-13（本人の希望）: 下の虫眼鏡・＋・検索の×も、矢印と同じ「絵だけ薄くなる」手ごたえにする。全体が薄くなる共通の動きは重ねない
+    (NAVC && NAVC.glyph ? NAVC.glyph + '{-webkit-tap-highlight-color:transparent!important}' + NAVC.glyph.split(',').map(function (x) { return x + ' svg'; }).join(',') + '{transition:opacity .25s ease-out}' +
+      NAVC.glyph.split(',').map(function (x) { return x + '.dn svg'; }).join(',') + '{opacity:.12;transition:opacity .12s ease-out}' +
+      NAVC.glyph.split(',').map(function (x) { return x + TN + TN + ':active'; }).join(',') + '{opacity:1!important}' : '') +
+    //   フォルダの行（なくなりそう・買い置き など）は、押しても何も変えない（灰色に塗らない・薄くしない）。押したことは、すべる動きで分かる
+    (NAVC && NAVC.sel ? NAVC.sel.split(',').map(function (x) { return x + TN + TN + ':active'; }).join(',') + '{opacity:1!important;background:inherit}' : '') +
     '#mtNav button' + TN + ':active{opacity:1!important}#mtNav button' + TN + '{background:none!important;-webkit-tap-highlight-color:transparent!important}#mtNav .nb{overflow:hidden}#mtNav .nb button' + TN + '{border-radius:999px}' +
     '#mtNav button:disabled' + TN + '{color:#c7c7cc;cursor:default}#mtNav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
     '#mtNav h2' + TN + '{margin:0;font-size:17px;font-weight:700;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}' +
@@ -722,7 +728,7 @@
     navS.c = s; navSave(); navPaint(); }
   // 画面の切り替え（2026-12-13 本人の希望・iPhoneの標準の動き）。iPhone では View Transitions が効かなかったので、前の画面の写しを使って自分で動かす
   //   進む：新しい画面が右からすべり込み、前の画面は少し左へずれて暗くなる。戻る：今の画面が右へ抜け、前の画面が左から戻る
-  var slideW = null;
+  var slideW = null, slideN = 0;
   function slide(d, fn) {   // d: 1 = 進む、-1 = 戻る
     var R = document.documentElement, E = NAVC && NAVC.el ? document.querySelector(NAVC.el) : null;
     if (slideW) { try { slideW.remove(); } catch (e) { } slideW = null; }
@@ -734,9 +740,10 @@
     W.appendChild(C); document.body.appendChild(W); slideW = W;
     try { C.querySelectorAll('*').forEach(function (x) { if (getComputedStyle(x).position === 'fixed') x.style.display = 'none'; }); } catch (e) { }
     R.classList.add('mtVT');
-    try { fn(); } catch (e) { }
-    if (!E.isConnected) E = document.querySelector(NAVC.el) || E;
-    var keep = E.getAttribute('style') || '';
+    // 2026-12-13（本人の希望）: 次の画面の準備を待たずに、まずすべる動きを始める（中身はまだ空の画面）。押せたことがすぐ分かるように。中身はできしだい出す
+    if (E.__mtKeep == null) E.__mtKeep = E.getAttribute('style') || '';   // 続けて押したときも、元の見た目を正しく戻す
+    var keep = E.__mtKeep, tok = ++slideN;
+    E.classList.add('mtWait');
     E.style.position = 'relative'; E.style.zIndex = d > 0 ? 20 : 19; E.style.background = '#f2f2f7'; E.style.minHeight = '100vh';
     // 画面の左のすきま（余白）も、動く画面と一緒に塗る。塗らないと、左はしに前の画面が最後まで残って見える（本人の指摘）
     //   上のすきま（上の段と画面の間）も同じく塗る。塗らないと、暗くなる画面との間に横線の境目が見える（本人の指摘）。ぼかした影も上にはみ出して線に見えたので使わない
@@ -749,7 +756,9 @@
       b = C.animate([{ transform: 'none', boxShadow: sh1 }, { transform: 'translateX(100%)', boxShadow: sh0 }], o);
       a = E.animate([{ transform: 'translateX(-30%)', boxShadow: ext }, { transform: 'none', boxShadow: ext }], o);
     }
-    var done = false, end = function () { if (done) return; done = true; try { a.cancel(); } catch (e) { } E.setAttribute('style', keep); if (!keep) E.removeAttribute('style'); try { W.remove(); } catch (e) { } if (slideW === W) slideW = null; R.classList.remove('mtVT'); };
+    var ready = false, run = function () { if (ready) return; ready = true; try { fn(); } catch (e) { } E.classList.remove('mtWait'); };
+    requestAnimationFrame(function () { requestAnimationFrame(run); }); setTimeout(run, 80);
+    var done = false, end = function () { if (done) return; done = true; run(); try { W.remove(); } catch (e) { } try { a.cancel(); } catch (e) { } if (tok !== slideN) return; E.__mtKeep = null; E.setAttribute('style', keep); if (!keep) E.removeAttribute('style'); try { W.remove(); } catch (e) { } if (slideW === W) slideW = null; R.classList.remove('mtVT'); };
     a.finished.then(end, end); setTimeout(end, 700);
   }
   function navGo(d) { var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
@@ -772,8 +781,9 @@
     navW.innerHTML = '<div class="nb"><button type="button" class="bk" aria-label="戻る" disabled><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="fw" aria-label="進む" disabled><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>' +
       '<h2></h2><button type="button" class="more" aria-label="メニュー"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg></button>';
     navW.querySelector('.bk').onclick = function () { navGo(-1); }; navW.querySelector('.fw').onclick = function () { navGo(1); }; navW.querySelector('.more').onclick = navMenu;
-    navW.addEventListener('pointerdown', function (e) { var b = e.target.closest('button'); if (b && !b.disabled) b.classList.add('dn'); });
-    var dnOff = function (wait) { var bs = navW.querySelectorAll('.dn'); setTimeout(function () { bs.forEach(function (b) { b.classList.remove('dn'); }); }, wait); };
+    var GL = '#mtNav button' + (NAVC.glyph ? ',' + NAVC.glyph : '');
+    document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest(GL); if (b && !b.disabled) b.classList.add('dn'); }, true);
+    var dnOff = function (wait) { var bs = document.querySelectorAll('.dn'); setTimeout(function () { bs.forEach(function (b) { b.classList.remove('dn'); }); }, wait); };
     // 離してもすぐには戻さない（薄くなるのが見えるように）。iPhone は離したあとに pointerleave も来るので、それでは戻さない
     document.addEventListener('pointerup', function () { dnOff(140); }, true); document.addEventListener('pointercancel', function () { dnOff(0); }, true);
     document.body.appendChild(navW); navPaint();
