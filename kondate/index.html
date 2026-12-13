@@ -1106,6 +1106,9 @@ html.pc .ovl, html.pc .cook { padding-left: max(14px, calc(50% - 400px)); paddin
 /* 2026-12-13: 分け方の印（A・B・◎など）は赤い字、手順の中の材料名はマーカーをやめて青い字（本人の希望。Aを見落とさないように） */
 .cook .brow .bt mark:not(#_) { background: none; color: #0a63d8; padding: 0; border-radius: 0; }
 .cook .brow .bt mark.tg:not(#_) { color: #e0262b; font-weight: 900; }
+.cook .cgrp li.tgbox:not(#_) { grid-column: 1 / -1; position: relative; display: block; border: 2px solid #e0262b; border-radius: 16px; padding: 8px 8px 6px 34px; margin: 4px 0; cursor: default; }
+.cook .cgrp li.tgbox .tgl { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: #e0262b; font-weight: 900; font-size: 1.05rem; }
+.cook .cgrp li.tgbox ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 12px; }
 .cook .cgrp li .cin .tgr { color: #e0262b; font-weight: 900; }
 .cook .cgrp li .cin i:not(#_) { color: #e0262b; border-color: #e0262b; font-weight: 900; font-size: .74rem; }
 /* 材料の確認は、マップの「経路」のような明るい浮いたカードにし、「在庫から引いて手順へ」は緑の大きいボタンに */
@@ -6438,6 +6441,12 @@ const NAME_TAG_RE = /^\s*([〔［\[【(（]\s*[^〕］\]】)）\s]{1,3}\s*[〕�
 const nameTagOf = n => ((String(n || "").match(NAME_TAG_RE) || [])[1] || "");
 const nameTagIn = n => (nameTagOf(n).match(/^.\s*(.+?)\s*.$/) || [])[1] || "";
 const tgHtml = n => { const t = nameTagOf(n); return t ? `<span class="tgr">${esc(t)}</span>${esc(String(n).replace(NAME_TAG_RE, ""))}` : esc(n); };
+// 2026-12-13: 材料一覧で、同じ分け方の印（〔A〕など）の材料は、印を1つだけ書いて枠で囲む（本人の希望。代わりの材料も同じ枠に入る）
+const tgKey = (r, g) => { const w = nameTagIn(g.name); if (w) return w.normalize("NFKC").toUpperCase(); const tg = ingTag(r, g.name); return tg ? tagWord(tg).normalize("NFKC").toUpperCase() : ""; };
+function tgGroup(list, key, fn) {
+  const out = [], at = {}; list.forEach(g => { const k = key(g), h = fn(g); if (!h) return; if (!k) { out.push(h); return; } if (!(k in at)) { at[k] = out.length; out.push({ k, l: [] }); } out[at[k]].l.push(h); });
+  return out.map(o => typeof o === "string" ? o : o.l.length < 2 ? o.l[0] : `<li class="tgbox"><span class="tgl">${esc(o.k)}</span><ul>${o.l.map(h => h.replace(/<span class="tgr">[^<]*<\/span>/g, "").replace(/<i>[^<]*<\/i>/g, "")).join("")}</ul></li>`).join("");
+}
 function bkMark(c, text) {
   if (!c._mk) { let oil = false; const letters = new Set(), syms = new Set(), tgs = c._tgs = new Set(), set = new Set(), add = v => { const h = bkNorm(String(v || "")).trim(); if (h) set.add(h); };
     ingsOf(c.r).forEach(g => { const b = ingBase(c.r, g.name);
@@ -6494,7 +6503,7 @@ function drawCook() {
   ov.style.background = ""; ov.style.setProperty("--dish", multi ? frameOf(CK.colors[CK.di]) : "var(--surface)"); ov.style.setProperty("--halo", "transparent");   // 2026-12-10: 地は黒のまま。枠を料理別の色にする（本人の希望）
   const hb = ov.querySelector(".chead b"); if (hb) hb.textContent = `${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}${bkDishIcon(c)} ${c.r.title}（${c.total}人分）`;
   // 上: いま選んでいる料理の材料（いつも出す）
-  $("cIngs").innerHTML = `<div class="cgrp"><ul>${ingsOf(c.r).map(g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(flourN(g.name, c.r), g.amount, c.k), am = cookAmt(cmAmt(g.name, withGram(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)))), fr = (CK.frac || {})[c.r.id + "|" + (normName(b) || b)] || "";   // 元のページの注の印（※）は出さない
+  $("cIngs").innerHTML = `<div class="cgrp"><ul>${tgGroup(ingsOf(c.r), g => tgKey(c.r, g), g => { const b = ingBase(c.r, g.name), tg = ingTag(c.r, g.name), x = ingState(flourN(g.name, c.r), g.amount, c.k), am = cookAmt(cmAmt(g.name, withGram(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)))), fr = (CK.frac || {})[c.r.id + "|" + (normName(b) || b)] || "";   // 元のページの注の印（※）は出さない
       if (fr) { am.sub = am.main; am.main = fr.replace(/[（）]/g, ""); }   // 2026-12-10: 肉・魚は「今ある分の1/3」を前に出し、g は下に小さく（本人の希望）
       const eu = editedUse(c, g); if (eu != null) { const a3 = cookAmt(eu); am.main = a3.main; am.sub = a3.sub; }
       const sp = subPlain(x), sub = sp ? "" : x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";
@@ -6503,7 +6512,7 @@ function drawCook() {
       if (sub && eu == null) return subRows(flourN(g.name, c.r), scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k, g.name), am.main).map(o => `<li class="${hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${nameTagOf(g.name) ? `<span class="tgr">${esc(nameTagOf(g.name))}</span>` : ""}${esc(o.name)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""} <span class="subk">代用</span></span><b>${esc(o.qty)}</b></span></li>`).join("");   // 2026-12-13: 代用は代用後の材料と量だけ（本人の希望）
       const hm = !sp && !sub && eu == null ? homeAs(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)) : null;
       if (hm) { const a4 = cookAmt(cmAmt(hm.name, withGram(hm.name, hm.amount))); am.main = a4.main; am.sub = a4.sub; }
-      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${sp ? (nameTagOf(g.name) ? `<span class="tgr">${esc(nameTagOf(g.name))}</span>` : "") + esc(sp) : tgHtml((hm && hm.name) || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
+      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${sp ? (nameTagOf(g.name) ? `<span class="tgr">${esc(nameTagOf(g.name))}</span>` : "") + esc(sp) : tgHtml((hm && hm.name) || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; })}</ul></div>`;
   // まん中: 手順の一覧（本の順・文は全部出す）。行を押すと赤い「済」のハンコ、もう一度押すと取り消し
   const box = $("cStep"), items = bkItems(c), talk = items.filter(x => x.kind === "talk"), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
   const show = x => stepNo(micStep(homeSteps(c.r, scaleSteps(x.text, c.k)), c.k));
