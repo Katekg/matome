@@ -2836,31 +2836,37 @@ document.addEventListener("touchmove", e => {
   if (swipe0 && swipe0.el) {
     const t = e.touches[0], dx = t.clientX - swipe0.x, dy = t.clientY - swipe0.y;
     if (!swipe0.dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) swipe0.dir = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
-    if (swipe0.dir === "h") { const el = swipe0.el; el.style.transition = "none"; el.style.transform = `translateX(${dx}px)`; e.preventDefault(); return; }
+    if (swipe0.dir === "h") { [swipe0.el, document.querySelector("#app .caldate")].forEach(el => { if (!el) return; el.style.transition = "none"; el.style.willChange = "transform"; el.style.transform = `translate3d(${dx}px,0,0)`; }); e.preventDefault(); return; }
   }
   if (lock) e.preventDefault();
 }, { passive: false });
 // 2026-12-13: 日を替えるときの動き（iPhoneの「カレンダー」と同じ）。今の日の献立と日付が横へ出ていき、
 //   同時に次の日が反対側から入ってくる。薄くはしない。指で引いた時は、引いた所から続けて動く（本人の希望・動画）
 function pageSlide(fwd, redraw, dx0) {
-  const W = innerWidth, ease = "transform .34s cubic-bezier(.25,.85,.3,1)", olds = [...document.querySelectorAll("#app .daycard, #app .caldate")].map(el => {
+  // 2026-12-13: カクつきを減らす。①動く物は GPU の層にのせる（translate3d・will-change）②新しい日を描いてから、
+  //   描き終わった次の画面の更新を待って動き始める（描く重さが動きの最初の数コマにかからないように）③影や写真の色の計算は動き終わるまで止めない物だけ
+  const W = innerWidth, dur = 360, ease = `transform ${dur}ms cubic-bezier(.22,.7,.3,1)`, tx = x => `translate3d(${x}px,0,0)`;
+  const olds = [...document.querySelectorAll("#app .daycard, #app .caldate")].map(el => {
     const r = el.getBoundingClientRect(), c = el.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
-    Object.assign(c.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", zIndex: "3", pointerEvents: "none", transition: "none", opacity: "1", transform: `translateX(${dx0 || 0}px)` });
+    Object.assign(c.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", zIndex: "3", pointerEvents: "none", transition: "none", opacity: "1", willChange: "transform", backfaceVisibility: "hidden", transform: tx(dx0 || 0) });
     document.body.appendChild(c); return c; });
   redraw();
   const news = [...document.querySelectorAll("#app .daycard, #app .caldate")];
-  news.forEach(n => { n.style.transition = "none"; n.style.opacity = ""; n.style.transform = `translateX(${(fwd ? W : -W) + (dx0 || 0)}px)`; });
-  void document.body.offsetWidth;   // 今の位置を確定させてから動かす（requestAnimationFrame は画面が隠れていると止まるので使わない）
-  olds.forEach(c => { c.style.transition = ease; c.style.transform = `translateX(${fwd ? -W : W}px)`; });
-  news.forEach(n => { n.style.transition = ease; n.style.transform = ""; });
-  setTimeout(() => { olds.forEach(c => c.remove()); news.forEach(n => { n.style.transition = ""; n.style.transform = ""; }); }, 400);
+  news.forEach(n => { n.style.transition = "none"; n.style.opacity = ""; n.style.willChange = "transform"; n.style.backfaceVisibility = "hidden"; n.style.transform = tx((fwd ? W : -W) + (dx0 || 0)); });
+  void document.body.offsetWidth;
+  let started = false; const start = () => { if (started) return; started = true;
+    olds.forEach(c => { c.style.transition = ease; c.style.transform = tx(fwd ? -W : W); });
+    news.forEach(n => { n.style.transition = ease; n.style.transform = tx(0); });
+    setTimeout(() => { olds.forEach(c => c.remove()); news.forEach(n => { n.style.transition = ""; n.style.transform = ""; n.style.willChange = ""; n.style.backfaceVisibility = ""; }); }, dur + 40); };
+  // 2コマ待つ（1コマ目で新しい日が描かれ、2コマ目から動く）。画面が隠れていて待てない時は 60ms で始める
+  requestAnimationFrame(() => requestAnimationFrame(start)); setTimeout(start, 60);
 }
 const swipeEnd = e => {
   const sw = swipe0; swipe0 = null; if (!sw || sw.dir !== "h" || !sw.el) return;
   const el = sw.el, dx = (e.changedTouches[0] || {}).clientX - sw.x;
-  if (!(Math.abs(dx) >= 60) || e.type === "touchcancel") { el.style.transition = "transform .2s ease-out, opacity .2s"; el.style.transform = ""; el.style.opacity = ""; return; }
+  if (!(Math.abs(dx) >= 60) || e.type === "touchcancel") { [el, document.querySelector("#app .caldate")].forEach(x => { if (!x) return; x.style.transition = "transform .24s cubic-bezier(.22,.7,.3,1)"; x.style.transform = ""; x.style.opacity = ""; setTimeout(() => { x.style.willChange = ""; }, 260); }); return; }
   const next = dx < 0;
-  el.style.transform = ""; el.style.opacity = "";
+  [el, document.querySelector("#app .caldate")].forEach(x => { if (x) { x.style.transform = ""; x.style.opacity = ""; } });
   pageSlide(next, () => {
     // 買い出しの日は「昼まで」→「夜から」の順に2ページある
     { const d0 = S.day || today(); if (next && isWeekStart(d0) && S.pg && S.pg !== d0) S.pg = d0; else if (!next && isWeekStart(d0) && S.pg === d0) S.pg = weekStartOf(shiftDay(d0, -1)); else S.day = shiftDay(d0, next ? 1 : -1); }
