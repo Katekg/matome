@@ -4300,7 +4300,8 @@ function useupFix(l, force) {
   const t = today(), out = [];
   for (const u of USEUP) {
     const xs = l.filter(x => useupOk(u, x.s)); if (!xs.length) continue;
-    const lim = xs.reduce((m, x) => x.s.exp < m ? x.s.exp : m, "9999");
+    // 2026-12-13: 夜は、いちばん遅い期限まで探す（前は一番早い期限までで、期限の遅い食材の入れる夜が見つからなかった）。各夜には期限が来ていない物だけ入れる
+    const lim = xs.reduce((m, x) => x.s.exp > m ? x.s.exp : m, "0000");
     const nights = [...new Set(S.plans.filter(p => p.date >= t && p.date <= lim && p.meal === "夜" && p.status !== "作った" && !isOut(p)).map(p => p.date))].sort();
     for (const d of nights) {
       const soup = S.plans.find(p => p.date === d && p.meal === "夜" && !isLo(p) && p.status !== "作った" && kindOf(recipeOf(p.recipeId) || {}) === "汁物");
@@ -4308,7 +4309,7 @@ function useupFix(l, force) {
       const sv = Math.max(2, Math.round(rows.reduce((a, q) => a + (+q.people || 2), 0)) || 2);
       // 同じ日に、ほかの料理でも使う食材は入れない（同じ食材の料理が2品になる）
       const dayUse = new Set(S.plans.filter(q => q.date === d && !rows.includes(q)).flatMap(q => (r => r ? ingsOf(r).map(i => (matchStock(i.name) || {}).id) : [])(recipeOf(q.recipeId))));
-      let items = xs.filter(x => !dayUse.has(x.s.id)); if (!items.length) continue;
+      let items = xs.filter(x => !dayUse.has(x.s.id) && x.s.exp >= d); if (!items.length) continue;
       // 2026-12-13: 具が多すぎるときは、汁物に入る分だけ使う（期限の早い物から。入りきらない物は入る量だけ）。前は丸ごと入らないと案にしなかった
       { const cap = u.max * sv; let acc = 0; const its = []; [...items].sort((a, b) => a.s.exp.localeCompare(b.s.exp)).forEach(x => { const gx = gramsOf(x.s.name, x.left) || 50; if (acc + gx <= cap) { its.push(x); acc += gx; } else if (cap - acc >= 30) { its.push({ ...x, left: `${Math.round((cap - acc) / 10) * 10}g` }); acc = cap; } }); items = its; }
       if (!items.length) continue; const g0 = items.reduce((a, x) => a + (gramsOf(x.s.name, x.left) || 50), 0);
