@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v546';
+  var CACHE = 'matome-v547';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '546', updOff = false, updLast = 0, updNew = false;
+  var SVER = '547', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -747,6 +747,7 @@
   var BTM = {
     shomo: '#cdock{left:@X;right:@X;bottom:@Q;height:48px}',
     kondate: '#fabs{left:@X;bottom:@Q;padding:3px}#fabs .fab,#fabs .fab2{height:42px}#tabs{right:@X;bottom:@Q;padding:3px}#tabs button{height:42px;min-height:42px}',
+    kakeibo: 'nav.tabs.bottom{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;left:@X;right:@X;width:auto;max-width:none;transform:none;bottom:@Q;padding:3px;height:48px;box-sizing:border-box}nav.tabs.bottom::before{left:0;right:0;top:0;bottom:0;border-radius:999px}nav.tabs.bottom button{height:42px;min-height:42px;padding-top:2px;padding-bottom:2px}',
     shiori: '.nbar{position:fixed;left:@X;right:@X;bottom:@Q;padding:0;height:48px;gap:8px}.pill{padding:3px}.pill button{height:42px;min-width:84px;padding:0 12px;font-size:10px;gap:0}.pill svg{width:21px;height:21px}.plus{width:48px;height:48px}.plus svg{width:23px;height:23px}.nbar .xbtn{width:48px;height:48px;margin-right:0}#list .dvl{padding-bottom:calc(@Q + 64px)}'
   }[FACE] || '';
   var BTMCSS = BTM ? BTM.replace(/@Q/g, BQ).replace(/@X/g, BX).replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return TQ + x.trim() + TN + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '';
