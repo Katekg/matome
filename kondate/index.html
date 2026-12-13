@@ -3996,6 +3996,7 @@ function swapWarn(from, to, m) {
 const SUB_QTY_RE = /(約?\s*(?:小さじ|大さじ|カップ)?\s*[\d０-９.\/と]+\s*(?:g|ml|cc|個|本|枚|片|かけ|袋|パック|cm)?|少量|少々|適量|数滴|ひとつまみ)$/;
 // 代用の量を計算する元の量: 1つなら「（約20ml・20g）」の注を外したそのまま（合計にすると「20ml」になり、代用の書き方が計算できなかった）
 const subAmtOf = amts => amts.length === 1 ? String(amts[0]).replace(/\s*[（(][^）)]*[）)]\s*$/, "") : sumAmounts(amts.map(a => String(a).replace(/\s*[（(][^）)]*[）)]\s*$/, ""))) || amts[0];
+const subLine = (name, amount) => subRows(name, amount, amount).map(o => `${o.name} ${o.qty}`).join("・");
 function subRows(name, amount, shown) {
   const x = ingState(name, amount, 1); if (x.st !== "sub") return [{ name, qty: shown }];
   const use = x.sub.use.split("・")[0], a = String(x.sub.amount || "").trim();
@@ -5184,7 +5185,7 @@ function openRecipe(id) {
     ${memo ? `<p class="note">${esc(memo)}</p>` : ""}
     ${bookPageOf(r.id) ? `<button class="btn alt" id="rBook" style="margin:4px 0">🖼 レシピ元の画像を見る</button>` : ""}
     ${srcLinkBtn(r, "margin:4px 0")}
-    <h3>材料</h3><ul class="list">${ings.map(i => { const sb = !matchStock(i.name, null, true) && subOf(i.name); return `<li><span class="nm">${esc(i.name)}${sb ? `<small>🔄 在庫の${esc(sb.use)}で代用${sb.amount ? `（${esc(sb.amount)}）` : ""}${sb.note ? `。${esc(sb.note)}` : ""}</small>` : ""}</span><span>${esc(i.amount)}</span></li>`; }).join("") || "<li>（なし）</li>"}</ul>
+    <h3>材料</h3><ul class="list">${ings.map(i => { const sb = !matchStock(i.name, null, true) && subOf(i.name); return `<li><span class="nm">${esc(i.name)}${sb ? `<small><span class="subk">代用</span> ${esc(subLine(i.name, i.amount))}</small>` : ""}</span><span>${esc(i.amount)}</span></li>`; }).join("") || "<li>（なし）</li>"}</ul>
     ${ingNotesOf(r).map(n => `<p class="note">※${esc(n.replace(/^※/, ""))}</p>`).join("")}
     ${steps.length ? `<h3>作り方</h3><ol>${steps.map(s => `<li>${esc(stepNo(s))}</li>`).join("")}</ol>` : ""}
     <div class="grid2" style="margin-top:10px"><button class="btn" id="rEdit">直す</button><button class="btn ghost" id="rClose">閉じる</button></div></div>`);
@@ -5742,7 +5743,7 @@ function bookPlan(cooks) {
     if (/[①-⑳]|(^|[^0-9０-９.\/])[1-9１-９][をにのへ]/.test(t)) return false;
     const hs = hitNames(c, t, i), used = ingsOf(c.r).filter(g => hs.has(g.name) || ingHit(ingBase(c.r, g.name), t)); return used.length > 0 && used.every(g => ingState(g.name, g.amount, c.k).st === "skip"); };
   const noteOf = (c, i, part) => { const t = splitTool(part || stepsOf(c.r)[i]).text, out = [];
-    const hs = hitNames(c, t, i); ingsOf(c.r).forEach(g => { const b = ingBase(c.r, g.name); if (!hs.has(g.name)) return; const x = ingState(g.name, g.amount, c.k); if (x.st === "skip") out.push(`${b}は無いので省く`); else if (x.st === "sub") out.push(`${b}の代わりに${x.sub.use.split("・")[0]}${x.sub.amount ? `（${x.sub.amount}）` : ""}`); });
+    const hs = hitNames(c, t, i); ingsOf(c.r).forEach(g => { const b = ingBase(c.r, g.name); if (!hs.has(g.name)) return; const x = ingState(g.name, g.amount, c.k); if (x.st === "skip") out.push(`${b}は無いので省く`); else if (x.st === "sub" && !subPlain(x)) out.push(`${b} → ${subLine(g.name, scaleAmount(g.amount, c.k, g.name))}（代用）`); });   // 2026-12-13: 代用は代用後の材料と量だけ
     // 2026-11-30: ガスコンロのグリルは使わない（器具の決まり）。本の手順が「魚焼きグリル」のときは、代わりの焼き方を添える
     if (/グリル/.test(t) && !/オーブン|レンジ|トースター/.test(t)) out.push("ガスコンロのグリルは使わない。フライパンにクッキングシートを敷いて中火で焼く（盛り付ける面から焼き、焼き色が付いたら返してふたをする）。オーブンレンジのグリル（角皿・上段）でもよい");
     return [...new Set(out)].join("。"); };
@@ -5914,7 +5915,7 @@ function putOutHtml(idx) {
     if (CK.putAt[s.c.r.id + "|" + g.name] !== idx || /^(水|湯|お湯|熱湯)$/.test(normName(g.name)) || isRice(g.name)) return;
     const x = ingState(g.name, g.amount, s.c.k); if (x.st === "skip") return;
     const p = placeOf(g.name, s.c.r.id), to = placeName(p && p.to), am = cookAmt(withGram(g.name, scaleAmount(g.amount, s.c.k * kOf(g.name), g.name))).main;
-    const t = x.st === "sub" ? `${x.sub.use.split("・")[0]}（${ingBase(s.c.r, g.name)}の代用）${x.sub.amount && !/^同量$/.test(x.sub.amount) ? " " + x.sub.amount : ""}` : `${ingBase(s.c.r, g.name)}${am ? " " + am : ""}`;
+    const t = x.st === "sub" ? (subPlain(x) ? `${subPlain(x)}${am ? " " + am : ""}` : subLine(g.name, scaleAmount(g.amount, s.c.k, g.name))) : `${ingBase(s.c.r, g.name)}${am ? " " + am : ""}`;
     if (!groups.has(to)) groups.set(to, []); groups.get(to).push(t);
   });
   if (!groups.size) return "";
@@ -6147,6 +6148,7 @@ function drawCook() {
       const sp = subPlain(x), sub = sp ? "" : x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";
       if (eu == null && sp && x.sub.user) { const a2 = cookAmt(userSubAmt(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))); am.main = a2.main; am.sub = a2.sub; }   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
       if (x.st === "skip") return "";   // 使わない材料は出さない
+      if (sub && eu == null) return subRows(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k, g.name), am.main).map(o => `<li class="${hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${esc(o.name)} <span class="subk">代用</span></span><b>${esc(o.qty)}</b></span></li>`).join("");   // 2026-12-13: 代用は代用後の材料と量だけ（本人の希望）
       const hm = !sp && !sub && eu == null ? homeAs(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)) : null;
       if (hm) { const a4 = cookAmt(cmAmt(hm.name, withGram(hm.name, hm.amount))); am.main = a4.main; am.sub = a4.sub; }
       return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${esc(sp || (hm && hm.name) || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
