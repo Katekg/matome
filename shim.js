@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v679';
+  var CACHE = 'matome-v680';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '679', updOff = false, updLast = 0, updNew = false;
+  var SVER = '680', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1012,6 +1012,26 @@
     if (p) { try { sessionStorage.removeItem('mtBack:' + p); } catch (x) { } location.replace(ROOT + p + '/'); }
     else window.dispatchEvent(new CustomEvent('mt:home'));
   });
+  // ---- 最初の画面では、左はしから右へのスワイプを動かさない（2026-12-14 本人の決まり・全アプリ共通） ----
+  //   iPhone の「戻る」のスワイプは、最初の画面では戻る動きだけ見せて何も変わらず、続けると別のアプリへ出ていた。
+  //   左はし（24px）で指を置いた時に止める。止めると「押した」も出なくなるので、動かさずに離したら、その場所を押したことにする。
+  //   最初の画面以外（作品鑑賞帳の一覧など）は止めない（そのアプリの中で戻る）。家計予算帳・献立買物帳・旅のしおりの、画面の中の横スワイプはそのまま動く
+  (function () {
+    if (window !== window.top || APP === 'home') return;
+    var EW = 24, st = null;
+    var atTop = function () { try { if (!NAVC || !NAVC.get) return true; var c = NAVC.get(); return c == null || c === NAVC.home; } catch (e) { return true; } };
+    document.addEventListener('touchstart', function (e) {
+      st = null; if (e.touches.length !== 1) return; var t = e.touches[0];
+      if (t.clientX > EW || !atTop()) return;
+      e.preventDefault(); st = { x: t.clientX, y: t.clientY, el: e.target, m: false };
+    }, { passive: false, capture: true });
+    document.addEventListener('touchmove', function (e) { if (!st) return; var t = e.touches[0]; if (Math.abs(t.clientX - st.x) > 10 || Math.abs(t.clientY - st.y) > 10) st.m = true; }, { passive: true, capture: true });
+    document.addEventListener('touchend', function () {
+      var s0 = st; st = null; if (!s0 || s0.m) return;
+      var el = s0.el && s0.el.closest ? s0.el.closest('input,textarea,select,[contenteditable]') : null; if (el) { try { el.focus(); } catch (x) { } return; }
+      try { s0.el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: s0.x, clientY: s0.y, view: window })); } catch (x) { }
+    }, true);
+  })();
   // 家計予算帳・消耗品帳には「最初の画面へ」の受け口がないので、ここで受ける（左上の「‹」を押す・開いた中の画面を閉じる）
   if (APP === 'kakeibo') window.addEventListener('mt:home', function () {
     var UI = g('UI'), R = g('render'), b = document.querySelector('#view .bback');
