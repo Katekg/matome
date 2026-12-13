@@ -1224,7 +1224,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
 const BUD_TOL = { "2026-12": 1.1 };   // 2026-12-13: 月ごとに、予算をこえてよい上限（その月だけ）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 20;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 21;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -1613,7 +1613,11 @@ const nameRule = b => { if (!b) return b; let v = ING_NAME_M.get(b); if (v !== u
 // 材料の頭に付いた分け方の記号（「Aしょうゆ」「【A】しょうゆ」「Ａ 酒」）
 const LEAD_TAG = /^\s*(?:[【\[［(（〈<]\s*([a-fA-Fａ-ｆＡ-Ｆ])\s*[】\]］)）〉>]|([A-FＡ-Ｆ])(?=[\s　:：・]|[^\x00-\x7F\uFF21-\uFF3A\uFF41-\uFF5A]))[\s　:：・]*/;
 // 2026-11-29: 「秋鮭切身」と「秋鮭切り身」のように、切身・切り身の書き方の違いは同じ物にする。「塩鮭の切り身」「鮭の切り身」は「塩鮭」「鮭」として探す
-const normName0 = t => { const b0 = zen2han(t || "").replace(/^〔[^〕]*〕/, "").replace(LEAD_TAG, "").replace(/[（(].*?[）)]/g, "").replace(/[\s※*＊]/g, "").replace(/切身/g, "切り身").replace(/(.)の切り身$/, "$1"), b = nameRule(ING_SAME[b0] || b0); return NEGI_BASE.test(b.replace(/の?(青い|青|緑の?|白い|白)部分$/, "")) ? "長ねぎ" + negiPart(t) : b; };   // 「ねぎの青い部分」も長ねぎの青い部分
+// 2026-12-13: 名前に付いた切り方（「にんにくのみじん切り」「小ねぎの小口切り」「刻み高菜漬け」）は外して、元の食材の名前にする（在庫と結び付くように。本人の依頼「点検を進めて」）
+//   おろし・すりおろしは、量の直し方が別にあるので外さない（ingRule）
+const CUT_SUF = /(?:[の・](?:粗|あら|細かい)?(?:みじん切り|みじん|薄切り|せん切り|千切り|細切り|輪切り|小口切り|角切り|乱切り|ざく切り|くし形切り|くし切り|短冊切り|斜め切り|そぎ切り|半月切り|いちょう切り|ぶつ切り|細かく切ったもの)|(?:粗|あら)?(?:みじん切り|小口切り|せん切り|千切り))$/, CUT_PRE = /^(?:刻み|きざみ|千切り|せん切り|輪切り|小口切り|みじん切り)(?=.)/;
+const cutStrip = b => { const x = b.replace(CUT_SUF, "").replace(CUT_PRE, ""); return x && x !== b && !/^(の|・)/.test(x) ? x : b; };
+const normName0 = t => { const b0 = cutStrip(zen2han(t || "").replace(/^〔[^〕]*〕/, "").replace(LEAD_TAG, "").replace(/[（(].*?[）)]/g, "").replace(/[\s※*＊]/g, "").replace(/切身/g, "切り身").replace(/(.)の切り身$/, "$1")), b = nameRule(ING_SAME[b0] || b0); return NEGI_BASE.test(b.replace(/の?(青い|青|緑の?|白い|白)部分$/, "")) ? "長ねぎ" + negiPart(t) : b; };   // 「ねぎの青い部分」も長ねぎの青い部分
 const normName = t => { if (typeof t !== "string") return normName0(t); let v = normName_M.get(t); if (v === undefined) { v = normName0(t); if (normName_M.size > 50000) normName_M.clear(); normName_M.set(t, v); } return v; };
 // 代わりに使える材料: 在庫に無いとき、ここに書いた在庫で代用する（献立・買い物・在庫の押さえで使う）。amount は量の目安、note は使い方
 // 2026-11-30: 塩の書き方のゆれ
@@ -2018,6 +2022,17 @@ const ingsOf0 = r => zen2han(r && r.ingredients || "").replace(/ロリエ/g, "�
   // 2026-12-11: 「にんじん：大1本（中なら1.5本）皮むき後：約200g」のように、名前に個数まで入っている書き方は、個数も量として読む
   //   （名前の中の「大1本」は人数で増えず、ほかの調味料だけ増えていた）
   .map(g => { const m = g.name.match(/^([^：（(]+)：((?:大|中|小)?\d.*)$/); if (!m) return g; const t = m[2].trim().replace(/[（(]([^）)]*)[）)]\s*/g, "・$1・").replace(/[\s　]+/g, "・").replace(/・+$/, ""), u = m[2].match(/^((?:大|中|小)?\d+(?:\.\d+)?(?:\/\d+)?(?:本|個|枚|株|玉|束|袋|切れ|かけ|片))/); if (!u) return { name: m[1], amount: `${g.amount}（${t}）` }; const r = t.slice(u[1].length).replace(/^・/, ""); return { name: m[1], amount: `${u[1]}（${[r, g.amount].filter(Boolean).join("・")}）` }; })
+  // 2026-12-13: 「酒、みりん、しょうゆ：各大さじ1」「塩、こしょう：各少々」のように1行に2つ以上ある材料は、1つずつに分ける（それぞれ同じ量）
+  //   「鶏もも肉、または鶏むね肉」は「または」に。「合わせて60g」のように合計しか分からない物は分けない
+  .flatMap(g => { const nm = String(g.name), tag = (nm.match(/^〔[^〕]*〕/) || [""])[0], body = nm.slice(tag.length); if (!/[、，,]/.test(body)) return [g];
+    if (/^(.+?)[、，,]\s*または[、，,]?\s*(.+)$/.test(body)) return [{ ...g, name: tag + body.replace(/[、，,]\s*または[、，,]?\s*/, "または") }];
+    const a = String(g.amount || "").trim(), parts = body.split(/[、，,]/).map(x => x.trim()).filter(Boolean);
+    if (!a && parts.every(x => /\d|少々|適量/.test(x))) return parts.map(x => { const i = x.search(/(大さじ|小さじ|カップ|少々|適量|\d)/); return i > 0 ? { name: tag + x.slice(0, i), amount: toFrac(amtFix(x.slice(i))) } : { name: tag + x, amount: "" }; });
+    const notes = parts.filter((x, i) => i > 0 && /(して|しておく|おく|もどし|戻し|洗|切っ|など)$/.test(x));
+    if (notes.length) return [{ ...g, name: tag + parts.filter(x => !notes.includes(x)).join("、") }].flatMap(h => /[、，,]/.test(h.name.slice(tag.length)) ? [h] : [h]);
+    if (/合わせて|合計|など|好きなだけ|適宜/.test(a + body)) return [g];
+    if (/^各/.test(a) || /^(少々|適量|少量|お好みで|好みで|ひとつまみ)$/.test(a)) { const each = a.replace(/^各\s*/, ""); return parts.map(x => ({ name: tag + x, amount: each })); }
+    return [g]; })
   .flatMap(g => { const n = normName(g.name); if (!/^長ねぎ/.test(n)) return [g]; const a = String(g.amount).replace(/本分/g, "本"); return n === "長ねぎ白" ? [{ name: NEGI_W, amount: a }] : n === "長ねぎ青" ? [{ name: NEGI_G, amount: a }] : [{ name: NEGI_W, amount: a }]; });
 const ingsOf = r => { if (!IGC_) return ingsOf0(r); const k = String(r && r.ingredients || ""); let v = IGC_.get(k); if (!v) { v = ingsOf0(r); IGC_.set(k, v); } return v; };
 // 2026-12-12: 全角の数字・英字（「６００Ｗで５分」）は半角に直す。時間が書いてあるのに読めず「目安 600Wで2分から様子を見る」を足していた。タイマーや量の倍の計算も全角だと効かなかった
@@ -2095,6 +2110,8 @@ function ingRule(i, r) {
   const gm = n.match(/^(?:おろし|すりおろし)(しょうが|生姜|にんにく)$|^(しょうが|生姜|にんにく)の?(?:すりおろし|おろし|搾り汁|しぼり汁)$/), gb = gm && (gm[1] || gm[2]);
   const gTo = (b, tt) => [{ name: /にんにく/.test(b) ? "にんにく" : "しょうが", amount: `${exactNum(Math.round(tt * (/にんにく/.test(b) ? 5 : 6) * 10) / 10)}g` }];
   if (gb && t) return gTo(gb, t);
+  // 2026-12-13: みじん切りなどを大さじ・小さじで書いた物は、生の重さに直す（小さじ1 ＝ 約3g、パセリは約1g。目安）
+  if (t && /みじん|刻み|きざみ|小口切り|せん切り|千切り/.test(raw) && !/おろし/.test(raw) && /^(にんにく|しょうが|玉ねぎ|新玉ねぎ|長ねぎ|長ねぎ白|長ねぎ青|小ねぎ|青ねぎ|パセリ|青じそ|みょうが|セロリ|にんじん|ピーマン|ザーサイ|搾菜|ベーコン|ハム|赤唐辛子)$/.test(n)) return [{ name: n, amount: `${exactNum(Math.round(t * (/パセリ|青じそ/.test(n) ? 1 : 3) * 10) / 10)}g` }];
   if (/^(しょうが|にんにく)$/.test(n) && /チューブ/.test(a) && t) return gTo(n, t);
   // 2026-12-13: わかめは乾燥カットわかめ1つ。生・塩蔵わかめは乾燥の10倍の量なので、量を1/10にする
   if (n === "乾燥カットわかめ" && /生|塩蔵/.test(raw) && /\d/.test(a)) return [{ name: "乾燥カットわかめ", amount: scaleExact(a, .1) }];
