@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v520';
+  var CACHE = 'matome-v521';
   try {
     var rc = window.caches;
     if (rc) {
@@ -543,7 +543,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '520', updOff = false, updLast = 0, updNew = false;
+  var SVER = '521', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -668,8 +668,62 @@
     shiori: TQ + '#app' + TN + '{top:' + TT + '!important;padding-top:0!important}' + THIDE('#top header') + TQ + '#top' + TN + '{top:0!important;margin-top:0!important;padding-top:0!important}' + TQ + '#top header' + TN + '{margin-top:0!important;flex-wrap:nowrap!important}' + TQ + '#top header h1' + TN + '{order:0!important;margin-right:auto!important}' + TQ + '#top header h1 #title' + TN + '{flex:none!important;max-width:100%!important}' + TQ + '#top header h1 #sub' + TN + '{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}',
     kondate: TGHOST('main#app') + TSTK('.stkTop'),
     kakeibo: TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel'),
-    shomo: TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel,#view > .isearch') + TQ + '#cdock' + TN + '{right:14px!important}'
+    shomo: TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel,#view > .isearch').replace(/50px\)!important/, '98px)!important') + TQ + '#cdock' + TN + '{right:14px!important}' +
+      TQ + '#app.wrap' + TN + '{margin-top:48px!important}' + TQ + '#view .bhead' + TN + ',' + TQ + '.apph1' + TN + '{display:none!important}'
   };
+  // ---- 上の段（2026-12-13 本人の希望・ファイルアプリのような形。まず消耗品帳で試す）：左に「戻る・進む」、真ん中に今の画面の名前、右に「…」 ----
+  //   戻る・進むは、このアプリの中で開いた画面を覚えておいて行き来する（トップに戻ってから、さっきの画面へ「進む」で戻れる）。
+  //   開いた瞬間から同じ形で出す（topPaint と同じとき）。中身の場所は最初から空けておく（TOPROOM）
+  var NAVC = {
+    shomo: { home: '', get: function () { var U = g('UI'); return U ? (U.box || '') : null; },
+      set: function (k) { var v = document.getElementById('view'); if (!v) return; var b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.act = 'box'; b.dataset.k = k; v.appendChild(b); b.click(); if (b.isConnected) b.remove(); },
+      title: function (k) { var L = g('BOXL2'); return (k && L && L[k]) || '消耗品帳'; } }
+  }[FACE];
+  var navW = null, navS = { b: [], f: [], c: null }, navBusy = false;
+  var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:96px 1fr 96px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
+    'html.qtyping #mtNav,html.lifewide #mtNav,html.sheetOpen #mtNav,html.land #mtNav{display:none!important}' +
+    '#mtNav .nb{justify-self:start;display:flex;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
+    '#mtNav button' + TN + '{all:unset;display:grid;place-items:center;width:44px;height:40px;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    '#mtNav button:disabled' + TN + '{color:#c7c7cc;cursor:default}#mtNav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
+    '#mtNav h2' + TN + '{margin:0;font-size:17px;font-weight:700;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}' +
+    '#mtNav .more' + TN + '{justify-self:end;width:40px;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}#mtNav .more svg{fill:currentColor;stroke:none}' +
+    '#mtNavM{position:fixed;inset:0;z-index:99999}#mtNavM .pn{position:absolute;right:12px;top:calc(' + TT + ' + 4px);min-width:250px;max-width:calc(100vw - 24px);background:#fff;border-radius:22px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:6px 0;transform-origin:calc(100% - 20px) 20px;' +
+    'animation:mtNavIn .32s cubic-bezier(.2,.9,.25,1.12) both}#mtNavM.out .pn{animation:mtNavOut .2s ease-in both}' +
+    '@keyframes mtNavIn{from{opacity:0;transform:scale(.25)}to{opacity:1;transform:none}}@keyframes mtNavOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.25)}}' +
+    '#mtNavM a{display:flex;align-items:center;gap:12px;padding:11px 18px;font-size:16px;color:#000;text-decoration:none;cursor:pointer}#mtNavM a svg{width:21px;height:21px;flex:none;fill:none;stroke:#1c1c1e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+    '#mtNavM hr{border:0;border-top:.5px solid #e5e5ea;margin:6px 0}#mtNavM .ver{margin:0;padding:6px 18px 8px;font-size:12px;color:#8e8e93}';
+  function navSave() { try { sessionStorage.setItem('mtNav:' + FACE, JSON.stringify(navS)); } catch (e) { } }
+  function navPaint() { if (!navW) return; var c = navS.c == null ? NAVC.home : navS.c;
+    navW.querySelector('.bk').disabled = !navS.b.length; navW.querySelector('.fw').disabled = !navS.f.length; var t = NAVC.title(c); var h = navW.querySelector('h2'); if (h.textContent !== t) h.textContent = t; }
+  function navSync() { if (!NAVC || navBusy) return; var s = NAVC.get(); if (s == null || s === navS.c) return;
+    if (navS.c == null) { if (s !== NAVC.home && !navS.b.length) navS.b = [NAVC.home]; }
+    else if (navS.b.length && navS.b[navS.b.length - 1] === s) { navS.b.pop(); navS.f.push(navS.c); }      // アプリ自身の「戻る」（左はしのスワイプなど）
+    else if (navS.f.length && navS.f[navS.f.length - 1] === s) { navS.f.pop(); navS.b.push(navS.c); }
+    else { navS.b.push(navS.c); navS.f = []; if (navS.b.length > 30) navS.b.shift(); }
+    navS.c = s; navSave(); navPaint(); }
+  function navGo(d) { var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
+    navBusy = true; try { NAVC.set(k); } catch (e) { } navBusy = false; }
+  function navMenu() {
+    if (document.getElementById('mtNavM')) return;
+    var I = { help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.8" r=".4" fill="#1c1c1e"/>', key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2.5 2.5M14 9l2 2"/>' };
+    var it = function (k, t) { return '<a data-k="' + k + '"><svg viewBox="0 0 24 24">' + I[k] + '</svg>' + t + '</a>'; };
+    var m = document.createElement('div'); m.id = 'mtNavM';
+    m.innerHTML = '<div class="pn" role="menu">' + (HELP[FACE] ? it('help', 'このアプリの使い方') : '') + it('key', '合言葉') + '<hr><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';
+    var close = function (then) { if (m.classList.contains('out')) return; m.classList.add('out'); setTimeout(function () { m.remove(); if (then) then(); }, 200); };
+    m.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { var k = a.dataset.k; close(function () { if (k === 'help') openHelp(); else if (k === 'key') location.href = ROOT + '?key'; }); return; } if (!e.target.closest('.pn')) close(); });
+    document.body.appendChild(m);
+  }
+  function navMake() {
+    if (!NAVC || navW) return;
+    try { var sv = JSON.parse(sessionStorage.getItem('mtNav:' + FACE) || 'null'); if (sv && sv.b) navS = sv; } catch (e) { }
+    var st = document.createElement('style'); st.id = 'mtNavCss'; st.textContent = NAVCSS; document.head.appendChild(st);
+    navW = document.createElement('div'); navW.id = 'mtNav';
+    navW.innerHTML = '<div class="nb"><button type="button" class="bk" aria-label="戻る" disabled><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="fw" aria-label="進む" disabled><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>' +
+      '<h2></h2><button type="button" class="more" aria-label="メニュー"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg></button>';
+    navW.querySelector('.bk').onclick = function () { navGo(-1); }; navW.querySelector('.fw').onclick = function () { navGo(1); }; navW.querySelector('.more').onclick = navMenu;
+    document.body.appendChild(navW); navPaint();
+    try { new MutationObserver(function () { navSync(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+  }
   function topMenu() {
     var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';   // 2026-12-12: 今の版の番号（本人の希望）
     var born = Date.now();
@@ -740,6 +794,7 @@
   if (APP === 'kakeibo') window.addEventListener('mt:home', function () {
     var UI = g('UI'), R = g('render'), b = document.querySelector('#view .bback');
     if (UI && UI.nav && UI.nav.length && R) { UI.nav = []; R(); return; }
+    if (NAVC && NAVC.get() !== NAVC.home && navS.b.length) { navGo(-1); return; }   // 上の段がある時は、上の段の「戻る」と同じ
     if (b && b.getBoundingClientRect().width) b.click();
   });
   core.enter = function (to) { try { sessionStorage.setItem('mtParent:' + to, FACE); } catch (e) { } location.replace(ROOT + to + '/'); };   // 別のアプリを「この中の1つ」として開く（戻ると、ここへ戻る）
@@ -790,7 +845,7 @@
   window.addEventListener('pagehide', bkSave);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') bkSave(); });
   if (document.readyState === 'complete') setTimeout(bkStart, 0); else window.addEventListener('load', function () { setTimeout(bkStart, 0); });
-  function topPaint() { if (!topW) topMake(); else if (!topW.isConnected && document.body) { document.body.appendChild(topW); if (!document.getElementById('mtTopCss')) { var st = document.createElement('style'); st.id = 'mtTopCss'; st.textContent = TOPCSS + (TOPROOM[FACE] || ''); document.head.appendChild(st); } } if (btn) topW.classList.toggle('mt-ld', btn.classList.contains('mt-ld')); }
+  function topPaint() { try { navMake(); if (navW && !navW.isConnected && document.body) document.body.appendChild(navW); } catch (e) { } if (!topW) topMake(); else if (!topW.isConnected && document.body) { document.body.appendChild(topW); if (!document.getElementById('mtTopCss')) { var st = document.createElement('style'); st.id = 'mtTopCss'; st.textContent = TOPCSS + (TOPROOM[FACE] || ''); document.head.appendChild(st); } } if (btn) topW.classList.toggle('mt-ld', btn.classList.contains('mt-ld')); }
   // 最後に開いたアプリを覚える（次に開いたとき、入口の画面を出さずにそのアプリから始める。index.html の先頭で使う）
   function rememberLast() { if (APP !== 'home' && window === window.top) try { RS.setItem(NS + 'last', FACE); } catch (e) { } }
   rememberLast(); window.addEventListener('pageshow', rememberLast);
@@ -1499,7 +1554,7 @@
     new MutationObserver(function (ms) { cb(ms); }).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
   }
   function fadeIn() {
-    var R = document.documentElement, HID = 'body > :not(#mtTop):not(#mtBand):not(#topband)';
+    var R = document.documentElement, HID = 'body > :not(#mtTop):not(#mtNav):not(#mtBand):not(#topband)';
     var st = document.createElement('style'); st.id = 'mtFadeCss';
     st.textContent = 'html.mtFade ' + HID + '{opacity:0!important}@media (prefers-reduced-motion:no-preference){html.mtIn ' + HID + '{transition:opacity .2s ease-out!important}}';
     document.head.appendChild(st); R.classList.add('mtFade');
