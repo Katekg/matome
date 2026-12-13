@@ -223,7 +223,8 @@ html.skhome #fbtn:not(#_), html.skhome #flab:not(#_) { visibility: hidden; }
 .swr.mm .badm svg { width: 16px; height: 16px; }
 .swr.mm.bad .swf > :not(.badm) { opacity: 1; }
 
-.mmimg { flex: none; width: 50px; height: 50px; border-radius: 11px; object-fit: cover; object-position: center top; background: #e9e9ee; display: grid; place-items: center; font-size: 22px; pointer-events: none; }
+.mmimg { flex: none; width: 50px; height: 50px; border-radius: 11px; object-fit: cover; object-position: center top; background: #e9e9ee; display: grid; place-items: center; font-size: 22px; }
+.mmimg[data-pic] { cursor: zoom-in; -webkit-touch-callout: none; }   /* 2026-12-13: 絵は1回押すと拡大（行の開閉はほかの所で）*/
 .mmtx { flex: 1; min-width: 0; display: block; }
 .mt1 { display: flex; align-items: center; gap: 6px; }
 .mt1 b { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
