@@ -28,9 +28,10 @@
     });
     var fst = document.createElement('style'); fst.textContent = '*:not(.mt-nofont){font-family:' + FONT + '!important}'
       // アプリを開くとき・移るとき、一瞬白くならずに前の画面からふわっと変わる（対応している端末だけ。iPhoneは iOS 18.2 から）。動きを減らす設定の人には出さない
-      + '@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.16s}'
+      // 2026-12-13（本人の希望・Safariのタブの切り替えの動画）: 前のアプリの画面を上に重ねたまま0.3秒でうすくし、下で新しいアプリの画面が出てくる（白い間をはさまない）
+      + '@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.3s}::view-transition-old(root){z-index:1;mix-blend-mode:normal;animation:mtVOut .3s cubic-bezier(.4,0,.6,1) both}::view-transition-new(root){mix-blend-mode:normal;animation:none}@keyframes mtVOut{from{opacity:1}to{opacity:0}}'
       // 上のアプリのタブは、移る間もふわっと消えずに、そのまま残す（2026-12-12 本人の希望）
-      + 'html:not(.pc) #mtTop{view-transition-name:mt-top}::view-transition-old(mt-top),::view-transition-new(mt-top){animation:none}::view-transition-old(mt-top){display:none}}'; hd.appendChild(fst);
+      + 'html:not(.pc) #mtTop{view-transition-name:mt-top}::view-transition-old(mt-top),::view-transition-new(mt-top){animation:none}::view-transition-old(mt-top){display:none}'; hd.appendChild(fst);
   } catch (e) { }
   // ---- 細い画面ではパソコン版を効かせない（入口と全アプリ共通・2026-12-08）----
   // iPhone でパソコン版の印を押してしまうと、横に並べる作りが入りきらず、字や枠が重なっていた。
@@ -135,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v545';
+  var CACHE = 'matome-v546';
   try {
     var rc = window.caches;
     if (rc) {
@@ -545,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '545', updOff = false, updLast = 0, updNew = false;
+  var SVER = '546', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -740,6 +741,15 @@
       glyph: '#nbar .plus', hide: '#top header', room: '#app{top:@B}' }
   }[FACE];
   var snCur = '';
+  // 2026-12-13（本人の希望・写真アプリの画像）: 下の丸いボタンの大きさ（48px）と、出る場所（下から12px・左右は画面の8.4%）を全アプリでそろえる。
+  //   日々記録帳・作品鑑賞帳・さんぽっどキャスト・スクワットニュースは、もともとこの形。旅のしおりは、ボタンの後ろの帯をなくして、後ろの画面を透かす
+  var BQ = 'max(12px,env(safe-area-inset-bottom,0px))', BX = '8.4vw';
+  var BTM = {
+    shomo: '#cdock{left:@X;right:@X;bottom:@Q;height:48px}',
+    kondate: '#fabs{left:@X;bottom:@Q;padding:3px}#fabs .fab,#fabs .fab2{height:42px}#tabs{right:@X;bottom:@Q;padding:3px}#tabs button{height:42px;min-height:42px}',
+    shiori: '.nbar{position:fixed;left:@X;right:@X;bottom:@Q;padding:0;height:48px;gap:8px}.pill{padding:3px}.pill button{height:42px;min-width:84px;padding:0 12px;font-size:10px;gap:0}.pill svg{width:21px;height:21px}.plus{width:48px;height:48px}.plus svg{width:23px;height:23px}.nbar .xbtn{width:48px;height:48px;margin-right:0}#list .dvl{padding-bottom:calc(@Q + 64px)}'
+  }[FACE] || '';
+  var BTMCSS = BTM ? BTM.replace(/@Q/g, BQ).replace(/@X/g, BX).replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return TQ + x.trim() + TN + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '';
   var navW = null, navS = { b: [], f: [], c: null }, navBusy = false, NQ = 'html.mtNB:not(.pc):not(.qtyping):not(.sheetOpen):not(.lifewide):not(.land) ';
   var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
     'html.qtyping #mtNav,html.lifewide #mtNav,html.sheetOpen #mtNav,html.land #mtNav{display:none!important}' +
@@ -750,7 +760,7 @@
     (NAVC && NAVC.room ? NAVC.room.replace(/@B/g, 'calc(env(safe-area-inset-top,0px) + 98px)').replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '') +
     (NAVC && NAVC.hide ? NAVC.hide.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{display:none!important}' : '') +
     (NAVC && FACE !== 'shomo' ? ['#updBar', '#mtPill', '#mtHint', '#testBn', '#wqPill', '#dropZones', '.sysalert', '#staleBadge'].map(function (x) { return NQ + x + TN + TN; }).join(',') + '{top:calc(env(safe-area-inset-top,0px) + 104px)!important}' : '') +
-    'html:not(.mtNB) #mtNav{display:none!important}' +
+    'html:not(.mtNB) #mtNav{display:none!important}' + BTMCSS +
     '.mtWait>*{visibility:hidden!important}#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.12;transition:opacity .12s ease-out}' +
     //   2026-12-13（本人の希望）: 下の虫眼鏡・＋・検索の×も、矢印と同じ「絵だけ薄くなる」手ごたえにする。全体が薄くなる共通の動きは重ねない
     (NAVC && NAVC.glyph ? NAVC.glyph + '{-webkit-tap-highlight-color:transparent!important}' + NAVC.glyph.split(',').map(function (x) { return x + ' svg'; }).join(',') + '{transition:opacity .25s ease-out}' +
@@ -1693,7 +1703,7 @@
   function fadeIn() {
     var R = document.documentElement, HID = 'body > :not(#mtTop):not(#mtNav):not(#mtBand):not(#topband)';
     var st = document.createElement('style'); st.id = 'mtFadeCss';
-    st.textContent = 'html.mtFade ' + HID + '{opacity:0!important}@media (prefers-reduced-motion:no-preference){html.mtIn ' + HID + '{transition:opacity .2s ease-out!important}}';
+    st.textContent = 'html.mtFade ' + HID + '{opacity:0!important}html.mtIn ' + HID + '{transition:opacity .2s ease-out!important}';
     document.head.appendChild(st); R.classList.add('mtFade');
     var t0 = Date.now(), last = Date.now(), done = false, mo = null, readyAt = 0;
     function show() { if (done) return; done = true; try { mo && mo.disconnect(); } catch (e) { }
