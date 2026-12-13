@@ -2002,7 +2002,7 @@ const ingNotesOf = r => String(r && r.ingredients || "").split("\n").map(l => l.
 //   「1/2カップ」→「カップ1/2」、「大1」「小2」→「大さじ1」「小さじ2」（「小1本」のような小さい物の数は変えない）、「3切」→「3切れ」、
 //   先頭の「(M玉)」などは外す、「チューブ小さじ1」→「小さじ1（チューブ）」、「全形1/2枚」→「1/2枚」
 const AMT_CNT = "本|個|枚|玉|株|袋|パック|切れ|切|片|房|束|缶|丁|尾|匹|かけ|節|粒|さや|杯|膳";
-const amtFix = a => { let t = String(a == null ? "" : a).trim().replace(/㎝/g, "cm").replace(/㎖/g, "ml").replace(/ℓ/g, "L").replace(/㎏/g, "kg").replace(/ｇ/g, "g").replace(/ｍｌ|ミリリットル/g, "ml").replace(/センチ/g, "cm");
+const amtFix = a => { let t = String(a == null ? "" : a).trim().replace(/^(?:各)?(?:ほんの|あれば)?少し$/, "少々").replace(/^(?:好きなだけ|かぶるくらい|数枚|数本)$/, "適量").replace(/(\d)\s*(尾|枝|束|パック|袋)分$/, "$1$2").replace(/㎝/g, "cm").replace(/㎖/g, "ml").replace(/ℓ/g, "L").replace(/㎏/g, "kg").replace(/ｇ/g, "g").replace(/ｍｌ|ミリリットル/g, "ml").replace(/センチ/g, "cm");
   t = t.replace(/^チューブ\s*(大さじ|小さじ)\s*([\d.\/と]+)/, "$1$2（チューブ）").replace(/^全型/, "全形").replace(/^ひと(かけ|つまみ)/, "1$1").replace(/^ふた(かけ|つまみ)/, "2$1").replace(/(\d)\s*振り/, "$1ふり").replace(/(\d)\s*パイ$/, "$1杯").replace(/ぶん$/, "分").replace(/^([\d.\/と]+)\s*わ$/, "$1束").replace(/^(\d+)\s*つ$/, "$1個");
   t = t.replace(/^(\d+(?:と\d+\/\d+|\/\d+|\.\d+)?)\s*カップ/, "カップ$1");
   t = t.replace(new RegExp("^大\\s*(?=(?:\\d+(?:と\\d+\\/\\d+|\\/\\d+|\\.\\d+)?)(?![\\d\\/.と]|\\s*(?:" + AMT_CNT + ")))"), "大さじ").replace(new RegExp("^小\\s*(?=(?:\\d+(?:と\\d+\\/\\d+|\\/\\d+|\\.\\d+)?)(?![\\d\\/.と]|\\s*(?:" + AMT_CNT + ")))"), "小さじ");
@@ -7200,6 +7200,14 @@ function gramsOf(name, amount) {
   // 2026-12-02: 「100gのもの3尾」は1尾100gが3尾（100gと見ていた）。魚の尾は頭・骨・内臓を除く分（約55%）にする
   { const m = a.match(/(\d+(?:\.\d+)?)\s*gの(?:もの)?\s*(\d+(?:\.\d+)?)\s*(尾|匹|個|本|枚|切れ)/); if (m) return +m[1] * +m[2] * (/尾|匹/.test(m[3]) ? 0.55 : 1); }
   const g = a.match(/(\d+(?:\.\d+)?)\s*(kg|g|ｇ)(?![a-z])/); if (g) return +g[1] * (g[2] === "kg" ? 1000 : 1);
+  // 2026-12-13: つまみ・ひとつかみ・滴・プッシュ・昆布の「cm角」も重さの目安にする（量が分からず、買う量・在庫の計算から外れていた）
+  { const num = s => { const m = String(s).match(/(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?/); return m ? +m[1] / (m[2] ? +m[2] : 1) : 1; };
+    const pinch = /塩昆布|鰹節|かつお節|削り節|チーズ|ごま|桜えび|青のり|のり/.test(nm) ? 2 : 0.5;
+    if (/つまみ/.test(a)) return num(a.replace(/^.*?(\d)/, "$1")) * (/ふたつまみ/.test(a) ? 2 : 1) * pinch;
+    if (/つかみ|握り/.test(a)) return (/ふた/.test(a) ? 2 : /多め/.test(a) ? 1.5 : num(a)) * (/鰹節|かつお節|削り節|塩昆布/.test(nm) ? 4 : 15);
+    if (/滴/.test(a)) return num(a) * 0.05;
+    if (/プッシュ/.test(a)) return num(a) * 0.3;
+    const sq = a.match(/(\d+(?:\.\d+)?)\s*cm(?:角|四方)/); if (sq && /昆布|こんぶ|こぶ/.test(nm)) return Math.round(+sq[1] * +sq[1] / 20 * 10) / 10; }
   const ml = a.match(/(\d+(?:\.\d+)?)\s*(ml|mL|cc|L)(?![a-z])/); if (ml) return +ml[1] * (ml[2] === "L" ? 1000 : 1);
   const v = vegOf(name), n = v ? vegN(name, a, v) : null, nk = kanaN(nm), t = UNIT_G.find(([re]) => re.test(nm) || re.test(nk)) || (canonOf(nm) && UNIT_G.find(([re]) => re.test(canonOf(nm))));   // 2026-12-01: 鶏モモ肉（カタカナ）も1枚300gと見る（20gと見ていた）
   const p = pqAll(a)[0];
