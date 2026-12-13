@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v690';
+  var CACHE = 'matome-v691';
   try {
     var rc = window.caches;
     if (rc) {
@@ -528,6 +528,7 @@
   // 2026-12-14（本人の指摘・画面収録）: 上のタブで別のアプリへ移る瞬間、通信が途中で切られて「うまくいきませんでした」（赤い字）が一瞬出ていた。
   //   ・離れる途中（beforeunload の後）に切れた通信は、失敗にしない（答えを返さず、そのまま待つ）
   //   ・画面が隠れていた間（戻ってきたアプリ）に切れた通信は、見えるようになってから1回だけやり直す
+  // iPhone は beforeunload を出さないので、このファイルの中で別のページへ移るときは、移る前に leaving を立てる（(leaving = true, location).replace(...)）
   var leaving = false, hidAt = 0;
   window.addEventListener('beforeunload', function () { leaving = true; });
   window.addEventListener('pagehide', function () { leaving = true; hidAt = Date.now(); });
@@ -567,7 +568,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '690', updOff = false, updLast = 0, updNew = false;
+  var SVER = '691', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -592,7 +593,7 @@
   }
   function doUpd() {
     // 覚えてある古いファイルを捨ててから読み直す（1回で新しい版になる）。アプリに自分の「更新する」があればそれを押す（入力中・保存中の確かめはアプリに任せる）
-    var go = function () { var b = ownUpd(); if (b) b.click(); else location.replace(location.pathname + '?v=' + Date.now()); };
+    var go = function () { var b = ownUpd(); if (b) b.click(); else (leaving = true, location).replace(location.pathname + '?v=' + Date.now()); };
     try { if (rc) return rc.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('matome-') === 0 && k.indexOf('matome-font') !== 0; }).map(function (k) { return rc.delete(k); })); }).then(go, go); } catch (e) { }
     go();
   }
@@ -742,7 +743,7 @@
           var c = (g('colsOf')(g('curYm')()) || []).find(function (x) { return x.k === id; }); return (g('GN') || {})[id] || (c && c.n) || (id === 'sav' ? '貯蓄' : '家計予算帳'); } catch (e) { return '家計予算帳'; } },
       arrow: function (k) { var U = g('UI'); if (k !== 'top' || !U || U.tab !== 'top' || (U.nav && U.nav.length) || document.documentElement.classList.contains('pc')) return null;
         var L = g('topYms')(), ym = g('curYm')(), i = L.indexOf(ym); return { b: i > 0, f: i >= 0 && i < L.length - 1, go: function (d) { var t = L[i + d]; if (!t) return; U.cym = t; g('render')(); } }; },
-      items: function () { var h = g('howtoSheet'); return [['📖 家計簿のつけ方', function () { if (h) h(); }], ['🧴 消耗品帳', function () { location.href = ROOT + 'shomo/'; }]]; },   // 2026-12-13: 右上のメニューの中身を「…」へ
+      items: function () { var h = g('howtoSheet'); return [['📖 家計簿のつけ方', function () { if (h) h(); }], ['🧴 消耗品帳', function () { (leaving = true, location).href = ROOT + 'shomo/'; }]]; },   // 2026-12-13: 右上のメニューの中身を「…」へ
       sel: '#view [data-act="cat"],#view [data-act="acct"],#view .cgrp [data-act="grp"]', key: function () { return null; }, el: '#view', dirOf: function () { return 1; },
       glyph: '.monthnav .navbtn,.monthnav .ssbtn,.alicon,.fab', hide: '.mnback',
       room: '#app.wrap{margin-top:calc(76px + env(safe-area-inset-top,0px))}#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel{top:@B}' },
@@ -947,7 +948,7 @@
     var m = document.createElement('div'); m.id = 'mtNavM'; if (ex && ex.bl) m.className = 'bl';
     m.innerHTML = '<div class="pn" role="menu">' + (ex ? ex.items.map(function (x, i) { return '<a data-x="' + i + '">' + x[0] + '</a>'; }).join('') + '<hr>' : '') + (HELP[FACE] ? it('help', 'このアプリの使い方') : '') + (ssUrl() ? it('ss', '元のスプレッドシート') : '') + it('key', '合言葉') + '<hr><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';
     var close = function (then) { if (m.classList.contains('out')) return; m.classList.add('out'); setTimeout(function () { m.remove(); if (then) then(); }, 200); };
-    m.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { var k = a.dataset.k, x = a.dataset.x; close(function () { if (x != null) { try { ex.items[+x][1](); } catch (er) { } } else if (k === 'help') openHelp(); else if (k === 'ss') window.open(ssUrl(), '_blank', 'noopener'); else if (k === 'key') location.href = ROOT + '?key'; }); return; } if (!e.target.closest('.pn')) close(); });
+    m.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { var k = a.dataset.k, x = a.dataset.x; close(function () { if (x != null) { try { ex.items[+x][1](); } catch (er) { } } else if (k === 'help') openHelp(); else if (k === 'ss') window.open(ssUrl(), '_blank', 'noopener'); else if (k === 'key') (leaving = true, location).href = ROOT + '?key'; }); return; } if (!e.target.closest('.pn')) close(); });
     document.body.appendChild(m);
   }
   function navMake() {
@@ -983,7 +984,7 @@
   function topMenu() {
     var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';   // 2026-12-12: 今の版の番号（本人の希望）
     var born = Date.now();
-    m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') location.href = ROOT + '?key'; });
+    m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') (leaving = true, location).href = ROOT + '?key'; });
     document.body.appendChild(m);
   }
   function topMake() {
@@ -1000,7 +1001,7 @@
       e.stopPropagation(); if (held) { held = false; return; }
       var b = e.target.closest('button'); if (!b) return; if (b.dataset.k === FACE) { window.dispatchEvent(new CustomEvent('mt:home')); return; }   // 今のアプリのタブは、そのアプリの最初の画面に戻る合図（使うアプリだけが受け取る）
       b.classList.add('tap'); bkSave(); try { sessionStorage.removeItem('mtParent:' + b.dataset.k); } catch (x) { } if (b.dataset.k === CUR) { try { sessionStorage.removeItem('mtBack:' + CUR); } catch (x) { } }   // 中に入れたアプリからは、入れ物の最初の画面へ
-      location.replace(ROOT + b.dataset.k + '/');
+      (leaving = true, location).replace(ROOT + b.dataset.k + '/');
     });
     window.addEventListener('pageshow', function (e) { if (e.persisted) topW.querySelectorAll('.tap').forEach(function (x) { x.classList.remove('tap'); }); });
   }
@@ -1015,7 +1016,7 @@
     var to = u.pathname.slice(rp.length).split('/')[0];
     if (to === APP && u.pathname !== location.pathname) return;   // 同じアプリの中は、ふつうに進む
     if (to === APP && u.search === location.search) return;
-    e.preventDefault(); location.replace(u.href);
+    e.preventDefault(); (leaving = true, location).replace(u.href);
   });
   // ---- 左のはしから右へなぞる「戻る」で、別のアプリへ出ないようにする（2026-12-12 本人の希望・全アプリ共通） ----
   //   アプリを移っても、前のアプリの中の行き来（作品鑑賞帳の画面の切り替えなど）が履歴に残り、戻ると前のアプリへ出てしまっていた。
@@ -1043,7 +1044,7 @@
   window.addEventListener('popstate', function (e) {
     if (gLevel(e.state) < 0) return;
     var p = parentOf();
-    if (p) { try { sessionStorage.removeItem('mtBack:' + p); } catch (x) { } location.replace(ROOT + p + '/'); }
+    if (p) { try { sessionStorage.removeItem('mtBack:' + p); } catch (x) { } (leaving = true, location).replace(ROOT + p + '/'); }
     else window.dispatchEvent(new CustomEvent('mt:home'));
   });
   // ---- 最初の画面では、左はしから右へのスワイプを動かさない（2026-12-14 本人の決まり・全アプリ共通） ----
@@ -1076,7 +1077,7 @@
     if (NAVC && NAVC.get() !== NAVC.home && navS.b.length) { navGo(-1); return; }   // 上の段がある時は、上の段の「戻る」と同じ
     if (b && b.getBoundingClientRect().width) b.click();
   });
-  core.enter = function (to) { try { sessionStorage.setItem('mtParent:' + to, FACE); } catch (e) { } location.replace(ROOT + to + '/'); };   // 別のアプリを「この中の1つ」として開く（戻ると、ここへ戻る）
+  core.enter = function (to) { try { sessionStorage.setItem('mtParent:' + to, FACE); } catch (e) { } (leaving = true, location).replace(ROOT + to + '/'); };   // 別のアプリを「この中の1つ」として開く（戻ると、ここへ戻る）
   // ---- 戻ったら、途中の画面から始める（2026-12-12 本人の希望・全アプリ共通） ----
   //   アプリを離れるとき（上のタブで移る・ホーム画面へ出る）に「見ていた画面」と「下へ進めた位置」をこの端末に覚え、次に開いたときにそこへ戻す。
   //   覚えるのはアプリを開いている間だけ（sessionStorage。アプリを閉じると消える）。画面の切り替えは、各アプリの仕組み（関数やボタン）をそのまま使う
