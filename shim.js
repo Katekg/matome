@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v522';
+  var CACHE = 'matome-v523';
   try {
     var rc = window.caches;
     if (rc) {
@@ -301,7 +301,8 @@
     '#mtPill{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:rgba(40,40,46,.92);color:#fff;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}' +
     // 2026-12-09: 押した手ごたえ（全アプリ共通）。押している間だけ少し薄くする。2度押しでの拡大や、押してから動くまでの間をなくす（touch-action）。長押しの灰色の影は消す
     'button,a,summary,[role=button],[role=tab],label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
-    'button:not(:disabled):active,a[href]:active,summary:active,[role=button]:active,[role=tab]:active{opacity:.6!important;transition:opacity 0s!important}' +
+    '*{-webkit-tap-highlight-color:transparent!important}' +   // 2026-12-13（本人の指摘）: iPhone が押した所に描く四角い灰色（ボタンの丸い枠からはみ出す）を出さない。押した手ごたえは下の「薄くなる」で出す
+      'button:not(:disabled):active,a[href]:active,summary:active,[role=button]:active,[role=tab]:active{opacity:.6!important;transition:opacity 0s!important}' +
     // 2026-12-09: 電波がないときの小さい知らせ（全アプリ共通）。つながったら消える
     'html.mt-rail #mtOff{bottom:20px}#mtOff{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99994;padding:4px 10px;border-radius:999px;background:rgba(60,60,67,.88);color:#fff;font:600 11.5px/1.3 -apple-system,sans-serif;white-space:nowrap;pointer-events:none}' +
     // 2026-12-10: 全アプリを同じテーマにそろえる（もとは献立・家計・消耗品の「うすい藤色の地＋白い札＋ミントの緑」。いちばん大きい3つがすでにこの形だったので、これを基準にした）。
@@ -543,7 +544,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '522', updOff = false, updLast = 0, updNew = false;
+  var SVER = '523', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
