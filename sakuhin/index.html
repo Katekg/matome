@@ -15,6 +15,14 @@ html:not(.pc) .bhead .bpill:not(.bx) { height: 30px; padding: 0 12px; font-size:
 html:not(.pc) .bhead:not(.selhd) { display: none !important; }
 .bfoot { text-align: center; margin: 14px 0 4px; }
 html.pc .bfoot { display: none; }
+/* 2026-12-14（本人の決定）: ＋はやめる。下のバーはニュースとレーニングと同じ形：左＝3本線（一覧のとき）、右＝虫めがね・歯車。虫めがねで検索窓が開き、右の×で閉じる */
+.qbar #qbtn:not(#_):not(#_):not(#_) { display: grid !important; margin-left: auto; }
+.qbar.on:not(.qopen) #qbtn:not(#_):not(#_):not(#_) { margin-left: 0; }
+.qbar:not(.qopen) .qpill:not(#_) { display: none !important; }
+.qbar:not(.qopen) #netBtn:not(#_):not(#_) { display: none !important; }
+.qbar.qopen #qbtn:not(#_):not(#_):not(#_), .qbar.qopen .gearb:not(#_):not(#_), .qbar.qopen .fw:not(#_) { display: none !important; }
+#netBtn svg:not(#_) { transform: rotate(45deg); }
+#netBtn.busy svg:not(#_) { transform: none; }
 </style></head>
 <body>
 <script>/* 2026-12-13 そろえる直し：英語のエラーは出さず、日本語の小さい知らせ（何が起きたか＋どうすればいいか）。中身はコンソールにだけ残す */window.addEventListener("error",function(e){try{console.error(e.message,e.lineno);if(document.getElementById("errNote"))return;var d=document.createElement("div");d.id="errNote";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));z-index:70;max-width:calc(100% - 32px);background:#2c2b3a;color:#fff;border-radius:999px;padding:8px 16px;font-size:.85rem;box-shadow:0 4px 16px rgba(0,0,0,.25)";d.textContent="うまく動かない所がありました。アプリを開き直してください";document.body.appendChild(d);setTimeout(function(){d.remove();},5000);}catch(x){}});</script>

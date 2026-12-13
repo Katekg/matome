@@ -466,7 +466,7 @@ function closeCandSheet() {
 async function netSearch() {
   const q = String($("#q").value || "").trim(), b = $("#netBtn");
   if (csOpen()) { closeCandSheet(); if (!q) return; }   // ＋の画面では、何も打っていなければ×（閉じる）、打っていればネットで探す
-  else if (!q) { openCandSheet(); return; }   // 2026-12-12: 何も打たずに＋ → 新しく追いかける候補と、名前を打つバーのシート（ユーザー決定）
+  else if (!q) return;
   b.disabled = true; b.classList.add("busy"); $("#q").blur(); scTo(0); addMsg("ネットで探しています…");
   try { addCands = (await rpc("searchWorks", q)) || []; netQ = q; addMsg(""); drawNet(); }
   catch { addMsg("ネットで探せませんでした。少しして、もう一度試してください。"); }
@@ -524,10 +524,11 @@ const svcOfItem = (s, name) => { const k = pickSvc(s); return k ? normT(SVC[k].l
 const ffWork = (w, f = FF) => (!f.kinds.length || f.kinds.includes(w.kind)) && (!f.svcs.length || f.svcs.some(n => svcOfWork(w, n)));
 const ffItem = (s, f = FF) => { const kd = s.kind || (works.find(x => x.id === s.workId) || {}).kind || "other"; return (!f.kinds.length || f.kinds.includes(kd)) && (!f.svcs.length || f.svcs.some(n => svcOfItem(s, n))); };
 function ffApply() { shown = 60; scTo(0); firstDraw = true; drawDaily(); drawList(); }
+let SRCH = false;   // 2026-12-14: 虫めがねで検索窓を開いている間（×で閉じるまで）
 function drawBar() {
   const b = $("#qForm"); if (!b) return; const on = ffOn() && !SELM;
   const fb = $("#fbtn"); if (fb && fb.dataset.m !== String(SELM)) { fb.dataset.m = String(SELM); fb.innerHTML = SELM ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M6.5 12h11M9.5 17h5"/></svg>'; }
-  b.classList.toggle("on", on); b.classList.toggle("qopen", !!F.q || document.activeElement === $("#q"));
+  b.classList.toggle("on", on); b.classList.toggle("qopen", SRCH || !!F.q || document.activeElement === $("#q"));
   $("#fbtn").setAttribute("aria-label", SELM ? "選んだ作品を動かす" : on ? "しぼるのをやめる" : "しぼる");
   const stl = BOX === "queue" && (F.qstatus || "queue") !== "queue" ? [QST.find(x => x[0] === F.qstatus)[1]] : [];
   $("#flab span").textContent = stl.concat(FF.un || FF.now ? [UNL[BOX] || "未視聴"] : [], FF.bad ? ["いまいち"] : [], FF.kinds.map(k => KL[k]), FF.svcs).join("、") + " ⌄";
@@ -574,7 +575,7 @@ function renderList(st) {
   if (!isW) { F.kind = "all"; F.now = false; }   // 2026-12-12: 種類と「今すぐ見られる」は、左下の3本線（フィルタ）に移した
   // 2026-12-09: 観たいの上の「224作品」はチップ「観たい 224」と重なるのでやめ、その場所に日々記録帳への案内を出す。種類はチップをやめてプルダウンに
   app.innerHTML = header("", isW ? "rec" : "") +
-    `<form class="qbar" id="qForm"><div class="fw"><button type="button" class="qside" id="fbtn" aria-label="しぼる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M6.5 12h11M9.5 17h5"/></svg></button><button type="button" id="flab"><b>フィルタ</b><span></span></button></div><div class="qpill"><svg class="qmag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="検索" aria-label="作品を探す" value="${esc(F.q)}" autocomplete="off"><button class="qx" type="button" id="qx" aria-label="検索をやめる"${F.q ? "" : " hidden"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="qside" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><a class="qside gearb" href="#chat" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.chat}</svg></a><button class="qside qplus" type="submit" id="netBtn" aria-label="ネットで探して追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></form>
+    `<form class="qbar" id="qForm"><div class="fw"><button type="button" class="qside" id="fbtn" aria-label="しぼる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M6.5 12h11M9.5 17h5"/></svg></button><button type="button" id="flab"><b>フィルタ</b><span></span></button></div><div class="qpill"><svg class="qmag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="検索" aria-label="作品を探す" value="${esc(F.q)}" autocomplete="off"><button class="qx" type="button" id="qx" aria-label="検索をやめる"${F.q ? "" : " hidden"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="qside" id="qbtn" aria-label="検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><a class="qside gearb" href="#chat" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON.chat}</svg></a><button class="qside qplus" type="button" id="netBtn" aria-label="検索をやめる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></form>
      <div class="bhead" id="bhead" hidden></div><p class="msg" id="addMsg"></p><div id="netBox"></div><div id="homeBox"></div>` +
     (isW ? "" : `<div id="dailyBox"></div><h3 class="qhead" id="qhead">観たい</h3>`) + (!isW ? "" : `
      <div class="row"><select class="input" id="kind" aria-label="種類"></select>
@@ -590,14 +591,17 @@ function renderList(st) {
   $("#qx").onclick = () => { F.q = $("#q").value = ""; $("#qx").hidden = true; $("#q").blur(); shown = 60; drawList(); };
   $("#fbtn").onclick = () => { if (SELM) return openSelMenu(); if (ffOn()) { FF = { kinds: [], svcs: [], now: false, un: false, bad: false }; saveFF(); F.qstatus = "queue"; store.set("filt", { ...F, q: "" }); ffApply(); } else openFl(); };   // 青いとき（しぼっているとき）は、押すと元に戻る（日々記録帳と同じ）
   $("#flab").onclick = openFl;
-  $("#qbtn").onclick = () => { $("#qForm").classList.add("qopen"); $("#q").focus(); };
+  $("#qbtn").onclick = () => { SRCH = true; $("#qForm").classList.add("qopen"); $("#q").focus(); };
   $("#q").addEventListener("focus", drawBar); $("#q").addEventListener("blur", () => setTimeout(drawBar, 80));
   const pill = $("#qForm .qpill"); if (pill) pill.onclick = e => { if (!e.target.closest("button, input")) $("#q").focus(); };   // 虫めがねや余白を押しても、打てるように
-  $("#qForm").onsubmit = e => { e.preventDefault(); if (!$("#netBtn").disabled) netSearch(); };
+  $("#qForm").onsubmit = e => { e.preventDefault(); if (!$("#netBtn").classList.contains("busy")) netSearch(); };
   // 打っている途中に＋を押すと、キーボードが閉じてバーが動き、押したことにならないことがあるので、指を離した時点で探す
   $("#netBtn").addEventListener("mousedown", e => e.preventDefault());
   // 2026-12-12: キーボードが出ている間は、＋は×になり、押すとキーボードを下げるだけ（探すのはキーボードの検索で）（ユーザー決定）
-  $("#netBtn").addEventListener("touchend", e => { e.preventDefault(); if (document.documentElement.classList.contains("qtyping")) { $("#q").blur(); return; } if (!$("#netBtn").disabled) netSearch(); }, { passive: false });
+  // 2026-12-14（本人の決定）: ＋はやめた。このボタンは検索窓の右の×で、押すと検索をやめる（ネットで探すのはキーボードの「検索」）
+  const qClose = () => { SRCH = false; F.q = $("#q").value = ""; $("#qx").hidden = true; $("#q").blur(); shown = 60; drawList(); drawBar(); };
+  $("#netBtn").addEventListener("touchend", e => { e.preventDefault(); qClose(); }, { passive: false });
+  $("#netBtn").onclick = e => { e.preventDefault(); qClose(); };
   $("#q").addEventListener("blur", () => { const q = $("#q"); if (!q) return; $("#qForm").classList.remove("adding"); q.placeholder = "検索"; if (!q.value.trim()) addMsg(""); });
   if (!isW) { firstDraw = true; showBoxVis(); drawDaily(); }
   document.documentElement.style.setProperty("--qh", $("#qForm").offsetHeight + "px");   // 2026-12-11: 検索窓と「次に見る」は上に固定する（次に見るは検索窓のすぐ下）
