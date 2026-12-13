@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v626';
+  var CACHE = 'matome-v627';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '626', updOff = false, updLast = 0, updNew = false;
+  var SVER = '627', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1787,7 +1787,8 @@
     try { fadeNav(); } catch (e) { }
   }
   // 2026-12-13（本人の希望・設定アプリの開き方のように）: アプリを開いたとき・切り替えたとき、中身をばらばらに出さず、そろうまで隠しておいて、まとめてふわっと出す。
-  //   そろった＝「読み込み中」の札が無く、画面が 0.15 秒動かなくなったとき。上のアプリの一覧（#mtTop）と上の帯は隠さない。読み込み中の輪（#mtSpin）は html の直下なので見える。
+  //   そろった＝「読み込み中」の札が無く、画面が 0.15 秒動かなくなったとき。上のアプリの一覧（#mtTop）と上の帯は隠さない。
+  //   2026-12-13（本人の希望）: 待っている間も、読み込み中の輪（#mtSpin）は出さない（ぐるぐるせず、そろったらふわっと出すだけ）
   //   何かがおかしくても 5 秒たったら必ず出す
   // 2026-12-13（本人の希望）: アプリの中で画面を切り替えたとき（押した・戻った直後に、画面の大きな部分の中身が別の物に入れ替わったとき）も、
   //   新しい中身がそろうまで隠して、まとめてふわっと出す。チェックを付けたなど、同じ画面の書き直し（中身の始まりが同じ）や、入力中は何もしない
@@ -1843,7 +1844,7 @@
   function fadeIn() {
     var R = document.documentElement, HID = 'body > :not(#mtTop):not(#mtNav):not(#mtBand):not(#topband)';
     var st = document.createElement('style'); st.id = 'mtFadeCss';
-    st.textContent = 'html.mtFade ' + HID + '{opacity:0!important}html.mtIn ' + HID + '{transition:opacity .2s ease-out!important}';
+    st.textContent = 'html.mtFade #mtSpin{display:none!important}html.mtFade ' + HID + '{opacity:0!important}html.mtIn ' + HID + '{transition:opacity .2s ease-out!important}';
     document.head.appendChild(st); R.classList.add('mtFade');
     var t0 = Date.now(), last = Date.now(), done = false, mo = null, readyAt = 0;
     function show() { if (done) return; done = true; try { mo && mo.disconnect(); } catch (e) { }
