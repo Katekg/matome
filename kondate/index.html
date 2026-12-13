@@ -1931,7 +1931,12 @@ const homeAs = (name, amt) => { const s = matchStock(name, null, true), b = ingC
 const micBatches = k => k > 1.15 ? Math.ceil(k - 0.15) : 1;
 const micStep = (t, k) => { const b = micBatches(k); return b > 1 && /電子レンジ|レンジ（|レンジで|レンジに/.test(t) ? `${t}（量が多いので、材料を${b}つに分けて${b}回加熱する。1回分の時間はこのまま）` : t; };
 const homeSteps = (r, t) => { let x = String(t || ""); ingsOf(r).forEach(g => { const h = homeAs(g.name, g.amount); if (!h) return; const b = ingCore(g.name);
-  [...new Set([b, b.replace(/^袋入り/, "")])].filter(w => w.length >= 3).sort((p, q) => q.length - p.length).forEach(w => { x = x.split(w).join(h.name); }); }); return x; };
+  [...new Set([b, b.replace(/^袋入り/, "")])].filter(w => w.length >= 3).sort((p, q) => q.length - p.length).forEach(w => { x = x.split(w).join(h.name); }); });
+  // 2026-12-13: 代用した材料は、手順の文の名前も代用後の物にする（材料の欄は「米酢・砂糖・塩」なのに、手順は「調味酢」のままだった）
+  const subW = []; ingsOf(r).forEach(g => { if (homeAs(g.name, g.amount)) return; const st = ingState(g.name, g.amount, 1); if (st.st !== "sub") return; const to = subPlain(st) || [...new Set(subRows(g.name, g.amount, g.amount).map(o => o.name))].join("・"); if (!to) return;
+    [...new Set([ingCore(g.name), normName(g.name)].filter(Boolean))].filter(w => w.length >= 2 && !to.includes(w)).forEach(w => subW.push([w, to])); });
+  subW.sort((p, q) => q[0].length - p[0].length).forEach(([w, to]) => { x = x.split(w).join(to); });
+  return x; };
 function subOf(name, stock) {
   stock = stock || S.stock; const l = subsOf(normName(name)); if (!l) return null;
   // 2026-12-03: 代わりの物の仲間（同じ量で代われる物）も見る（オリーブ油→サラダ油の代用で、在庫の「キャノーラ油」に当たっていなかった）
