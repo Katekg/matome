@@ -2500,9 +2500,12 @@ function drawFabs() {
     $("reb").onclick = () => { if (S._reb) openRebuild(S._reb); };
     $("fabT").onclick = () => { S.day = today(); S.pg = null; drawMenu(); window.scrollTo(0, 0); }; return;
   }
-  box.innerHTML = `${S.tab !== "tools" ? `<button type="button" class="fab fab2" id="fabS" aria-label="検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.4 15.4L20.5 20.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` : ""}<button type="button" class="fab" id="fabA" aria-label="追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
+  box.innerHTML = `<button type="button" class="fab" id="fabM" aria-label="そのほか（食費・ルール・確認）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></svg></button>${S.tab !== "tools" ? `<button type="button" class="fab fab2" id="fabS" aria-label="検索" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.4 15.4L20.5 20.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` : ""}<button type="button" class="fab" id="fabA" aria-label="追加" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
   document.body.appendChild(box);
   const cats = () => String(S.settings["カテゴリ"] || "冷蔵室,瞬冷凍,野菜室,冷凍庫,コンロ下").split(",").map(x => x.trim()).filter(Boolean);
+  /* 2026-12-13 本人の希望：台所などでは、検索と＋は右上（献立の画面とそろえる）。左下は「…」1つだけ（台所の「そのほか」と、全アプリ共通のメニューを1つに） */
+  $("fabM").onclick = () => { const M = window.MATOME; if (!M || !M.navMenu) { const b = $("moreBtn"); if (b) b.click(); return; }
+    M.navMenu({ bl: 1, items: [["💴 食費の記録・予算", openFoodLog], ["📜 献立のルール", openRules], ["🍳 献立にない物を作った（在庫を減らす）", openMadeOther], ["📋 在庫の確認", () => openCheckMode(0)]] }); };
   $("fabA").onclick = () => {
     if (S.tab === "stock") return openAdd(cats());
     if (S.tab === "recipes") return editRecipe(null);
@@ -3736,7 +3739,7 @@ function openSlot(d, m) {
         if (done && x.st !== "skip") return (h => `<li><span class="nm">${esc(h ? h.name : i.name)}<small>調理済み</small></span><b>${h ? esc(i.amts.map(a => cmAmt(h.name, homeAs(i.name, a).amount)).join(" ＋ ")) : amt}</b></li>`)(homeAs(i.name, i.amts[0]));
         return x.st === "skip" ? ""
           : subPlain(x) ? `<li><span class="nm">${esc(subPlain(x))}<small>${x.s ? `在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${esc(i.amts.map(a => userSubAmt(i.name, a)).join(" ＋ "))}</b></li>`
-          : x.st === "sub" ? subRows(i.name, sumAmounts(i.amts) || i.amts[0], amt).map(o => `<li><span class="nm">${esc(o.name)} <span class="subk">代用</span></span><b>${esc(o.qty)}</b></li>`).join("")
+          : x.st === "sub" ? subRows(i.name, subAmtOf(i.amts), amt).map(o => `<li><span class="nm">${esc(o.name)} <span class="subk">代用</span></span><b>${esc(o.qty)}</b></li>`).join("")
           : (h => h ? `<li><span class="nm">${esc(h.name)}<small>在庫: ${esc(s.qty)}</small></span><b>${esc(i.amts.map(a => cmAmt(h.name, homeAs(i.name, a).amount)).join(" ＋ "))}</b></li>` : `<li><span class="nm">${esc(i.name)}<small>${s ? `在庫: ${esc(s.qty)}` : "在庫なし"}</small></span><b>${amt}</b></li>`)(homeAs(i.name, i.amts[0])); }).join("")}</ul></div>
       ${cooks.some(c => stepsOf(c.r).length) ? `<div class="card"><h3>作り方</h3>${cooks.map(c => `${cooks.length > 1 ? `<p class="note"><b>${esc(c.p.title)}</b></p>` : ""}<ol class="steps">${stepsOf(c.r).map(s => `<li>${esc(micStep(homeSteps(c.r, scaleSteps(s, c.k)), c.k))}</li>`).join("")}</ol>`).join("")}</div>` : ""}` : ""}
     ${uniq.some(p => !isOut(p) && !(+(recipeOf(p.recipeId) || {}).kcal > 0)) ? `<button class="btn ghost wide" id="slNut">🔢 カロリーを計算する（材料の量から）</button>` : ""}
@@ -3975,6 +3978,8 @@ function swapWarn(from, to, m) {
 // 2026-12-13: 材料一覧の代用は、元の材料と代用の説明は出さず、代用した後の材料と量だけを出す（青い「代用」の2文字を添える。本人の希望）
 //   例: めんつゆ（4倍濃縮）小さじ2 → 醤油 約6g／みりん 約6g／和風だし顆粒 少量／水 約5g
 const SUB_QTY_RE = /(約?\s*(?:小さじ|大さじ|カップ)?\s*[\d０-９.\/と]+\s*(?:g|ml|cc|個|本|枚|片|かけ|袋|パック|cm)?|少量|少々|適量|数滴|ひとつまみ)$/;
+// 代用の量を計算する元の量: 1つなら「（約20ml・20g）」の注を外したそのまま（合計にすると「20ml」になり、代用の書き方が計算できなかった）
+const subAmtOf = amts => amts.length === 1 ? String(amts[0]).replace(/\s*[（(][^）)]*[）)]\s*$/, "") : sumAmounts(amts.map(a => String(a).replace(/\s*[（(][^）)]*[）)]\s*$/, ""))) || amts[0];
 function subRows(name, amount, shown) {
   const x = ingState(name, amount, 1); if (x.st !== "sub") return [{ name, qty: shown }];
   const use = x.sub.use.split("・")[0], a = String(x.sub.amount || "").trim();
@@ -5957,7 +5962,7 @@ function drawPrep() {
       <div class="pck3"><span class="pc pin${/[（(]約?\d/.test(v != null ? v : row.after || "") ? " pg" : ""}"><small>残り</small>${qtyBox(v != null ? v : row.after, "q pq", i.ri, row.s.name)}</span></div></li>`; };
   const otherHtml = i => { if (i.st.st === "skip") return ""; const lb = i.st.st === "skip" ? "在庫に無いので省く" : subNote(i), amt = i.amts.length > 1 ? i.amts.join("＋") : i.amts[0] || "";
     // 2026-12-13: 代用は、代用した後の材料と量だけ（青い「代用」を添える）。材料一覧の画面と同じ（本人の希望）
-    if (!done && i.st.st === "sub" && !subPlain(i.st)) return subRows(i.name, sumAmounts(i.amts) || i.amts[0], amt).map(o => { const st = matchStock(o.name); return `<li><span><b>${esc(o.name)}</b> <span class="subk">代用</span> ${esc(o.qty)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${st ? `在庫 ${esc(st.qty || "なし")}` : ""}</small></li>`; }).join("");
+    if (!done && i.st.st === "sub" && !subPlain(i.st)) return subRows(i.name, subAmtOf(i.amts), amt).map(o => { const st = matchStock(o.name); return `<li><span><b>${esc(o.name)}</b> <span class="subk">代用</span> ${esc(o.qty)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${st ? `在庫 ${esc(st.qty || "なし")}` : ""}</small></li>`; }).join("");
     return `<li${i.st.st === "skip" ? ` class="pskp"` : ""}><span><b>${esc(subPlain(i.st) || i.show || i.name)}</b> ${i.st.st === "skip" ? `<s>${esc(amt)}</s>` : esc(amt)}${multi && i.per.length === 1 ? `<small> ${no(i.per[0].c)}</small>` : ""}</span><small>${done && i.st.st !== "skip" ? "調理済み" : lb ? esc(lb) : i.s ? `在庫 ${esc(i.s.qty || "なし")}` : "在庫なし"}</small></li>`; };
   $("cStep").innerHTML = `<div class="cprep" id="cprep">${CK.d ? riceNote(CK.d, CK.m) : ""}<h3>${done ? "使った材料（振り返り）" : "材料の確認"}</h3>
     <p class="note">${done ? "この食事は調理済みです。在庫はもう引いてあるので、ここでは引きません。手順を振り返れます。" : "残りが違っていたら直してください。"}</p>

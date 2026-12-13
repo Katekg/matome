@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v549';
+  var CACHE = 'matome-v550';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '549', updOff = false, updLast = 0, updNew = false;
+  var SVER = '550', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -726,7 +726,7 @@
       bar: function (k) { return !!k; },   // 献立の画面は、上の段を出さずに、いつもの段の真ん中に題名を出す（本人の希望）
       sel: '#app .hub [data-go],#app [data-hub]', key: function (el) { return el.hasAttribute('data-hub') ? 'hub' : (el.dataset.go || null); }, el: 'main#app',
       dirOf: function (el) { return el.hasAttribute('data-hub') ? -1 : 1; },
-      glyph: '#fabs #fabS,#fabs #fabA,#fabs #reb,.calacts button,#moreBtn', hide: '.backb[data-hub],.stkTop .h2row h2,h1.bigt,.ntitle',
+      glyph: '#fabs #fabS,#fabs #fabA,#fabs #reb,#fabs #fabM,.calacts button', hide: '.backb[data-hub],.stkTop .h2row h2,h1.bigt,.ntitle,#moreBtn', acts: true,
       room: 'main#app{margin-top:48px}.stkTop{top:@B}' },
     squat: { home: 'list', get: function () { return document.documentElement.classList.contains('indet') ? (snCur ? 'a:' + snCur : 'art') : 'list'; },
       set: function (k) { if (k === 'list') { history.back(); return; } if (k.indexOf('a:') !== 0) return; var L = document.getElementById('list'); if (!L) return;
@@ -754,6 +754,7 @@
   var navW = null, navS = { b: [], f: [], c: null }, navBusy = false, NQ = 'html.mtNB:not(.pc):not(.qtyping):not(.sheetOpen):not(.lifewide):not(.land) ';
   var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
     'html.qtyping #mtNav,html.lifewide #mtNav,html.sheetOpen #mtNav,html.land #mtNav{display:none!important}' +
+    '#mtNav .acts{justify-self:end}#mtNav .acts svg{stroke-width:2.4}#mtNav .acts.ns .as{display:none}' +
     '#mtNav .nb{justify-self:start;display:flex;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
     '#mtNav button' + TN + '{all:unset;display:grid;place-items:center;width:44px;height:40px;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
     // 押した瞬間に、押した矢印だけがすっと薄くなり、離すと戻る（2026-12-13 本人の希望・ファイルアプリの矢印のように）
@@ -789,9 +790,10 @@
     '@keyframes mtOutL{from{transform:none;filter:brightness(1)}to{transform:translateX(-30%);filter:brightness(.93)}}' +
     '@keyframes mtOutR{from{transform:none;filter:drop-shadow(-6px 0 14px rgba(0,0,0,.12))}to{transform:translateX(100%);filter:drop-shadow(0 0 0 rgba(0,0,0,0))}}' +
     '@keyframes mtInL{from{transform:translateX(-30%);filter:brightness(.93)}to{transform:none;filter:brightness(1)}}' +
+    '#mtNavM.bl .pn{right:auto;left:' + BX + ';top:auto;bottom:calc(' + BQ + ' + 56px);transform-origin:20px calc(100% - 20px)}' +
     '#mtNavM hr{border:0;border-top:.5px solid #e5e5ea;margin:6px 0}#mtNavM .ver{margin:0;padding:6px 18px 8px;font-size:12px;color:#8e8e93}';
   function navSave() { try { sessionStorage.setItem('mtNav:' + FACE, JSON.stringify(navS)); } catch (e) { } }
-  function navPaint() { if (!navW) return; var c = navS.c == null ? NAVC.home : navS.c; document.documentElement.classList.toggle('mtNB', !NAVC.bar || !!NAVC.bar(c));
+  function navPaint() { if (!navW) return; var c = navS.c == null ? NAVC.home : navS.c; document.documentElement.classList.toggle('mtNB', !NAVC.bar || !!NAVC.bar(c)); var ac = navW.querySelector('.acts'); if (ac) ac.classList.toggle('ns', !document.getElementById('fabS'));
     navW.querySelector('.bk').disabled = !navS.b.length; navW.querySelector('.fw').disabled = !navS.f.length; var t = NAVC.title(c); var h = navW.querySelector('h2'); if (h.textContent !== t) h.textContent = t; }
   function navSync() { if (!NAVC || navBusy) return; var s = NAVC.get(); if (s == null || s === navS.c) return;
     if (navS.c == null) { if (s !== NAVC.home && !navS.b.length) navS.b = [NAVC.home]; }
@@ -837,14 +839,14 @@
   }
   function navGo(d) { var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
     slide(d, function () { navBusy = true; try { NAVC.set(k); } catch (e) { } navBusy = false; }); }
-  function navMenu() {
-    if (document.getElementById('mtNavM')) return;
+  function navMenu(ex) {
+    if (document.getElementById('mtNavM')) return; ex = ex && ex.items ? ex : null;
     var I = { help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.8" r=".4" fill="#1c1c1e"/>', key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2.5 2.5M14 9l2 2"/>' };
     var it = function (k, t) { return '<a data-k="' + k + '"><svg viewBox="0 0 24 24">' + I[k] + '</svg>' + t + '</a>'; };
-    var m = document.createElement('div'); m.id = 'mtNavM';
-    m.innerHTML = '<div class="pn" role="menu">' + (HELP[FACE] ? it('help', 'このアプリの使い方') : '') + it('key', '合言葉') + '<hr><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';
+    var m = document.createElement('div'); m.id = 'mtNavM'; if (ex && ex.bl) m.className = 'bl';
+    m.innerHTML = '<div class="pn" role="menu">' + (ex ? ex.items.map(function (x, i) { return '<a data-x="' + i + '">' + x[0] + '</a>'; }).join('') + '<hr>' : '') + (HELP[FACE] ? it('help', 'このアプリの使い方') : '') + it('key', '合言葉') + '<hr><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';
     var close = function (then) { if (m.classList.contains('out')) return; m.classList.add('out'); setTimeout(function () { m.remove(); if (then) then(); }, 200); };
-    m.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { var k = a.dataset.k; close(function () { if (k === 'help') openHelp(); else if (k === 'key') location.href = ROOT + '?key'; }); return; } if (!e.target.closest('.pn')) close(); });
+    m.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { var k = a.dataset.k, x = a.dataset.x; close(function () { if (x != null) { try { ex.items[+x][1](); } catch (er) { } } else if (k === 'help') openHelp(); else if (k === 'key') location.href = ROOT + '?key'; }); return; } if (!e.target.closest('.pn')) close(); });
     document.body.appendChild(m);
   }
   function navMake() {
@@ -854,6 +856,12 @@
     navW = document.createElement('div'); navW.id = 'mtNav';
     navW.innerHTML = '<div class="nb"><button type="button" class="bk" aria-label="戻る" disabled><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="fw" aria-label="進む" disabled><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>' +
       '<h2></h2><button type="button" class="more" aria-label="メニュー"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg></button>';
+    if (NAVC.acts) {   // 献立買物帳（本人の希望）: 右上は「…」ではなく、献立の画面と同じ「検索・＋」。「…」は左下に1つだけ
+      var mo = navW.querySelector('.more'), ac = document.createElement('div'); ac.className = 'nb acts';
+      ac.innerHTML = '<button type="button" class="as" aria-label="検索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 4.6 4.6"/></svg></button><button type="button" class="aa" aria-label="追加"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>';
+      mo.replaceWith(ac); ac.querySelector('.as').onclick = function () { var b = document.getElementById('fabS'); if (b) b.click(); }; ac.querySelector('.aa').onclick = function () { var b = document.getElementById('fabA'); if (b) b.click(); };
+      navW.querySelector('.bk').onclick = function () { navGo(-1); }; navW.querySelector('.fw').onclick = function () { navGo(1); };
+    } else
     navW.querySelector('.bk').onclick = function () { navGo(-1); }; navW.querySelector('.fw').onclick = function () { navGo(1); }; navW.querySelector('.more').onclick = navMenu;
     var GL = '#mtNav button' + (NAVC.glyph ? ',' + NAVC.glyph : '');
     document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest(GL); if (b && !b.disabled) b.classList.add('dn'); }, true);
@@ -1815,5 +1823,6 @@
   if (document.body) earlyStyle(); else try { var emo = new MutationObserver(function () { if (document.body) { emo.disconnect(); try { earlyStyle(); } catch (e) { } } }); emo.observe(document.documentElement, { childList: true }); } catch (e) { }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 
+  core.navMenu = function (ex) { try { navMenu(ex); } catch (e) { } };
   window.MATOME = core;
 })();
