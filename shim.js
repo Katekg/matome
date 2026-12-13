@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v555';
+  var CACHE = 'matome-v556';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '555', updOff = false, updLast = 0, updNew = false;
+  var SVER = '556', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -758,7 +758,7 @@
       '.ios .imsg{display:none}.monthnav .navbtn,.monthnav .alicon.inl{display:none}.pgnav .pgtag{background:none;padding:0;margin:0 0 0 2px;font-size:1.15rem;font-weight:700;color:#6c6c70;border-radius:0}.pgnav.act .pgtag{background:none;color:#6c6c70}.pgnav.bud .pgtag{background:none;color:#6c6c70}',
     shiori: '.nbar{position:fixed;left:@X;right:@X;bottom:@Q;padding:0;height:48px;gap:8px}.pill{padding:3px}.pill button{height:42px;min-width:84px;padding:0 12px;font-size:10px;gap:0}.pill svg{width:21px;height:21px}.plus{width:48px;height:48px}.plus svg{width:23px;height:23px}.nbar .xbtn{width:48px;height:48px;margin-right:0}#list .dvl{padding-bottom:calc(@Q + 64px)}'
   }[FACE] || '';
-  var BTMCSS = BTM ? BTM.replace(/@Q/g, BQ).replace(/@X/g, BX).replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return TQ + x.trim() + TN + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '';
+  var BTMCSS = BTM ? BTM.replace(/@Q/g, BQ).replace(/@X/g, BX).replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { x = x.trim(); var i = x.indexOf('::'); return i < 0 ? TQ + x + TN + TN : TQ + x.slice(0, i) + TN + TN + x.slice(i); }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '';
   var navW = null, navS = { b: [], f: [], c: null }, navBusy = false, NQ = 'html.mtNB:not(.pc):not(.qtyping):not(.sheetOpen):not(.lifewide):not(.land) ';
   var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
     'html.qtyping #mtNav,html.lifewide #mtNav,html.sheetOpen #mtNav,html.land #mtNav{display:none!important}' +
