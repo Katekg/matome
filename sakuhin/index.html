@@ -8,6 +8,9 @@ input, select, textarea { font-size: 16px !important; }
 .picx { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fill, #eceef3); color: #3a3a3c; display: grid; place-items: center; padding: 0; }
 .picx svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .picbox .pictitle { padding-right: 40px; }
+/* 2026-12-13: 上の段に題が出るようになったので、件数と「選択」の段は低くする（表から開いたとき、一覧がグワンと下がるのを小さく） */
+html:not(.pc) .bhead:not([hidden]) { padding-top: 0; padding-bottom: 4px; min-height: 0; }
+html:not(.pc) .bhead .bpill:not(.bx) { height: 30px; padding: 0 12px; font-size: 14px; box-shadow: none; background: var(--fill, #e5e5ea); }
 </style></head>
 <body>
 <script>/* 2026-12-13 そろえる直し：英語のエラーは出さず、日本語の小さい知らせ（何が起きたか＋どうすればいいか）。中身はコンソールにだけ残す */window.addEventListener("error",function(e){try{console.error(e.message,e.lineno);if(document.getElementById("errNote"))return;var d=document.createElement("div");d.id="errNote";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));z-index:70;max-width:calc(100% - 32px);background:#2c2b3a;color:#fff;border-radius:999px;padding:8px 16px;font-size:.85rem;box-shadow:0 4px 16px rgba(0,0,0,.25)";d.textContent="うまく動かない所がありました。アプリを開き直してください";document.body.appendChild(d);setTimeout(function(){d.remove();},5000);}catch(x){}});</script>
