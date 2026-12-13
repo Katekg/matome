@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v677';
+  var CACHE = 'matome-v678';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '677', updOff = false, updLast = 0, updNew = false;
+  var SVER = '678', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -883,7 +883,12 @@
     var fin = function (x) { var g = function () { if (x === a) end(); }; x.finished.then(g, g); };
     var undo = [], ready = false, run = function () { if (ready) return; ready = true; try { fn(); } catch (e) { } E.classList.remove('mtWait');
       // 新しい画面の下のボタン：いったん動きを外して本当の位置を測り、その位置に付けてから、同じところから動きを続ける
-      try { if (!done && E.querySelector('*')) { var t = a.currentTime || 0; a.cancel(); var er = E.getBoundingClientRect(), fl = fixList(E); fixPin(E, fl, er.top, er.left, undo); a = E.animate(kE, o); a.currentTime = t; fin(a); } } catch (e) { } };
+      pinNew(); };
+    // 画面があとから描かれるアプリ（作品鑑賞帳の表など）もあるので、すべっている間は毎コマ、まだ付けていない下のバーを探して付ける
+    var pinNew = function () { if (done) return; try { var hit = []; E.querySelectorAll('*').forEach(function (x) { if (getComputedStyle(x).position === 'fixed') hit.push(x); });
+        if (hit.length) { var t = a.currentTime || 0; a.cancel(); var er = E.getBoundingClientRect(), all = E.querySelectorAll('*'), fl = [];
+          all.forEach(function (x, i) { if (hit.indexOf(x) >= 0) fl.push([i, x.getBoundingClientRect()]); }); fixPin(E, fl, er.top, er.left, undo); a = E.animate(kE, o); a.currentTime = t; fin(a); } } catch (e) { }
+      if (!done) requestAnimationFrame(pinNew); };
     requestAnimationFrame(function () { requestAnimationFrame(run); }); setTimeout(run, 80);
     // 2026-12-13（作品鑑賞帳・iPhoneの画面収録）: 動きを外した直後の1コマ、iPhoneはまだ動きが残っていて、そこで下のバーを「固定」に戻すと、
     //   バーが画面の中身のすぐ下（途中の高さ）に出た。動きを外してから2コマ待って、バーと画面の見た目を元に戻す
