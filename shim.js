@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v652';
+  var CACHE = 'matome-v653';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '652', updOff = false, updLast = 0, updNew = false;
+  var SVER = '653', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1243,7 +1243,7 @@
     train: "<rect x='5.5' y='4' width='13' height='13' rx='3'/><path d='M5.5 11h13M9 20l1.5-3M15 20l-1.5-3M9 14h.01M15 14h.01'/>",
     bus: "<rect x='4' y='5' width='16' height='12.5' rx='2.5'/><path d='M4 11.5h16M7.5 17.5v2M16.5 17.5v2M8 14.5h.01M16 14.5h.01'/>",
     walk: "<path d='M3 18.5v-6l3 1 2.5-5.5 3.5 1.5-1 3 6.5 2.8c2 .8 3.5 1.5 3.5 3.2z'/><path d='M12.5 11.8l-1.2 1.8M15 12.9l-1.2 1.8'/>",   // 徒歩は人の形をやめて、靴の絵にした（本人が選んだ）
-    car: "<path d='M4 16.5v-4l2-5h12l2 5v4zM4 12.5h16M7 16.5v2M17 16.5v2M7.5 14.5h.01M16.5 14.5h.01'/>",
+    car: "<path d='M5.2 16.5H3.5v-3.2c0-.8.5-1.4 1.3-1.6l2.7-.7 2.2-3.2c.4-.5.9-.8 1.6-.8h4.1c.6 0 1.1.3 1.4.7l2.4 3.3 1.3.4c.6.2 1 .8 1 1.4v3.7h-1.7M9.3 16.5h5.4M7.5 11l1.2-.1h8.8M12.5 7.8v3.1'/><circle cx='7.2' cy='16.8' r='2'/><circle cx='16.8' cy='16.8' r='2'/>",
     ship: "<path d='M4 14h16l-2 5H6zM7 14V9h10v5M12 9V5'/>",
     plane: "<path d='M3.5 13 20.5 5l-5 15-3.5-6zM12 14l8.5-9'/>",
     camera: "<rect x='3.5' y='7' width='17' height='12' rx='2.5'/><circle cx='12' cy='13' r='3.2'/><path d='M9 7l1-2.5h4L15 7'/>",
@@ -1349,7 +1349,7 @@
     '🍫': 'choco', '💮': 'flower', '🌸': 'flower', '⌚': 'watch', '📮': 'post', '📷': 'camera', '⏮': 'prev', '⏭': 'next', '🧪': 'flask', '❤': 'heart', '📕': 'book', '📘': 'book', '📙': 'book', '🔢': 'calc', '🧮': 'calc', '🥡': 'takeout', '⚖': 'scale', '🔪': 'knife', '📏': 'ruler', '📐': 'ruler', '📄': 'doc', '📃': 'doc', '📥': 'tray', '📤': 'tray', '🖼': 'pic', '🥣': 'bowl', '💬': 'bubble', '🗨': 'bubble', '🗑': 'trash', '🍄': 'mush', '🫘': 'beans', '🥩': 'meat', '🍖': 'meat', '🥚': 'egg', '🥫': 'can', '🧂': 'salt', '🧰': 'tools', '💍': 'ringg', '🟦': 'sq', '📺': 'tv' };
   var EMCOL = { warn: 'var(--warn)', ok: 'var(--ok)', no: 'var(--bad)', ban: 'var(--bad)', sq: '#007aff' };
   var EMRE = null; try { EMRE = new RegExp('(' + Object.keys(EMOJI).join('|') + ')[\\uFE0E\\uFE0F]?', 'u'); } catch (e) { }
-  var EMCSS = '.mt-e:not(#_):not(#_){display:inline-block!important;width:1.15em!important;height:1.15em!important;background:currentColor!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}.mt-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:-9em;font-style:normal;flex:none}';
+  var EMCSS = '.mt-e:not(#_):not(#_){text-align:left!important;text-indent:-999px!important;display:inline-block!important;width:1.15em!important;height:1.15em!important;background:currentColor!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}.mt-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:-9em;font-style:normal;flex:none}';
   var EMVAR = ''; (function () { var seen = {}; for (var k in EMOJI) { var n = EMOJI[k]; if (!seen[n]) { seen[n] = 1; EMVAR += '.mt-e-' + n + '{--mi:' + IC(ICONS[n]) + (EMCOL[n] ? ';color:' + EMCOL[n] : '') + '}'; } } })();
   // 字の中の絵文字を、線の絵に置きかえる。字そのもの（textContent）は変えないので、アプリの中の判定には影響しない。入力らん・選ぶらんの中は変えない
   function emojiIn(root) {
@@ -1974,7 +1974,9 @@
     //   字がのる下の方は明るさ44%にして、白い字との比 4.5 を保つ
     if (FACE === 'kondate') css += '.tilebtn' + N + '{background:linear-gradient(160deg,hsl(var(--h) calc(var(--s) * .75) 66%),hsl(var(--h) calc(var(--s) * .75) 52%))!important;color:#fff!important}.tilebtn .tuse' + N + '{color:rgb(255 255 255 / .9)!important}.tilebtn .tname' + N + '{color:#fff!important}';
     // 2026-12-13（本人の指摘：小さくて気持ち悪い）: 家計予算帳のトップの数字の上の顔の絵は、字の大きさに合わせず 22px にする
-    if (FACE === 'kakeibo') css += ':is(.ipc,.mjn) .mt-e:is(.mt-e-kazu,.mt-e-miho,.mt-e-people):not(#_):not(#_):not(#_){width:22px!important;height:22px!important;vertical-align:middle!important}';
+    if (FACE === 'kakeibo') css += ':is(.ipc,.mjn) .mt-e:is(.mt-e-kazu,.mt-e-miho,.mt-e-people):not(#_):not(#_):not(#_){width:22px!important;height:22px!important;vertical-align:middle!important}' +
+      ':is(.ipc,.mjn) .mt-e.mt-e-kazu:not(#_):not(#_):not(#_){--mi:' + IC(ICONS.kazu.replace(/stroke-width='3.8'/, "stroke-width='2.7'")) + '}' +
+      ':is(.ipc,.mjn) .mt-e.mt-e-miho:not(#_):not(#_):not(#_){--mi:' + IC(ICONS.miho.replace(/stroke-width='3.8'/, "stroke-width='2.7'")) + '}';   // 線を細く（本人の希望）
     if (FACE === 'kondate') css += '.tilebtn .tuse' + N + ',.tilebtn .tname' + N + '{filter:none!important}';
     // 2026-12-13（本人の希望・iPhoneの入力欄のように）: 右上の数量の札は、札の色を透かさず、決まった薄い灰色の地に黒い字。足りない物だけ赤い字
     if (FACE === 'kondate') css += '.tilebtn .tqty' + N + '{background:#f2f2f7!important;color:#1c1c1e!important;font-weight:500!important}.tile.lack .tilebtn .tqty' + N + '{color:#ff3b30!important;font-weight:700!important}';
