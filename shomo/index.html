@@ -1876,7 +1876,7 @@ function render(){
     if (tc && bg && tc.content !== bg){ const nm = document.createElement("meta"); nm.name = "theme-color"; nm.content = bg; tc.replaceWith(nm); } }   // 2026-11-21：上のステータスバーの色をページの色に合わせる（ほかのタブで上がもやっと見えないように）
   document.documentElement.classList.toggle("mjon", UI.muji !== false && UI.tab === "top");
   document.documentElement.classList.toggle("wigon", !!UI.wig && UI.tab === "cons" && UI.sub === "items" && !UI.nav.length);
-  kfUpd(); placeTabs(); if (UI.tab === "top" && !UI.nav.length && 1) fitTop(); if (UI.tab === "life" && !UI.nav.length){ fitLife(); lifeScrollBack(); }
+  kfUpd(); placeTabs(); if (UI.tab === "top" && !UI.nav.length && 1){ fitTop(); queueMicrotask(() => { if (UI.tab === "top" && !UI.nav.length) fitTop(); }); }   /* 2026-12-14（本人の画面収録：月を替えると枠が大きい→小さいと2回動く）: 🧑🏻👩🏼 は shim.js が描いた直後（画面に出る前）に顔の絵へ置きかえる。iPhoneでは絵文字の方が背が低く、置きかえ前に測ると「入る」と判断して、350ms後に詰め直していた。置きかえの後（画面に出る前）にもう一度合わせる */ if (UI.tab === "life" && !UI.nav.length){ fitLife(); lifeScrollBack(); }
   if (typeof sqSoon === "function") sqSoon();
   if (UI.tab === "cons" && !UI.nav.length) applyIsq();
   if (isqF){ const q = $("isq"); if (q){ q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
