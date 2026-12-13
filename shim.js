@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v572';
+  var CACHE = 'matome-v573';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '572', updOff = false, updLast = 0, updNew = false;
+  var SVER = '573', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1608,6 +1608,93 @@
     'dialog input,dialog select,dialog textarea,.sheet input,.sheet select,.sheet textarea,.sheet-body input,.sheet-body select,.sheet-body textarea{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}' +
     'input[type=date]:not(#_),input[type=time]:not(#_),input[type=month]:not(#_){-webkit-appearance:none!important;appearance:none!important;min-width:0!important;max-width:100%!important;min-height:38px;text-align:left!important}' +
     'input::-webkit-date-and-time-value{text-align:left!important;margin:0!important}';
+  // ---- 下から出る画面（2026-12-13 本人の希望・iPhoneのカレンダーの予定の画面と同じ形）：
+  //   開くときは下から一気にすべり上がり、閉じるときは下へすべり落ちる。左上に白い丸の×。角は大きく丸く。
+  //   ×は各アプリの「背景を押して閉じる」と同じ動き（入力中なら確かめる）。下の「閉じる」は×と同じなので出さない
+  function sheetLook() {
+    var OPEN = 'dialog[open]:not(#big):not(.mtShC),.sheet-wrap:not([hidden]):not(.top):not(.mtShC) > .sheet,#sheet:not([hidden]):not(.mtShC) > .sheet-body,.modal.on:not(.mtShC) > .sheet,.ov:not([hidden]):not(.mtShC) > .sheet';
+    var CLS = {
+      kakeibo: '[data-act="close"]', shomo: '[data-act="close"]', shiori: '[data-act="close"]', hibi: '[data-a="close"]', squat: '#sClose', sanpo: '[data-x="close"]',
+      kondate: '#akX,#alX,#cClose,#catClose,#jobX,#moX,#moreX,#nClose,#pkX,#rClose,#rlClose,#sClose,#sgClose,#siClose,#slClose,#tClose,#tdClose,#vsClose,#wcClose,#wsClose,#xClose,#pmQc,.bkpx'
+    }[FACE] || '';
+    var P = 'html:not(.pc) .mtShP' + TN;
+    var css = '@keyframes mtShIn{from{transform:translateY(105%)}}@keyframes mtShBg{from{opacity:0}}@keyframes mtShBc{from{background-color:transparent}}' +
+      OPEN.split(',').map(function (s) { return 'html:not(.pc) ' + s; }).join(',') + '{animation:mtShIn .42s cubic-bezier(.32,.72,0,1)!important}' +
+      'html:not(.pc) dialog[open]:not(#big)::backdrop,html:not(.pc) .sheet-wrap:not([hidden]) > .sheet-bg,html:not(.pc) #sheet:not([hidden]) > .sheet-bg{animation:mtShBg .3s ease-out}' +
+      'html:not(.pc) .modal.on,html:not(.pc) .ov:not([hidden]){animation:mtShBc .3s ease-out}' +
+      P + '{border-top-left-radius:34px!important;border-top-right-radius:34px!important;padding-top:66px!important}' +
+      P + ' > .sheet-grip,' + P + ' > .grab{display:none!important}' +
+      '.mtShX{display:none}html:not(.pc) .mtShP > .mtShX' + TN + '{position:sticky;top:12px;z-index:30;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-width:0;min-height:0;margin:-54px 0 10px -6px;padding:0;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.1);box-shadow:0 2px 10px rgba(0,0,0,.12);color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+      'html:not(.pc) .mtShP > .mtShX' + TN + ':active{opacity:1!important;background:#fff!important}.mtShX svg{width:19px;height:19px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none;transition:opacity .25s}.mtShX.dn svg{opacity:.2;transition:opacity .12s}';
+    if (CLS) {
+      var L = CLS.split(','), IN = function (s) { return L.map(function (x) { return P + ' ' + s.replace(/@/g, x.trim()); }).join(','); };
+      css += IN('@') + '{display:none!important}' +
+        // 「閉じる」と並んでいた物は、空いた分を分け合う。「閉じる」だけの段は消す
+        IN(':is(div,footer,p,nav):has(> @):not(:has(> :not(button,a,@)))') + '{display:flex!important;gap:8px!important}' +
+        IN(':is(div,footer,p,nav):has(> @):not(:has(> :not(button,a,@))) > :not(@)') + '{flex:1 1 0!important;min-width:0!important}' +
+        IN(':is(div,footer,p,nav):has(> @):not(:has(> :not(@)))') + '{display:none!important}';
+    }
+    var st = document.createElement('style'); st.id = 'mtShCss'; st.textContent = css; document.head.appendChild(st);
+    var XSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    function leave(p) {
+      if (p.matches('dialog')) { var ev = new Event('cancel', { cancelable: true }); p.dispatchEvent(ev); if (!ev.defaultPrevented && p.open) p.close(); return; }
+      var bg = p.parentElement && p.parentElement.querySelector(':scope > .sheet-bg'), tgt = bg || p.parentElement; if (!tgt) return;
+      var ce = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 1, clientY: 1, view: window }); ce.mtOwn = true; tgt.dispatchEvent(ce);
+    }
+    function look() {
+      if (document.documentElement.classList.contains('pc')) return;
+      var H = window.innerHeight;
+      document.querySelectorAll(OPEN).forEach(function (p) {
+        var r = p.getBoundingClientRect(), ok = r.height > 0 && r.bottom >= H - 3 && (r.top >= 40 || r.bottom - r.height >= 40);
+        if (!ok) { p.classList.remove('mtShP'); return; }
+        p.classList.add('mtShP');
+        var x = p.firstElementChild; if (x && x.classList.contains('mtShX')) return;
+        var b = p.querySelector(':scope > .mtShX'); if (b) { p.insertBefore(b, p.firstChild); return; }
+        b = document.createElement('button'); b.type = 'button'; b.className = 'mtShX'; b.setAttribute('aria-label', '閉じる'); b.innerHTML = XSVG;
+        b.addEventListener('pointerdown', function () { b.classList.add('dn'); });
+        ['pointerup', 'pointercancel'].forEach(function (n) { b.addEventListener(n, function () { setTimeout(function () { b.classList.remove('dn'); }, 200); }); });
+        b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); leave(p); });
+        p.insertBefore(b, p.firstChild);
+      });
+    }
+    var lt = 0; function lookSoon() { if (!lt) lt = requestAnimationFrame(function () { lt = 0; look(); }); }
+    document.addEventListener('scroll', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('mtShP')) t.__mtY = t.scrollTop; }, true);
+    function shut(w, removed) {
+      if (document.documentElement.classList.contains('pc') || w.classList.contains('mtShC')) return;
+      var dlg = w.tagName === 'DIALOG', p = dlg ? w : w.querySelector(':scope > .sheet, :scope > .sheet-body');
+      if (!p || !p.classList.contains('mtShP')) return;
+      var c = w.cloneNode(true); c.classList.add('mtShC'); c.setAttribute('aria-hidden', 'true'); try { c.inert = true; } catch (e) { }
+      if (removed) { c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); }); }
+      c.removeAttribute('hidden'); if (c.classList.contains('modal')) c.classList.add('on');
+      c.style.pointerEvents = 'none'; c.style.zIndex = '2147482000';
+      var bk = null;
+      if (dlg) { c.setAttribute('open', ''); c.style.margin = getComputedStyle(w).margin; bk = document.createElement('div'); bk.className = 'mtShC'; bk.style.cssText = 'position:fixed;inset:0;z-index:2147481999;pointer-events:none;background:rgba(0,0,0,.3);transition:opacity .3s ease'; }
+      if (removed || !w.parentNode) document.body.appendChild(c); else w.parentNode.insertBefore(c, w.nextSibling);
+      if (bk) c.parentNode.insertBefore(bk, c);
+      var cp = dlg ? c : c.querySelector(':scope > .sheet, :scope > .sheet-body'); if (!cp) { c.remove(); if (bk) bk.remove(); return; }
+      cp.style.animation = 'none'; cp.scrollTop = p.__mtY || 0;
+      var cbg = dlg ? bk : c.querySelector(':scope > .sheet-bg');
+      void cp.offsetWidth;
+      cp.style.transition = 'transform .34s cubic-bezier(.32,.72,0,1)'; cp.style.transform = 'translateY(105%)';
+      if (cbg) { cbg.style.animation = 'none'; cbg.style.transition = 'opacity .3s ease'; cbg.style.opacity = '0'; }
+      else { c.style.animation = 'none'; c.style.transition = 'background-color .3s ease'; c.style.backgroundColor = 'transparent'; }
+      setTimeout(function () { c.remove(); if (bk) bk.remove(); }, 380);
+    }
+    try {
+      new MutationObserver(function (recs) {
+        recs.forEach(function (r) {
+          var el = r.target;
+          if (r.type === 'attributes' && el.nodeType === 1) {
+            if (r.attributeName === 'open' && el.tagName === 'DIALOG' && r.oldValue !== null && !el.open) shut(el);
+            else if (r.attributeName === 'hidden' && r.oldValue === null && el.hidden && el.matches('.sheet-wrap:not(.top),#sheet,.ov')) shut(el);
+            else if (r.attributeName === 'class' && el.classList.contains('modal') && /(^|\s)on(\s|$)/.test(r.oldValue || '') && !el.classList.contains('on')) shut(el);
+          } else if (r.type === 'childList') r.removedNodes.forEach(function (n) { if (n.nodeType === 1 && n.classList.contains('ov') && !n.hidden) shut(n, true); });
+        });
+        lookSoon();
+      }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'hidden', 'class'], attributeOldValue: true });
+    } catch (e) { }
+    look(); setTimeout(look, 450);
+  }
   function sheetSwipe() {
     if (FACE === 'kakeibo' || FACE === 'shomo') return;
     var P = null, y0 = 0, x0 = 0, dy = 0, t0 = 0, on = false, moved = false;
@@ -1749,7 +1836,7 @@
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
     if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:' + (LOOK ? '#f2f2f7' : '#000') + ';z-index:40;pointer-events:none'; document.body.appendChild(bd); }
-    place(); markLoading(); emojiWatch(); sheetSwipe();
+    place(); markLoading(); emojiWatch(); sheetSwipe(); try { sheetLook(); } catch (e) { }
     lookA();
     // 2026-12-12: 画面が少し変わるたびに place()（位置を測る＝描き直しを待たせる）をその場で呼んでいて重かった。1こまに1回にまとめる
     try { new MutationObserver(function () { placeSoon(); clearTimeout(loadT); loadT = setTimeout(markLoading, 120); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { }
