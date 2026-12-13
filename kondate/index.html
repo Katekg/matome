@@ -855,7 +855,7 @@ dl.kv dd { margin: 0; font-weight: 600; }
 #sbList .qf .qu { width: 4.4em; }
 #sbList .qf .qg { width: 3.4em; }
 /* 2026-12-01: 1品1行で細く（買う量・在庫の説明は、名前をタップした先に出す） */
-#sbList li.qrow { padding: 2px 0 6px; gap: 2px 6px; flex-wrap: wrap; }
+#sbList li.qrow { padding: 4px 0; gap: 2px 6px; flex-wrap: wrap; }   /* 2026-12-13: 上2px・下6pxで字が線の間より上にずれていたので、上下同じにする（本人の指摘） */
 #sbList .sbex { flex-basis: 100%; margin: 0 0 0 32px; width: auto; flex-wrap: nowrap; }
 #sbList li.qrow:not(:has(.bcck input:checked)) .sbex { display: none; }   /* 2026-12-09: 置き場所と期限は「買った」の印を付けた行にだけ出す（本人の決定） */
 #sbList .sbex select { width: auto; flex: none; padding: 3px 4px; font-size: .8rem; }
