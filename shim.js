@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v681';
+  var CACHE = 'matome-v682';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '681', updOff = false, updLast = 0, updNew = false;
+  var SVER = '682', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -901,7 +901,13 @@
     //   バーが画面の中身のすぐ下（途中の高さ）に出た。動きを外してから2コマ待って、バーと画面の見た目を元に戻す
     var done = false, end = function () { if (done) return; done = true; run(); try { if (mo) mo.disconnect(); } catch (e) { } try { W.remove(); } catch (e) { } try { a.cancel(); } catch (e) { } if (tok !== slideN) { undo.forEach(function (u) { if (u[1] == null) u[0].removeAttribute('style'); else u[0].setAttribute('style', u[1]); }); return; }
       requestAnimationFrame(function () { requestAnimationFrame(function () { undo.forEach(function (u) { if (u[1] == null) u[0].removeAttribute('style'); else u[0].setAttribute('style', u[1]); }); if (tok !== slideN) return; E.__mtKeep = null; E.setAttribute('style', keep); if (!keep) E.removeAttribute('style'); }); }); try { W.remove(); } catch (e) { } if (slideW === W) slideW = null; R.classList.remove('mtVT'); };
-    fin(a); setTimeout(end, 700);
+    // 2026-12-14（作品鑑賞帳・iPhoneの画面収録）: 次の画面を作る間（重い一覧など）は、画面が止まったまま動きの時計だけ進み、
+    //   できた時にはほぼすべり終わっていた（すべりが見えない）。止まっていた分だけ動きの時計を戻して、止まった所から続ける
+    var lastT = performance.now(), watch = function () { if (done) return; var now = performance.now(), gap = now - lastT; lastT = now;
+        if (gap > 50) try { var sh = gap - 16; [a, b].forEach(function (x) { if (x && x.currentTime != null) x.currentTime = Math.max(0, x.currentTime - sh); }); } catch (e) { }
+        requestAnimationFrame(watch); };
+    requestAnimationFrame(watch);
+    fin(a); setTimeout(end, 2500);
   }
   function navGo(d) { var ar = NAVC.arrow ? NAVC.arrow(navS.c == null ? NAVC.home : navS.c) : null; if (ar) { if (d < 0 ? ar.b : ar.f) ar.go(d); setTimeout(navPaint, 30); return; } var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
     slide(d, function () { navBusy = true; try { NAVC.set(k); } catch (e) { } navBusy = false; }); }
