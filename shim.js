@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v680';
+  var CACHE = 'matome-v681';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '680', updOff = false, updLast = 0, updNew = false;
+  var SVER = '681', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -876,8 +876,11 @@
     //   上のすきま（上の段と画面の間）も同じく塗る。塗らないと、暗くなる画面との間に横線の境目が見える（本人の指摘）。ぼかした影も上にはみ出して線に見えたので使わない
     var L = Math.max(0, Math.round(A ? r.left - aR.left : r.left)), T = Math.max(0, Math.round(A ? r.top - aR.top : r.top)), ext = '-' + L + 'px 0 0 0 #f2f2f7,0 -' + T + 'px 0 0 #f2f2f7,-' + L + 'px -' + T + 'px 0 0 #f2f2f7', sh0 = ext, sh1 = ext;
     var o = { duration: 380, easing: 'cubic-bezier(.25,.85,.3,1)', fill: 'both' }, a, b;
-    var kE = d > 0 ? [{ transform: 'translateX(100%)', boxShadow: sh0 }, { transform: 'none', boxShadow: sh1 }] : [{ transform: 'translateX(-30%)', boxShadow: ext }, { transform: 'none', boxShadow: ext }];
-    b = C.animate(d > 0 ? [{ transform: 'none' }, { transform: 'translateX(-30%)' }] : [{ transform: 'none', boxShadow: sh1 }, { transform: 'translateX(100%)', boxShadow: sh0 }], o);
+    // 2026-12-14: 影（左と上のすきまを塗るもの）は動かさない値なので、動きには入れず、見た目に直接付ける。動きに影を入れると、
+    //   iPhoneでは画面の動きが別の係（画面を描く係）に回らず、次の画面を作っている間カクついた。動きは横の位置だけにする
+    E.style.boxShadow = ext; if (d < 0) C.style.boxShadow = ext;
+    var kE = d > 0 ? [{ transform: 'translateX(100%)' }, { transform: 'none' }] : [{ transform: 'translateX(-30%)' }, { transform: 'none' }];
+    b = C.animate(d > 0 ? [{ transform: 'none' }, { transform: 'translateX(-30%)' }] : [{ transform: 'none' }, { transform: 'translateX(100%)' }], o);
     a = E.animate(kE, o);
     // 動きを付け直したときは、古い動きの「終わり」は無視する（無視しないと、その場で終わってしまった）
     var fin = function (x) { var g = function () { if (x === a) end(); }; x.finished.then(g, g); };
