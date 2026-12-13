@@ -1162,6 +1162,31 @@ html:not(.pc) #sheet #sheetBody.ms > .mtShX:not(#_a):not(#_b):not(#_c) { display
 .sheet-body.ms .mstb button { border: 0; background: none; font: inherit; font-size: .74rem; font-weight: 600; color: #1c1c1e; padding: 7px 14px; border-radius: 999px; display: grid; justify-items: center; gap: 1px; cursor: pointer; white-space: nowrap; }
 .sheet-body.ms .mstb button span { font-size: 1.15rem; line-height: 1.1; }
 .sheet-body.ms .mstb button:active { background: #e5e5ea; }
+/* 2026-12-13: 月のカレンダー（iPhoneの「カレンダー」の月の画面の形） */
+.ovl.mcov { padding: 0; background: #fff; overflow: hidden; }
+.mcal { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; color: #1c1c1e; }
+.mcal .mcbar { display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 4px; }
+.mcal .calacts button { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; color: #1c1c1e; border-radius: 50%; cursor: pointer; }
+.mcal .calacts button svg { width: 22px; height: 22px; }
+.mcal .calacts button[aria-pressed="true"] { background: #007aff; color: #fff; }
+.mcal .mchd { padding: 0 0 0; border-bottom: 1px solid #d1d1d6; }
+.mcal .mchd h2 { margin: 2px 0 6px 20px; font-size: 2.1rem; font-weight: 800; letter-spacing: .01em; }
+.mcal .mcwd { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: .66rem; font-weight: 600; padding-bottom: 3px; }
+.mcal .mcwd span:first-child, .mcal .mcwd span:last-child { color: #8e8e93; }
+.mcal .mcsc { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+.mcal .mcm { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.mcal .mcm .mcmt { grid-column: 1 / -1; margin: 0; padding-top: 18px; padding-bottom: 4px; font-size: 1.2rem; font-weight: 800; align-self: end; white-space: nowrap; }
+.mcal .mcm:first-child .mcmt { visibility: hidden; height: 0; padding: 0; }
+.mcal .mcd { min-height: 96px; border: 0; border-top: 1px solid #e5e5ea; background: none; padding: 6px 1px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; color: inherit; cursor: pointer; min-width: 0; }
+.mcal .mcd b { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; font-weight: 600; }
+.mcal .mcd.we b { color: #8e8e93; }
+.mcal .mcd.sel b { background: #1c1c1e; color: #fff; }
+.mcal .mcd.td b { background: #ff3b30; color: #fff; }
+.mcal .mcph { display: grid; gap: 2px; width: calc(100% - 6px); }
+.mcal .mcph i { display: block; height: 15px; border-radius: 5px; background-size: cover; background-position: center; }
+.mcal .mcnote { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); margin: 0 auto; width: max-content; max-width: 90%; padding: 6px 12px; border-radius: 12px; background: rgba(0, 0, 0, .72); color: #fff; font-size: .74rem; }
+.mcal .mcnote[hidden] { display: none; }
+.mcal .mctoday { position: absolute; left: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); padding: 0 22px !important; font-size: 1rem !important; font-weight: 600; cursor: pointer; }
 /* 使った食材の札 */
 .sheet-body.mosheet { max-height: 100%; align-content: start; }
 .mochips { --mz: 1; display: flex; flex-wrap: wrap; gap: calc(7px * var(--mz)); }
@@ -5531,26 +5556,41 @@ function openTool(id) {
 }
 
 // --- カレンダー（写真） ---
+// 2026-12-13: 月のカレンダーを、iPhoneの「カレンダー」の月の画面の形にする（本人の希望・画像）
+//   白い全画面。月が縦に続けてスクロールし、上に大きく「N月」。週ごとに横線、土日の数字は灰色、今日は赤い丸。
+//   料理の写真は、予定の札のように日付の下に小さく並べる（上から朝・昼・夜）。左上の「‹ 2026年」で閉じる、左下の「今日」で今月へ
 async function openCalendar(ym) {
   S.calView = S.calView || false;
-  const [y, mo] = ym.split("-").map(Number), first = `${ym}-01`, days = new Date(y, mo, 0).getDate(), last = `${ym}-${pad(days)}`, lead = new Date(y, mo - 1, 1).getDay();
-  const prev = mo === 1 ? `${y - 1}-12` : `${y}-${pad(mo - 1)}`, next = mo === 12 ? `${y + 1}-01` : `${y}-${pad(mo + 1)}`;
-  const cache = S.photoCache || (S.photoCache = {});
-  const drawCal = () => {
-    const ps = cache[ym] || [], ph = (d, m) => ps.find(p => p.date === d && p.meal === m);
-    const cell = d => { const thumbs = ["朝", "昼", "夜"].map(m => ph(d, m)); const any = thumbs.some(Boolean); const last = thumbs.map(Boolean).lastIndexOf(true); const rows = any ? thumbs.filter((t, i) => t || (d >= today() && i > last)) : []; return `<button class="calday${d === today() ? " today" : ""}" data-d="${d}"><b>${+d.slice(8)}</b>${rows.length ? `<span class="c3" style="grid-template-rows:repeat(${rows.length},1fr)">${rows.map(t => `<i${t ? ` style="background-image:url('${t.thumb}')"` : ` class="e"`}></i>`).join("")}</span>` : ""}</button>`; };
-    $("ovl").innerHTML = `<div class="calbox"><div class="calhead"><button class="nav" id="cPrev">‹</button><strong>${y}年${mo}月</strong><button class="nav" id="cNext">›</button></div>
-      <div class="calgrid">${"日月火水木金土".split("").map(w => `<span class="calwd">${w}</span>`).join("")}${"<span></span>".repeat(lead)}${[...Array(days)].map((_, i) => cell(`${ym}-${pad(i + 1)}`)).join("")}</div>
-      <p class="note">${S.calView ? "写真閲覧中: 日付をタップすると、その日の朝・昼・夜の写真を大きく表示します。" : "写真は上から朝・昼・夜。日付をタップすると、その日の献立を開きます。"}</p>
-      <div class="grid2"><button class="btn ${S.calView ? "" : "ghost"}" id="cView">📷 写真閲覧</button><button class="btn ghost" id="cClose">閉じる</button></div></div>`;
-    $("ovl").hidden = false;
-    $("cPrev").onclick = () => openCalendar(prev); $("cNext").onclick = () => openCalendar(next);
-    $("cClose").onclick = () => { $("ovl").hidden = true; };
-    $("cView").onclick = () => { S.calView = !S.calView; drawCal(); };
-    $("ovl").querySelectorAll(".calday").forEach(b => b.onclick = () => { const d = b.dataset.d; if (S.calView) { showDayPhotos(d, ps); return; } $("ovl").hidden = true; S.day = d; S.tab = "menu"; draw(); });
-  };
-  drawCal();
-  if (!cache[ym]) { try { cache[ym] = await run("getPhotos", first, last); drawCal(); } catch (e) {} }
+  const cache = S.photoCache || (S.photoCache = {}), ymAdd = (v, k) => { const [y, m] = v.split("-").map(Number), t = new Date(y, m - 1 + k, 1); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}`; };
+  const months = [...Array(19)].map((_, i) => ymAdd(ym, i - 9)), td = today();
+  const IC_L = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12 15 19.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const IC_C = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
+  const cellIn = d => { const ps = cache[d.slice(0, 7)] || [], t = ["朝", "昼", "夜"].map(m => ps.find(p => p.date === d && p.meal === m)).filter(Boolean);
+    return t.map(x => `<i style="background-image:url('${x.thumb}')"></i>`).join(""); };
+  const monthHtml = v => { const [y, mo] = v.split("-").map(Number), n = new Date(y, mo, 0).getDate(), lead = new Date(y, mo - 1, 1).getDay();
+    return `<section class="mcm" data-ym="${v}"><h3 class="mcmt" style="padding-left:calc(100% / 7 * ${lead} + 6px)">${mo}月</h3>${lead ? `<span class="mcpad" style="grid-column:span ${lead}"></span>` : ""}${[...Array(n)].map((_, k) => { const d = `${v}-${pad(k + 1)}`, w = (lead + k) % 7;
+      return `<button type="button" class="mcd${w === 0 || w === 6 ? " we" : ""}${d === td ? " td" : ""}${d === S.day ? " sel" : ""}" data-d="${d}"><b>${k + 1}</b><span class="mcph">${cellIn(d)}</span></button>`; }).join("")}</section>`; };
+  $("ovl").innerHTML = `<div class="mcal"><div class="mcbar"><button type="button" class="calpill calmon" id="cClose">${IC_L}<span id="mcYr">${ym.slice(0, 4)}年</span></button><span class="calpill calacts"><button type="button" id="cView" aria-label="写真を大きく見る" aria-pressed="${S.calView}">${IC_C}</button></span></div>
+    <div class="mchd"><h2 id="mcTl">${+ym.slice(5)}月</h2><div class="mcwd">${"日月火水木金土".split("").map(w => `<span>${w}</span>`).join("")}</div></div>
+    <div class="mcsc" id="mcSc">${months.map(monthHtml).join("")}</div>
+    <p class="mcnote" id="mcNote"${S.calView ? "" : " hidden"}>写真閲覧中: 日付をタップすると、その日の写真を大きく出します</p>
+    <button type="button" class="calpill mctoday" id="cToday">今日</button></div>`;
+  $("ovl").hidden = false; $("ovl").classList.add("mcov");
+  const sc = $("mcSc"), secOf = v => sc.querySelector(`.mcm[data-ym="${v}"]`);
+  const goTo = (v, smooth) => { const el = secOf(v), d1 = el && el.querySelector(".mcd"); if (el) sc.scrollTo({ top: (d1 || el).offsetTop - sc.offsetTop, behavior: smooth ? "smooth" : "auto" }); };
+  requestAnimationFrame(() => goTo(ym));
+  const close = () => { $("ovl").hidden = true; $("ovl").classList.remove("mcov"); };
+  $("cClose").onclick = close;
+  $("cToday").onclick = () => goTo(td.slice(0, 7), true);
+  $("cView").onclick = () => { S.calView = !S.calView; $("cView").setAttribute("aria-pressed", S.calView); $("mcNote").hidden = !S.calView; };
+  sc.onclick = e => { const b = e.target.closest(".mcd"); if (!b) return; const d = b.dataset.d; if (S.calView) { showDayPhotos(d, cache[d.slice(0, 7)] || []); return; } close(); S.day = d; S.tab = "menu"; draw(); };
+  // 上の大きな「N月」と年は、いま見ている月に合わせる
+  const cur = () => { const top = sc.scrollTop + 60; let v = months[0]; sc.querySelectorAll(".mcm").forEach(m => { if (m.offsetTop - sc.offsetTop <= top) v = m.dataset.ym; }); return v; };
+  const load = async v => { if (cache[v] !== undefined) return; cache[v] = null; const [y, mo] = v.split("-").map(Number);
+    try { cache[v] = await run("getPhotos", `${v}-01`, `${v}-${pad(new Date(y, mo, 0).getDate())}`); } catch (e) { cache[v] = undefined; return; }
+    const el = secOf(v); if (el) el.querySelectorAll(".mcd").forEach(b => { b.querySelector(".mcph").innerHTML = cellIn(b.dataset.d); }); };
+  let tk = 0; sc.onscroll = () => { if (tk) return; tk = requestAnimationFrame(() => { tk = 0; const v = cur(); $("mcTl").textContent = `${+v.slice(5)}月`; $("mcYr").textContent = `${v.slice(0, 4)}年`; [ymAdd(v, -1), v, ymAdd(v, 1)].forEach(load); }); };
+  [ymAdd(ym, -1), ym, ymAdd(ym, 1)].forEach(load);
 }
 function showDayPhotos(d, ps) {
   const v = $("phv"), ph = m => ps.find(p => p.date === d && p.meal === m);
