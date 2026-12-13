@@ -778,7 +778,7 @@ $('dq').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposin
 $('dq').addEventListener('blur',function(){setTimeout(function(){if(!dquery.trim()&&document.activeElement!==$('dq'))dEnd()},80)});
 
 /* 記事画面のスワイプ（2026-12-12・iPhoneのメールに合わせる）：
-   ・左はし（30px）から右へ＝一覧に戻る（関連記事から来たときは元の記事へ）
+   ・左はし（30px）から右へ＝一覧に戻る … 2026-12-14 から shim.js が受ける（ここでは何もしない）
    ・右はし（30px）から左へ＝次の記事へ
    ・真ん中を押したまま右へ＝開封／未開封、左へ＝フラグ（横に丸い印が出て、90px 引くと青・オレンジに塗られ、離すと切り替わる） */
 (function(){
@@ -789,7 +789,7 @@ $('dq').addEventListener('blur',function(){setTimeout(function(){if(!dquery.trim
   function pg(){return $('pg')}
   function W(){return document.body.clientWidth||window.innerWidth}
   function hide(){L.style.opacity=R.style.opacity='0';L.classList.remove('go');R.classList.remove('go')}
-  el.addEventListener('touchstart',function(e){if(busy||e.touches.length>1)return;var s=window.getSelection();if(s&&s.toString())return;sx=TP(e).x;sy=TP(e).y;dx=0;mode='';side=0;zone=sx<EDGE?'L':sx>W()-EDGE?'R':'M'},{passive:true});
+  el.addEventListener('touchstart',function(e){if(busy||e.touches.length>1)return;var s=window.getSelection();if(s&&s.toString())return;sx=TP(e).x;sy=TP(e).y;dx=0;mode='';side=0;zone=sx<EDGE?'L':sx>W()-EDGE?'R':'M';if(zone==='L')mode='v'},{passive:true});   /* 2026-12-14 全アプリの決まり：左はしから右への「戻る」は shim.js が受ける。ここでは何もしない */
   el.addEventListener('touchmove',function(e){
     if(busy||mode==='v'||!curId)return;var x=TP(e).x-sx,y=TP(e).y-sy;
     if(!mode){if(Math.abs(x)>12&&Math.abs(x)>Math.abs(y)*1.4)mode='h';else if(Math.abs(y)>10){mode='v';return}else return;
