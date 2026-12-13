@@ -175,7 +175,10 @@ dialog h2{font-size:14px;margin-bottom:8px;display:flex;justify-content:space-be
 #big{background:#000;padding:0;max-height:100dvh;height:100dvh;border-radius:0;display:none;place-items:center}
 #big[open]{display:grid}
 #big img{max-width:100%;max-height:100dvh}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:#2c2b3a;color:#fff;padding:8px 16px;border-radius:99px;font-size:13px;z-index:99;max-width:calc(100% - 32px)}
+/* 2026-12-13（アプリどうしでそろえる）：小さい知らせは、下のボタンのすぐ上に黒っぽい丸い札で約3秒（「元に戻す」付きは6秒） */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(8px,env(safe-area-inset-bottom,0px) - 16px) + 62px);background:rgba(28,28,30,.92);color:#fff;font-weight:600;font-size:15px;line-height:1.35;padding:12px 18px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.22);z-index:99;max-width:calc(100% - 32px);width:max-content;box-sizing:border-box;display:flex;align-items:center;gap:14px}#toast[hidden]{display:none}
+#toast .tu{flex:none;border:0;background:none;padding:0 2px;margin:-12px 0;min-height:44px;font:inherit;font-weight:700;color:#4da3ff}
+html.pc #toast{bottom:24px}
 #toast[hidden]{display:none}
 .note{font-size:11.5px;color:var(--sub)}
 a{color:var(--sat)}
@@ -252,7 +255,12 @@ function relLabel(n) { return n === 0 ? '今日' : n === 1 ? '昨日' : n + '日
 function md(s) { var d = dOf(s); return (d.getMonth() + 1) + '/' + d.getDate(); }
 function stars(n) { n = +n || 0; return n ? '★'.repeat(n) : ''; }
 function photosOf(r) { try { return r.photos ? JSON.parse(r.photos) : []; } catch (e) { return []; } }
-function toast(m) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2600); }
+// 小さい知らせ。btn と fn を渡すと「元に戻す」などのボタンが付き、少し長く出る。end は、消えるまで押されなかったときに呼ぶ
+function toastFlush() { var f = toast.end; toast.end = null; if (f) f(); }
+function toast(m, btn, fn, end) { toastFlush(); var t = $('toast'); t.textContent = m; toast.end = end || null;
+  if (btn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'tu'; b.textContent = btn; b.onclick = function () { toast.end = null; clearTimeout(toast.t); t.hidden = true; fn(); }; t.appendChild(b); }
+  t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; toastFlush(); }, btn ? 6000 : 3000); }
+addEventListener('pagehide', toastFlush); document.addEventListener('visibilitychange', function () { if (document.hidden) toastFlush(); });   // アプリを閉じる前に、待たせていた分を送る
 
 // ---- 通信 ----
 function key() { return ls.get('hibiKey', ''); }
@@ -476,7 +484,9 @@ $('ed').addEventListener('click', function (ev) {
   else if (d.tag) { var cur = (E.tags || '').split(/[、,]/).map(function (x) { return x.trim(); }).filter(Boolean), i = cur.indexOf(d.tag); if (i >= 0) cur.splice(i, 1); else cur.push(d.tag); E.tags = cur.join('、'); drawEd(); }
   else if (d.rm) { var ps = photosOf(E); ps.splice(+d.rm, 1); E.photos = ps.length ? JSON.stringify(ps) : ''; drawEd(); }
   else if (d.a === 'close') $('ed').close();
-  else if (d.a === 'del') { if (b.dataset.sure) { var id = E.id; $('ed').close(); delRec(id); toast('消しました'); } else { b.dataset.sure = 1; b.textContent = 'もう一度押すと消えます'; } }
+  // 2026-12-13（そろえる）：2回押させずにすぐ消し、「元に戻す」を出す。押されなかったら、サーバーにも消したことを送る
+  else if (d.a === 'del') { var id = E.id, keep = S.list.slice(); $('ed').close(); S.list = S.list.filter(function (x) { return x.id !== id; }); render();
+    toast('消しました', '元に戻す', function () { S.list = keep; render(); }, function () { delRec(id); }); }
   else if (d.a === 'nopin') { E.lat = ''; E.lng = ''; drawEd(); }
   else if (d.a === 'here') {
     if (!navigator.geolocation) return toast('この端末では現在地を使えません');

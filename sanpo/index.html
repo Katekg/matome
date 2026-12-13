@@ -70,8 +70,8 @@ html.pc body.playing main{padding-bottom:96px}
 .ml{position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ml .un{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;font-weight:700}
 .ml .un button{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:88px;color:#fff;font-size:12.5px;font-weight:700}
-.ml .un .r{left:0}.ml .un .s{left:88px;background:#5856d6}.ml .un .l{right:0}.ml .un svg{width:25px;height:25px}
-.ml.gr .un{background:var(--acc)}.ml.gl .un{background:#ff3b30}#arch .ml.gl .un{background:#5856d6}.ml.gr .un .l,.ml.gl .un .r,.ml.gl .un .s{visibility:hidden}.ml:not(.gr):not(.gl) .un{display:none}.ml.full .un .s{display:none}
+.ml .un .r{left:0}.ml .un .s{left:88px;background:#8e8e93}.ml .un .l{right:0}.ml .un svg{width:25px;height:25px}
+.ml.gr .un{background:var(--acc)}.ml.gl .un{background:#ff3b30}#arch .ml.gl .un{background:#8e8e93}.ml.gr .un .l,.ml.gl .un .r,.ml.gl .un .s{visibility:hidden}.ml:not(.gr):not(.gl) .un{display:none}.ml.full .un .s{display:none}
 .ml .fr{position:relative;display:flex;gap:11px;background:var(--surface,#fff);padding:11px 12px 11px 0;width:100%;text-align:left;cursor:pointer}
 .ml.bk .fr{transition:transform .26s cubic-bezier(.25,.9,.3,1)}
 .ml.out{transition:height .22s ease,opacity .22s ease}
@@ -157,15 +157,16 @@ html.pc:not(.mt-rail) #pl{left:0!important}
 .setrow select{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .foot{display:flex;gap:8px;margin-top:14px}
 .foot .btn{flex:1;padding:12px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 24px + var(--tup,0px));z-index:80;background:#23281f;color:#fff;font-size:13px;padding:8px 14px;border-radius:14px;max-width:86%;text-align:center}
-#toast .tu{margin-left:10px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13px}
+/* 2026-12-13（アプリどうしでそろえる）：小さい知らせは、下のボタンのすぐ上に黒っぽい丸い札で約3秒（「元に戻す」付きは6秒） */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(8px,env(safe-area-inset-bottom,0px) - 16px) + 62px);z-index:80;background:rgba(28,28,30,.92);color:#fff;font-weight:600;font-size:15px;line-height:1.35;padding:12px 18px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.22);max-width:calc(100% - 32px);width:max-content;box-sizing:border-box;text-align:center}
+#toast .tu{margin:-12px 0 -12px 14px;min-height:44px;padding:0 2px;border:0;background:none;color:#4da3ff;font-weight:700;font-size:15px}
 /* パソコン版 */
 html.pc main,html.pc header{max-width:980px;margin-left:auto;margin-right:auto}
 html.pc #box,html.pc #shows,html.pc #find,html.pc .inbox{max-width:760px;margin:0 auto}
 html.pc .ov{align-items:center}
 html.pc .sheet{border-radius:24px;max-height:86%}
 body.playing{--tup:50px}
-html.pc #toast{bottom:calc(30px + var(--tup,0px))}
+html.pc #toast{bottom:24px}
 body.npo #toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto}   /* 再生の画面が開いている間は、ボタンに重ならないよう上に出す */
 html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 散歩のルート */
@@ -182,7 +183,7 @@ html.pc body.rt.playing main{padding-bottom:88px}
 #map{position:absolute;inset:0;z-index:0}
 .mapb{position:absolute;right:8px;z-index:2;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--ink);font-size:17px;font-weight:700;display:grid;place-items:center;box-shadow:0 1px 5px rgba(0,0,0,.3)}
 .mapb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
-#rtHelp{top:8px}#rtPos{bottom:30px}#rtPos[aria-pressed="true"]{background:#1a73e8;color:#fff}
+#rtHelp{top:8px}#rtPos{bottom:30px}#rtPos[aria-pressed="true"]{background:#007aff;color:#fff}
 .rtRow{display:flex;gap:6px;margin-bottom:8px}.rtRow #rtShape{flex:1.5;margin:0}.rtRow .btn{flex:1;padding:9px 4px;white-space:nowrap}
 #rtMsg:empty{display:none}
 .how{margin:8px 0 10px;padding-left:20px;font-size:13.5px}.how li{margin-bottom:7px}
@@ -335,22 +336,24 @@ function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+// 2026-12-13（そろえる）：英語のエラーはそのまま出さず、「何が起きたか＋どうすればいいか」を日本語で
+function jpErr(m) { m = String(m || ''); if (/[ぁ-んァ-ヶ一-龯]/.test(m)) return m; return navigator.onLine === false ? '電波がありません。電波のあるところで、もう一度押してください' : 'うまくいきませんでした。少し待ってから、もう一度押してください'; }
 function api(fn, args) {
   return M.post(APP, fn, args || []).then(function (j) {
     if (j && j.ok) return j.r;
-    throw new Error(j && j.error === 'key' ? '合言葉を確かめられませんでした。上のタブを長押しして「合言葉」から入れ直してください' : (j && j.error) || '通信に失敗しました');
-  });
+    throw new Error(j && j.error === 'key' ? '合言葉を確かめられませんでした。上のタブを長押しして「合言葉」から入れ直してください' : jpErr(j && j.error));
+  }, function (e) { throw new Error(jpErr(e && e.message)); });
 }
 var toastT = 0;
 var toastEnd = null;   // 「元に戻す」つきの知らせが消えるときにやること（サーバーへ送るのを、それまで待たせている）
 function toastFlush() { var f = toastEnd; toastEnd = null; if (f) f(); }
-function toast(t) { toastFlush(); var x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { x.hidden = true; }, 3200); }
+function toast(t) { toastFlush(); var x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { x.hidden = true; }, 3000); }
 // 2026-12-11: 試しに押した「興味なし」「＋ 登録」を戻せなかったので、押した直後の知らせに「元に戻す」を付ける。end は、戻さずに消えたときにやること
 function toastUndo(t, label, undo, end) {
   toastFlush(); var x = $('toast'); x.innerHTML = esc(t) + '<button class="tu">' + esc(label) + '</button>'; x.hidden = false; clearTimeout(toastT);
   toastEnd = end || null;
   x.querySelector('.tu').onclick = function () { toastEnd = null; clearTimeout(toastT); x.hidden = true; undo(); };
-  toastT = setTimeout(function () { x.hidden = true; toastFlush(); }, 7000);
+  toastT = setTimeout(function () { x.hidden = true; toastFlush(); }, 6000);
 }
 addEventListener('pagehide', toastFlush); document.addEventListener('visibilitychange', function () { if (document.hidden) toastFlush(); });   // アプリを閉じる前に、待たせていた分を送る
 function mins(sec) { return sec ? Math.max(1, Math.round(sec / 60)) + '分' : ''; }
@@ -411,7 +414,7 @@ function load() {
 function refresh(auto, all) {   // まだ聞いていない回は残し、足りない分だけ集める。all なら全部入れ替える
   if (busyRefresh) return Promise.resolve(); busyRefresh = true; paintHeads(); var n0 = fresh('ep').length;
   return commit('ep').then(function () { return api('refresh', [all === true]); }).then(function (d) { busyRefresh = false; cleanUp('ep'); setData(d); var n = fresh('ep').length - n0; if (!auto) toast(all ? '全部入れ替えました' : n > 0 ? n + '本、新しく入りました' : '新しい回はありませんでした'); },
-    function (e) { busyRefresh = false; paintHeads(); if (!auto) toast('集められませんでした：' + e.message); });
+    function (e) { busyRefresh = false; paintHeads(); if (!auto) toast('集められませんでした。' + e.message); });
 }
 function ytBuild(all) {
   if (busyYt) return Promise.resolve(); busyYt = true; paintHeads(); var n0 = fresh('yt').length;
@@ -715,7 +718,7 @@ document.addEventListener('change', function (e) {
     if (!d.subs.length && !d.hist.length) return toast('このファイルからは読み取れませんでした（登録チャンネル.csv か watch-history を選んでください）');
     toast('好みを読み込んでいます…');
     api('ytTakeout', [d]).then(function (r) { D.yt = r.yt; D.prefs = r.prefs; lsSet('data', D); paint(); toast('登録 ' + r.subs + '・履歴 ' + r.hist + ' チャンネルを読み込みました。' + raisedMsg(r)); },
-      function (x) { toast('読み込めませんでした：' + x.message); });
+      function (x) { toast('読み込めませんでした。' + x.message); });
   });
 });
 function epById(id) { var x = null; D.eps.forEach(function (e) { if (e.id === id) x = e; }); return x; }
@@ -836,7 +839,7 @@ $('rtPos').onclick = function () {
   $('rtPos').setAttribute('aria-pressed', 'true'); $('rtPos').setAttribute('aria-label', '今いる場所を消す'); var first = true;
   RT.watch = navigator.geolocation.watchPosition(function (p) {
     var ll = [p.coords.latitude, p.coords.longitude];
-    if (!RT.me) { RT.acc = L.circle(ll, { radius: p.coords.accuracy || 20, color: '#1a73e8', weight: 1, fillOpacity: .1 }).addTo(RT.map); RT.me = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(RT.map); }
+    if (!RT.me) { RT.acc = L.circle(ll, { radius: p.coords.accuracy || 20, color: '#007aff', weight: 1, fillOpacity: .1 }).addTo(RT.map); RT.me = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 3, fillColor: '#007aff', fillOpacity: 1 }).addTo(RT.map); }
     else { RT.me.setLatLng(ll); RT.acc.setLatLng(ll).setRadius(p.coords.accuracy || 20); }
     if (first) { first = false; if (!RT.map.getBounds().contains(ll)) RT.map.panTo(ll); }
   }, function (e) { stopPos(); posErr(e); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
@@ -870,9 +873,12 @@ function epSub(ep) {
 }
 $('subs').addEventListener('click', function (e) {
   var b = e.target.closest('[data-unsub]'); if (!b) return;
-  if (!confirm('「次も聞く」から外しますか？')) return;
-  var id = b.dataset.unsub;
-  api('unsubscribe', [id]).then(function () { D.shows = D.shows.filter(function (s) { return s.id !== id; }); lsSet('data', D); paint(); }, function (x) { toast(x.message); });
+  // 2026-12-13（そろえる）：確かめずに外し、「元に戻す」を出す。押されなかったら、サーバーにも外したことを送る
+  var id = b.dataset.unsub, keep = D.shows.slice();
+  D.shows = D.shows.filter(function (s) { return s.id !== id; }); paint();
+  toastUndo('「次も聞く」から外しました', '元に戻す', function () { D.shows = keep; paint(); }, function () {
+    api('unsubscribe', [id]).then(function () { lsSet('data', D); }, function (x) { D.shows = keep; paint(); toast(x.message); });
+  });
 });
 var foundList = [];
 $('findForm').onsubmit = function (e) {
@@ -1027,7 +1033,7 @@ function editFields(ans, style) {
     else if (b.dataset.x === 'cancel') closeOv();
     else if (b.dataset.x === 'save') api('saveDiag', [{ fields: st, style: style }]).then(function (r) {
       D.prefs = r.prefs; D.settings = r.settings; lsSet('data', D); closeOv(true); paint(); toast('好みを保存しました。一覧を作り直します'); refresh(true);
-    }, function (x) { toast('保存できませんでした：' + x.message); });
+    }, function (x) { toast('保存できませんでした。' + x.message); });
   });
 }
 // ---- ぜんぶの検索 ----
@@ -1087,7 +1093,7 @@ var I_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 
 function sHist() {
   if (!SHL.length) { sSel = false; $('sres').innerHTML = '<p class="sempty">番組・動画・ニュースの名前やことばを入れてください</p>'; return; }
   $('sres').innerHTML = '<div class="shd"><button type="button" id="sSelB">' + (sSel ? '完了' : '選択') + '</button></div><div class="shl' + (sSel ? ' sel' : '') + '">' +
-    SHL.map(function (q, i) { return '<div class="sh">' + (sSel ? '' : '<button type="button" class="shsw" data-i="' + i + '">削除</button>') + '<button type="button" class="shq" data-i="' + i + '">' + I_CLOCK + '<span>' + esc(q) + '</span></button>' + (sSel ? '<button type="button" class="shdel" data-i="' + i + '" aria-label="この履歴を消す">消す</button>' : '') + '</div>'; }).join('') + '</div>' +
+    SHL.map(function (q, i) { return '<div class="sh">' + (sSel ? '' : '<button type="button" class="shsw" data-i="' + i + '">消す</button>') + '<button type="button" class="shq" data-i="' + i + '">' + I_CLOCK + '<span>' + esc(q) + '</span></button>' + (sSel ? '<button type="button" class="shdel" data-i="' + i + '" aria-label="この履歴を消す">消す</button>' : '') + '</div>'; }).join('') + '</div>' +
     (sSel ? '<button type="button" id="sAllDel">履歴をすべて消す</button>' : '');
 }
 $('sres').addEventListener('click', function (e) {
@@ -1166,7 +1172,7 @@ $('gear').onclick = function () {
     else if (b.dataset.x === 'watch') { if (dirty && !confirm('変えた設定は、まだ保存していません。このまま進みますか？')) return; openWatch(); }
     else api('saveSettings', [{ explore: $('sEx').value, minMin: Number($('sMin').value), maxMin: Number($('sMax').value), size: Number($('sSize').value) }]).then(function (r) {
       D.settings = r; lsSet('data', D); closeOv(true); toast('保存しました。次に集め直すときから変わります');
-    }, function (x) { toast('保存できませんでした：' + x.message); });
+    }, function (x) { toast('保存できませんでした。' + x.message); });
   });
 };
 
