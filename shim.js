@@ -31,7 +31,7 @@
       // 2026-12-13（本人の希望・Safariのタブの切り替えの動画）: 前のアプリの画面を上に重ねたまま0.3秒でうすくし、下で新しいアプリの画面が出てくる（白い間をはさまない）
       + '@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.3s}::view-transition-old(root){z-index:1;mix-blend-mode:normal;animation:mtVOut .3s cubic-bezier(.4,0,.6,1) both}::view-transition-new(root){mix-blend-mode:normal;animation:none}@keyframes mtVOut{from{opacity:1}to{opacity:0}}'
       // 上のアプリのタブは、移る間もふわっと消えずに、そのまま残す（2026-12-12 本人の希望）
-      + 'html:not(.pc) #mtTop{view-transition-name:mt-top}::view-transition-old(mt-top),::view-transition-new(mt-top){animation:none}::view-transition-old(mt-top){display:none}'; hd.appendChild(fst);
+      + 'html:not(.mtVT)::view-transition-old(mt-nav),html:not(.mtVT)::view-transition-new(mt-nav){animation:none}html:not(.mtVT)::view-transition-old(mt-nav){display:none}' + 'html:not(.pc) #mtTop{view-transition-name:mt-top}::view-transition-old(mt-top),::view-transition-new(mt-top){animation:none}::view-transition-old(mt-top){display:none}'; hd.appendChild(fst);
   } catch (e) { }
   // ---- 細い画面ではパソコン版を効かせない（入口と全アプリ共通・2026-12-08）----
   // iPhone でパソコン版の印を押してしまうと、横に並べる作りが入りきらず、字や枠が重なっていた。
@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v627';
+  var CACHE = 'matome-v628';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '627', updOff = false, updLast = 0, updNew = false;
+  var SVER = '628', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -733,7 +733,7 @@
       sel: '#app .hub [data-go],#app [data-hub]', key: function (el) { return el.hasAttribute('data-hub') ? 'hub' : (el.dataset.go || null); }, el: 'main#app',
       dirOf: function (el) { return el.hasAttribute('data-hub') ? -1 : 1; },
       glyph: '#fabs #fabS,#fabs #fabA,#fabs #reb,#fabs #fabM,.calacts button', hide: '.backb[data-hub],.stkTop .h2row h2,h1.bigt,.ntitle,#moreBtn', acts: true,
-      room: 'main#app{margin-top:calc(76px - env(safe-area-inset-top,0px))}.stkTop{top:@B}' },
+      room: 'main#app{margin-top:76px}.stkTop{top:@B}' },
     squat: { home: 'list', get: function () { return document.documentElement.classList.contains('indet') ? (snCur ? 'a:' + snCur : 'art') : 'list'; },
       set: function (k) { if (k === 'list') { history.back(); return; } if (k.indexOf('a:') !== 0) return; var L = document.getElementById('list'); if (!L) return;
         var rw = document.createElement('div'); rw.className = 'row'; rw.hidden = true; rw.dataset.id = k.slice(2); L.appendChild(rw); snCur = k.slice(2); rw.click(); if (rw.isConnected) rw.remove(); },
@@ -758,7 +758,7 @@
     squat: CIRC('#qbar', '.cir', '.qp'),
     sanpo: CIRC('#fab', '.cir', '', 'r'),
     shomo: '#cdock{left:@X;right:@X;bottom:@Q;height:@H}#cdock .cds,#cdock .cda{width:@H;height:@H}#cdock .cds svg{width:25px;height:25px}#cdock .cda svg{width:28px;height:28px}#cdock .cdw{height:@H;padding:4px}#cdock .cdw button{height:44px;min-width:44px}#cdock nav{height:@H}',
-    kondate: '.calbar{height:@H;margin:3px -6px 0}.calbar .calpill{height:@H}.calbar .calacts button{height:@H;width:50px}#fabs{left:@X;bottom:@Q;padding:4px}#fabs .fab,#fabs .fab2{height:44px;width:56px}#fabs .fabtoday{width:66px}#fabs svg{width:25px;height:25px}#tabs{right:@X;bottom:@Q;padding:4px}#tabs button{height:44px;min-height:44px;min-width:60px}',
+    kondate: '.calbar{height:@H;margin:10px -6px 0}.calbar .calpill{height:@H}.calbar .calacts button{height:@H;width:50px}#fabs{left:@X;bottom:@Q;padding:4px}#fabs .fab,#fabs .fab2{height:44px;width:56px}#fabs .fabtoday{width:66px}#fabs svg{width:25px;height:25px}#tabs{right:@X;bottom:@Q;padding:4px}#tabs button{height:44px;min-height:44px;min-width:60px}',
     // 家計予算帳（2026-12-13 本人の希望）: 右下はトップ・ライフ（献立買物帳の献立・台所と同じ形）、左下は「今月」と「！」。月の ‹ › は上の段の ‹ › で兼ねる。「実績・予算」は月の枠の外に月と同じくらいの字で
     kakeibo: 'nav.tabs.bottom{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;left:auto;right:@X;width:auto;max-width:none;transform:none;bottom:@Q;padding:4px;height:@H;box-sizing:border-box;grid-template-columns:repeat(2,62px);gap:0}nav.tabs.bottom::before{left:0;right:0;top:0;bottom:0;border-radius:999px}nav.tabs.bottom button{height:44px;min-height:44px;width:62px;padding:2px 0;border-radius:999px}' +
       '#kfabs{position:fixed;left:@X;bottom:@Q;z-index:9;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16)}#kfabs[hidden],#kfabs [hidden]{display:none}' +
@@ -1842,18 +1842,25 @@
     new MutationObserver(function (ms) { cb(ms); }).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
   }
   function fadeIn() {
-    var R = document.documentElement, HID = 'body > :not(#mtTop):not(#mtNav):not(#mtBand):not(#topband)';
+    // 2026-12-13（本人の希望）: 上と下のボタン（上のアプリの一覧・‹ › の段・下のボタン）は先に出し、中身だけを後からふわっと出す。
+    //   中身の上に地と同じ色の幕（#mtVeil）をかぶせ、そろったら幕をうすくして消す。前に出ている物（固定のボタンなど）は幕より上なので、すぐ見える
+    var R = document.documentElement;
     var st = document.createElement('style'); st.id = 'mtFadeCss';
-    st.textContent = 'html.mtFade #mtSpin{display:none!important}html.mtFade ' + HID + '{opacity:0!important}html.mtIn ' + HID + '{transition:opacity .2s ease-out!important}';
+    st.textContent = 'html.mtFade #mtSpin{display:none!important}' +
+      '#mtVeil{position:fixed;left:0;right:0;top:0;bottom:0;z-index:1;pointer-events:none;transition:opacity .2s ease-out}' +
+      'html.mtFade .calbar' + TN + '{z-index:3!important}';
     document.head.appendChild(st); R.classList.add('mtFade');
-    var t0 = Date.now(), last = Date.now(), done = false, mo = null, readyAt = 0;
+    var bg = '#f2f2f7';
+    try { var cs = getComputedStyle(document.body).backgroundColor; if (cs && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs)) bg = cs; else { cs = getComputedStyle(R).backgroundColor; if (cs && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs)) bg = cs; } } catch (e) { }
+    var veil = document.createElement('div'); veil.id = 'mtVeil'; veil.setAttribute('aria-hidden', 'true'); veil.style.background = bg; document.body.appendChild(veil);
+    var t0 = Date.now(), last = Date.now(), done = false, mo = null;
     function show() { if (done) return; done = true; try { mo && mo.disconnect(); } catch (e) { }
-      R.classList.add('mtIn'); requestAnimationFrame(function () { R.classList.remove('mtFade'); setTimeout(function () { R.classList.remove('mtIn'); }, 300); }); }
+      R.classList.remove('mtFade'); veil.style.opacity = '0'; setTimeout(function () { veil.remove(); }, 260); }
     setTimeout(show, 5000);
     try { mo = new MutationObserver(function () { last = Date.now(); }); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { }
     (function tick() { if (done) return; var now = Date.now();
       var loading = document.querySelector('.mt-loading,.mt-loading-full,#mtSpin');
-      var txt = 0; try { var k = document.body.children; for (var i = 0; i < k.length && txt < 10; i++) if (k[i].id !== 'mtTop' && !/^mt/.test(k[i].id || '')) txt += (k[i].textContent || '').trim().length; } catch (e) { }
+      var txt = 0; try { var k = document.body.children; for (var i = 0; i < k.length && txt < 10; i++) if (!/^mt/.test(k[i].id || '')) txt += (k[i].textContent || '').trim().length; } catch (e) { }
       var ready = !loading && txt >= 10 && now - last >= 40;   // 画像は待たない（あとから出てよい・2026-12-13 本人）
       if (ready || now - t0 > 4000) show(); else setTimeout(tick, 20); })();
   }
