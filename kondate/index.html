@@ -1083,6 +1083,27 @@ html.pc .ovl, html.pc .cook { padding-left: max(14px, calc(50% - 400px)); paddin
 .cprep .pck3 .pc.pin > small { color: var(--muted); font-weight: 400; font-size: .8rem; }
 .cook .brow .bt { font-size: 1.14em; line-height: 1.38; }
 .cook .brow:not(.note) { min-height: 50px; padding-top: 7px; padding-bottom: 7px; }
+/* 2026-12-13: 調理モードの見た目だけ、iPhoneの「マップ」の枠・字の並び・ボタンに寄せる（本人の希望。手順の一覧の形と明るい色はそのまま）
+   上: 太い題＋右に灰色の丸いボタン（元の画像・閉じる）／ 材料・手順・タイマー: 白い浮いたカード（大きい角の丸み・薄い影）／ 料理の札: 丸い角のカード */
+.cook:not(#_) { background: #f2f2f7; }
+.cook .chead { align-items: center; padding: 2px 0 4px; }
+.cook .chead b { font-size: 1.22rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; color: #1c1c1e; -webkit-line-clamp: 2; }
+.cook .chead .chbtns, .cook:not(.prep) .chead .chbtns { flex-direction: row; gap: 8px; align-items: center; }
+.cook .chead .chbtns .btn.mpb:not(#_) { width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: #e3e3e8; color: #6e6e73; -webkit-text-fill-color: currentColor; display: grid; place-items: center; box-shadow: none; }
+.cook .chead .chbtns .btn.mpb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cook .cprog { height: 5px; background: #e3e3e8; border-radius: 3px; margin: 0 4px; }
+.cook .cings:not(#_), .cook.multi .cings:not(#_) { background: #fff; border-radius: 26px; padding: 12px 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, .06); }
+.cook .cih { font-size: .78rem; color: #8e8e93; letter-spacing: .02em; }
+.cook .cstep.blist { background: #fff; border-radius: 26px; padding: 6px 8px; box-shadow: 0 2px 12px rgba(0, 0, 0, .06); gap: 0; }
+.cook .brow { background: transparent; border: 0; border-radius: 0; border-top: 1px solid #e5e5ea; padding: 9px 6px 9px 0; }
+.cook .brow:first-child, .cook .bfin + .brow { border-top: 0; }
+.cook .brow.done { border-style: solid; }
+.cook .brow.note { border-top: 0; }
+.cook .bfin { border-radius: 20px; margin-bottom: 4px; }
+.cook .ctbar:not(#_) { background: #fff; border: 0; border-radius: 26px; padding: 8px 10px 8px 16px; box-shadow: 0 4px 18px rgba(0, 0, 0, .10); }
+.cook .ctbar.ring:not(#_), .cook .ctbar.done:not(#_) { box-shadow: 0 0 0 2.5px var(--alert), 0 4px 18px rgba(0, 0, 0, .10); }
+.cook .btab { border-radius: 20px; box-shadow: 0 1px 6px rgba(0, 0, 0, .06); }
+.cook.prep .cprep { background: #fff; border-radius: 26px; box-shadow: 0 2px 12px rgba(0, 0, 0, .06); }
 /* 材料の確認は、マップの「経路」のような明るい浮いたカードにし、「在庫から引いて手順へ」は緑の大きいボタンに */
 .cook.prep { background: #e5e5ea; }
 .cook.prep .cprep { background: #f2f2f7; border-radius: 28px; padding: 12px 12px 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
@@ -3994,7 +4015,7 @@ function openSlot(d, m) {
     ${sikI.uniq.length ? `<div class="card sikcard"><div class="secthead"><h3>🥒 夜ごはんと一緒に仕込む</h3>${sikI.list.some(p => p.status !== "作った") ? `<button class="chip" id="slSikDel">外す</button>` : ""}</div>${sikI.cooks.map(c => `<p><b>${esc(c.p.title)}</b>${c.p.status === "作った" ? `<span class="tag">仕込み済み</span>` : ""}</p><p class="note">今夜は食べません。${(o => o ? `「${esc(o.name)}」として在庫に入ります（${o.ready ? `${+shiftDay(d, o.ready).slice(5, 7)}/${+shiftDay(d, o.ready).slice(8)}から使える・` : ""}${o.days}日もつ）` : (lo => lo.length ? `${lo.map(x => `${x.date === shiftDay(d, 1) ? "明日" : fmtDay(x.date)}の${MEAL_LABEL[x.meal]}`).join("・")}の副菜（作り置き）になります` : "後の食事の副菜（作り置き）になります")(c.chain.filter(x => x.lo)))(stockOutOf(c.r))}。「調理開始」で夜ごはんと一緒に作れます。</p>${ingsOf(c.r).length ? `<ul class="list">${ingsOf(c.r).map(i => `<li><span class="nm">${esc(i.name)}</span><b>${esc(withGram(i.name, scaleAmount(i.amount, c.k, i.name)))}</b></li>`).join("")}</ul>` : ""}${stepsOf(c.r).length ? `<ol class="steps">${stepsOf(c.r).map(t => `<li>${esc(scaleSteps(t, c.k))}</li>`).join("")}</ol>` : ""}`).join("")}${sikI.uniq.filter(p => !recipeOf(p.recipeId)).map(p => `<p><b>${esc(p.title)}</b></p>`).join("")}</div>` : ""}
     ${(() => { // 2026-12-13: 「食べた感想」は作る前から常に出す。作り置きも入れて、名前の横に「作り置き」と書く（本人の希望）。写真より上に置く（msInit）
       const rs = uniq.filter(p => !isOut(p) && p.recipeId && p.recipeId !== RICE_AM && p.recipeId !== RICE_LD && recipeOf(p.recipeId)); if (!rs.length) return ""; const Rt = rates();
-      return `<div class="card ratecard"><h3>食べた感想</h3>${uniqPlans(rs.map(p => ({ ...p, title: recipeOf(p.recipeId).title }))).map(p => `<div class="raterow"><span>${esc(p.title)}${isLo(p) ? `<span class="tag lo">作り置き</span>` : ""}</span><span class="seg">${[["good", "また食べたい"], ["ok", "ふつう"], ["bad", "いまいち"]].map(([v, l]) => `<button data-rid="${esc(p.recipeId)}" data-rv="${v}" aria-pressed="${Rt[p.recipeId] === v}">${l}</button>`).join("")}</span></div>`).join("")}</div>`; })()}
+      return `<div class="card ratecard"><h3>食べた感想</h3>${uniqPlans(rs.map(p => ({ ...p, title: recipeOf(p.recipeId).title }))).map(p => (o => o ? `<div class="raterow"><span>${esc(p.title)}<span class="tag lo">作り置き</span></span><small class="note rdone">${o}評価済み</small></div>` : "")(isLo(p) && Rt[p.recipeId] ? (x => !x ? "前に" : x === shiftDay(d, -1) ? "昨日" : x === d ? "今日" : x === shiftDay(d, -2) ? "おととい" : `${+x.slice(5, 7)}/${+x.slice(8)}に`)(S.plans.filter(q => q.recipeId === p.recipeId && !isLo(q) && q.date <= d).map(q => q.date).sort().pop()) : "") || `<div class="raterow"><span>${esc(p.title)}${isLo(p) ? `<span class="tag lo">作り置き</span>` : ""}</span><span class="seg">${[["good", "また食べたい"], ["ok", "ふつう"], ["bad", "いまいち"]].map(([v, l]) => `<button data-rid="${esc(p.recipeId)}" data-rv="${v}" aria-pressed="${Rt[p.recipeId] === v}">${l}</button>`).join("")}</span></div>`).join("")}</div>`; })()}
     ${lk.length ? `<div class="msg">足りない材料: ${lk.map(o => `${esc(normName(o.it.name))} ${esc(o.lk.red)}`).join("、")}</div>` : ""}
     ${cooks.length ? `<div class="card"><h3>材料（${cooks.map(c => `${esc(c.p.title)} ${c.total}人分`).join("・")}）</h3><ul class="list">${[...ings.values()].map(i => { const s = matchStock(i.name), x = ingState(i.name, i.amts[0], 1), amt = esc((sumAmounts(i.amts) || i.amts.join(" ＋ ")).split(" ＋ ").map(a => cmAmt(i.name, withGram(i.name, a))).join(" ＋ ") + lessTag(i.name));
         // 調理モードと同じ見方: 在庫に無い飾りなどは「省く」、代わりの在庫があれば「〇〇で代用」
@@ -6147,7 +6168,7 @@ async function startCook(cooks, d, m) {
   CK = { review, cooks, d, m, steps: [], idx: 0, di: 0, si: -1, done: {}, sw: { acc: 0, start: 0, goal: 0, from: null, rung: false }, tick: null, colors: dishColors(cooks, null), peek: false, phase: "prep", inv: {}, sid: {}, pl: {} };
   invLoad();
   ov.className = "cook prep" + (cooks.length > 1 ? " multi" : "");
-  ov.innerHTML = `<div class="chead"><b>${esc(cooks.map((c, j) => (cooks.length > 1 ? "①②③④⑤⑥"[j] || "" : "") + c.r.title).join("・"))}</b><span class="chbtns">${cooks.some(c => srcViewOf(c.r.id)) ? `<button class="btn alt" id="cBookB">元の画像</button>` : ""}<button class="btn ghost" id="cEnd">終了</button></span>${review ? `<div class="crev">✅ 調理済み・振り返り（${fmtDay(d)}${MEAL_LABEL[m] || m}）</div>` : ""}</div>
+  ov.innerHTML = `<div class="chead"><b>${esc(cooks.map((c, j) => (cooks.length > 1 ? "①②③④⑤⑥"[j] || "" : "") + c.r.title).join("・"))}</b><span class="chbtns">${cooks.some(c => srcViewOf(c.r.id)) ? `<button class="btn alt mpb" id="cBookB" aria-label="元の画像" title="元の画像"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg></button>` : ""}<button class="btn ghost mpb" id="cEnd" aria-label="終了" title="終了"><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></span>${review ? `<div class="crev">✅ 調理済み・振り返り（${fmtDay(d)}${MEAL_LABEL[m] || m}）</div>` : ""}</div>
     <div class="cprog"><i id="cProg"></i></div>
     <div class="cings" id="cIngs"></div><div class="cstep" id="cStep"></div>
     <div class="ctbar" id="cTbar"><span class="tbox"><span class="tv" id="tV">0:00</span><span class="tl" id="tL"></span></span><button class="chip" id="tGo">▶ スタート</button><button class="chip" id="tRe">リセット</button><button class="chip" id="tAlm" aria-label="タイマー">⏰</button><div class="calms" id="cAlms"></div></div>
