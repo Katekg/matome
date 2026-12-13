@@ -319,10 +319,11 @@ let openCard = null;
 // 2026-12-11: 札の絵。閉じている札では、絵を押しても札が開くだけ。開いている札で絵を押すと、拡大して出す（絵が無ければ、自分の画像を入れる画面）
 document.addEventListener("click", e => {
   const el = e.target.closest && e.target.closest("[data-pic]"); if (!el) return;
-  const row = el.closest(".dline"), card = el.closest(".card");
+  const row = el.closest(".dline"), card = el.closest(".card"), mm = el.closest(".swr");
+  if (mm) { if (!mm.classList.contains("open") || SELM) return; }   // 一覧の行: 閉じているときは、行のクリック（開く）に任せる
   if (row) { if (!row.classList.contains("open")) { const t = row.querySelector("[data-tg]"); if (t) t.click(); return; } }
   else if (card) { if (!card.classList.contains("open")) return; }   // 閉じている札: そのまま札のクリック（開く）に任せる
-  e.preventDefault(); e.stopPropagation(); picSheet(el.dataset.pic);
+  e.preventDefault(); e.stopImmediatePropagation(); picSheet(el.dataset.pic);
 }, true);
 // 画像を小さくして（横300pxまで）、表に入る大きさの文字列（data URL）にする
 function shrinkImage(file) {
@@ -984,7 +985,7 @@ function drawDaily() {
       const t2 = lt && off > 0 && lt > off ? `今期 <b class="epn">${Math.max(0, se - off)}</b>／${lt - off}話${tot > off ? `・全${tot - off}話` : ""} ・ 通し ${se}／${lt}話`
         : lt ? `<b class="epn">${se}</b>／${lt}話を見た${s.total ? `・全${esc(s.total)}話` : ""}` : `最新話は未確認${s.total ? `（全${esc(s.total)}話）` : ""}`;   // 2026-12-12: 「次は第N話」は、見た数から分かるので出さない（ユーザー指摘）
       const t3 = [sk0 ? SVC[sk0].label : esc(s.service || ""), r.miss ? `見逃し配信は${missText(k)}` : "", is === "ok" ? "" : STATE_LABEL[is], whenText(s) ? `配信 ${whenText(s)}` : ""].filter(Boolean).join(" ・ ");
-      const o = { key, img: picOf(wk) ? wk.img : "", emo: KEMO[s.kind] || "", t1: esc(s.title), right: k === tk ? "今日" : DL[k] + "曜", t2, t3, flag: r.miss && missUrgent(k) ? missText(k) : "", open: r.open, more: r.html };
+      const o = { key, pid: wk ? wk.id : "", img: picOf(wk) ? wk.img : "", emo: KEMO[s.kind] || "", t1: esc(s.title), right: k === tk ? "今日" : DL[k] + "曜", t2, t3, flag: r.miss && missUrgent(k) ? missText(k) : "", open: r.open, more: r.html };
       (r.seen ? S : U).push({ un: !r.seen && !bad, bad, html: swWrap("f", k + ":" + i, o, !r.seen && !bad, bad, lab), open: r.open, end: r.miss ? missEnd(k) : Infinity, back, fwd }); });
     if (!its.length) empties.push(l);
     selAll += cs.filter(c => picked.has(c.id)).length; newAll += cs.filter(c => isFresh(k, c) && ffItem(c)).length;
@@ -1009,7 +1010,7 @@ function drawDaily() {
     const cl = CR.filter(x => fShow(isFresh(x.k, x.c) && !candBad.has(x.c.id), candBad.has(x.c.id)));
     body = cl.length ? `<p class="note">右になぞると追いかけに入れます。左になぞると「いまいち」の印が付きます。</p><div class="flist">${cl.map(x => { const bad = candBad.has(x.c.id);
       const c = x.c, ck = "c:" + c.id, op = openRows.has(ck), st0 = startOfCand(c), sk0 = pickSvc(c), wk = works.find(w => normT(w.title) === normT(c.title));
-      const o = { key: ck, img: picOf(wk) ? wk.img : "", emo: KEMO[c.kind] || "", t1: (isFresh(x.k, c) ? `<em class="mnew">新着</em>` : "") + esc(c.title), right: x.k === tk ? "今日" : DL[x.k] + "曜",
+      const o = { key: ck, pid: wk ? wk.id : "", img: picOf(wk) ? wk.img : "", emo: KEMO[c.kind] || "", t1: (isFresh(x.k, c) ? `<em class="mnew">新着</em>` : "") + esc(c.title), right: x.k === tk ? "今日" : DL[x.k] + "曜",
         t2: [KL[c.kind] || "", c.filmarks != null ? `★${Number(c.filmarks).toFixed(1)}` : "", sk0 ? SVC[sk0].label : esc(c.service || ""), st0 && st0 > today() ? `${mdw(st0)}から` : ""].filter(Boolean).join(" ・ "), t3: esc(c.why || c.airNote || ""), open: op,
         more: x.h.replace(/<button class="btn[^"]*" type="button" data-c="([^"]*)"[^>]*>[^<]*<\/button>/, '<button class="btn" type="button" data-cf="$1">追いかける</button>') };
       return swWrap("c", c.id, o, isFresh(x.k, c) && !bad, bad, "追いかける"); }).join("")}</div>` : `<p class="note">${ffOn() ? "フィルタに合う候補はありません。" : "今は候補はありません。毎日の自動更新で、新しく始まる作品が入ります。"}</p>`;
@@ -1776,7 +1777,8 @@ const FLAG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l
 const KEMO = { anime: "🌸", drama: "📺", movie: "🎬", manga: "💬", book: "📖", other: "✨" };
 function swWrap(sk, sid, o, dot, bad, lab) {
   const R = bad ? "いまいちを外す" : lab || { f: "見た", c: "追いかける", q: "見た", r: "観たいに入れる" }[sk];   // 2026-12-12: いまいちの行は、右になぞってもいまいちを外すだけ（もう一度なぞると話数が進む。ユーザー決定）
-  const img = o.img ? `<img class="mmimg" src="${esc(o.img)}" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">` : `<span class="mmimg nopic">${o.emo || ""}</span>`;
+  const dp = o.pid ? ` data-pic="${esc(o.pid)}"` : "";   // 2026-12-13: 開いた行で絵を押すと拡大（閉じた行では行が開くだけ）
+  const img = o.img ? `<img class="mmimg"${dp} src="${esc(o.img)}" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">` : `<span class="mmimg nopic"${dp}>${o.emo || ""}</span>`;
   return `<div class="swr mm ${dot ? "new" : ""} ${bad ? "bad" : ""} ${o.open && !SELM ? "open" : ""} ${SEL.has(sk + "|" + sid) ? "on" : ""}" data-sk="${sk}" data-sid="${esc(sid)}"><div class="swu" aria-hidden="true"><span class="swa">${esc(R)}</span><span class="swb">${bad ? "いまいちを外す" : "いまいち"}</span></div>` +
     `<div class="swf"><button class="mmf" type="button" data-mt="${esc(o.key)}"><i class="selc" aria-hidden="true"></i><i class="sdot"></i>${bad ? `<i class="badm" aria-label="いまいち">${BAD_I}</i>` : ""}${img}<span class="mmtx"><span class="mt1"><b>${o.t1}</b><time>${o.right || ""}</time></span><span class="mt2"><span>${o.t2 || ""}</span>${o.flag ? `<i class="mflag">${esc(o.flag)}</i>` : ""}</span>${o.t3 ? `<span class="mt3">${o.t3}</span>` : ""}</span></button></div>` +
     (o.open && o.more && !SELM ? `<div class="mmx">${o.more}</div>` : "") + `</div>`;
@@ -1786,7 +1788,7 @@ function qRow(w, st, badges) {
   const t2 = [KL[w.kind] || "その他", bd ? bd.replace(/<[^>]+>/g, "") : "", vod.length ? `${vod.join("・")}で見放題` : ""].filter(Boolean).map(esc).join(" ・ ");
   const t3 = esc(w.progress || (w.waitFor ? `待っているもの: ${w.waitFor}${w.dueDate ? `（${w.dueDate}）` : ""}` : "") || w.note || [w.creator, w.period, w.service].filter(Boolean).join(" ・ "));
   const due = dueBadge(w).replace(/<[^>]+>/g, "");
-  return swWrap("q", w.id, { key: "q:" + w.id, img: picOf(w) ? w.img : "", emo: KEMO[w.kind], t1: esc(w.title), right: w.avg != null ? "★" + w.avg.toFixed(1) : "", t2, t3, flag: due, open: openCard === w.id, more: openCard === w.id ? cardHtml(w, st, bd) : "" }, w.status === "queue" && canWork(w) && !bad, bad);
+  return swWrap("q", w.id, { key: "q:" + w.id, pid: w.id, img: picOf(w) ? w.img : "", emo: KEMO[w.kind], t1: esc(w.title), right: w.avg != null ? "★" + w.avg.toFixed(1) : "", t2, t3, flag: due, open: openCard === w.id, more: openCard === w.id ? cardHtml(w, st, bd) : "" }, w.status === "queue" && canWork(w) && !bad, bad);
 }
 function boxCounts() {
   let fn = 0, fu = 0; DAYS.forEach(([k]) => itemsOf(daily[k]).forEach(s => { if (isBadItem(s)) return; fn++; const is = itemState(s); if (!(isSeen(k, s) && !isUnsure(s, is))) { const wk = s.workId && works.find(x => x.id === s.workId); if (!(wk && wk.status === "watched") && is !== "done") fu++; } }));
