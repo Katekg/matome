@@ -3767,7 +3767,7 @@ function drawMenu() {
   $("app").innerHTML = `${head}
     ${dd.length ? `<section class="card jobbn stack"><div><b>📝 献立の案があります（まだ決めていません）</b><small>${+dd[0].slice(5, 7)}/${+dd[0].slice(8)}〜${+dd[dd.length - 1].slice(5, 7)}/${+dd[dd.length - 1].slice(8)} の案</small></div><button class="chip" id="dfShow">見る</button></section>` : ""}
     ${(u => u.length && u[0].d <= shiftDay(today(), 6) && today() > usePeriod(u[0]) ? `<section class="card jobbn stack"><div><b>🥕 余り物で作る枠（${u.map(x => `${+x.d.slice(5, 7)}/${+x.d.slice(8)}${x.m}`).join("・")}）</b><small>今の在庫に残る食材だけで組みます（買い足しなし）</small></div><button class="chip" id="useGo">在庫で組む</button></section>` : "")(useOpen())}
-    ${(a => a && a.at >= shiftDay(today(), -1) ? `<section class="card jobbn stack"><div><b>🔄 買わなかった物を使わない献立に入れ替えました</b><small>買い物リスト ${a.from}品 → ${a.to}品（${esc((a.titles || []).join("・"))}）</small></div><button class="chip" id="asUndo">元に戻す</button><button class="chip" id="asOk">OK</button></section>` : "")(lsGet("autoSwap"))}
+    ${(a => a && a.at >= shiftDay(today(), -1) ? `<section class="card jobbn stack"><div><b>🔄 買わなかった物を使わない献立に入れ替えました</b><small>買い物リスト ${a.from}品 → ${a.to}品（${esc((a.titles || []).join("・"))}）</small></div><button class="chip" id="asUndo">元に戻す</button><button class="chip" id="asOk">決定</button></section>` : "")(lsGet("autoSwap"))}
     ${lsGet("buyChk") ? `<section class="card jobbn stack"><div><b>🧾 買った物の確認がまだです</b><small>量の直し・合計金額の入力</small></div><button class="chip" id="bcOpen">開く</button></section>` : ""}
     ${(l => l.length ? `<section class="card jobbn stack"><div><b>📕 本のレシピではない料理</b><small>${esc(uniqPlans(l).map(p => `${+p.date.slice(5, 7)}/${+p.date.slice(8)}${MEAL_LABEL[p.meal]}「${p.title}」`).join("・"))}</small></div><button class="chip" id="nbOpen" data-d="${l[0].date}" data-m="${l[0].meal === SIKOMI ? "夜" : l[0].meal}">開く</button></section>` : "")(notBookPlans())}
     ${future ? planCardHtml(ws) : ""}
@@ -4385,7 +4385,7 @@ function stockState(d, m) {
 // --- 在庫の並び替え（残る食材のタイルを長押し → ドラッグ。カテゴリの名前・追加・削除・順番） ---
 // カテゴリの編集（名前・追加・削除・順番）
 function openCatEdit(cats, saveCats) {
-  openSheet(`<h2>✎ カテゴリ</h2><ul class="list">${cats.map((c, i) => `<li><span class="nm">${esc(c)}<small>${S.stock.filter(s => s.cat === c).length}品</small></span><span class="row"><button class="chip" data-cup="${i}" ${i ? "" : "disabled"}>↑</button><button class="chip" data-cdn="${i}" ${i < cats.length - 1 ? "" : "disabled"}>↓</button><button class="chip" data-cren="${i}">名前</button><button class="chip" data-cdel="${i}">削除</button></span></li>`).join("")}</ul>
+  openSheet(`<h2>✎ カテゴリ</h2><ul class="list">${cats.map((c, i) => `<li><span class="nm">${esc(c)}<small>${S.stock.filter(s => s.cat === c).length}品</small></span><span class="row"><button class="chip" data-cup="${i}" ${i ? "" : "disabled"}>↑</button><button class="chip" data-cdn="${i}" ${i < cats.length - 1 ? "" : "disabled"}>↓</button><button class="chip" data-cren="${i}">名前</button><button class="chip" data-cdel="${i}">消す</button></span></li>`).join("")}</ul>
     <button class="btn ghost wide" id="catAdd">＋ カテゴリを追加</button><button class="btn ghost wide" id="catClose">閉じる</button>`);
   const done = async (l, mv) => { closeSheet(); await saveCats(l, mv); };
   $("catClose").onclick = closeSheet;
@@ -4952,7 +4952,7 @@ function drawStock() {
   const ord = (() => { try { return JSON.parse(SET("在庫の並び") || "[]"); } catch { return []; } })(), oi = id => { const i = ord.indexOf(id); return i < 0 ? 1e9 : i; };
   const sorting = !!S.stockSort;
   const byCat = list => [...cats, "その他"].map((c, ci) => { const l = list.filter(s => (cats.includes(s.cat) ? s.cat : "その他") === c).sort((a, b) => (hueKey(a.name) - hueKey(b.name)) || a.name.localeCompare(b.name, "ja")); const own = c !== "その他";
-    return l.length || (sorting && own) ? `<div class="cathead"><h3>${esc(c)}（${l.length}）</h3>${sorting && own ? `<button class="chip" data-cup="${ci}" ${ci ? "" : "disabled"}>↑</button><button class="chip" data-cdn="${ci}" ${ci < cats.length - 1 ? "" : "disabled"}>↓</button><button class="chip" data-cren="${ci}">名前</button><button class="chip" data-cdel="${ci}">削除</button>` : ""}</div><ul class="tiles" data-cat="${esc(own ? c : "")}">${(restMode = true, l.map(s => tile(s, false, true)).join(""))}${(restMode = false, "")}</ul>` : ""; }).join("");
+    return l.length || (sorting && own) ? `<div class="cathead"><h3>${esc(c)}（${l.length}）</h3>${sorting && own ? `<button class="chip" data-cup="${ci}" ${ci ? "" : "disabled"}>↑</button><button class="chip" data-cdn="${ci}" ${ci < cats.length - 1 ? "" : "disabled"}>↓</button><button class="chip" data-cren="${ci}">名前</button><button class="chip" data-cdel="${ci}">消す</button>` : ""}</div><ul class="tiles" data-cat="${esc(own ? c : "")}">${(restMode = true, l.map(s => tile(s, false, true)).join(""))}${(restMode = false, "")}</ul>` : ""; }).join("");
   // 2026-11-27: 今週使う在庫も、残る食材と同じくカテゴリ別・色の順に並べる
   const byCatUse = list => [...cats, "その他"].map(c => { const l = list.filter(s => (cats.includes(s.cat) ? s.cat : "その他") === c).sort((a, b) => (hueKey(a.name) - hueKey(b.name)) || a.name.localeCompare(b.name, "ja")), h = l.map(s => tile(s, true)).join("");
     return h ? `<div class="cathead"><h3>${esc(c)}（${l.length}）</h3></div><ul class="tiles">${h}</ul>` : ""; }).join("");
