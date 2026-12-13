@@ -1193,7 +1193,8 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // ===== テスト版（URLに ?test を付けて開く・2026-11-25）=====
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 9;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const BUD_TOL = { "2026-12": 1.1 };   // 2026-12-13: 月ごとに、予算をこえてよい上限（その月だけ）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 10;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -9022,7 +9023,8 @@ function weekCheck(ws, plans) {
   const lim = budgetFor(days, isOff), cost = Math.round(P.filter(p => inWeek(days[0], p) && !isOut(p) && !isSik(p)).reduce((s, p) => { const r = recipeOf(p.recipeId); return s + (r ? recipeYen(r) * (+p.people || 2) : 0); }, 0));
   // 2026-12-03: 予算は決まりから外した（栄養を先に守り、その中で安くする。本人の決定）
   // 2026-12-12: 今月の食費の見込みが予算をこえる献立は、決まりに合わない（本人の決定「予算内は必ず守る」）
-  try { if (days.some(d => d > t && d.slice(0, 7) === t.slice(0, 7))) { const f = mfOf(plans); if (f.diff < 0) add("ng", "予算", `${f.mo}月の食費の見込みが予算より約${(-f.diff).toLocaleString()}円多い`); } } catch (e) {}
+  // 2026-12-13: 2026年12月だけ、予算の110%までは決まりに合う扱い（本人の決定「110%で組み直す」。栄養などの決まりを守ると100%には収まらないため）
+  try { if (days.some(d => d > t && d.slice(0, 7) === t.slice(0, 7))) { const f = mfOf(plans), tol = BUD_TOL[t.slice(0, 7)] || 1, over = f.total - Math.round(f.bud * tol); if (over > 0) add("ng", "予算", `${f.mo}月の食費の見込みが予算${tol > 1 ? `の${Math.round(tol * 100)}%` : ""}より約${over.toLocaleString()}円多い`); } } catch (e) {}
   return { ws: days[0], we, cost, lim, list: out, ng: out.filter(x => x.lv === "ng").length };
 }
 const BUD_MAX = 110;
