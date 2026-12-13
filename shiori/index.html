@@ -624,11 +624,13 @@ function render() {
     $('list').innerHTML = all.map(function (d) { return '<div class="dcol' + (d === day ? ' cur' : '') + '">' + (dayHtml(d, today, nm) || '<div class="empty">この日の予定はありません</div>') + (editMode ? '<button type="button" class="addrow" data-add="' + d + '">＋ 予定を足す</button>' : '') + '</div>'; }).join('');
   } else {
     // スマホ：全部の日を横に並べる。今の日の所まで横にずらす（指で動かしている間は、位置をさわらない）
-    var L = $('list');
+    var L = $('list'), keepY = {};   // 2026-12-13（本人の指摘：急に頭に戻る）: 1分ごとの描き直しなどで、各日のスクロールの位置が先頭に戻っていた。描き直しても位置を残す
+    L.querySelectorAll('.dcol[data-day]').forEach(function (c) { var v = c.querySelector('.dvl'); if (v && v.scrollTop) keepY[c.dataset.day] = v.scrollTop; });
     L.innerHTML = all.map(function (d) {
       var h = editMode ? editHtml(d, today, nm) : '<div class="dv"><div class="dvl ed">' + dayHtml(d, today, nm) + '</div></div>';
       return '<div class="dcol" data-day="' + d + '">' + (h || '<div class="empty">この日の予定はありません</div>') + '</div>'; }).join('');
     L.classList.toggle('deep', editMode);
+    Object.keys(keepY).forEach(function (d) { var v = L.querySelector('.dcol[data-day="' + d + '"] .dvl'); if (v) v.scrollTop = keepY[d]; });
     if (!swiping) pageTo(false);
     if (!scrolledNow) {   // 開いたとき、今日なら今の予定（なければ次の予定）が上に来るようにする
       scrolledNow = true;
@@ -1584,8 +1586,8 @@ window.addEventListener('mt:home', function () { var t = $('mtTop'); if (t) t.cl
 
 // 拡大・縮小（ピンチ・ダブルタップ）を止める
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (ev) { ev.preventDefault(); }); });
-var lastTap = 0;
-document.addEventListener('touchend', function (ev) { var t = Date.now(); if (t - lastTap < 350 && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) ev.preventDefault(); lastTap = t; }, { passive: false });
+// 2026-12-13（本人の指摘：予定を押しても反応しないことがある）: 0.35秒以内の2回目の指離れを止めていたので、スクロールの直後や続けて押した時に、押した事が消えていた。
+//   ダブルタップの拡大は、html の touch-action（pan-x pan-y）でもう止まっているので、ここでは止めない
 // チェックのある詳しい画面を開いている間だけ、8秒おきに最新を読む（裏に回っている間は読まない）
 function watching() { return $('dlg').open && !document.hidden && !!$('dlg').querySelector('.ck, #stampBox'); }
 setInterval(function () { if (watching()) refreshQuiet(); }, 8000);
