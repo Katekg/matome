@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v685';
+  var CACHE = 'matome-v686';
   try {
     var rc = window.caches;
     if (rc) {
@@ -524,7 +524,28 @@
   core.busy = busy; core.wait = wait; core.tapBusy = tapBusy;
 
   // ---- 通信先をまとめたサーバーに向ける ----
-  var rf = window.fetch.bind(window);
+  var rf0 = window.fetch.bind(window);
+  // 2026-12-14（本人の指摘・画面収録）: 上のタブで別のアプリへ移る瞬間、通信が途中で切られて「うまくいきませんでした」（赤い字）が一瞬出ていた。
+  //   ・離れる途中（beforeunload の後）に切れた通信は、失敗にしない（答えを返さず、そのまま待つ）
+  //   ・画面が隠れていた間（戻ってきたアプリ）に切れた通信は、見えるようになってから1回だけやり直す
+  var leaving = false, hidAt = 0;
+  window.addEventListener('beforeunload', function () { leaving = true; });
+  window.addEventListener('pagehide', function () { leaving = true; hidAt = Date.now(); });
+  window.addEventListener('pageshow', function () { leaving = false; });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hidAt = Date.now(); });
+  function rf(u, o) {
+    var t0 = Date.now();
+    return rf0(u, o).catch(function (e) {
+      if (leaving) return new Promise(function () { });
+      if (!document.hidden && hidAt < t0 - 50) throw e;
+      return new Promise(function (res, rej) {
+        var go = function () { rf0(u, o).then(res, rej); };
+        if (!document.hidden) { go(); return; }
+        var h = function () { if (document.hidden) return; document.removeEventListener('visibilitychange', h); go(); };
+        document.addEventListener('visibilitychange', h);
+      });
+    });
+  }
   function post(app, fn, args) {
     var hot = hotTap(fn), fin = autoBusy(fn);
     return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: app, fn: fn, key: core.key(), args: args || [] }) })
@@ -546,7 +567,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '685', updOff = false, updLast = 0, updNew = false;
+  var SVER = '686', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
