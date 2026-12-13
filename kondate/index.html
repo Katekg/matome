@@ -3998,12 +3998,13 @@ const SUB_QTY_RE = /(約?\s*(?:小さじ|大さじ|カップ)?\s*[\d０-９.\/�
 const subAmtOf = amts => amts.length === 1 ? String(amts[0]).replace(/\s*[（(][^）)]*[）)]\s*$/, "") : sumAmounts(amts.map(a => String(a).replace(/\s*[（(][^）)]*[）)]\s*$/, ""))) || amts[0];
 const subLine = (name, amount) => subRows(name, amount, amount).map(o => `${o.name} ${o.qty}`).join("・");
 function subRows(name, amount, shown) {
+  { const t = String(amount || "").replace(/[（(][^）)]*[）)]/g, "").trim(), m = t.match(/^約?\s*(\d+(?:\.\d+)?)\s*(ml|mL|cc)$/); if (m) amount = spoonTxt(+m[1] / 5); }   // 2026-12-13: 「200ml」は小さじにしてから計算（代わりの物をグラムで出すため）
   const x = ingState(name, amount, 1); if (x.st !== "sub") return [{ name, qty: shown }];
   const use = x.sub.use.split("・")[0], a = String(x.sub.amount || "").trim(), cl = t => String(t || "").replace(/[※＊*]+/g, "").trim();
   if (/顆粒/.test(name) && /顆粒/.test(use)) return [{ name: use, qty: cl(shown) }];   // 「和風だし（顆粒）」は顆粒そのもの（水は足さない）
   const part = t => { t = t.trim().replace(/（[^）]*）$/, ""); const m = t.match(SUB_QTY_RE); if (!m || m.index === 0) return null; return { name: t.slice(0, m.index).trim().replace(/^顆粒$/, "和風だし顆粒").replace(/^お湯$/, "水"), qty: m[1].replace(/^約\s*/, "約") }; };
   // 2026-12-13: 「100g＝薄力粉100g＋…」のように、元の量あたりの書き方のままのときは、レシピの量に合わせて掛け算する（200gでも100g分が出ていた）
-  const qn = t => { t = cl(t); for (const u of ["ml", "g"]) { const v = convIn(pqAll(spoonQ("", t) || t), u); if (v != null && v > 0) return { u, v }; } return null; };
+  const qn = t => { t = cl(t).replace(/[（(][^）)]*[）)]/g, ""); const k = t.search(/大さじ|小さじ|カップ|\d/); if (k < 0) return null; t = t.slice(k); for (const u of ["ml", "g"]) { const v = convIn(pqAll(spoonQ("", t) || t), u); if (v != null && v > 0) return { u, v }; } return null; };
   const done = l => { const ns = l.map(o => o.name); return ns.length === new Set(ns).size ? l.map(o => ({ ...o, qty: cl(o.qty) })) : [{ name: use, qty: cl(shown) }]; };
   if (/＝/.test(a)) { const [left, right] = [a.slice(0, a.lastIndexOf("＝")), a.slice(a.lastIndexOf("＝") + 1)], l = right.split("＋").map(part);
     if (l.length && l.every(Boolean)) { const b = qn(left.split("＝").pop()), n = qn(amount), r = b && n && b.u === n.u ? n.v / b.v : 1;
