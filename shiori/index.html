@@ -635,7 +635,7 @@ function toggleCheck(id, i) {
 
 function render() {
   if (!S) return;
-  mapPrefetch();
+  try { mapPrefetch(); } catch (e) {}   // 地図の先読みで、しおりの表示を止めない
   var all = days(), now = new Date();
   var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
   var nm = now.getHours() * 60 + now.getMinutes();
@@ -1429,7 +1429,7 @@ function mapImgLoad(done) {
 }
 // 2026-12-13（本人）：地図が出るまで時間がかかるので、しおりを開いたら裏で地図を読んでおく
 function mapPrefetch() {
-  if (!S || MV.pre === S.trip.id || !hasPins() || !key()) return; MV.pre = S.trip.id;
+  if (!S || typeof MV === 'undefined' || MV.pre === S.trip.id || !hasPins() || !key()) return; MV.pre = S.trip.id;   // 最初の描画は MV ができる前（読み込みの途中）にも来る
   var go = function () { mapImgLoad(function () {}); };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
 }
