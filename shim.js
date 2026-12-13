@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v528';
+  var CACHE = 'matome-v529';
   try {
     var rc = window.caches;
     if (rc) {
@@ -545,7 +545,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '528', updOff = false, updLast = 0, updNew = false;
+  var SVER = '529', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -680,7 +680,7 @@
     shomo: { home: '', get: function () { var U = g('UI'); return U ? (U.box || '') : null; },
       set: function (k) { var v = document.getElementById('view'); if (!v) return; var b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.act = 'box'; b.dataset.k = k; v.appendChild(b); b.click(); if (b.isConnected) b.remove(); },
       title: function (k) { var L = g('BOXL2'); return (k && L && L[k]) || '消耗品帳'; },
-      sel: '[data-act="box"]', dirOf: function (el) { return el.dataset.k ? 1 : -1; } }
+      sel: '[data-act="box"]', el: '#view', dirOf: function (el) { return el.dataset.k ? 1 : -1; } }
   }[FACE];
   var navW = null, navS = { b: [], f: [], c: null }, navBusy = false;
   var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:96px 1fr 96px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
@@ -720,12 +720,34 @@
     else if (navS.f.length && navS.f[navS.f.length - 1] === s) { navS.f.pop(); navS.b.push(navS.c); }
     else { navS.b.push(navS.c); navS.f = []; if (navS.b.length > 30) navS.b.shift(); }
     navS.c = s; navSave(); navPaint(); }
-  function slide(d, fn) {   // d: 1 = 進む（右から）、-1 = 戻る（左へ）
-    var R = document.documentElement;
-    if (!document.startViewTransition || R.classList.contains('pc') || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches)) { fn(); return; }
-    R.classList.add('mtVT', d > 0 ? 'mtFw' : 'mtBw');
-    var end = function () { R.classList.remove('mtVT', 'mtFw', 'mtBw'); };
-    try { var t = document.startViewTransition(function () { fn(); }); t.finished.then(end, end); } catch (e) { end(); fn(); }
+  // 画面の切り替え（2026-12-13 本人の希望・iPhoneの標準の動き）。iPhone では View Transitions が効かなかったので、前の画面の写しを使って自分で動かす
+  //   進む：新しい画面が右からすべり込み、前の画面は少し左へずれて暗くなる。戻る：今の画面が右へ抜け、前の画面が左から戻る
+  var slideW = null;
+  function slide(d, fn) {   // d: 1 = 進む、-1 = 戻る
+    var R = document.documentElement, E = NAVC && NAVC.el ? document.querySelector(NAVC.el) : null;
+    if (slideW) { try { slideW.remove(); } catch (e) { } slideW = null; }
+    if (!E || !E.animate || R.classList.contains('pc') || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches)) { fn(); return; }
+    var r = E.getBoundingClientRect(), W = document.createElement('div'), C = E.cloneNode(true);
+    W.id = 'mtSlide'; W.setAttribute('aria-hidden', 'true');
+    W.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;background:#f2f2f7;z-index:' + (d > 0 ? 19 : 20);
+    C.style.cssText += ';position:absolute;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;box-sizing:border-box';
+    W.appendChild(C); document.body.appendChild(W); slideW = W;
+    try { C.querySelectorAll('*').forEach(function (x) { if (getComputedStyle(x).position === 'fixed') x.style.display = 'none'; }); } catch (e) { }
+    R.classList.add('mtVT');
+    try { fn(); } catch (e) { }
+    if (!E.isConnected) E = document.querySelector(NAVC.el) || E;
+    var keep = E.getAttribute('style') || '';
+    E.style.position = 'relative'; E.style.zIndex = d > 0 ? 20 : 19; E.style.background = '#f2f2f7'; E.style.minHeight = '100vh';
+    var o = { duration: 380, easing: 'cubic-bezier(.25,.85,.3,1)', fill: 'both' }, a, b;
+    if (d > 0) {
+      a = E.animate([{ transform: 'translateX(100%)', boxShadow: '0 0 0 rgba(0,0,0,0)' }, { transform: 'none', boxShadow: '-6px 0 14px rgba(0,0,0,.12)' }], o);
+      b = C.animate([{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translateX(-30%)', filter: 'brightness(.93)' }], o);
+    } else {
+      b = C.animate([{ transform: 'none', boxShadow: '-6px 0 14px rgba(0,0,0,.12)' }, { transform: 'translateX(100%)', boxShadow: '0 0 0 rgba(0,0,0,0)' }], o);
+      a = E.animate([{ transform: 'translateX(-30%)', filter: 'brightness(.93)' }, { transform: 'none', filter: 'brightness(1)' }], o);
+    }
+    var done = false, end = function () { if (done) return; done = true; try { a.cancel(); } catch (e) { } E.setAttribute('style', keep); if (!keep) E.removeAttribute('style'); try { W.remove(); } catch (e) { } if (slideW === W) slideW = null; R.classList.remove('mtVT'); };
+    a.finished.then(end, end); setTimeout(end, 700);
   }
   function navGo(d) { var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
     slide(d, function () { navBusy = true; try { NAVC.set(k); } catch (e) { } navBusy = false; }); }
@@ -755,7 +777,7 @@
     try { new MutationObserver(function () { navSync(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     // アプリの中の「画面を開く」ボタン（消耗品帳ならフォルダの行）も、すべり込む動きで開く。押したことをいったん止めて、動きの中でもう一度押す
     if (NAVC.sel) document.addEventListener('click', function (e) {
-      if (e.isTrusted === false || !document.startViewTransition) return; var el = e.target.closest && e.target.closest(NAVC.sel); if (!el || el.closest('#mtNav,#mtNavM')) return;
+      if (e.isTrusted === false) return; var el = e.target.closest && e.target.closest(NAVC.sel); if (!el || el.closest('#mtNav,#mtNavM')) return;
       var k = el.dataset.k || ''; if (k === NAVC.get()) return;
       e.preventDefault(); e.stopImmediatePropagation(); slide(NAVC.dirOf(el), function () { el.click(); });
     }, true);
