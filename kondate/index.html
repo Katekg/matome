@@ -4308,7 +4308,10 @@ function useupFix(l, force) {
       const sv = Math.max(2, Math.round(rows.reduce((a, q) => a + (+q.people || 2), 0)) || 2);
       // 同じ日に、ほかの料理でも使う食材は入れない（同じ食材の料理が2品になる）
       const dayUse = new Set(S.plans.filter(q => q.date === d && !rows.includes(q)).flatMap(q => (r => r ? ingsOf(r).map(i => (matchStock(i.name) || {}).id) : [])(recipeOf(q.recipeId))));
-      const items = xs.filter(x => !dayUse.has(x.s.id)); if (!items.length) continue; const g0 = items.reduce((a, x) => a + (gramsOf(x.s.name, x.left) || 50), 0); if (g0 > u.max * sv) continue;
+      let items = xs.filter(x => !dayUse.has(x.s.id)); if (!items.length) continue;
+      // 2026-12-13: 具が多すぎるときは、汁物に入る分だけ使う（期限の早い物から。入りきらない物は入る量だけ）。前は丸ごと入らないと案にしなかった
+      { const cap = u.max * sv; let acc = 0; const its = []; [...items].sort((a, b) => a.s.exp.localeCompare(b.s.exp)).forEach(x => { const gx = gramsOf(x.s.name, x.left) || 50; if (acc + gx <= cap) { its.push(x); acc += gx; } else if (cap - acc >= 30) { its.push({ ...x, left: `${Math.round((cap - acc) / 10) * 10}g` }); acc = cap; } }); items = its; }
+      if (!items.length) continue; const g0 = items.reduce((a, x) => a + (gramsOf(x.s.name, x.left) || 50), 0);
       // 期限が近い余りも、入る分だけ足す
       let g = g0; (force ? freeStock(soup ? S.plans.filter(q => !rows.includes(q)) : S.plans) : leftovers(soup ? S.plans.filter(q => !rows.includes(q)) : S.plans, lim)).filter(y => !items.some(x => x.s.id === y.s.id) && !dayUse.has(y.s.id) && useupOk(u, y.s) && (force || (y.s.exp && y.s.exp <= shiftDay(d, 3)))).forEach(y => { const gy = gramsOf(y.s.name, y.left) || 0; if (gy > 0 && g + gy <= u.max * sv) { items.push(y); g += gy; } });
       if (g < u.per * sv * 0.6) continue;   /* 具が少なすぎる汁物は作らない（1人分の目安の6割から） */
