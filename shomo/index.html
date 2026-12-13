@@ -1837,16 +1837,20 @@ function notices(){
   return out;
 }
 /* 2026-12-13 本人の希望：トップの一言（毎月○万オーバーすると…）とお知らせは、左下の「！」にしまい、押すと広がる */
-function kfUpd(){ const fb = $("kfabs"); if (!fb) return; const on = !SHOMO && UI.tab === "top" && !UI.nav.length && S.ready >= 2; fb.hidden = !on; if (!on){ kfClose(); return; }
+/* 2026-12-14 本人の希望：「！」は左下ではなく、月（2026年12月）のすぐ左に置く。月の段は描くたびに作り直されるので、そのたびに入れ直す */
+const kfAlEl = () => kfAlEl.n || (kfAlEl.n = document.getElementById("kfAl"));
+function kfPlace(on){ const a = kfAlEl(), fb = $("kfabs"), nav = on ? document.querySelector("#view .monthnav.pgnav") : null; if (!a || !fb) return;
+  if (nav){ if (a.parentElement !== nav) nav.insertBefore(a, nav.firstChild); } else if (a.parentElement !== fb) fb.appendChild(a); }
+function kfUpd(){ const fb = $("kfabs"); if (!fb) return; const on = !SHOMO && UI.tab === "top" && !UI.nav.length && S.ready >= 2; fb.hidden = !on; kfPlace(on && !document.documentElement.classList.contains("pc")); if (!on){ kfClose(); return; }
   if (document.documentElement.classList.contains("pc")){ fb.hidden = true; return; }
-  const m = document.querySelector("#view .topmsg[data-ym]"), t = m ? m.textContent.trim() : "", n = notices().length; $("kfAl").hidden = !t && !n;
+  const m = document.querySelector("#view .topmsg[data-ym]"), t = m ? m.textContent.trim() : "", n = notices().length; kfAlEl().hidden = !t && !n;
   if (!kfUpd.mo){ kfUpd.mo = new MutationObserver(() => { if (!kfUpd.t) kfUpd.t = requestAnimationFrame(() => { kfUpd.t = 0; kfUpd(); }); }); kfUpd.mo.observe($("view"), {childList: true, subtree: true, characterData: true}); }
   if (!$("kfBub").hidden) kfFill(); }
 function kfFill(){ const m = document.querySelector("#view .topmsg[data-ym]"), t = m ? m.textContent.trim() : "", cls = m && m.classList.contains("neg") ? "neg" : "", n = notices().length;
   $("kfBub").innerHTML = `<div class="pn">${t ? `<p class="kfm ${cls}">${esc(t)}</p>` : ""}${n ? `<button type="button" class="kfn" data-act="sysal">⚠️ お知らせ（${n}件）を見る</button>` : ""}</div>`; }
-function kfClose(){ const b = $("kfBub"); if (!b || b.hidden) return; b.classList.add("out"); $("kfAl").setAttribute("aria-expanded", "false"); setTimeout(() => { b.hidden = true; b.classList.remove("out"); }, 180); }
+function kfClose(){ const b = $("kfBub"); if (!b || b.hidden) return; b.classList.add("out"); kfAlEl().setAttribute("aria-expanded", "false"); setTimeout(() => { b.hidden = true; b.classList.remove("out"); }, 180); }
 document.addEventListener("click", e => { const b = $("kfBub"); if (!b) return;
-  if (e.target.closest("#kfAl")){ if (b.hidden){ kfFill(); b.hidden = false; $("kfAl").setAttribute("aria-expanded", "true"); } else kfClose(); return; }
+  if (e.target.closest("#kfAl")){ if (b.hidden){ kfFill(); const r = kfAlEl().getBoundingClientRect(); b.style.setProperty("--kfT", Math.round(r.bottom + 8) + "px"); b.style.setProperty("--kfL", Math.max(8, Math.round(r.left - 8)) + "px"); b.hidden = false; kfAlEl().setAttribute("aria-expanded", "true"); } else kfClose(); return; }
   if (!b.hidden && (!e.target.closest("#kfBub") || e.target.closest(".kfn"))) kfClose(); }, true);
 function render(){
   const isqF = document.activeElement && document.activeElement.id === "isq";   // 2026-12-04：さがす欄に打っている途中で画面が作り直されても、続けて打てるように
