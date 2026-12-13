@@ -134,7 +134,7 @@ html:not(.pc) .dcol{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:0 12
 /* 2026-12-12（本人の希望）：下のボタンを iPhone の写真アプリの形にする。左の丸い枠＝「しおり」「ポケット」の2つのタブ、右下の丸＝＋（予定を足す）。
    「しおり」を、しおりの画面でもう一度押すと、1つ前の画面（旅を選ぶ画面）に戻る。前の「料金・予約と持ち物・✨・＋」の4つのボタンと、上の🏠・?・↻はやめた（中身はポケットへ） */
 /* 位置と大きさは写真アプリの実物に合わせる（2026-12-12 本人：元より上に来ている）：下のはしから約21、左右も約21、高さ66 */
-.nbar{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;bottom:0;z-index:6;padding:6px 9px max(8px,calc(env(safe-area-inset-bottom) - 13px));flex:0 0 auto;pointer-events:none}
+.nbar{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;bottom:0;z-index:6;padding:6px max(8px,calc(env(safe-area-inset-bottom) - 16px)) max(8px,calc(env(safe-area-inset-bottom) - 16px));flex:0 0 auto;pointer-events:none}
 .nbar>*{pointer-events:auto}
 .pill{display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16)}
 .pill button{--pb:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:96px;height:58px;padding:0 14px;border-radius:999px;color:#1c1c1e;font-size:12px;font-weight:600;line-height:1.2}
@@ -226,11 +226,12 @@ html.v-col #col,html.v-trips #trips{display:flex}
 .vacts .main{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}.vacts .main svg{width:18px;height:18px}
 /* 地図（2026-12-13 本人）。全画面。下地は合言葉つきのサーバーから受け取る公式マップ、印は予定のメモの「地図：x,y」 */
 #mapv{position:fixed;inset:0;z-index:60;background:#e9eef3;display:flex;flex-direction:column}#mapv[hidden]{display:none}
-.mvtop{flex:none;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#f2f2f7}
-.mvx{flex:none;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.14);font-size:22px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
-.mvdays{flex:1;display:flex;gap:4px;padding:3px;border-radius:999px;background:#e3e3e8;min-width:0}
-.mvdays button{flex:1;height:34px;border-radius:999px;font-size:13.5px;font-weight:600;color:#3c3c43;white-space:nowrap}.mvdays button.on{background:#fff;color:#1c1c1e;box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.mvsc{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative;overscroll-behavior:contain}
+/* 2026-12-13（本人）：上の段と下の列は、ほかのアプリの上のタブ・下のボタンと同じ高さ（52px）と位置。下は画面の角に沿う丸み */
+.mvtop{flex:none;display:flex;align-items:flex-start;gap:6px;height:calc(env(safe-area-inset-top) + 64px);box-sizing:border-box;padding:env(safe-area-inset-top) 8px 0;background:#f2f2f7}
+.mvx{flex:none;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 4px 10px -3px rgba(0,0,0,.13);font-size:22px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
+.mvdays{flex:1;display:flex;gap:2px;height:52px;box-sizing:border-box;padding:4px;border-radius:999px;background:#fff;box-shadow:0 4px 10px -3px rgba(0,0,0,.13);min-width:0}
+.mvdays button{flex:1;height:44px;border-radius:999px;font-size:13.5px;font-weight:600;color:#3c3c43;white-space:nowrap}.mvdays button.on{background:#e9e9ee;color:#007aff}
+.mvsc{flex:1;min-height:0;scroll-padding-bottom:70px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative;overscroll-behavior:contain}
 .mvbox{position:relative}.mvbox img{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mvbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mvvia{position:absolute;transform:translate(-14px,-50%);display:flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;z-index:1}
@@ -241,13 +242,15 @@ html.v-col #col,html.v-trips #trips{display:flex}
 .mvpin.on{background:#ff3b30;z-index:3;transform:translate(-50%,-50%) scale(1.25)}
 .mvpin.past{background:#8e8e93}
 .mvlab{position:absolute;transform:translate(-50%,calc(-100% - 22px));background:#fff;color:#1c1c1e;font-size:12.5px;font-weight:700;line-height:1.35;padding:5px 9px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);white-space:nowrap;z-index:4;pointer-events:none}
-.mvzoom{position:absolute;right:12px;display:flex;flex-direction:column;gap:8px;z-index:5}
-.mvzoom button{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2);font-size:24px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
-.mvlist{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);background:#f2f2f7;scrollbar-width:none}.mvlist::-webkit-scrollbar{display:none}
-.mvlist button{flex:none;display:flex;align-items:center;gap:6px;max-width:230px;padding:7px 11px 7px 7px;border-radius:999px;background:#fff;font-size:13px;color:#1c1c1e;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.mvzoom{position:absolute;right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));top:calc(env(safe-area-inset-top) + 76px);display:flex;flex-direction:column;gap:8px;z-index:5}
+.mvzoom button{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2);font-size:24px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
+.mvzoom .mvnum{font-size:13px;font-weight:700}.mvzoom .mvnum.on{color:#007aff}
+#mapv.nonum .mvpin,#mapv.nonum .mvvia,#mapv.nonum .mvlab,#mapv.nonum .mvbox svg{display:none}
+.mvlist{position:absolute;z-index:5;left:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));height:52px;box-sizing:border-box;display:flex;gap:2px;overflow-x:auto;padding:4px;border-radius:999px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.16);scrollbar-width:none}.mvlist::-webkit-scrollbar{display:none}
+.mvlist button{flex:none;display:flex;align-items:center;gap:6px;max-width:230px;height:44px;padding:0 12px 0 10px;border-radius:999px;background:transparent;font-size:13px;color:#1c1c1e}
 .mvlist button b{flex:none;min-width:22px;height:22px;padding:0 4px;border-radius:999px;background:#007aff;color:#fff;font-size:12px;display:grid;place-items:center}
 .mvlist button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mvlist button small{color:#8a8a8e;font-variant-numeric:tabular-nums}
-.mvlist button.on{box-shadow:inset 0 0 0 2px #ff3b30}.mvlist button.on b{background:#ff3b30}
+.mvlist button.on{background:#e9e9ee}.mvlist button.on b{background:#ff3b30}
 .mvmsg{position:absolute;inset:0;display:grid;place-items:center;color:#6e6e73;font-size:14px;text-align:center;padding:20px;line-height:1.7}
 dialog{position:fixed;inset:auto 0 0 0;width:100%;max-width:480px;margin:0 auto;border:0;background:var(--card);color:var(--ink);padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);border-radius:24px 24px 0 0;max-height:88dvh;overflow-y:auto}
 dialog::backdrop{background:rgba(0,0,0,.4)}
@@ -632,6 +635,7 @@ function toggleCheck(id, i) {
 
 function render() {
   if (!S) return;
+  mapPrefetch();
   var all = days(), now = new Date();
   var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
   var nm = now.getHours() * 60 + now.getMinutes();
@@ -1395,11 +1399,14 @@ function idbDo(mode, fn) {
     };
   });
 }
-var MV = { day: '', sel: '', z: 1, ar: 1.414, url: '', tid: '', msg: '', fit: true };
+var MV = { day: '', sel: '', z: 1, ar: 1.414, url: '', tid: '', msg: '', fit: true, num: true, wait: null };
 function mapImgLoad(done) {
   var tid = S.trip.id, have = null;
   if (MV.url && MV.tid === tid) return done();
-  var use = function (blob) { if (MV.url) URL.revokeObjectURL(MV.url); MV.url = URL.createObjectURL(blob); MV.tid = tid; };
+  if (MV.wait && MV.wait.tid === tid) { MV.wait.cb.push(done); return; }   // 裏で読み込み中なら、それを待つ
+  var cbs = [done]; MV.wait = { tid: tid, cb: cbs };
+  done = function (err) { if (MV.wait && MV.wait.cb === cbs) MV.wait = null; cbs.forEach(function (f) { f(err); }); };
+  var use = function (blob) { if (MV.url) URL.revokeObjectURL(MV.url); MV.url = URL.createObjectURL(blob); MV.tid = tid; var im = new Image(); im.src = MV.url; if (im.decode) im.decode().catch(function () {}); MV.im = im; };   // 先に絵をほどいておく（開いたときすぐ出る）
   idbDo('readonly', function (st) { return st.get('map:' + tid); }).catch(function () { return null; }).then(function (c) {
     have = c;
     if (c && c.blob) { use(c.blob); done(); }
@@ -1419,6 +1426,12 @@ function mapImgLoad(done) {
         if (have && have.blob) { if (!$('mapv').hidden) mapDraw(); } else done();
       });
   }).catch(function (err) { if (!MV.url) done('地図を読み込めませんでした。電波のあるところで、もう一度開いてください（' + (err && err.message || err) + '）'); });
+}
+// 2026-12-13（本人）：地図が出るまで時間がかかるので、しおりを開いたら裏で地図を読んでおく
+function mapPrefetch() {
+  if (!S || MV.pre === S.trip.id || !hasPins() || !key()) return; MV.pre = S.trip.id;
+  var go = function () { mapImgLoad(function () {}); };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
 }
 // d：開く日（なければ今見ている日）、sel：赤くする予定の id
 function mapOpen(d, sel) {
@@ -1476,10 +1489,10 @@ function mapDraw() {
     ds.map(function (d, i) { return '<button type="button" data-m="day" data-d="' + d + '" class="' + (d === MV.day ? 'on' : '') + '">' + (i + 1) + '日目 ' + label(d) + '</button>'; }).join('') + '</div></div>' +
     '<div class="mvsc" id="mvsc">' + (MV.url ? '<div class="mvbox" id="mvbox"><img src="' + MV.url + '" alt="地図" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + line + '</svg>' + vias + pins + lab + '</div>' : '') +
     (MV.msg && !MV.url ? '<div class="mvmsg">' + esc(MV.msg) + '</div>' : '') + '</div>' +
-    '<div class="mvzoom" id="mvzoom"><button type="button" data-m="in" aria-label="拡大">＋</button><button type="button" data-m="out" aria-label="縮小">−</button></div>' +
+    '<div class="mvzoom" id="mvzoom"><button type="button" data-m="in" aria-label="拡大">＋</button><button type="button" data-m="out" aria-label="縮小">−</button><button type="button" class="mvnum' + (MV.num ? ' on' : '') + '" data-m="num" aria-label="番号を出す・消す" aria-pressed="' + MV.num + '">' + '番号' + '</button></div>' +
     '<div class="mvlist" id="mvlist">' + (st.length ? st.map(function (s) { var t = parts(s.e.title); return '<button type="button" data-pin="' + esc(s.e.id) + '" class="' + (s.e.id === MV.sel ? 'on' : '') + '"><b>' + s.n + '</b><small>' + clock(mins(s.e.start)) + '</small><span>' + esc(t.name.split('：')[0]) + '</span></button>'; }).join('') : '<span style="color:#8a8a8e;font-size:13px;padding:6px">この日は地図に印のある予定がありません</span>') + '</div>';
   var sc = $('mvsc'), img = v.querySelector('.mvbox img');
-  $('mvzoom').style.top = (sc.offsetTop + 12) + 'px';
+  v.classList.toggle('nonum', !MV.num);
   if (!img) return;
   var go = function () {
     if (img.naturalWidth) MV.ar = img.naturalHeight / img.naturalWidth;
@@ -1525,6 +1538,7 @@ $('mapv').addEventListener('click', function (ev) {
   else if (m === 'day') { MV.day = b.dataset.d; MV.sel = ''; MV.fit = true; mapDraw(); }
   else if (m === 'in') mapZoom(MV.z * 1.5);
   else if (m === 'out') mapZoom(MV.z / 1.5);
+  else if (m === 'num') { MV.num = !MV.num; b.classList.toggle('on', MV.num); b.setAttribute('aria-pressed', MV.num); $('mapv').classList.toggle('nonum', !MV.num); }   // 番号（印と線）を出す・消す。下の地図を見たいとき
 });
 // 2本指で拡大・縮小（iPhone の Safari の gesture のできごと）。ほかの所では拡大を止めているので、地図の中だけ
 var mvG = 1;
