@@ -3893,7 +3893,8 @@ async function openSearch() {
 function slotInfo(d, m) {
   const list = S.plans.filter(p => p.date === d && p.meal === m), uniq = uniqPlans(list), mi = MEALS_ALL.indexOf(m);
   // 2026-11-27: 作った後も、作り置きの分を含めた量（作った時の量）で出す。作った食事は「まだ」の計算から外れるので、この食事から後の予定を全部入れて数え直す
-  const gs = list.some(p => !notYet(p)) ? planGroups(S.plans, x => x.date > d || (x.date === d && MEALS_ALL.indexOf(x.meal) >= mi)) : planGroups();
+  // 2026-12-14: 作った食事の分の作り直しも、データが同じ間は使い回す（日を替えるたびに2回ずつ作っていた）
+  const gs = list.some(p => !notYet(p)) ? (() => { planGroups(); const c = PGN_ && !PGC_ ? (PGN_.kp = PGN_.kp || {}) : null, key = d + "|" + mi; if (c && c[key]) return c[key]; const v = planGroups(S.plans, x => x.date > d || (x.date === d && MEALS_ALL.indexOf(x.meal) >= mi)); if (c) c[key] = v; return v; })() : planGroups();
   const cooks = uniq.filter(p => (!isLo(p) || orphanLo(p)) && !isOut(p) && recipeOf(p.recipeId)).map(p => {
     const r = recipeOf(p.recipeId), g = gs.find(x => x.ids.includes(p.id));
     // 作り置きは、次に同じ料理を作るまでの分だけ（その先の作り置きは、次に作ったときの分）
