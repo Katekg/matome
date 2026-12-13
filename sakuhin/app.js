@@ -942,7 +942,6 @@ function drawDaily() {
   const pick = C.length
     ? `<details class="cands" data-d="all" data-ak="d:all" ${candOpen || VIS.cand ? "open" : ""}><summary>新しく追いかける候補（${C.length}件）${newAll ? ` ・ 新着 ${newAll}件` : ""}${selAll ? ` ・ 選択中 ${selAll}件` : ""}</summary>${C.join("")}${C.length ? `<button class="btn" type="button" data-ok="all" ${selAll ? "" : "disabled"}>${selAll ? `この${selAll}件で確定する` : "選んでから確定する"}</button><span class="note">「これにする」は何件でも選べます。確定するまで候補は消えません。</span>` : ""}</details>`
     : "";
-  const restN = DAYS.reduce((a, [k]) => a + itemsOf(daily[k]).filter(x => ffItem(x)).reduce((n, x) => { const is = itemState(x); return n + (is === "done" || (isSeen(k, x) && !isUnsure(x, is)) ? 0 : Math.max(0, (Number(x.latest) || 0) - seenEpOf(x))); }, 0), 0);
   // 2026-12-12: 追いかけは「次に見る」「最新まで見た」の見出しをやめ、見る順に1本で並べる（一番上が今夜の作品。TVerの見逃しは期限が近い順に先）
   const fl = U.concat(S).filter(x => fShow(x.un, x.bad));
   let body = "";
