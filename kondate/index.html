@@ -5583,11 +5583,17 @@ const QTY_RE = /(大さじ|小さじ)\s*\d+(?:と\d+\/\d+|\/\d+|\.\d+)?|\d+(?:�
 const HEAT_RE = /\d+(?:\.\d+)?\s*W|\d+\s*分|\d+\s*秒|弱火|中火|強火|余熱/g;
 // 2026-12-13: 手順に出てくる材料（「（A）」のような分け方も）を在庫の物で代用するときは、手順の下に「代わりに入れる物と量」を出す（本人の希望。めんつゆ→醤油・みりんなど）
 //   c = { r: レシピ, k: 何倍か }。作る画面・調理モード・レシピの画面で使う
-function subStepNotes(c, text, si) {
+//   同じ材料が何度も出てくるときは、最初に出てくる手順にだけ出す（木綿豆腐→絹ごし豆腐が2つの手順に出ていた）
+function subStepNotes(c, text, si, only) {
+  if (!only) { const st = stepsOf(c.r), first = new Map(); for (let i = 0; i <= Math.min(si, st.length - 1); i++) { const t = i === si ? text : splitTool(st[i]).text; subStepNotes(c, t, i, true).forEach(o => { if (!first.has(o)) first.set(o, i); }); }
+    return [...first].filter(([o, i]) => i === si && subStepNotes(c, text, si, true).includes(o)).map(([o]) => o); }
   let hs; try { hs = hitNames(c, text, si); } catch (e) { hs = new Set(); }
-  const out = [], ltag = n => ((String(n).match(/^\s*[〔［\[【(（]\s*([A-Za-zＡ-Ｚａ-ｚ])\s*[〕］\]】)）]/) || [])[1] || "").normalize("NFKC");   // 「〔A〕めんつゆ」のA（手順の「（A）を加え」に当てる）
-  ingsOf(c.r).forEach(g => { const lt = ltag(g.name); if (!hs.has(g.name) && !(lt && mentions(text, lt))) return; const x = ingState(g.name, g.amount, c.k); if (!x || x.st !== "sub") return;
-    const b = ingBase(c.r, g.name) || g.name, amt = scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k, g.name), sp = subPlain(x);
+  const out = [], ltag = n => ((String(n).match(/^\s*[〔［\[【(（]\s*([^〕］\]】)）\s]{1,3})\s*[〕］\]】)）]/) || [])[1] || "").normalize("NFKC");   // 「〔A〕めんつゆ」のA・「〔○〕豆板醤」の○（手順の「（A）を加え」に当てる）
+  // 分け方の印（前の〔A〕・後ろの（Aタレ）など）か、名前の後ろの部分（木綿豆腐→豆腐、白炒りごま→ごま）が手順に出てくれば、その手順で使う材料とみなす
+  const tagHit = (n, lt) => { const tr = String(tagRaw(n) || "").normalize("NFKC"), ws = [lt, tr, (tr.match(/^[A-Za-z](?=[^A-Za-z]|$)/) || [])[0]].filter(Boolean); return ws.some(w => mentions(text, w)); };
+  const tailHit = n => { const b = normName(String(n).replace(/^\s*[〔［\[【(（][^〕］\]】)）]{1,3}[〕］\]】)）]\s*/, "").replace(/[（(].*$/, "")) || ""; for (let i = 0; i <= b.length - 2; i++) if (text.includes(b.slice(i))) return true; return false; };
+  ingsOf(c.r).forEach(g => { const lt = ltag(g.name); if (!hs.has(g.name) && !tagHit(g.name, lt) && !tailHit(g.name)) return; const x = ingState(g.name, g.amount, c.k); if (!x || x.st !== "sub") return;
+    const b = (lt ? `（${lt}）の` : "") + String(ingBase(c.r, g.name) || g.name).replace(/^\s*[〔［\[【(（][^〕］\]】)）]{1,3}[〕］\]】)）]\s*/, ""), amt = scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k, g.name), sp = subPlain(x);
     if (sp) { const ua = x.sub.user ? userSubAmt(g.name, amt) : amt; out.push(`${b}は${sp}${ua ? ` ${ua}` : ""}で`); return; }
     const rows = subRows(g.name, amt, amt); if (!rows.length || (rows.length === 1 && rows[0].name === g.name)) return;
     out.push(`${b}の代わりに ${rows.map(o => `${o.name} ${o.qty}`.trim()).join("＋")}`); });
