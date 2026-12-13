@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v532';
+  var CACHE = 'matome-v533';
   try {
     var rc = window.caches;
     if (rc) {
@@ -545,7 +545,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '532', updOff = false, updLast = 0, updNew = false;
+  var SVER = '533', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -738,13 +738,15 @@
     if (!E.isConnected) E = document.querySelector(NAVC.el) || E;
     var keep = E.getAttribute('style') || '';
     E.style.position = 'relative'; E.style.zIndex = d > 0 ? 20 : 19; E.style.background = '#f2f2f7'; E.style.minHeight = '100vh';
+    // 画面の左のすきま（余白）も、動く画面と一緒に塗る。塗らないと、左はしに前の画面が最後まで残って見える（本人の指摘）
+    var L = Math.max(0, Math.round(r.left)), ext = '-' + L + 'px 0 0 0 #f2f2f7', sh0 = ext + ',0 0 0 rgba(0,0,0,0)', sh1 = ext + ',' + (-6 - L) + 'px 0 14px rgba(0,0,0,.12)';
     var o = { duration: 380, easing: 'cubic-bezier(.25,.85,.3,1)', fill: 'both' }, a, b;
     if (d > 0) {
-      a = E.animate([{ transform: 'translateX(100%)', boxShadow: '0 0 0 rgba(0,0,0,0)' }, { transform: 'none', boxShadow: '-6px 0 14px rgba(0,0,0,.12)' }], o);
+      a = E.animate([{ transform: 'translateX(100%)', boxShadow: sh0 }, { transform: 'none', boxShadow: sh1 }], o);
       b = C.animate([{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translateX(-30%)', filter: 'brightness(.93)' }], o);
     } else {
-      b = C.animate([{ transform: 'none', boxShadow: '-6px 0 14px rgba(0,0,0,.12)' }, { transform: 'translateX(100%)', boxShadow: '0 0 0 rgba(0,0,0,0)' }], o);
-      a = E.animate([{ transform: 'translateX(-30%)', filter: 'brightness(.93)' }, { transform: 'none', filter: 'brightness(1)' }], o);
+      b = C.animate([{ transform: 'none', boxShadow: sh1 }, { transform: 'translateX(100%)', boxShadow: sh0 }], o);
+      a = E.animate([{ transform: 'translateX(-30%)', filter: 'brightness(.93)', boxShadow: ext }, { transform: 'none', filter: 'brightness(1)', boxShadow: ext }], o);
     }
     var done = false, end = function () { if (done) return; done = true; try { a.cancel(); } catch (e) { } E.setAttribute('style', keep); if (!keep) E.removeAttribute('style'); try { W.remove(); } catch (e) { } if (slideW === W) slideW = null; R.classList.remove('mtVT'); };
     a.finished.then(end, end); setTimeout(end, 700);
