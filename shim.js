@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v686';
+  var CACHE = 'matome-v687';
   try {
     var rc = window.caches;
     if (rc) {
@@ -567,7 +567,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '686', updOff = false, updLast = 0, updNew = false;
+  var SVER = '687', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -903,6 +903,9 @@
     var kE = d > 0 ? [{ transform: 'translateX(100%)' }, { transform: 'none' }] : [{ transform: 'translateX(-30%)' }, { transform: 'none' }];
     b = C.animate(d > 0 ? [{ transform: 'none' }, { transform: 'translateX(-30%)' }] : [{ transform: 'none' }, { transform: 'translateX(100%)' }], o);
     a = E.animate(kE, o);
+    // 2026-12-14（本人の画面収録・まだカクつく）: 次の画面を作るのを先に済ませてから、すべりを始める。作っている間に動かすと、
+    //   iPhoneでは作っている間だけ止まって、その後に飛んで見えた。押した行は薄くなるので、押せたことは分かる。データを待つ画面は、空のまますべる
+    var started = false; try { a.pause(); b.pause(); } catch (e) { }
     // 動きを付け直したときは、古い動きの「終わり」は無視する（無視しないと、その場で終わってしまった）
     var fin = function (x) { var g = function () { if (x === a) end(); }; x.finished.then(g, g); };
     var undo = [], ready = false, run = function () { if (ready) return; ready = true; try { fn(); } catch (e) { } E.classList.remove('mtWait');
@@ -913,11 +916,12 @@
     var pinScan = function (roots) { if (done) return; try { var hit = [];
         roots.forEach(function (r0) { if (!r0.querySelectorAll || !E.contains(r0)) return; [r0].concat([].slice.call(r0.querySelectorAll('*'))).forEach(function (x) { if (getComputedStyle(x).position === 'fixed' && hit.indexOf(x) < 0) hit.push(x); }); });
         if (hit.length) { var t = a.currentTime || 0; a.cancel(); var er = E.getBoundingClientRect(), all = E.querySelectorAll('*'), fl = [];
-          all.forEach(function (x, i) { if (hit.indexOf(x) >= 0) fl.push([i, x.getBoundingClientRect()]); }); fixPin(E, fl, er.top, er.left, undo); a = E.animate(kE, o); a.currentTime = t; fin(a); } } catch (e) { } };
+          all.forEach(function (x, i) { if (hit.indexOf(x) >= 0) fl.push([i, x.getBoundingClientRect()]); }); fixPin(E, fl, er.top, er.left, undo); a = E.animate(kE, o); a.currentTime = t; if (!started) a.pause(); fin(a); } } catch (e) { } };
     var mo = null, moAdd = [], moRaf = 0, pinNew = function () { pinScan([E]);
       try { mo = new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) moAdd.push(n); }); });
         if (!moRaf && moAdd.length) moRaf = requestAnimationFrame(function () { moRaf = 0; var r1 = moAdd; moAdd = []; pinScan(r1); }); }); mo.observe(E, { childList: true, subtree: true }); } catch (e) { } };
-    requestAnimationFrame(function () { requestAnimationFrame(run); }); setTimeout(run, 80);
+    var go = function () { if (started || done) return; started = true; lastT = performance.now(); try { a.play(); b.play(); } catch (e) { } requestAnimationFrame(watch); };
+    run(); requestAnimationFrame(function () { requestAnimationFrame(go); }); setTimeout(go, 150);
     // 2026-12-13（作品鑑賞帳・iPhoneの画面収録）: 動きを外した直後の1コマ、iPhoneはまだ動きが残っていて、そこで下のバーを「固定」に戻すと、
     //   バーが画面の中身のすぐ下（途中の高さ）に出た。動きを外してから2コマ待って、バーと画面の見た目を元に戻す
     var done = false, end = function () { if (done) return; done = true; run(); try { if (mo) mo.disconnect(); } catch (e) { } try { W.remove(); } catch (e) { } try { a.cancel(); } catch (e) { } if (tok !== slideN) { undo.forEach(function (u) { if (u[1] == null) u[0].removeAttribute('style'); else u[0].setAttribute('style', u[1]); }); return; }
@@ -927,7 +931,6 @@
     var lastT = performance.now(), watch = function () { if (done) return; var now = performance.now(), gap = now - lastT; lastT = now;
         if (gap > 50) try { var sh = gap - 16; [a, b].forEach(function (x) { if (x && x.currentTime != null) x.currentTime = Math.max(0, x.currentTime - sh); }); } catch (e) { }
         requestAnimationFrame(watch); };
-    requestAnimationFrame(watch);
     fin(a); setTimeout(end, 2500);
   }
   function navGo(d) { var ar = NAVC.arrow ? NAVC.arrow(navS.c == null ? NAVC.home : navS.c) : null; if (ar) { if (d < 0 ? ar.b : ar.f) ar.go(d); setTimeout(navPaint, 30); return; } var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
