@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v682';
+  var CACHE = 'matome-v683';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '682', updOff = false, updLast = 0, updNew = false;
+  var SVER = '683', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1031,12 +1031,15 @@
     var atTop = function () { try { if (!NAVC || !NAVC.get) return true; var c = NAVC.get(); return c == null || c === NAVC.home; } catch (e) { return true; } };
     document.addEventListener('touchstart', function (e) {
       st = null; if (e.touches.length !== 1) return; var t = e.touches[0];
-      if (t.clientX > EW || !atTop()) return;
-      e.preventDefault(); st = { x: t.clientX, y: t.clientY, el: e.target, m: false };
+      if (t.clientX > EW) return;
+      // 2026-12-14（本人の指摘）: iPhone の「戻る」スワイプは、上の段（アプリのタブ・矢印）まで画面ごと動かすので、どの画面でも使わない。
+      //   最初の画面以外では、右へ引いたら ‹ と同じ戻り方をする（上の段は止まったまま、中の画面だけすべる）。献立買物帳の台所は、自分のスワイプで戻る
+      e.preventDefault(); st = { x: t.clientX, y: t.clientY, el: e.target, m: false, dx: 0, dy: 0, top: atTop() };
     }, { passive: false, capture: true });
-    document.addEventListener('touchmove', function (e) { if (!st) return; var t = e.touches[0]; if (Math.abs(t.clientX - st.x) > 10 || Math.abs(t.clientY - st.y) > 10) st.m = true; }, { passive: true, capture: true });
+    document.addEventListener('touchmove', function (e) { if (!st) return; var t = e.touches[0]; st.dx = t.clientX - st.x; st.dy = t.clientY - st.y; if (Math.abs(st.dx) > 10 || Math.abs(st.dy) > 10) st.m = true; }, { passive: true, capture: true });
     document.addEventListener('touchend', function () {
-      var s0 = st; st = null; if (!s0 || s0.m) return;
+      var s0 = st; st = null; if (!s0) return;
+      if (s0.m) { if (!s0.top && FACE !== 'kondate' && NAVC && s0.dx > 50 && s0.dx > Math.abs(s0.dy) * 1.2) try { navGo(-1); } catch (x) { } return; }
       var el = s0.el && s0.el.closest ? s0.el.closest('input,textarea,select,[contenteditable]') : null; if (el) { try { el.focus(); } catch (x) { } return; }
       try { s0.el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: s0.x, clientY: s0.y, view: window })); } catch (x) { }
     }, true);
