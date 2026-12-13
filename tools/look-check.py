@@ -55,15 +55,27 @@ if "BH = '52px'" not in shim:
 if "BQ = 'max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))'" not in shim:
     out.append('shim.js の下のボタンの位置（BQ）が max(8px, ホームバー − 16px) ではない')
 
+# 理由があって、位置や大きさを動かしてよい所（2026-12-13 点検で確かめた）
+OK_TRANS = [
+    '.cprog i {',        # 献立：細い進み具合の棒。小さいので軽い
+    '.bar i, .mbar i {', # 家計・消耗品：細い棒グラフ。小さいので軽い
+    '.pb i{',            # スクワット：細い進み具合の棒
+    '#skb i {',          # 作品鑑賞帳：右はしの細いスクロールの印
+    '.ml.out{',          # さんぽ：消した行を縮めて消す（1回だけ）
+    '.sheet-body.ms {',  # 献立：食事の画面（地図の形）が大きくなる動き。献立の担当の作り
+]
+
 # 4. 動きを軽く：なぞる・ホイールの受け手は passive を書く（書かないと、指の動きのたびに画面が待たされることがある）。
 #    位置や大きさ（top/left/height/width/margin）を transition で動かさず、transform／opacity で動かす
 for f in files():
     t = open(os.path.join(ROOT, f), encoding='utf-8', errors='ignore').read()
     for m in re.finditer(r"addEventListener\(\s*['\"](touchstart|touchmove|wheel)['\"]", t):
-        nxt = t.find('addEventListener', m.end()); seg = t[m.end(): nxt if nxt > 0 else m.end() + 4000]
+        seg = t[m.end(): m.end() + 3000]   # 受け手の中に別の addEventListener があっても、終わりの { passive } まで見る
         if 'passive' not in seg:
             out.append('なぞる・ホイールの受け手に passive の書き方が無い：%s:%d' % (f, t.count('\n', 0, m.start()) + 1))
     for n, line in code_lines(f):
+        if any(k in line for k in OK_TRANS):
+            continue
         if re.search(r'transition\s*:\s*(top|left|height|width|margin)[\s,]', line):
             out.append('位置や大きさを transition で動かしている（transform にすると軽い）：%s:%d' % (f, n))
 
