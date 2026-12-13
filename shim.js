@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v502';
+  var CACHE = 'matome-v503';
   try {
     var rc = window.caches;
     if (rc) {
@@ -543,7 +543,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '502', updOff = false, updLast = 0, updNew = false;
+  var SVER = '503', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1580,7 +1580,7 @@
     // 2026-12-12 色の決まり（本人の希望）：在庫の材料の色は、材料そのものの色みを残したまま、くすんだ色にする（あざやかさを半分ほどに）
     // 2026-12-13: 在庫の札を純正ショートカットアプリの札のような見た目に（本人の希望）。くすんだ色（あざやかさ半分ほど）の決まりはそのまま、濃いめのグラデーションに白い字。
     //   字がのる下の方は明るさ44%にして、白い字との比 4.5 を保つ
-    if (FACE === 'kondate') css += '.tilebtn' + N + '{background:linear-gradient(160deg,hsl(var(--h) calc(var(--s) * .45) 60%),hsl(var(--h) calc(var(--s) * .45) 44%))!important;color:#fff!important}.tilebtn .tuse' + N + '{color:rgb(255 255 255 / .9)!important}.tilebtn .tname' + N + '{color:#fff!important}';
+    if (FACE === 'kondate') css += '.tilebtn' + N + '{background:linear-gradient(160deg,hsl(var(--h) calc(var(--s) * .75) 66%),hsl(var(--h) calc(var(--s) * .75) 52%))!important;color:#fff!important}.tilebtn .tuse' + N + '{color:rgb(255 255 255 / .9)!important}.tilebtn .tname' + N + '{color:#fff!important}';
     if (FACE === 'kondate') css += '.tilebtn .tuse' + N + ',.tilebtn .tname' + N + '{filter:none!important}';
     if (FACE === 'home') css += '#grid .app img' + N + '{flex:0 1 66px!important;max-height:66px!important;border-radius:15px!important}';
     css += '#mtSheet img' + N + '{border-radius:12px!important}';
