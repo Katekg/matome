@@ -2847,12 +2847,10 @@ function pageSlide(fwd, redraw, dx0) {
   redraw();
   const news = [...document.querySelectorAll("#app .daycard, #app .caldate")];
   news.forEach(n => { n.style.transition = "none"; n.style.opacity = ""; n.style.transform = `translateX(${(fwd ? W : -W) + (dx0 || 0)}px)`; });
-  void document.body.offsetWidth;
-  requestAnimationFrame(() => {
-    olds.forEach(c => { c.style.transition = ease; c.style.transform = `translateX(${fwd ? -W : W}px)`; });
-    news.forEach(n => { n.style.transition = ease; n.style.transform = ""; });
-    setTimeout(() => { olds.forEach(c => c.remove()); news.forEach(n => { n.style.transition = ""; }); }, 380);
-  });
+  void document.body.offsetWidth;   // 今の位置を確定させてから動かす（requestAnimationFrame は画面が隠れていると止まるので使わない）
+  olds.forEach(c => { c.style.transition = ease; c.style.transform = `translateX(${fwd ? -W : W}px)`; });
+  news.forEach(n => { n.style.transition = ease; n.style.transform = ""; });
+  setTimeout(() => { olds.forEach(c => c.remove()); news.forEach(n => { n.style.transition = ""; n.style.transform = ""; }); }, 400);
 }
 const swipeEnd = e => {
   const sw = swipe0; swipe0 = null; if (!sw || sw.dir !== "h" || !sw.el) return;
