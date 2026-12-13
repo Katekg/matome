@@ -405,26 +405,7 @@ function TP(e){var t=e.touches[0],h=document.documentElement;
   return{x:t.clientX,y:t.clientY}}
 applyLand();window.addEventListener('orientationchange',function(){setTimeout(applyLand,50)});window.addEventListener('resize',applyLand);
 
-/* 2026-12-02：新しい版の確認（献立買物帳と同じ仕組み）。開いた時・裏から戻った時に公開ページを取ってきて、画面のプログラムが今のと違えば
-   上に「新しい版があります［更新する］」を出す。押すと読み直すだけ（鍵など、この端末に保存した物はそのまま）。Googleの画面では確かめない */
-var MAIN_SRC=document.currentScript?document.currentScript.text:'',updLast=0;
-function checkUpdate(){
-  if(!MAIN_SRC||(typeof google!=='undefined'&&google.script)||Date.now()-updLast<60000||document.getElementById('updBar'))return;updLast=Date.now();
-  var base=location.href.split('#')[0].split('?')[0];
-  fetch(base+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
-    var srcs=[],re=/<script>([\s\S]*?)<\/script>/g,m;while((m=re.exec(html)))srcs.push(m[1]);srcs.sort(function(a,b){return b.length-a.length});
-    if(!srcs[0]||srcs[0].length<1000||srcs[0]===MAIN_SRC)return;
-    var bar=document.createElement('div');bar.id='updBar';
-    bar.innerHTML='<span>新しい版があります</span><button type="button">更新する</button><button type="button" class="updX" aria-label="閉じる">×</button>';
-    bar.querySelector('button').onclick=function(){location.replace(base+'?v='+Date.now())};
-    bar.querySelector('.updX').onclick=function(){bar.remove()};
-    document.body.appendChild(bar);
-  }).catch(function(){});
-}
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')checkUpdate()});
-setTimeout(checkUpdate,3000);
-window.addEventListener('focus',checkUpdate);
-setInterval(function(){if(document.visibilityState==='visible')checkUpdate()},5*60*1000);
+/* 新しい版の確認は shim.js（version.txt を見る）に任せる。2026-12-14 ここで公開ページを丸ごと取ってくる確認はやめた */
 
 /* 2026-12-06：パソコン版とスマホ版の切り替え。選んだ方をこの端末に保存。選んでいなければ幅900px以上でパソコン版 */
 var LAYOUT_KEY='snLayout';
@@ -608,9 +589,10 @@ function baseItems(f){
   if(f==='good')return a.filter(function(x){return x.rating>0}).sort(function(x,y){return (y.ratedOn>x.ratedOn?1:y.ratedOn<x.ratedOn?-1:0)||byAdded(x,y)});
   if(f==='rec'){
     var pool=a.filter(function(x){return !x.rating&&D.articles.indexOf(x)>=0});
-    var pos=pool.filter(function(x){return score(x)>0}).sort(function(x,y){return score(y)-score(x)||byAdded(x,y)});
+    var sc=new Map();pool.forEach(function(x){sc.set(x,score(x))});   /* 点は1回だけ数える（並べかえの中で何度も数えない） */
+    var pos=pool.filter(function(x){return sc.get(x)>0}).sort(function(x,y){return sc.get(y)-sc.get(x)||byAdded(x,y)});
     /* 点数がマイナスの話題も、10件に1件「久しぶり」として混ぜる（興味が戻ったか確かめるため） */
-    var neg=pool.filter(function(x){return score(x)<0}).sort(byAdded),out=[];revisit={};
+    var neg=pool.filter(function(x){return sc.get(x)<0}).sort(byAdded),out=[];revisit={};
     pos.forEach(function(x,i){out.push(x);if((i+1)%9===0&&neg.length){var n=neg.shift();revisit[n.id]=1;out.push(n)}});
     if(neg.length&&out.length<9){var n2=neg.shift();revisit[n2.id]=1;out.push(n2)}
     return out;
@@ -631,14 +613,9 @@ function rowHtml(a){
     '<div class="mn"><div class="l1"><span class="src">'+esc(a.source)+'</span><span class="tm">'+fmtTime(a.added)+'</span><span class="dot"></span></div>'+
     '<div class="l2"><span class="tt">'+tag+esc(a.title)+'</span>'+(a.star?'<span class="rfl" aria-label="フラグ付き">'+FLAG+'</span>':'')+'</div><div class="l3"><span class="ld">'+esc(a.lead)+'</span></div></div></div></div>';
 }
-function dayLabel(t){if(!t)return'日付なし';var d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
-  if(d.toDateString()===n.toDateString())return'今日';if(d.toDateString()===y.toDateString())return'昨日';return(d.getMonth()+1)+'月'+d.getDate()+'日'}
-function dayGroups(it){var h='',cur=null;it.forEach(function(a){var l=dayLabel(a.added);if(l!==cur){if(cur!==null)h+='</div>';h+='<div class="dh">'+l+'</div><div class="grp">';cur=l}h+=rowHtml(a)});return h+'</div>'}
 function renderList(){
   var it=listItems();
-  var days=false&&it.length>1&&it.every(function(x,i){return !i||(it[i-1].added||0)>=(x.added||0)});
-  $('list').classList.toggle('days',!!days);
-  $('list').innerHTML=it.length?(days?dayGroups(it):it.map(rowHtml).join('')):'<div class="empty">'+(savedBusy?'探しています…':query.trim()?'「'+esc(query.trim())+'」の記事は見つかりませんでした':!fOn()?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
+  $('list').innerHTML=it.length?it.map(rowHtml).join(''):'<div class="empty">'+(savedBusy?'探しています…':query.trim()?'「'+esc(query.trim())+'」の記事は見つかりませんでした':!fOn()?'まだ記事がありません。⚙︎ の「今すぐ集める」を押すと、ニュースを集めます（1分ほど）':'ここに出る記事はまだありません')+'</div>';
   var n=[];
   if(!D.hasKey)n.push('<div class="note">Geminiのキーがまだ設定されていないため、記事を要約できません。</div>');
   $('notes').innerHTML=n.join('');
@@ -916,12 +893,13 @@ function afterSave(r){if(r&&r.settings){D.settings=r.settings;cacheSave()}if(r&&
 
 /* センサー */
 var g=null,v=0,inLobe=false,lastCount=0;
+var FLIP=!!lsGet('sn_flip',false);   /* センサーの向きの反転。毎回保存場所から読まない */
 function onMotion(e){
   if(!active||resting)return;var ag=e.accelerationIncludingGravity,a=e.acceleration;if(!ag||ag.x===null)return;
   if(!g)g={x:ag.x,y:ag.y,z:ag.z};g.x+=(ag.x-g.x)*0.03;g.y+=(ag.y-g.y)*0.03;g.z+=(ag.z-g.z)*0.03;
   var n=Math.sqrt(g.x*g.x+g.y*g.y+g.z*g.z)||1,lx,ly,lz;
   if(a&&a.x!==null){lx=a.x;ly=a.y;lz=a.z}else{lx=ag.x-g.x;ly=ag.y-g.y;lz=ag.z-g.z}
-  var vert=(lx*g.x+ly*g.y+lz*g.z)/n;if(lsGet('sn_flip',false))vert=-vert;v+=(vert-v)*0.2;
+  var vert=(lx*g.x+ly*g.y+lz*g.z)/n;if(FLIP)vert=-vert;v+=(vert-v)*0.2;
   var th=Number(D.settings.threshold)||1.6,now=performance.now();
   if(!inLobe&&v>th)inLobe=true;
   else if(inLobe&&v<th*0.3){inLobe=false;if(now-lastCount>(Number(D.settings.gap)||1)*1000){lastCount=now;addRep(1)}}
@@ -967,7 +945,7 @@ $('gearBtn').onclick=function(){
   $('sReset').onclick=function(){var w0=JSON.parse(JSON.stringify(W)),a0=lsGet('sn_ach',null);W={set:1,reps:0,done:false};saveW();lsSet('sn_ach',null);updateGoals();closeModal();toast('今日の回数を0に戻しました','元に戻す',function(){W=w0;saveW();lsSet('sn_ach',a0);updateGoals()})};
   $('sSave').onclick=function(){
     var o={level:Number($('sLevel').value),likeGoal:Number($('sLike').value)||5,threshold:Number($('sTh').value),gap:Number($('sGap').value),sound:$('sSound').checked,volume:Number($('sVol').value)};
-    var lvChanged=o.level!==lv().n;lsSet('sn_flip',$('sFlip').checked);D.settings=o;cacheSave();
+    var lvChanged=o.level!==lv().n;FLIP=$('sFlip').checked;lsSet('sn_flip',FLIP);D.settings=o;cacheSave();
     if(lvChanged&&!W.done){W.set=1;W.reps=0;saveW()}
     if(metro)startMetro();updateGoals();closeModal();run('saveSettings',[o],function(r){D.settings=r;cacheSave();updateGoals()});
   };
@@ -990,12 +968,11 @@ function toast(msg,btn,fn){$('toastMsg').textContent=msg;$('toastBtn').textConte
 
 function cacheSave(){lsSet('sn_cache',D)}
 function load(cb){run('getData',[],function(r){
-  var keepLocal={};D.articles.forEach(function(a){keepLocal[a.id]=a});
-  D=r;if(saved){var m={};D.articles.forEach(function(a){m[a.id]=1})}
+  D=r;
   cacheSave();loadW();renderChips();if(curId)renderDetail();else renderList();updateGoals();if(cb)cb();
   /* 共有シートで預かった記事があれば、ここで要約する */
   if(r.pendingShared>0&&!load.busy){load.busy=true;toast('共有された記事'+r.pendingShared+'件を要約しています…');run('processShared',[],function(x){load.busy=false;var n=(x&&x.added||[]).length;load(function(){toast(n?'共有した記事を'+n+'件追加しました':'共有した記事を要約できませんでした')})},function(){load.busy=false})}
-},function(e){toast('読み込めませんでした：'+(e&&e.message||e))})}
+},function(e){toast(errMsg(e&&e.message||e))})}
 
 var c=lsGet('sn_cache',null);if(c)D=c;
 /* 共有シート（ショートカット）から ?add=URL で開かれた時：その記事を要約して開く */
