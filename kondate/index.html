@@ -110,7 +110,7 @@ body.test #topband { background: #f59e0b; }
 .daycard .mcard.empty .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: transparent !important; outline: 1px dashed #d1d1d6; outline-offset: -1px; }
 .daycard .mcard.out .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { --mc: #ff3b30; --mb: #ffeceb; }
 /* 2026-12-13: 写真は上下を合わせて（少し内側で切って）真ん中に置き、左右の余りは写真の色から選んだ色で塗る。全体を薄く（本人の希望） */
-.daycard .mcard.hasph .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: linear-gradient(color-mix(in srgb, var(--mb) 25%, transparent), color-mix(in srgb, var(--mb) 25%, transparent)), var(--ph) center / auto 165% no-repeat, var(--phc, var(--mb)) !important; }
+.daycard .mcard.hasph .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: linear-gradient(color-mix(in srgb, var(--mb) 45%, transparent), color-mix(in srgb, var(--mb) 45%, transparent)), var(--ph) center / auto 165% no-repeat, var(--phc, var(--mb)) !important; }
 .daycard .slabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { background: none !important; color: var(--mc) !important; padding: 0 !important; font-weight: 700 !important; font-size: .92rem !important; }
 .daycard .mcard.done .slabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #8e8e93 !important; }
 .daycard .mcard.nextrec .dbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { box-shadow: inset 0 0 0 2px #007aff !important; background: var(--mb) padding-box !important; border-radius: 10px !important; }   /* 外側の線は左はしが切れるので、内側に線を引く */   /* 次に記録する食事 */
@@ -5564,7 +5564,8 @@ function openTool(id) {
 //   料理の写真は、予定の札のように日付の下に小さく並べる（上から朝・昼・夜）。左上の「‹ 2026年」で閉じる、左下の「今日」で今月へ
 async function openCalendar(ym) {
   S.calView = S.calView || false;
-  const cache = S.photoCache || (S.photoCache = {}), ymAdd = (v, k) => { const [y, m] = v.split("-").map(Number), t = new Date(y, m - 1 + k, 1); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}`; };
+  // 2026-12-13: 写真は月ごとにスマホに残し、開いたらすぐ出す（取り直しは裏で。1か月の取得に約4秒かかるため）
+  const cache = S.photoCache || (S.photoCache = calPhLoad()), ymAdd = (v, k) => { const [y, m] = v.split("-").map(Number), t = new Date(y, m - 1 + k, 1); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}`; };
   const months = [...Array(19)].map((_, i) => ymAdd(ym, i - 9)), td = today();
   const IC_L = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12 15 19.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const IC_C = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
@@ -5591,12 +5592,16 @@ async function openCalendar(ym) {
   sc.onclick = e => { const b = e.target.closest(".mcd"); if (!b) return; const d = b.dataset.d; if (S.calView) { showDayPhotos(d, cache[d.slice(0, 7)] || []); return; } close(); S.day = d; S.tab = "menu"; draw(); };
   // 上の大きな「N月」と年は、いま見ている月に合わせる
   const cur = () => { const top = sc.scrollTop + 60; let v = months[0]; sc.querySelectorAll(".mcm").forEach(m => { if (m.offsetTop - sc.offsetTop <= top) v = m.dataset.ym; }); return v; };
-  const load = async v => { if (cache[v] !== undefined) return; cache[v] = null; const [y, mo] = v.split("-").map(Number);
-    try { cache[v] = await run("getPhotos", `${v}-01`, `${v}-${pad(new Date(y, mo, 0).getDate())}`); } catch (e) { cache[v] = undefined; return; }
+  const fresh = {};
+  const load = async v => { if (fresh[v]) return; fresh[v] = 1; const [y, mo] = v.split("-").map(Number), old = JSON.stringify(cache[v] || null);
+    try { cache[v] = await run("getPhotos", `${v}-01`, `${v}-${pad(new Date(y, mo, 0).getDate())}`); } catch (e) { fresh[v] = 0; return; }
+    if (JSON.stringify(cache[v]) === old) return; calPhSave(cache);
     const el = secOf(v); if (el) el.querySelectorAll(".mcd").forEach(b => { b.querySelector(".mcph").innerHTML = cellIn(b.dataset.d); }); };
   let tk = 0; sc.onscroll = () => { if (tk) return; tk = requestAnimationFrame(() => { tk = 0; const v = cur(); $("mcTl").textContent = `${+v.slice(5)}月`; $("mcYr").textContent = `${v.slice(0, 4)}年`; [ymAdd(v, -1), v, ymAdd(v, 1)].forEach(load); }); };
   [ymAdd(ym, -1), ym, ymAdd(ym, 1)].forEach(load);
 }
+function calPhLoad() { try { return JSON.parse(localStorage.getItem("kd_calph") || "{}") || {}; } catch (e) { return {}; } }
+function calPhSave(c) { try { const o = {}; Object.keys(c).filter(k => Array.isArray(c[k])).sort().slice(-24).forEach(k => o[k] = c[k]); localStorage.setItem("kd_calph", JSON.stringify(o)); } catch (e) {} }
 function showDayPhotos(d, ps) {
   const v = $("phv"), ph = m => ps.find(p => p.date === d && p.meal === m);
   v.innerHTML = `<div class="dp3"><div class="dphead">${fmtDay(d)}</div>${["朝", "昼", "夜"].map(m => ph(m) ? `<button class="dpcell" data-m="${m}" style="background-image:url('${ph(m).thumb}')"><span>${MEAL_LABEL[m]}</span></button>` : `<div class="dpcell none"><span>${MEAL_LABEL[m]}</span>写真なし</div>`).join("")}<button class="btn ghost" id="dpBack">← 戻る</button></div>`;
