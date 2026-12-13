@@ -233,6 +233,9 @@ html.v-col #col,html.v-trips #trips{display:flex}
 .mvsc{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative;overscroll-behavior:contain}
 .mvbox{position:relative}.mvbox img{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mvbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mvvia{position:absolute;transform:translate(-14px,-50%);display:flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;z-index:1}
+.mvvia i{width:26px;height:26px;border-radius:8px;background:#fff;border:2px solid #34a853;display:grid;place-items:center;font-style:normal;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.mvvia span{background:rgba(255,255,255,.92);color:#1d1d1f;font-size:11px;font-weight:600;padding:2px 6px;border-radius:7px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .mvpin{position:absolute;transform:translate(-50%,-50%);min-width:28px;height:28px;padding:0 6px;border-radius:999px;background:#007aff;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
 .mvpin.on{background:#ff3b30;z-index:3;transform:translate(-50%,-50%) scale(1.25)}
 .mvpin.past{background:#8e8e93}
@@ -1372,9 +1375,12 @@ function funAct(a, el) {
 // ---- 地図（2026-12-13 本人の希望） ----
 // 下地の地図（公式マップの画像）は、合言葉つきのサーバー（getMap）から受け取って、この端末（IndexedDB）にしまう。公開のリポジトリには置かない。
 // 印は各予定のメモの「地図：x,y」（地図の画像の左上からの％）。その日の予定の順に番号を付けて、線でつなぐ
-var MAP_RE = /^地図：\s*([0-9.]+)\s*[,，、]\s*([0-9.]+)/;
+// 1つの予定に「地図：」の行をいくつか書ける。名前の付いた行（例「地図：69.3,33.3 ハーバータウン⑤番バス停」）は途中で寄る所で、書いた順に線を通す。
+// 名前のない行がその予定の場所（番号の印）。名前に「バス」が入る所から次の所までは、バスの線（実線）にする
+var MAP_RE = /^地図：\s*([0-9.]+)\s*[,，、]\s*([0-9.]+)\s*(.*)$/;
 var MAP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-function pinOf(e) { var m = lines(e).map(function (l) { return l.trim().match(MAP_RE); }).filter(Boolean)[0]; return m ? { x: +m[1], y: +m[2] } : null; }
+function pinsOf(e) { return lines(e).map(function (l) { return l.trim().match(MAP_RE); }).filter(Boolean).map(function (m) { return { x: +m[1], y: +m[2], name: m[3].trim() }; }); }
+function pinOf(e) { var ps = pinsOf(e); return ps.filter(function (p) { return !p.name; })[0] || ps[0] || null; }
 function hasPins() { return !!(S && S.events.some(pinOf)); }
 function idbDo(mode, fn) {
   return new Promise(function (ok, ng) {
@@ -1428,7 +1434,7 @@ window.addEventListener('popstate', function () { mapClose(); });
 function mapStops() {
   var list = dayList(MV.day).slice().sort(function (a, b) { return mins(a.start) - mins(b.start); });
   var out = [], n = 0;
-  list.forEach(function (e) { var p = pinOf(e); if (p) { n++; out.push({ e: e, p: p, n: n }); } });
+  list.forEach(function (e) { var ps = pinsOf(e), p = pinOf(e); if (p) { n++; out.push({ e: e, p: p, n: n, route: ps }); } });
   return out;
 }
 function mapDraw() {
@@ -1451,12 +1457,23 @@ function mapDraw() {
     var s0 = selG.items.filter(function (s) { return s.e.id === MV.sel; })[0] || selG.items[0], t0 = parts(s0.e.title);
     lab = '<div class="mvlab" style="left:' + selG.p.x + '%;top:' + selG.p.y + '%">' + clock(mins(s0.e.start)) + ' ' + esc(t0.name.split('：')[0]) + '</div>';
   }
-  var pts = st.map(function (s) { return s.p.x + ',' + s.p.y; }).join(' ');
-  var line = st.length > 1 ? '<polyline points="' + pts + '" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
-    '<polyline points="' + pts + '" fill="none" stroke="#007aff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" vector-effect="non-scaling-stroke"/>' : '';
+  // 線：歩き＝青の点線、バス＝緑の実線。途中で寄る所（バス停など）は小さな印と名前
+  var route = [];
+  st.forEach(function (s) { s.route.forEach(function (p) { route.push({ p: p, e: s.e }); }); });
+  var segs = '', vias = '';
+  for (var i = 1; i < route.length; i++) {
+    var a = route[i - 1].p, b = route[i].p, bus = /バス/.test(a.name || ''), xy = 'x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"';
+    segs += '<line ' + xy + ' stroke="#fff" stroke-opacity=".9" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      '<line ' + xy + ' stroke="' + (bus ? '#34a853' : '#007aff') + '" stroke-width="' + (bus ? 5 : 4) + '" stroke-linecap="round"' + (bus ? '' : ' stroke-dasharray="10 7"') + ' vector-effect="non-scaling-stroke"/>';
+  }
+  route.forEach(function (r) {
+    if (!r.p.name) return;
+    vias += '<button type="button" class="mvvia" data-pin="' + esc(r.e.id) + '" style="left:' + r.p.x + '%;top:' + r.p.y + '%"><i>' + (/バス/.test(r.p.name) ? '🚌' : '•') + '</i><span>' + esc(r.p.name) + '</span></button>';
+  });
+  var line = segs;
   v.innerHTML = '<div class="mvtop"><button type="button" class="mvx" data-m="x" aria-label="閉じる">×</button><div class="mvdays">' +
     ds.map(function (d, i) { return '<button type="button" data-m="day" data-d="' + d + '" class="' + (d === MV.day ? 'on' : '') + '">' + (i + 1) + '日目 ' + label(d) + '</button>'; }).join('') + '</div></div>' +
-    '<div class="mvsc" id="mvsc">' + (MV.url ? '<div class="mvbox" id="mvbox"><img src="' + MV.url + '" alt="地図" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + line + '</svg>' + pins + lab + '</div>' : '') +
+    '<div class="mvsc" id="mvsc">' + (MV.url ? '<div class="mvbox" id="mvbox"><img src="' + MV.url + '" alt="地図" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + line + '</svg>' + vias + pins + lab + '</div>' : '') +
     (MV.msg && !MV.url ? '<div class="mvmsg">' + esc(MV.msg) + '</div>' : '') + '</div>' +
     '<div class="mvzoom" id="mvzoom"><button type="button" data-m="in" aria-label="拡大">＋</button><button type="button" data-m="out" aria-label="縮小">−</button></div>' +
     '<div class="mvlist" id="mvlist">' + (st.length ? st.map(function (s) { var t = parts(s.e.title); return '<button type="button" data-pin="' + esc(s.e.id) + '" class="' + (s.e.id === MV.sel ? 'on' : '') + '"><b>' + s.n + '</b><small>' + clock(mins(s.e.start)) + '</small><span>' + esc(t.name.split('：')[0]) + '</span></button>'; }).join('') : '<span style="color:#8a8a8e;font-size:13px;padding:6px">この日は地図に印のある予定がありません</span>') + '</div>';
@@ -1478,7 +1495,8 @@ function mapFit(st, selG) {
   var W = sc.clientWidth, H = sc.clientHeight, ar = MV.ar;
   if (selG) { MV.z = 3.2; mapSize(); return mapCenter(selG.p.x, selG.p.y); }
   if (!st.length) { MV.z = 1; mapSize(); return; }
-  var xs = st.map(function (s) { return s.p.x; }), ys = st.map(function (s) { return s.p.y; });
+  var all = []; st.forEach(function (s) { all = all.concat(s.route); });
+  var xs = all.map(function (p) { return p.x; }), ys = all.map(function (p) { return p.y; });
   var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
   var bw = (x1 - x0 + 12) / 100, bh = (y1 - y0 + 8) / 100 * ar;   // 地図の幅を1としたときの大きさ
   MV.z = Math.max(1, Math.min(4, Math.min(1 / bw, (H / W) / bh)));
@@ -1792,7 +1810,7 @@ applyLayout();
 // 画面の版。新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる。
 // 2026-12-09: ここで shiori/version.txt（27）と VER（32）を比べていたため、更新しても「新しい版があります」が出続けていた。
 // 古い版の画面のために shiori/version.txt は 32 のままにし、ここでは確かめない（VER も shiori/version.txt も、もう上げなくてよい）
-var VER = '35';
+var VER = '36';
 var lastCheck = 0;
 function checkUpdate() {
   return;
