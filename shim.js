@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v541';
+  var CACHE = 'matome-v542';
   try {
     var rc = window.caches;
     if (rc) {
@@ -545,7 +545,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '541', updOff = false, updLast = 0, updNew = false;
+  var SVER = '542', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -680,15 +680,75 @@
     shomo: { home: '', get: function () { var U = g('UI'); return U ? (U.box || '') : null; },
       set: function (k) { var v = document.getElementById('view'); if (!v) return; var b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.act = 'box'; b.dataset.k = k; v.appendChild(b); b.click(); if (b.isConnected) b.remove(); },
       title: function (k) { var L = g('BOXL2'); return (k && L && L[k]) || '消耗品帳'; },
-      sel: '[data-act="box"]', el: '#view', glyph: '#cdock .cds,#cdock .cda,#cqbar .cqx,#cqbar .cqc', dirOf: function (el) { return el.dataset.k ? 1 : -1; } }
+      sel: '[data-act="box"]', el: '#view', glyph: '#cdock .cds,#cdock .cda,#cqbar .cqx,#cqbar .cqc', dirOf: function (el) { return el.dataset.k ? 1 : -1; } },
+    // 2026-12-13（本人の希望）: 上の段・すべる動き・押したときの手ごたえを、全部のアプリに広げる
+    hibi: { home: '', get: function () { var F = g('F'); if (!F) return null; return F.map ? 'map' : F.lock.map(function (k) { return '🔒' + k; }).concat(F.kinds).join(','); },
+      set: function (k) { var F = g('F'), R = g('render'); if (!F || !R) return; F.map = k === 'map'; F.kinds = []; F.lock = [];
+        if (k && k !== 'map') k.split(',').forEach(function (x) { if (x.indexOf('🔒') === 0) F.lock.push(x.slice(2)); else F.kinds.push(x); });
+        F.n = 80; var a = document.getElementById('app'); if (a) a.scrollTop = 0; R(); },
+      title: function (k) { return !k ? '日々記録帳' : k === 'map' ? '地図' : k.replace(/🔒/g, '').replace(/,/g, '・'); },
+      el: '#main', glyph: '#bar #fbtn,#bar #qbtn,#bar #add,#bar #qend,#bar #qx', room: '#app{top:@B}#map{height:calc(100dvh - env(safe-area-inset-top,0px) - var(--hh,20px) - var(--qb) - 164px)}' },
+    sanpo: { home: 'box', get: function () { var v = g('view'); return v == null ? null : v; },
+      set: function (k) { var go = g('go'); if (document.documentElement.classList.contains('srch') && g('sClose')) g('sClose')(); if (go) go(k || 'box'); },
+      title: function (k) { var T = g('TITLES'); return (T && T[k]) || 'ニュースとレーニング'; },
+      sel: '#box [data-go],#sres .sr[data-k="net"]', key: function (el) { return el.dataset.go || 'find'; }, el: '#scr > main', dirOf: function () { return 1; },
+      glyph: '#fab .cir,#sbar #sqx,#sbar #sclose', hide: '#scr > header', room: '#scr{top:@B}#sres{top:@B}' },
+    sakuhin: { home: '', get: function () { var h = decodeURIComponent(location.hash.slice(1)); return /^(follow|queue)?$/.test(h) ? '' : h === 'taste' ? 'chat-taste' : h; },
+      set: function (k) { if (k) location.hash = k; else if (location.hash && location.hash !== '#') location.hash = ''; },
+      title: function (k) { if (!k) return '作品鑑賞帳';
+        if (k.indexOf('box-') === 0) { var b = k.slice(4), F = g('F'), Q = g('QST'); if (b === 'queue' && F && Q) { var q = Q.find(function (x) { return x[0] === (F.qstatus || 'queue'); }); if (q) return q[1]; } return (g('BOXL') || {})[b] || '作品鑑賞帳'; }
+        if (k.indexOf('w-') === 0) { var w = (g('works') || []).find(function (x) { return x.id === k.slice(2); }); return w ? w.title : '作品'; }
+        if (k === 'chat') return '設定'; if (k.indexOf('chat-') === 0) { var gc = g('getChat'), c = gc && gc(k.slice(5)); return (c && c.title) || '相談'; } return '作品鑑賞帳'; },
+      sel: '#homeBox .hrow:not(#recLog),a[href^="#w-"],a.gearb,a[href^="#chat-"]', key: function (el) { var h = (el.getAttribute('href') || '').replace(/^#/, ''); return h || null; }, el: '#app', dirOf: function () { return 1; },
+      glyph: '#fbtn,#qbtn,#netBtn,#qx,.gearb,#bsx', hide: '.apph1,.bhead .bback,.bhead .btt h2,.qback,#back,#backList,.chat-head .ctitle,.subrow .hback', room: '#scr{top:@B}' },
+    kakeibo: { home: 'top', get: function () { var U = g('UI'); if (!U) return null; var n = U.nav && U.nav[U.nav.length - 1]; return n ? n.s + ':' + (n.s === 'grp' ? n.g : n.key) : (U.tab || 'top'); },
+      set: function (k) { var U = g('UI'), R = g('render'), T = g('toTop'), gs = g('getSY'); if (!U || !R) return;
+        var p = U.nav[U.nav.length - 2], pk = p ? p.s + ':' + (p.s === 'grp' ? p.g : p.key) : U.tab;
+        if (U.nav.length && k === pk) { g('navBack')(); return; }
+        var i = k.indexOf(':');
+        if (i < 0) { var b = document.querySelector('.tabs [data-tab="' + k + '"]'); if (b) { b.click(); return; } U.tab = k; U.nav = []; R(); if (T) T(); return; }
+        var t = k.slice(0, i), id = k.slice(i + 1), sy = gs ? gs() : 0; U.nav.push(t === 'grp' ? { s: t, g: id, sy: sy } : { s: t, key: id, sy: sy }); R(); if (T) T(); },
+      title: function (k) { if (!k || k === 'top') return '家計予算帳'; var T = { life: 'ライフ', tx: '入出金', cf: '家計簿', bal: '残高', tax: '税金' }; if (T[k]) return T[k];
+        var i = k.indexOf(':'), t = k.slice(0, i), id = k.slice(i + 1);
+        try { if (t === 'cat') return g('keyTitle')(id); if (t === 'acct') return (g('ACCT_KEY') || {})[id] || '口座';
+          var c = (g('colsOf')(g('curYm')()) || []).find(function (x) { return x.k === id; }); return (g('GN') || {})[id] || (c && c.n) || (id === 'sav' ? '貯蓄' : '家計予算帳'); } catch (e) { return '家計予算帳'; } },
+      sel: '#view [data-act="cat"],#view [data-act="acct"],#view .cgrp [data-act="grp"]', key: function () { return null; }, el: '#view', dirOf: function () { return 1; },
+      glyph: '.monthnav .navbtn,.monthnav .ssbtn,.alicon,.fab', hide: '.mnback',
+      room: '#app.wrap{margin-top:48px}#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel{top:@B}' },
+    kondate: { home: '', get: function () { var S = g('S'); if (!S) return null; if (S.tab === 'menu') return ''; if (S.tab === 'stock') return S.stockSub || 'hub'; return S.tab; },
+      set: function (k) { var S = g('S'), D = g('draw'); if (!S || !D) return; S.stockSort = false;
+        if (!k) S.tab = 'menu'; else if (k === 'hub') { S.tab = 'stock'; S.stockSub = ''; } else if (k === 'recipes' || k === 'tools') S.tab = k; else { S.tab = 'stock'; S.stockSub = k; }
+        D(); window.scrollTo(0, 0); },
+      title: function (k) { return { '': '献立', hub: '台所', buy: '買い物リスト', use: '今週使う物', later: '来週以降に使う物', rest: '残る物', recipes: 'レシピ一覧', tools: '器具一覧' }[k || ''] || '献立買物帳'; },
+      bar: function (k) { return !!k; },   // 献立の画面は、上の段を出さずに、いつもの段の真ん中に題名を出す（本人の希望）
+      sel: '#app .hub [data-go],#app [data-hub]', key: function (el) { return el.hasAttribute('data-hub') ? 'hub' : (el.dataset.go || null); }, el: 'main#app',
+      dirOf: function (el) { return el.hasAttribute('data-hub') ? -1 : 1; },
+      glyph: '#fabs #fabS,#fabs #fabA,#fabs #reb,.calacts button,#moreBtn', hide: '.backb[data-hub],.stkTop .h2row h2,h1.bigt,.ntitle',
+      room: 'main#app{margin-top:48px}.stkTop{top:@B}' },
+    squat: { home: 'list', get: function () { return document.documentElement.classList.contains('indet') ? (snCur ? 'a:' + snCur : 'art') : 'list'; },
+      set: function (k) { if (k === 'list') { history.back(); return; } if (k.indexOf('a:') !== 0) return; var L = document.getElementById('list'); if (!L) return;
+        var rw = document.createElement('div'); rw.className = 'row'; rw.hidden = true; rw.dataset.id = k.slice(2); L.appendChild(rw); snCur = k.slice(2); rw.click(); if (rw.isConnected) rw.remove(); },
+      title: function (k) { if (k === 'list') return 'スクワットニュース'; var h = document.querySelector('#detView .ab h2'); return h ? h.textContent : '記事'; },
+      sel: '#list .row[data-id],#relList .row[data-id]', key: function (el) { snCur = el.dataset.id; return 'a:' + el.dataset.id; }, el: '#scr', dirOf: function () { return 1; },
+      glyph: '#qbar .cir,#dbar .cir,#dqUp,#dqDn,.tools .ib', hide: '.dnav #back,.dnav .dpos', room: '#scr{top:@B}' },
+    shiori: { home: 'shiori', get: function () { return g('view') || null; },
+      set: function (k) { var f = g('setView'); if (f && k !== g('view')) f(k); },
+      title: function (k) { var S = g('S'); return k === 'col' ? 'ポケット' : k === 'trips' ? '旅を選ぶ' : (S && S.trip && S.trip.title) || '旅のしおり'; },
+      sel: '#trips [data-trip]', key: function () { return 'shiori'; }, el: '#app', dirOf: function () { return 1; },
+      glyph: '#nbar .plus', hide: '#top header', room: '#app{top:@B}' }
   }[FACE];
-  var navW = null, navS = { b: [], f: [], c: null }, navBusy = false;
+  var snCur = '';
+  var navW = null, navS = { b: [], f: [], c: null }, navBusy = false, NQ = 'html.mtNB:not(.pc):not(.qtyping):not(.sheetOpen):not(.lifewide):not(.land) ';
   var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:96px 1fr 96px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
     'html.qtyping #mtNav,html.lifewide #mtNav,html.sheetOpen #mtNav,html.land #mtNav{display:none!important}' +
     '#mtNav .nb{justify-self:start;display:flex;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
     '#mtNav button' + TN + '{all:unset;display:grid;place-items:center;width:44px;height:40px;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
     // 押した瞬間に、押した矢印だけがすっと薄くなり、離すと戻る（2026-12-13 本人の希望・ファイルアプリの矢印のように）
     //   お手本の動画に合わせて：押すと 0.12 秒でなめらかに薄くなり、画面が変わったあと 0.25 秒で新しい色に戻る。ボタン全体が薄くなる共通の動き・四角い灰色は出さない
+    (NAVC && NAVC.room ? NAVC.room.replace(/@B/g, 'calc(env(safe-area-inset-top,0px) + 98px)').replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '') +
+    (NAVC && NAVC.hide ? NAVC.hide.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{display:none!important}' : '') +
+    (NAVC && FACE !== 'shomo' ? ['#updBar', '#mtPill', '#mtHint', '#testBn', '#wqPill', '#dropZones', '.sysalert', '#staleBadge'].map(function (x) { return NQ + x + TN + TN; }).join(',') + '{top:calc(env(safe-area-inset-top,0px) + 104px)!important}' : '') +
+    'html:not(.mtNB) #mtNav{display:none!important}' +
     '.mtWait>*{visibility:hidden!important}#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.12;transition:opacity .12s ease-out}' +
     //   2026-12-13（本人の希望）: 下の虫眼鏡・＋・検索の×も、矢印と同じ「絵だけ薄くなる」手ごたえにする。全体が薄くなる共通の動きは重ねない
     (NAVC && NAVC.glyph ? NAVC.glyph + '{-webkit-tap-highlight-color:transparent!important}' + NAVC.glyph.split(',').map(function (x) { return x + ' svg'; }).join(',') + '{transition:opacity .25s ease-out}' +
@@ -718,7 +778,7 @@
     '@keyframes mtInL{from{transform:translateX(-30%);filter:brightness(.93)}to{transform:none;filter:brightness(1)}}' +
     '#mtNavM hr{border:0;border-top:.5px solid #e5e5ea;margin:6px 0}#mtNavM .ver{margin:0;padding:6px 18px 8px;font-size:12px;color:#8e8e93}';
   function navSave() { try { sessionStorage.setItem('mtNav:' + FACE, JSON.stringify(navS)); } catch (e) { } }
-  function navPaint() { if (!navW) return; var c = navS.c == null ? NAVC.home : navS.c;
+  function navPaint() { if (!navW) return; var c = navS.c == null ? NAVC.home : navS.c; document.documentElement.classList.toggle('mtNB', !NAVC.bar || !!NAVC.bar(c));
     navW.querySelector('.bk').disabled = !navS.b.length; navW.querySelector('.fw').disabled = !navS.f.length; var t = NAVC.title(c); var h = navW.querySelector('h2'); if (h.textContent !== t) h.textContent = t; }
   function navSync() { if (!NAVC || navBusy) return; var s = NAVC.get(); if (s == null || s === navS.c) return;
     if (navS.c == null) { if (s !== NAVC.home && !navS.b.length) navS.b = [NAVC.home]; }
@@ -736,15 +796,16 @@
     var r = E.getBoundingClientRect(), W = document.createElement('div'), C = E.cloneNode(true);
     W.id = 'mtSlide'; W.setAttribute('aria-hidden', 'true');
     W.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:' + (d > 0 ? 19 : 20) + (d > 0 ? ';background:#f2f2f7' : '');
-    C.style.cssText += ';position:absolute;margin:0;background:#f2f2f7;min-height:' + (innerHeight - r.top) + 'px;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;box-sizing:border-box';
-    W.appendChild(C); document.body.appendChild(W); slideW = W;
+    var pos = getComputedStyle(E).position, fixE = pos === 'fixed' || pos === 'absolute';   // 画面全体がスクロールする枠（固定）のアプリもある
+    C.style.cssText += ';position:absolute;margin:0;background:#f2f2f7;min-height:' + (innerHeight - r.top) + 'px;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;box-sizing:border-box' + (fixE ? ';height:' + r.height + 'px;bottom:auto;right:auto;overflow:hidden' : '');
+    W.appendChild(C); document.body.appendChild(W); slideW = W; if (fixE) try { C.scrollTop = E.scrollTop; } catch (e) { }
     try { C.querySelectorAll('*').forEach(function (x) { if (getComputedStyle(x).position === 'fixed') x.style.display = 'none'; }); } catch (e) { }
     R.classList.add('mtVT');
     // 2026-12-13（本人の希望）: 次の画面の準備を待たずに、まずすべる動きを始める（中身はまだ空の画面）。押せたことがすぐ分かるように。中身はできしだい出す
     if (E.__mtKeep == null) E.__mtKeep = E.getAttribute('style') || '';   // 続けて押したときも、元の見た目を正しく戻す
     var keep = E.__mtKeep, tok = ++slideN;
     E.classList.add('mtWait');
-    E.style.position = 'relative'; E.style.zIndex = d > 0 ? 20 : 19; E.style.background = '#f2f2f7'; E.style.minHeight = '100vh';
+    if (!fixE) { E.style.position = 'relative'; E.style.minHeight = '100vh'; } E.style.zIndex = d > 0 ? 20 : 19; E.style.background = '#f2f2f7';
     // 画面の左のすきま（余白）も、動く画面と一緒に塗る。塗らないと、左はしに前の画面が最後まで残って見える（本人の指摘）
     //   上のすきま（上の段と画面の間）も同じく塗る。塗らないと、暗くなる画面との間に横線の境目が見える（本人の指摘）。ぼかした影も上にはみ出して線に見えたので使わない
     var L = Math.max(0, Math.round(r.left)), T = Math.max(0, Math.round(r.top)), ext = '-' + L + 'px 0 0 0 #f2f2f7,0 -' + T + 'px 0 0 #f2f2f7,-' + L + 'px -' + T + 'px 0 0 #f2f2f7', sh0 = ext, sh1 = ext;
@@ -791,7 +852,9 @@
     // アプリの中の「画面を開く」ボタン（消耗品帳ならフォルダの行）も、すべり込む動きで開く。押したことをいったん止めて、動きの中でもう一度押す
     if (NAVC.sel) document.addEventListener('click', function (e) {
       if (e.isTrusted === false) return; var el = e.target.closest && e.target.closest(NAVC.sel); if (!el || el.closest('#mtNav,#mtNavM')) return;
-      var k = el.dataset.k || ''; if (k === NAVC.get()) return;
+      var ctl = e.target.closest('button,a,input,select,textarea,label,[role=button],[data-star]'); if (ctl && ctl !== el && el.contains(ctl)) return;   // 行の中の小さなボタンは、画面を開く押し方ではない
+      if (el.hasAttribute('data-swiped')) return;
+      var k = NAVC.key ? NAVC.key(el) : (el.dataset.k || ''); if (k != null && k === NAVC.get()) return;
       e.preventDefault(); e.stopImmediatePropagation(); slide(NAVC.dirOf(el), function () { el.click(); });
     }, true);
   }

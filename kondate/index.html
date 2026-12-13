@@ -156,6 +156,8 @@ html:not(.pc) #tabs:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(
 #fabs { position: fixed; left: 28px; bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 6px)); z-index: 16; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 2px 12px rgba(0, 0, 0, .12); }
 #fabs .fab, #fabs .fab2 { width: 50px; height: 43px; border-radius: 999px; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; background: none; box-shadow: none; color: #1c1c1e; }
 #fabs svg { width: 23px; height: 23px; pointer-events: none; }
+#fabs [hidden] { display: none !important; }
+.calbar { position: relative; } .caltl { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 17px; font-weight: 700; color: #1c1c1e; pointer-events: none; white-space: nowrap; }
 html:not(.pc) #app { padding-bottom: 84px !important; }
 html.pc #fabs { right: 24px; bottom: 24px; }
 
@@ -2483,7 +2485,8 @@ function drawFabs() {
   if (S.tab === "menu" && S.draft) return;
   box = document.createElement("div"); box.id = "fabs";
   if (S.tab === "menu") {   // 献立の画面は、検索と追加を上の段に置き、下は「今日」（純正カレンダーと同じ）
-    box.innerHTML = `<button type="button" class="fab fabtoday" id="fabT">今日</button>`; document.body.appendChild(box);
+    box.innerHTML = `<button type="button" class="fab fabtoday" id="fabT">今日</button><button type="button" class="fab fab2" id="reb" aria-label="献立を変更"${S._reb ? "" : " hidden"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14.5M14.5 4l4 4-4 4M20 16H5.5M9.5 12l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`; document.body.appendChild(box);
+    $("reb").onclick = () => { if (S._reb) openRebuild(S._reb); };
     $("fabT").onclick = () => { S.day = today(); S.pg = null; drawMenu(); window.scrollTo(0, 0); }; return;
   }
   box.innerHTML = `${S.tab !== "tools" ? `<button type="button" class="fab fab2" id="fabS" aria-label="検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.4 15.4L20.5 20.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` : ""}<button type="button" class="fab" id="fabA" aria-label="追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
@@ -3488,7 +3491,7 @@ function drawMenu() {
   const IC_S = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.4 15.4L20.5 20.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
   const IC_P = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
   const dObj = new Date(S.day + "T00:00:00"), WJ = "日月火水木金土";
-  const head = `<section class="calhd"><div class="calbar"><button type="button" class="calpill calmon" id="mCal" aria-label="月のカレンダー">${IC_L}<span>${mon}月</span></button><span class="calpill calacts">${!future && we >= today() ? `<button type="button" id="reb" aria-label="献立を変更">${IC_LIST}</button>` : ""}<button type="button" id="mSrch" aria-label="これまでの献立を材料で探す">${IC_S}</button><button type="button" id="mAdd" aria-label="料理を追加">${IC_P}</button></span></div>
+  const head = `<section class="calhd"><div class="calbar"><button type="button" class="calpill calmon" id="mCal" aria-label="月のカレンダー">${IC_L}<span>${mon}月</span></button><span class="caltl">献立</span><span class="calpill calacts"><button type="button" id="mSrch" aria-label="これまでの献立を材料で探す">${IC_S}</button><button type="button" id="mAdd" aria-label="料理を追加">${IC_P}</button></span></div>
     <div class="daystrip" style="grid-template-columns:auto repeat(${daysS.length}, minmax(0, 1fr)) auto"><button class="nav" id="wPrev" aria-label="前の区切り">‹</button>${daysS.map((d, i) => { const w = new Date(d + "T00:00:00").getDay(); return `<button class="dbtn${d === today() ? " today" : ""}${w === 0 ? " sun" : w === 6 ? " sat" : ""}${i === 0 ? " shop" : ""}" data-d="${d}" ${d === S.day ? "aria-current" : ""}${i === 0 ? ` title="買い物の日${shopDayTag(d) ? "（" + shopDayTag(d) + "）" : ""}"` : ""}><small>${WJ[w]}</small><b>${+d.slice(8)}</b></button>`; }).join("")}<button class="nav" id="wNext" aria-label="次の区切り">›</button></div>
     <div class="caldate"><b>${dObj.getFullYear()}年${dObj.getMonth() + 1}月${dObj.getDate()}日・${WJ[dObj.getDay()]}曜日</b>${isWeekStart(S.day) && shopDayTag(S.day) ? `<span class="shoptag" title="買い物の日">🛒 ${shopDayTag(S.day)}</span>` : ""}${!future ? topChips(ws) : ""}</div>
 </section>`;
@@ -3500,7 +3503,7 @@ function drawMenu() {
     $("mCal").onclick = () => openCalendar(S.day.slice(0, 7));
     if ($("mSrch")) $("mSrch").onclick = openSearch;
     if ($("mAdd")) $("mAdd").onclick = () => addMealPick();
-    const rb = $("reb"); if (rb) rb.onclick = () => openRebuild(ws);
+    S._reb = !future && we >= today() ? ws : null; const rb = $("reb"); if (rb) rb.hidden = !S._reb;   /* 2026-12-13 本人の希望：「作る日変更」は下の「今日」の右へ。空いた上の真ん中には題名を出す */
     if ($("dfShow")) $("dfShow").onclick = () => { S.day = dd[0]; drawMenu(); window.scrollTo(0, 0); };
     bindTopChips(ws);
   };
