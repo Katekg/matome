@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v543';
+  var CACHE = 'matome-v544';
   try {
     var rc = window.caches;
     if (rc) {
@@ -545,7 +545,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '543', updOff = false, updLast = 0, updNew = false;
+  var SVER = '544', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -696,9 +696,11 @@
     sakuhin: { home: '', get: function () { var h = decodeURIComponent(location.hash.slice(1)); return /^(follow|queue)?$/.test(h) ? '' : h === 'taste' ? 'chat-taste' : h; },
       set: function (k) { if (k) location.hash = k; else if (location.hash && location.hash !== '#') location.hash = ''; },
       title: function (k) { if (!k) return '作品鑑賞帳';
-        if (k.indexOf('box-') === 0) { var b = k.slice(4), F = g('F'), Q = g('QST'); if (b === 'queue' && F && Q) { var q = Q.find(function (x) { return x[0] === (F.qstatus || 'queue'); }); if (q) return q[1]; } return (g('BOXL') || {})[b] || '作品鑑賞帳'; }
-        if (k.indexOf('w-') === 0) { var w = (g('works') || []).find(function (x) { return x.id === k.slice(2); }); return w ? w.title : '作品'; }
-        if (k === 'chat') return '設定'; if (k.indexOf('chat-') === 0) { var gc = g('getChat'), c = gc && gc(k.slice(5)); return (c && c.title) || '相談'; } return '作品鑑賞帳'; },
+        // 作品鑑賞帳の中の値は外から読めないので、画面に書いてある見出しを使う（見出しそのものは上の段と重なるので隠している）
+        var tx = function (q) { var e = document.querySelector(q); return e && e.textContent.trim(); };
+        if (k.indexOf('box-') === 0) return tx('.bhead .btt h2') || { follow: '追いかけ', cand: '追いかけ候補', queue: '観たい', rec: 'おすすめ' }[k.slice(4)] || '作品鑑賞帳';
+        if (k === 'chat') return '設定'; if (k.indexOf('chat-') === 0) return tx('.chat-head .ctitle') || '相談';
+        return tx('#app h1:not(.apph1)') || tx('#app h2') || '作品'; },
       sel: '#homeBox .hrow:not(#recLog),a[href^="#w-"],a.gearb,a[href^="#chat-"]', key: function (el) { var h = (el.getAttribute('href') || '').replace(/^#/, ''); return h || null; }, el: '#app', dirOf: function () { return 1; },
       glyph: '#fbtn,#qbtn,#netBtn,#qx,.gearb,#bsx', hide: '.apph1,.bhead .bback,.bhead .btt h2,.qback,#back,#backList,.chat-head .ctitle,.subrow .hback', room: '#scr{top:@B}' },
     kakeibo: { home: 'top', get: function () { var U = g('UI'); if (!U) return null; var n = U.nav && U.nav[U.nav.length - 1]; return n ? n.s + ':' + (n.s === 'grp' ? n.g : n.key) : (U.tab || 'top'); },
@@ -848,7 +850,7 @@
     // 離してもすぐには戻さない（薄くなるのが見えるように）。iPhone は離したあとに pointerleave も来るので、それでは戻さない
     document.addEventListener('pointerup', function () { dnOff(140); }, true); document.addEventListener('pointercancel', function () { dnOff(0); }, true);
     document.body.appendChild(navW); navPaint();
-    try { new MutationObserver(function () { navSync(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+    var npT = 0; try { new MutationObserver(function () { navSync(); if (!npT) npT = requestAnimationFrame(function () { npT = 0; navPaint(); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }   // 題名は画面ができてから決まることもあるので、書き直すたびに見直す
     // アプリの中の「画面を開く」ボタン（消耗品帳ならフォルダの行）も、すべり込む動きで開く。押したことをいったん止めて、動きの中でもう一度押す
     if (NAVC.sel) document.addEventListener('click', function (e) {
       if (e.isTrusted === false) return; var el = e.target.closest && e.target.closest(NAVC.sel); if (!el || el.closest('#mtNav,#mtNavM')) return;
