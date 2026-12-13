@@ -1177,13 +1177,16 @@ html:not(.pc) #sheet #sheetBody.ms > .mtShX:not(#_a):not(#_b):not(#_c) { display
 .mcal .mcm { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .mcal .mcm .mcmt { grid-column: 1 / -1; margin: 0; padding-top: 18px; padding-bottom: 4px; font-size: 1.2rem; font-weight: 800; align-self: end; white-space: nowrap; }
 .mcal .mcm:first-child .mcmt { visibility: hidden; height: 0; padding: 0; }
-.mcal .mcd { min-height: 96px; border: 0; border-top: 1px solid #e5e5ea; background: none; padding: 6px 1px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; color: inherit; cursor: pointer; min-width: 0; }
-.mcal .mcd b { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; font-weight: 600; }
+.mcal .mcd { position: relative; overflow: hidden; min-height: 96px; border: 0; border-top: 1px solid #e5e5ea; background: none; padding: 6px 1px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; color: inherit; cursor: pointer; min-width: 0; }
+.mcal .mcd b { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; font-weight: 600; }
 .mcal .mcd.we b { color: #8e8e93; }
 .mcal .mcd.sel b { background: #1c1c1e; color: #fff; }
 .mcal .mcd.td b { background: #ff3b30; color: #fff; }
-.mcal .mcph { display: grid; gap: 2px; width: calc(100% - 6px); }
-.mcal .mcph i { display: block; height: 15px; border-radius: 5px; background-size: cover; background-position: center; }
+.mcal .mcph { position: absolute; inset: 1px 0 0; }
+.mcal .mcph .c3 { position: absolute; inset: 0; display: grid; gap: 1px; }
+.mcal .mcph i { display: block; min-height: 0; background-size: cover; background-position: center; }
+.mcal .mcph i.e { background: #f2f2f7; }
+.mcal .mcsc { scroll-behavior: auto; touch-action: pan-y; }
 .mcal .mcnote { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); margin: 0 auto; width: max-content; max-width: 90%; padding: 6px 12px; border-radius: 12px; background: rgba(0, 0, 0, .72); color: #fff; font-size: .74rem; }
 .mcal .mcnote[hidden] { display: none; }
 .mcal .mctoday { position: absolute; left: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); padding: 0 22px !important; font-size: 1rem !important; font-weight: 600; cursor: pointer; }
@@ -2789,9 +2792,9 @@ addEventListener("orientationchange", fixRotate); addEventListener("resize", fix
 }
 // 献立タブ: 横スワイプで前後の日へ（指についてカードが動き、離すと次の日のカードが滑りこむ）。日の画面は縦に動かないように固定
 let swipe0 = null;
-document.addEventListener("touchstart", e => { swipe0 = S.tab === "menu" && !S.draft && $("sheet").hidden && $("cook").hidden && e.touches.length === 1 && !e.target.closest("input, textarea, select, .slotgrid") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dir: null, el: document.querySelector("#app .daycard") } : null; }, { passive: true });
+document.addEventListener("touchstart", e => { swipe0 = S.tab === "menu" && !S.draft && $("sheet").hidden && $("cook").hidden && $("ovl").hidden && e.touches.length === 1 && !e.target.closest("input, textarea, select, .slotgrid") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dir: null, el: document.querySelector("#app .daycard") } : null; }, { passive: true });
 document.addEventListener("touchmove", e => {
-  const lock = document.documentElement.classList.contains("lock") && $("sheet").hidden && $("cook").hidden;
+  const lock = document.documentElement.classList.contains("lock") && $("sheet").hidden && $("cook").hidden && $("ovl").hidden;
   if (swipe0 && swipe0.el) {
     const t = e.touches[0], dx = t.clientX - swipe0.x, dy = t.clientY - swipe0.y;
     if (!swipe0.dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) swipe0.dir = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
@@ -5565,8 +5568,10 @@ async function openCalendar(ym) {
   const months = [...Array(19)].map((_, i) => ymAdd(ym, i - 9)), td = today();
   const IC_L = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12 15 19.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const IC_C = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
-  const cellIn = d => { const ps = cache[d.slice(0, 7)] || [], t = ["朝", "昼", "夜"].map(m => ps.find(p => p.date === d && p.meal === m)).filter(Boolean);
-    return t.map(x => `<i style="background-image:url('${x.thumb}')"></i>`).join(""); };
+  // 写真は前と同じ埋め方: 日のマスを上から朝・昼・夜で埋める（写真のある日だけ。今日以降は、最後の写真より後の空きも残す）
+  const cellIn = d => { const ps = cache[d.slice(0, 7)] || [], th = ["朝", "昼", "夜"].map(m => ps.find(p => p.date === d && p.meal === m)); if (!th.some(Boolean)) return "";
+    const last = th.map(Boolean).lastIndexOf(true), rows = th.filter((t, i) => t || (d >= td && i > last));
+    return `<span class="c3" style="grid-template-rows:repeat(${rows.length},1fr)">${rows.map(t => `<i${t ? ` style="background-image:url('${t.thumb}')"` : ` class="e"`}></i>`).join("")}</span>`; };
   const monthHtml = v => { const [y, mo] = v.split("-").map(Number), n = new Date(y, mo, 0).getDate(), lead = new Date(y, mo - 1, 1).getDay();
     return `<section class="mcm" data-ym="${v}"><h3 class="mcmt" style="padding-left:calc(100% / 7 * ${lead} + 6px)">${mo}月</h3>${lead ? `<span class="mcpad" style="grid-column:span ${lead}"></span>` : ""}${[...Array(n)].map((_, k) => { const d = `${v}-${pad(k + 1)}`, w = (lead + k) % 7;
       return `<button type="button" class="mcd${w === 0 || w === 6 ? " we" : ""}${d === td ? " td" : ""}${d === S.day ? " sel" : ""}" data-d="${d}"><b>${k + 1}</b><span class="mcph">${cellIn(d)}</span></button>`; }).join("")}</section>`; };
