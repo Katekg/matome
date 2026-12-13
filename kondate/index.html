@@ -1106,6 +1106,7 @@ html.pc .ovl, html.pc .cook { padding-left: max(14px, calc(50% - 400px)); paddin
 /* 2026-12-13: 分け方の印（A・B・◎など）は赤い字、手順の中の材料名はマーカーをやめて青い字（本人の希望。Aを見落とさないように） */
 .cook .brow .bt mark:not(#_) { background: none; color: #0a63d8; padding: 0; border-radius: 0; }
 .cook .brow .bt mark.tg:not(#_) { color: #e0262b; font-weight: 900; }
+.cook .cgrp li .cin .tgr { color: #e0262b; font-weight: 900; }
 .cook .cgrp li .cin i:not(#_) { color: #e0262b; border-color: #e0262b; font-weight: 900; font-size: .74rem; }
 /* 材料の確認は、マップの「経路」のような明るい浮いたカードにし、「在庫から引いて手順へ」は緑の大きいボタンに */
 .cook.prep .cprep { background: #fff; border-radius: 26px; padding: 12px 12px 14px; box-shadow: 0 2px 12px rgba(0, 0, 0, .06); }
@@ -6434,10 +6435,16 @@ const BK_OIL = /^(油|さらだ油|きゃのーら油|米油|こめ油|植物油
 // 長さを変えない読みかえ: カタカナ→ひらがな、のばす音「ー」→前の字の母音（こしょー→こしょう）
 const BK_ROW = [["あかさたなはまやらわがざだばぱゃぁ", "あ"], ["いきしちにひみりぎじぢびぴぃ", "い"], ["うくすつぬふむゆるぐずづぶぷゅぅ", "う"], ["えけせてねへめれげぜでべぺぇ", "え"], ["おこそとのほもよろをごぞどぼぽょぉ", "う"]];
 const bkNorm = t => { const h = hira(t); let out = ""; for (let i = 0; i < h.length; i++) { const ch = h[i]; if (ch === "ー" && i) { const row = BK_ROW.find(([l]) => l.includes(out[i - 1])); out += row ? row[1] : ch; } else out += ch; } return out; };
+// 2026-12-13: 材料名の頭の分け方の印（〔A〕・〔○〕など）を取り出す／赤い字にして出す（本人の希望）
+const NAME_TAG_RE = /^\s*([〔［\[【(（]\s*[^〕］\]】)）\s]{1,3}\s*[〕］\]】)）])\s*/;
+const nameTagOf = n => ((String(n || "").match(NAME_TAG_RE) || [])[1] || "");
+const nameTagIn = n => (nameTagOf(n).match(/^.\s*(.+?)\s*.$/) || [])[1] || "";
+const tgHtml = n => { const t = nameTagOf(n); return t ? `<span class="tgr">${esc(t)}</span>${esc(String(n).replace(NAME_TAG_RE, ""))}` : esc(n); };
 function bkMark(c, text) {
   if (!c._mk) { let oil = false; const letters = new Set(), syms = new Set(), tgs = c._tgs = new Set(), set = new Set(), add = v => { const h = bkNorm(String(v || "")).trim(); if (h) set.add(h); };
     ingsOf(c.r).forEach(g => { const b = ingBase(c.r, g.name);
       // 分け方の名前（A・a・たれ・下味…）も、材料のまとまりを指すので引く
+      { const w = nameTagIn(g.name).normalize("NFKC"); if (/^[a-fA-F]$/.test(w)) letters.add(w.toLowerCase()); else if (/^[◎○●☆★◇◆□■△▲▽▼＊*]$/.test(w)) syms.add(w); }
       { const tg = ingTag(c.r, g.name); if (tg) tagWords(tg).forEach(w => { if (/^[a-fA-F]$/.test(w)) letters.add(w.toLowerCase()); else if (/^[◎○●☆★◇◆□■△▲▽▼＊*]$/.test(w)) syms.add(w); else if (String(w).length >= 2) { add(w); tgs.add(bkNorm(w)); } }); }
       if (/^(水|湯|お湯|熱湯|ぬるま湯)$/.test(normName(b) || b)) return;
       const l = ingNames(b); l.forEach((v, q) => { if (/切り|おろし|搾り|しぼり|^の|^[ぁぃぅぇぉっゃゅょー]/.test(v)) return;   // 「ねぎのみじん切り」の切れはし（じん切り）などは材料名ではない
@@ -6495,10 +6502,10 @@ function drawCook() {
       const sp = subPlain(x), sub = sp ? "" : x.st === "sub" ? `→ ${x.sub.use.split("・")[0]}${x.sub.amount && !/^同量$/.test(x.sub.amount) ? `（${x.sub.amount}）` : ""}` : "";
       if (eu == null && sp && x.sub.user) { const a2 = cookAmt(userSubAmt(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name))); am.main = a2.main; am.sub = a2.sub; }   // 2026-11-28: 手順中は「在庫なし」は出さない（材料の確認で見ているため）
       if (x.st === "skip") return "";   // 使わない材料は出さない
-      if (sub && eu == null) return subRows(flourN(g.name, c.r), scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k, g.name), am.main).map(o => `<li class="${hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${esc(o.name)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""} <span class="subk">代用</span></span><b>${esc(o.qty)}</b></span></li>`).join("");   // 2026-12-13: 代用は代用後の材料と量だけ（本人の希望）
+      if (sub && eu == null) return subRows(flourN(g.name, c.r), scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k, g.name), am.main).map(o => `<li class="${hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${nameTagOf(g.name) ? `<span class="tgr">${esc(nameTagOf(g.name))}</span>` : ""}${esc(o.name)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""} <span class="subk">代用</span></span><b>${esc(o.qty)}</b></span></li>`).join("");   // 2026-12-13: 代用は代用後の材料と量だけ（本人の希望）
       const hm = !sp && !sub && eu == null ? homeAs(g.name, scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k * kOf(g.name), g.name)) : null;
       if (hm) { const a4 = cookAmt(cmAmt(hm.name, withGram(hm.name, hm.amount))); am.main = a4.main; am.sub = a4.sub; }
-      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${esc(sp || (hm && hm.name) || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
+      return `<li class="${x.st === "skip" ? "skip" : hits.has(g.name) ? "hit" : ""}" data-ing="${esc(g.name)}" data-rid="${esc(c.r.id)}"><span class="ci1"><span class="cin">${sp ? (nameTagOf(g.name) ? `<span class="tgr">${esc(nameTagOf(g.name))}</span>` : "") + esc(sp) : tgHtml((hm && hm.name) || b)}${tg ? `<i>${esc(tagWord(tg))}</i>` : ""}</span><b>${x.st === "skip" ? "使わない" : esc(am.main)}${am.sub && x.st !== "skip" ? `<small>${esc(am.sub)}</small>` : ""}</b></span>${sub ? `<span class="ci2${x.st === "sub" ? " sb" : ""}">${esc(sub)}</span>` : ""}${lessTag(g.name) ? `<span class="ci2">${esc(lessTag(g.name))}</span>` : ""}</li>`; }).join("")}</ul></div>`;
   // まん中: 手順の一覧（本の順・文は全部出す）。行を押すと赤い「済」のハンコ、もう一度押すと取り消し
   const box = $("cStep"), items = bkItems(c), talk = items.filter(x => x.kind === "talk"), keep = box.classList.contains("blist") && box.dataset.rid === c.r.id ? box.scrollTop : 0;
   const show = x => stepNo(micStep(homeSteps(c.r, scaleSteps(x.text, c.k)), c.k));
