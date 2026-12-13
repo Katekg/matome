@@ -321,6 +321,9 @@ html.qtyping:not(.pc) #scr:not(#_){top:max(calc(var(--sat) + 6px),var(--vt,0px))
 .det{padding-bottom:calc(var(--qb) + 48px)}
 .mkbtn{bottom:calc(var(--qb) + 12px)}
 .toast{bottom:calc(var(--qb) + 60px)}
+/* 2026-12-13 そろえる直し：小さい知らせは黒っぽい丸い札（下のバーのすぐ上）。ボタンは白の太字 */
+.toast.toast:not(#_){left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:rgba(28,28,30,.92);border-radius:22px;padding:11px 18px;gap:14px;font-size:14px;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.toast.toast button:not(#_){color:#fff;font-weight:700;background:none;padding:0;flex:none;white-space:nowrap}
 html.mt-rail #sLay{display:none}
 @media (max-width:599px){#sLay{display:none}}
 html:not(.pc) .chiprow,#btnRefresh{display:none!important}
@@ -472,7 +475,7 @@ function keyGate(msg){
   document.body.appendChild(d);
 }
 function run(fn,args,ok,ng){
-  var fail=function(e){var m=String(e&&e.message||e);if(m.indexOf('KEY')>=0){try{localStorage.removeItem('snKey')}catch(x){}keyGate('鍵がちがいます。もう一度入れてください。');return}if(ng)ng(e);else toast('通信エラー：'+m)};
+  var fail=function(e){var m=String(e&&e.message||e);if(m.indexOf('KEY')>=0){try{localStorage.removeItem('snKey')}catch(x){}keyGate('鍵がちがいます。もう一度入れてください。');return}if(ng)ng(e);else toast(errMsg(m))};
   if(inGAS){google.script.run.withSuccessHandler(ok||function(){}).withFailureHandler(fail).api(fn,KEY(),args||[]);return}
   if(!KEY()){keyGate();return}
   fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,key:KEY(),args:args||[]})})
@@ -955,14 +958,13 @@ $('gearBtn').onclick=function(){
     '<div class="fld"><label>ニュース</label><div class="srow"><button class="sec2" id="sRefresh">⟳ 今すぐ集める</button><button class="sec2" id="sCopyShare">共有用URLをコピー</button><button type="button" class="qm" data-h="hShare" aria-label="共有用URLの説明">？</button></div>'+
     '<div class="hlp" id="hShare" hidden>ショートカットの「URLの内容を取得」に、このURLと「URLエンコード済みのテキスト」をつなげて入れます。記事は1時間ごとにも自動で集めます。</div></div>'+
     '<div class="fld" id="sLay"><label>画面の形</label><span id="layBox"></span></div>'+
-    '<div class="btns"><button class="sec2" id="sReset">今日の回数をリセット</button><button class="sec2" id="sClose">閉じる</button><button class="pri" id="sSave">保存</button></div>';
+    '<div class="btns"><button class="sec2" id="sReset">今日の回数を0に戻す</button><button class="pri" id="sSave">保存</button></div>';
   $('modal').classList.add('on');sheet0=sheetSnap();drawLay();
   $('sTh').oninput=function(){$('vTh').textContent=this.value};$('sGap').oninput=function(){$('vGap').textContent=this.value};$('sVol').oninput=function(){$('vVol').textContent=Math.round(this.value*100)+'%'};
-  $('sClose').onclick=leaveModal;
   Array.prototype.forEach.call($('sheet').querySelectorAll('.qm'),function(b){b.onclick=function(e){e.preventDefault();var h=$(b.dataset.h);h.hidden=!h.hidden}});
   $('sRefresh').onclick=function(){closeModal();$('btnRefresh').onclick()};
   $('sCopyShare').onclick=function(){var u='https:\/\/script.google.com/macros/s/AKfycbyh6XAWBGTHyFzrJsyDwvudGmvQUwKUL2Leb9HTE5vggZA9ZC5SvG3cs4RuDQbTSd9VxA/exec?key='+(D.shareKey||'')+'&add=';if(!D.shareKey){toast('もう一度アプリを開き直してから押してください');return}navigator.clipboard.writeText(u).then(function(){toast('コピーしました')},function(){prompt('このURLをコピーしてください',u)})};
-  $('sReset').onclick=function(){if(!confirm('今日のスクワットの回数を0に戻しますか？'))return;W={set:1,reps:0,done:false};saveW();lsSet('sn_ach',null);updateGoals();closeModal()};
+  $('sReset').onclick=function(){var w0=JSON.parse(JSON.stringify(W)),a0=lsGet('sn_ach',null);W={set:1,reps:0,done:false};saveW();lsSet('sn_ach',null);updateGoals();closeModal();toast('今日の回数を0に戻しました','元に戻す',function(){W=w0;saveW();lsSet('sn_ach',a0);updateGoals()})};
   $('sSave').onclick=function(){
     var o={level:Number($('sLevel').value),likeGoal:Number($('sLike').value)||5,threshold:Number($('sTh').value),gap:Number($('sGap').value),sound:$('sSound').checked,volume:Number($('sVol').value)};
     var lvChanged=o.level!==lv().n;lsSet('sn_flip',$('sFlip').checked);D.settings=o;cacheSave();
@@ -984,7 +986,7 @@ $('btnRefresh').onclick=function(){
   run('refreshNow',[],function(r){$('btnRefresh').textContent='⟳';load(function(){toast(r.added?r.added+'件の記事を追加しました':'新しい記事はありませんでした')})},function(e){$('btnRefresh').textContent='⟳';toast('取得できませんでした：'+(e&&e.message||e))});
 };
 var toastT=null;
-function toast(msg,btn,fn){$('toastMsg').textContent=msg;$('toastBtn').textContent=btn||'';$('toastBtn').style.display=btn?'':'none';$('toastBtn').onclick=function(){$('toast').classList.remove('on');if(fn)fn()};$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){$('toast').classList.remove('on')},btn?5000:3500)}
+function toast(msg,btn,fn){$('toastMsg').textContent=msg;$('toastBtn').textContent=btn||'';$('toastBtn').style.display=btn?'':'none';$('toastBtn').onclick=function(){$('toast').classList.remove('on');if(fn)fn()};$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){$('toast').classList.remove('on')},btn?5000:3000)}
 
 function cacheSave(){lsSet('sn_cache',D)}
 function load(cb){run('getData',[],function(r){
@@ -1011,7 +1013,12 @@ try{if(inGAS)google.script.url.getLocation(onShared);else{var q=new URLSearchPar
 loadW();renderChips();renderList();updateGoals();
 load();
 setInterval(function(){if(!curId&&document.visibilityState==='visible')load()},600000);
-window.onerror=function(m,s,l){toast('エラー：'+m+' ('+l+')')};
+/* 2026-12-13 そろえる直し：英語のエラーは出さず「何が起きたか＋どうすればいいか」を日本語で */
+function errMsg(m){m=String(m||'');
+  if(/fetch|network|Load failed|timeout|abort|Failed to|NetworkError|offline/i.test(m)||!navigator.onLine)return 'インターネットにつながりませんでした。電波のよい所で、もう一度ためしてください';
+  if(/quota|limit|Service invoked too many/i.test(m))return '今は混み合っています。少し待ってから、もう一度ためしてください';
+  return 'うまく届きませんでした。少し待ってから、もう一度ためしてください'}
+var errShown=0;window.onerror=function(){if(Date.now()-errShown<10000)return;errShown=Date.now();toast('画面の一部がうまく動きませんでした。アプリを開き直してください')};
 /* 2026-12-12：ニュースとレーニングの検索から ?open=記事 で開かれたら、その記事を開く */
 (function(){var id='';try{id=new URLSearchParams(location.search).get('open')||''}catch(e){}if(!id)return;var t0=Date.now();(function w(){if(D&&D.articles&&byId(id)){openDetail(id,[id]);return}if(Date.now()-t0<15000)setTimeout(w,150)})()})();
 })();
