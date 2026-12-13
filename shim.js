@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v658';
+  var CACHE = 'matome-v659';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '658', updOff = false, updLast = 0, updNew = false;
+  var SVER = '659', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1357,11 +1357,14 @@
     '☀': 'sun', '☁': 'cloud', '🌫': 'cloud', '🌤': 'suncloud', '⛅': 'suncloud', '🌥': 'suncloud', '🌦': 'rain', '☔': 'rain', '⛈': 'rain', '🌧': 'rain', '🌙': 'moon', '🚪': 'door', '🔑': 'key', '🛡': 'shield', '🎲': 'dice', '🛍': 'shop',
     '☕': 'cup', '👕': 'shirt', '💭': 'think', '🔒': 'lock', '🔐': 'lock', '🗯': 'think', '💪': 'bell', '🧭': 'compass', '⏸': 'pause', '⏩': 'ff', '⬇': 'down', '⬆': 'up',
     '🤖': 'robot', '🎄': 'tree', '🗼': 'tower', '🍷': 'wine', '🎡': 'wheel', '🥐': 'bread', '🍞': 'bread', '🌅': 'sunrise', '🌄': 'sunrise', '🐰': 'rabbit', '🍔': 'burger', '🚤': 'ship', '⛴': 'ship', '🎢': 'coaster',
-    '🍫': 'choco', '💮': 'flower', '🌸': 'flower', '⌚': 'watch', '📮': 'post', '📷': 'camera', '⏮': 'prev', '⏭': 'next', '🧪': 'flask', '❤': 'heart', '📕': 'book', '📘': 'book', '📙': 'book', '🔢': 'calc', '🧮': 'calc', '🥡': 'takeout', '⚖': 'scale', '🔪': 'knife', '📏': 'ruler', '📐': 'ruler', '📄': 'doc', '📃': 'doc', '📥': 'tray', '📤': 'tray', '🖼': 'pic', '🥣': 'bowl', '💬': 'bubble', '🗨': 'bubble', '🗑': 'trash', '🍄': 'mush', '🫘': 'beans', '🥩': 'meat', '🍖': 'meat', '🥚': 'egg', '🥫': 'can', '🧂': 'salt', '🧰': 'tools', '💍': 'ringg', '🟦': 'sq', '📺': 'tv' };
+    '🍫': 'choco', '💮': 'flower2', '🌸': 'flower', '⌚': 'watch', '📮': 'post', '📷': 'camera', '⏮': 'prev', '⏭': 'next', '🧪': 'flask', '❤': 'heart', '📕': 'book', '📘': 'book', '📙': 'book', '🔢': 'calc', '🧮': 'calc', '🥡': 'takeout', '⚖': 'scale', '🔪': 'knife', '📏': 'ruler', '📐': 'ruler', '📄': 'doc', '📃': 'doc', '📥': 'tray', '📤': 'tray', '🖼': 'pic', '🥣': 'bowl', '💬': 'bubble', '🗨': 'bubble', '🗑': 'trash', '🍄': 'mush', '🫘': 'beans', '🥩': 'meat', '🍖': 'meat', '🥚': 'egg', '🥫': 'can', '🧂': 'salt', '🧰': 'tools', '💍': 'ringg', '🟦': 'sq', '📺': 'tv' };
+  // 2026-12-13（本人の希望）: 2人の顔と「行った！」の花（💮）は、色で目立つ意味があるので、くすんだ色をぬった絵にする（1色の線の絵にはしない）
+  var EMPAINT = { kazu: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'6 6 36 36\'%3E%3Cpath d=\'M13 29 c-2.6 -0.4 -3 3.8 0.2 4.2Z M35 29 c2.6 -0.4 3 3.8 -0.2 4.2Z\' fill=\'%23efd8c4\' stroke=\'%236e5d52\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3Cpath d=\'M13 25 C13 35 18 40 24 40 C30 40 35 35 35 25 C35 21 31 19 24 19 C17 19 13 21 13 25Z\' fill=\'%23efd8c4\' stroke=\'%236e5d52\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3Cpath d=\'M13 26 C10 22 12 17 15 17 C14 13 19 11 21 13 C22 9.5 27 9.5 28 13 C30 11 35 13 33.5 17 C37 17 38 22 35 26 C33 24 31 22.5 29 23.5 C27 21.5 25 21.5 23.5 23 C21.5 21.5 18.5 22 17.5 24 C16 23 14 24 13 26Z\' fill=\'%235e5049\' stroke=\'%236e5d52\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3Ccircle cx=\'19.5\' cy=\'29.5\' r=\'1.3\' fill=\'%234a3f39\'/%3E%3Ccircle cx=\'28.5\' cy=\'29.5\' r=\'1.3\' fill=\'%234a3f39\'/%3E%3Cpath d=\'M21.5 34.5 q2.5 2 5 0\' fill=\'none\' stroke=\'%236e5d52\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")', miho: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'6 6 36 36\'%3E%3Cpath d=\'M10.5 38 C9 26 12 11 24 11 C36 11 39 26 37.5 38Z\' fill=\'%23a8836a\' stroke=\'%236e5d52\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3Cpath d=\'M15 24 C15 33 19 37 24 37 C29 37 33 33 33 24 C33 20 29 18 24 18 C19 18 15 20 15 24Z\' fill=\'%23efd8c4\' stroke=\'%236e5d52\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3Cpath d=\'M34 23.5 C30 23 24 20 21 14.5 C19 18.5 16.5 21 14 22.5 C14 16 18 12.5 24 12.5 C30 12.5 34 16 34 23.5Z\' fill=\'%23a8836a\' stroke=\'%236e5d52\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3Ccircle cx=\'20\' cy=\'27.5\' r=\'1.3\' fill=\'%234a3f39\'/%3E%3Ccircle cx=\'28\' cy=\'27.5\' r=\'1.3\' fill=\'%234a3f39\'/%3E%3Cpath d=\'M21.5 32.5 q2.5 2 5 0\' fill=\'none\' stroke=\'%236e5d52\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")', flower2: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'%3E%3Cg fill=\'%23f6e6e8\' stroke=\'%23c4909a\' stroke-width=\'1.2\' stroke-linejoin=\'round\'%3E%3Ccircle cx=\'12\' cy=\'6.2\' r=\'3.6\'/%3E%3Ccircle cx=\'17.5\' cy=\'10.2\' r=\'3.6\'/%3E%3Ccircle cx=\'15.4\' cy=\'16.7\' r=\'3.6\'/%3E%3Ccircle cx=\'8.6\' cy=\'16.7\' r=\'3.6\'/%3E%3Ccircle cx=\'6.5\' cy=\'10.2\' r=\'3.6\'/%3E%3C/g%3E%3Ccircle cx=\'12\' cy=\'12\' r=\'3.2\' fill=\'%23e3c98f\' stroke=\'%23b9975a\' stroke-width=\'1.2\'/%3E%3C/svg%3E")' };
   var EMCOL = { warn: 'var(--warn)', ok: 'var(--ok)', no: 'var(--bad)', ban: 'var(--bad)', sq: '#007aff' };
   var EMRE = null; try { EMRE = new RegExp('(' + Object.keys(EMOJI).join('|') + ')[\\uFE0E\\uFE0F]?', 'u'); } catch (e) { }
   var EMCSS = '.mt-e:not(#_):not(#_){text-align:left!important;text-indent:-999px!important;display:inline-block!important;width:1.15em!important;height:1.15em!important;background:currentColor!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}.mt-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:-9em;font-style:normal;flex:none}';
-  var EMVAR = ''; (function () { var seen = {}; for (var k in EMOJI) { var n = EMOJI[k]; if (!seen[n]) { seen[n] = 1; EMVAR += '.mt-e-' + n + '{--mi:' + IC(ICONS[n]) + (EMCOL[n] ? ';color:' + EMCOL[n] : '') + '}'; } } })();
+  var EMVAR = ''; for (var pk in EMPAINT) EMVAR += '.mt-e.mt-e-' + pk + ':not(#_):not(#_):not(#_){background:' + EMPAINT[pk] + ' center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}';
+  (function () { var seen = {}; for (var k in EMOJI) { var n = EMOJI[k]; if (!seen[n]) { seen[n] = 1; EMVAR += '.mt-e-' + n + '{--mi:' + IC(ICONS[n] || '') + (EMCOL[n] ? ';color:' + EMCOL[n] : '') + '}'; } } })();
   // 字の中の絵文字を、線の絵に置きかえる。字そのもの（textContent）は変えないので、アプリの中の判定には影響しない。入力らん・選ぶらんの中は変えない
   function emojiIn(root) {
     if (!EMRE || !root) return;
@@ -1987,9 +1990,7 @@
     //   字がのる下の方は明るさ44%にして、白い字との比 4.5 を保つ
     if (FACE === 'kondate') css += '.tilebtn' + N + '{background:linear-gradient(160deg,hsl(var(--h) calc(var(--s) * .75) 66%),hsl(var(--h) calc(var(--s) * .75) 52%))!important;color:#fff!important}.tilebtn .tuse' + N + '{color:rgb(255 255 255 / .9)!important}.tilebtn .tname' + N + '{color:#fff!important}';
     // 2026-12-13（本人の指摘：小さくて気持ち悪い）: 家計予算帳のトップの数字の上の顔の絵は、字の大きさに合わせず 22px にする
-    if (FACE === 'kakeibo') css += ':is(.ipc,.mjn) .mt-e:is(.mt-e-kazu,.mt-e-miho,.mt-e-people):not(#_):not(#_):not(#_){width:22px!important;height:22px!important;vertical-align:middle!important}' +
-      ':is(.ipc,.mjn) .mt-e.mt-e-kazu:not(#_):not(#_):not(#_){--mi:' + IC(ICONS.kazu.replace(/stroke-width='3.8'/, "stroke-width='2.7'")) + '}' +
-      ':is(.ipc,.mjn) .mt-e.mt-e-miho:not(#_):not(#_):not(#_){--mi:' + IC(ICONS.miho.replace(/stroke-width='3.8'/, "stroke-width='2.7'")) + '}';   // 線を細く（本人の希望）
+    if (FACE === 'kakeibo') css += ':is(.ipc,.mjn) .mt-e:is(.mt-e-kazu,.mt-e-miho,.mt-e-people):not(#_):not(#_):not(#_){width:22px!important;height:22px!important;vertical-align:middle!important}';
     if (FACE === 'kondate') css += '.tilebtn .tuse' + N + ',.tilebtn .tname' + N + '{filter:none!important}';
     // 2026-12-13（本人の希望・iPhoneの入力欄のように）: 右上の数量の札は、札の色を透かさず、決まった薄い灰色の地に黒い字。足りない物だけ赤い字
     if (FACE === 'kondate') css += '.tilebtn .tqty' + N + '{background:#f2f2f7!important;color:#1c1c1e!important;font-weight:500!important}.tile.lack .tilebtn .tqty' + N + '{color:#ff3b30!important;font-weight:700!important}';
