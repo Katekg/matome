@@ -1193,7 +1193,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // ===== テスト版（URLに ?test を付けて開く・2026-11-25）=====
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 8;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 9;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -1880,7 +1880,8 @@ const userSubs = () => { const t = (S.settings || {})["代用"] || ""; if (US_.t
 // 2026-12-13: 材料名の決まり（nameRule）で名前をまとめた物は、元の名前に付いていた代用も使う（「めんつゆ」→「めんつゆ2倍濃縮」で、醤油・みりんでの代用が外れていた）
 let SUBA_ = null;
 const subAlias = k => { if (!SUBA_) { SUBA_ = {}; Object.keys(ING_SUB).forEach(K => { const t = normName(K); if (t && t !== K && !ING_SUB[t] && !SUBA_[t]) SUBA_[t] = ING_SUB[K]; }); } return SUBA_[k]; };
-const subsOf = k => { const u = userSubs()[k]; return u && u.use ? [{ use: u.use, amount: u.ru && u.su ? `${u.rn}${u.ru}＝${u.sn}${u.su}` : "同量", note: "自分で決めた代用", user: true }] : ING_SUB[k] || subAlias(k); };
+const subsOf = k => { let u = userSubs()[k]; if (u && u.until && today() > u.until) u = null;   /* 2026-12-13: until（その日まで）付きの代用は、その日を過ぎたら使わない（今ある在庫を1回だけ代わりに使うとき） */
+  return u && u.use ? [{ use: u.use, amount: u.ru && u.su ? `${u.rn}${u.ru}＝${u.sn}${u.su}` : "同量", note: "自分で決めた代用", user: true }] : ING_SUB[k] || subAlias(k); };
 // 自分で決めた代用の量: レシピの単位（ru）の量を、在庫の単位（su）に直す（その材料そのものが在庫にあるときは直さない）
 const userSubAmt = (name, amount) => { const u = userSubs()[normName(name)]; if (!u || !u.use || !u.ru || !u.su || !(+u.rn > 0) || !(+u.sn > 0)) return amount; if (matchStock(name, null, true)) return amount; const p = pqAll(amount).find(x => x.u === u.ru); return p ? `${exactNum(p.n * u.sn / u.rn)}${u.su}` : amount; };
 // 量を変えずにそのまま使う代用（「同量」）。在庫から引ける
