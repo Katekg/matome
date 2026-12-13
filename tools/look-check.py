@@ -26,11 +26,11 @@ def code_lines(path):
 
 shim = open(os.path.join(ROOT, 'shim.js'), encoding='utf-8').read()
 
-# 1. 絵文字は使わず線の絵にする。shim.js の EMOJI の表に無い絵文字が、コードに残っていないか（人の顔は残してよい）
+# 1. 絵文字は使わず線の絵にする。shim.js の EMOJI の表に無い絵文字が、コードに残っていないか（人の顔も含む・2026-12-13 本人の決定）
 i = shim.index('var EMOJI = {'); j = shim.index('};', i)
 mapped = {m.replace('️', '') for m in re.findall(r"'([^']+)':", shim[i:j])}
 PIC = re.compile('[\U0001F300-\U0001FAFF☀-⛿⌚⌛⏩-⏺✅❌❗❤⭐⭕]')
-KEEP = set('👩🧑👨👶👧👦🧒👴👵★☆♪♡♥☰') | {chr(c) for c in range(0x1F3FB, 0x1F400)}
+KEEP = set('★☆♪♡♥☰') | {chr(c) for c in range(0x1F3FB, 0x1F400)}
 seen = {}
 for f in files():
     if f == 'shim.js':
@@ -38,7 +38,7 @@ for f in files():
     for n, line in code_lines(f):
         for m in PIC.finditer(line):
             ch = m.group()
-            if ch in mapped or ch in KEEP:
+            if ch in mapped or ch in KEEP or line[m.start():m.end() + 1] in mapped:   # 顔＋肌の色（🧑🏻 など）は2文字で1つ
                 continue
             seen.setdefault(ch, []).append(f + ':' + str(n))
 for ch, where in seen.items():
