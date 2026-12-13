@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v618';
+  var CACHE = 'matome-v619';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '618', updOff = false, updLast = 0, updNew = false;
+  var SVER = '619', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -673,9 +673,9 @@
     sanpo: TQ + '#scr' + TN + '{top:' + TT + '!important}' + TQ + '#pl' + TN + '{right:12px!important}' + TQ + 'header' + TN + '{padding-top:2px!important}',
     shiori: TQ + '#app' + TN + '{top:' + TT + '!important;padding-top:0!important}' + THIDE('#top header') + TQ + '#top' + TN + '{top:0!important;margin-top:0!important;padding-top:0!important}' + TQ + '#top header' + TN + '{margin-top:0!important;flex-wrap:nowrap!important}' + TQ + '#top header h1' + TN + '{order:0!important;margin-right:auto!important}' + TQ + '#top header h1 #title' + TN + '{flex:none!important;max-width:100%!important}' + TQ + '#top header h1 #sub' + TN + '{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}',
     kondate: TGHOST('main#app') + TSTK('.stkTop'),
-    kakeibo: TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel'),
-    shomo: TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel,#view > .isearch').replace(/64px\)!important/, '120px)!important') + TQ + '#cdock' + TN + '{right:14px!important}' +
-      TQ + '#app.wrap' + TN + '{margin-top:calc(76px - env(safe-area-inset-top,0px))!important}' + TQ + '#view .bhead' + TN + ',' + TQ + '.apph1' + TN + '{display:none!important}'
+    kakeibo: 'html:not(.pc)' + TN + '{padding-top:0!important}' + TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel'),
+    shomo: 'html:not(.pc)' + TN + '{padding-top:0!important}' + TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel,#view > .isearch').replace(/64px\)!important/, '120px)!important') + TQ + '#cdock' + TN + '{right:14px!important}' +
+      TQ + '#app.wrap' + TN + '{margin-top:calc(76px + env(safe-area-inset-top,0px))!important}' + TQ + '#view .bhead' + TN + ',' + TQ + '.apph1' + TN + '{display:none!important}'
   };
   // ---- 上の段（2026-12-13 本人の希望・ファイルアプリのような形。まず消耗品帳で試す）：左に「戻る・進む」、真ん中に今の画面の名前、右に「…」 ----
   //   戻る・進むは、このアプリの中で開いた画面を覚えておいて行き来する（トップに戻ってから、さっきの画面へ「進む」で戻れる）。
@@ -723,7 +723,7 @@
       items: function () { var h = g('howtoSheet'); return [['📖 家計簿のつけ方', function () { if (h) h(); }], ['🧴 消耗品帳', function () { location.href = ROOT + 'shomo/'; }]]; },   // 2026-12-13: 右上のメニューの中身を「…」へ
       sel: '#view [data-act="cat"],#view [data-act="acct"],#view .cgrp [data-act="grp"]', key: function () { return null; }, el: '#view', dirOf: function () { return 1; },
       glyph: '.monthnav .navbtn,.monthnav .ssbtn,.alicon,.fab', hide: '.mnback',
-      room: '#app.wrap{margin-top:calc(76px - env(safe-area-inset-top,0px))}#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel{top:@B}' },
+      room: '#app.wrap{margin-top:calc(76px + env(safe-area-inset-top,0px))}#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel{top:@B}' },
     kondate: { home: '', get: function () { var S = g('S'); if (!S) return null; if (S.tab === 'menu') return ''; if (S.tab === 'stock') return S.stockSub || 'hub'; return S.tab; },
       set: function (k) { var S = g('S'), D = g('draw'); if (!S || !D) return; S.stockSort = false;
         if (!k) S.tab = 'menu'; else if (k === 'hub') { S.tab = 'stock'; S.stockSub = ''; } else if (k === 'recipes' || k === 'tools') S.tab = k; else { S.tab = 'stock'; S.stockSub = k; }
