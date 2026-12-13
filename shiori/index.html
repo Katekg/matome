@@ -1451,7 +1451,9 @@ function mapDraw() {
     var s0 = selG.items.filter(function (s) { return s.e.id === MV.sel; })[0] || selG.items[0], t0 = parts(s0.e.title);
     lab = '<div class="mvlab" style="left:' + selG.p.x + '%;top:' + selG.p.y + '%">' + clock(mins(s0.e.start)) + ' ' + esc(t0.name.split('：')[0]) + '</div>';
   }
-  var line = st.length > 1 ? '<polyline points="' + st.map(function (s) { return s.p.x + ',' + s.p.y; }).join(' ') + '" fill="none" stroke="#007aff" stroke-opacity=".8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 8" vector-effect="non-scaling-stroke"/>' : '';
+  var pts = st.map(function (s) { return s.p.x + ',' + s.p.y; }).join(' ');
+  var line = st.length > 1 ? '<polyline points="' + pts + '" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+    '<polyline points="' + pts + '" fill="none" stroke="#007aff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" vector-effect="non-scaling-stroke"/>' : '';
   v.innerHTML = '<div class="mvtop"><button type="button" class="mvx" data-m="x" aria-label="閉じる">×</button><div class="mvdays">' +
     ds.map(function (d, i) { return '<button type="button" data-m="day" data-d="' + d + '" class="' + (d === MV.day ? 'on' : '') + '">' + (i + 1) + '日目 ' + label(d) + '</button>'; }).join('') + '</div></div>' +
     '<div class="mvsc" id="mvsc">' + (MV.url ? '<div class="mvbox" id="mvbox"><img src="' + MV.url + '" alt="地図" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + line + '</svg>' + pins + lab + '</div>' : '') +
@@ -1790,7 +1792,7 @@ applyLayout();
 // 画面の版。新しい版に気づくのは共通の shim.js（生活改善帳の version.txt と SVER）に任せる。
 // 2026-12-09: ここで shiori/version.txt（27）と VER（32）を比べていたため、更新しても「新しい版があります」が出続けていた。
 // 古い版の画面のために shiori/version.txt は 32 のままにし、ここでは確かめない（VER も shiori/version.txt も、もう上げなくてよい）
-var VER = '34';
+var VER = '35';
 var lastCheck = 0;
 function checkUpdate() {
   return;
