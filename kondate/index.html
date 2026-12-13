@@ -327,6 +327,16 @@ ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
 .tile.norec .tilebtn { box-shadow: inset 0 0 0 2.5px #f2c230; }
 .tile.norec::before { content: "本で使えない"; position: absolute; top: -4px; left: -2px; z-index: 1; background: #ffd84d; color: #5a4300; font-size: .58rem; font-weight: 700; border-radius: 999px; padding: 0 5px; }
 .tile.soon::after { content: "期限"; position: absolute; top: -4px; right: -2px; background: #ffd84d; color: #5a4300; font-size: .58rem; font-weight: 700; border-radius: 999px; padding: 0 5px; }
+/* 2026-12-13: 在庫のタイルを、純正ショートカットアプリの札のような見た目に（本人の希望）。3列のまま、どの食材も同じ大きさ。
+   濃いめの色のグラデーション・白い字・名前は左下・量は右上の半透明の丸 */
+.tilebtn { aspect-ratio: 1 / .92; min-height: 0; border-radius: 22px; padding: 9px 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px; text-align: left; position: relative; overflow: hidden;
+  background: linear-gradient(160deg, hsl(var(--h) calc(var(--s) + 18%) 66%), hsl(var(--h) calc(var(--s) + 12%) 50%)); color: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.tilebtn .tname { order: 2; color: #fff; font-size: .82rem; font-weight: 700; text-align: left; line-height: 1.2; text-shadow: 0 1px 1px rgb(0 0 0 / .12); }
+.tilebtn .tqty { position: absolute; top: 8px; right: 8px; max-width: calc(100% - 16px); background: rgb(255 255 255 / .3); color: #fff; font-weight: 700; font-size: .68rem; border-radius: 999px; padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tilebtn .tqty + .tqty { top: 32px; }
+.tilebtn .tuse { order: 3; color: rgb(255 255 255 / .88); font-size: .6rem; max-width: 100%; }
+.tile.lack .tilebtn { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--alert); }
+.tile.lack .tqty { background: #fff; color: var(--alert); }
 .secthead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .secthead small { color: var(--muted); font-size: .72rem; }
 .fixbox { display: grid; gap: 8px; border-radius: 18px; padding: 10px 12px; }
