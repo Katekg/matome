@@ -1134,7 +1134,8 @@ html:not(.pc) .sheet-body.ms.msdrag { transition: none; }
 .sheet-body.ms .slotacts { gap: 8px; }
 .sheet-body.ms .slotacts .btn { display: grid; justify-items: center; gap: 3px; padding: 9px 4px 7px; border: 0; border-radius: 16px; background: rgba(0, 122, 255, .12); color: #007aff; font-size: .72rem; font-weight: 600; }
 .sheet-body.ms .slotacts .btn::before { font-size: 1.2rem; line-height: 1; }
-.sheet-body.ms .slotacts #slCook { background: #007aff; color: #fff; }
+.sheet-body.ms .slotacts .btn:not(#_) { background: rgba(0, 122, 255, .12); color: #007aff; border: 0; font-weight: 600; }
+.sheet-body.ms .slotacts #slCook:not(#_) { background: #007aff; color: #fff; }
 .sheet-body.ms .slotacts #slCook::before { content: "🍳"; } .sheet-body.ms .slotacts #slPhAdd::before { content: "📷"; } .sheet-body.ms .slotacts #slBook::before { content: "📖"; }
 .sheet-body.ms .card, .sheet-body.ms > ul.list, .sheet-body.ms > .note, .sheet-body.ms > p { background: #fff; border-radius: 18px; box-shadow: none; }
 .sheet-body.ms .slalts, .sheet-body.ms #slClose { display: none; }
