@@ -2708,7 +2708,8 @@ function calcScope(f) {
 }
 function draw() { return calcScope(draw0); }
 function draw0() { if (!SRV) { setTimeout(() => autoWaste(), 1500); clearTimeout(HK_T); HK_T = setTimeout(() => { try { healthSync(); } catch (e) {} }, 3000); }
-  const n = shopItems(nowPlans()).length;
+  // 2026-12-14: 台所の赤い丸 = 買い物リストの数＋ヘルスケアで直す所の数（本人の希望）
+  let n = shopItems(nowPlans()).length; try { n += new Set(hkFix().map(x => x.d)).size; } catch (e) {}
   $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" ${S.tab === k || (k === "stock" && inHub()) ? "aria-current" : ""}>${l}${k === "stock" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; if (S.tab === "stock") S.stockSub = ""; S.stockSort = false; draw(); window.scrollTo(0, 0); });
   $("app").classList.remove("fill", "cmp1", "cmp2", "cmp3"); document.documentElement.classList.remove("lock");
@@ -4981,7 +4982,7 @@ function drawStock() {
   const hubWarn = () => { const nw = 0, ne = expiredList().length + soonList().length, nh = new Set(hkFix().map(x => x.d)).size;
     return nw || ne || nh ? `<section class="card"><ul class="hub">${nh ? `<li><button type="button" data-warn="health"><span class="hn">ヘルスケアで直す所</span><span class="hbadge">${nh}</span><span class="hv">›</span></button></li>` : ""}${ne ? `<li><button type="button" data-warn="exp"><span class="hn">期限の確認が必要な食材</span><span class="hbadge">${ne}</span><span class="hv">›</span></button></li>` : ""}${nw ? `<li><button type="button" data-warn="waste"><span class="hn">期限までに使い切れない食材</span><span class="hbadge">${nw}</span><span class="hv">›</span></button></li>` : ""}</ul></section>` : ""; };
   const hubRow = (k, ic, nm, n) => `<li><button type="button" data-go="${k}"><span class="hi">${ic}</span><span class="hn">${nm}</span><span class="hc">${n}</span><span class="hv">›</span></button></li>`;
-  const hubHtml = () => `<section class="card"><ul class="hub">${hubRow("buy", "🛒", "買い物リスト", items.length)}${hubRow("use", "📌", "今週使う物", used.length)}${hubRow("later", "📅", "来週以降に使う物", laterList.length)}${hubRow("rest", `<svg viewBox="0 0 24 24" aria-hidden="true" class="hico"><path d="M3 10h18l-2 9.2a1.6 1.6 0 0 1-1.6 1.3H6.6A1.6 1.6 0 0 1 5 19.2L3 10z"/><path d="M7.5 10 11 3.5M16.5 10 13 3.5M9 14v3M12 14v3M15 14v3"/></svg>`, "残る物", restList.length)}${hubRow("recipes", "📖", "レシピ一覧", recipeBook().length)}${hubRow("tools", "🍳", "器具一覧", (S.equipment || []).length)}</ul></section>`;
+  const hubHtml = () => `<section class="card"><ul class="hub">${hubRow("buy", "🛒", "買い物リスト", items.length).replace('<span class="hc">', items.length ? '<span class="hbadge">' : '<span class="hc">')}${hubRow("use", "📌", "今週使う物", used.length)}${hubRow("later", "📅", "来週以降に使う物", laterList.length)}${hubRow("rest", `<svg viewBox="0 0 24 24" aria-hidden="true" class="hico"><path d="M3 10h18l-2 9.2a1.6 1.6 0 0 1-1.6 1.3H6.6A1.6 1.6 0 0 1 5 19.2L3 10z"/><path d="M7.5 10 11 3.5M16.5 10 13 3.5M9 14v3M12 14v3M15 14v3"/></svg>`, "残る物", restList.length)}${hubRow("recipes", "📖", "レシピ一覧", recipeBook().length)}${hubRow("tools", "🍳", "器具一覧", (S.equipment || []).length)}</ul></section>`;
   $("app").innerHTML = `<div class="stkTop"><div class="h2row">${sub === "hub" ? `<h2>台所</h2>` : `<button type="button" class="backb" data-hub aria-label="一覧に戻る">‹</button>`}<div class="btns"><span data-mt-face></span><button class="btn ghost" id="moreBtn" aria-label="そのほか（食費・ルール・確認）">…</button></div></div></div>
     <div id="stkBody">
     ${sub === "hub" ? hubWarn() + hubHtml() : `<h1 class="bigt">${SUBT[sub]}</h1>`}
