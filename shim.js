@@ -121,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v705';
+  var CACHE = 'matome-v706';
   try {
     var rc = window.caches;
     if (rc) {
@@ -553,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '705', updOff = false, updLast = 0, updNew = false;
+  var SVER = '706', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -771,7 +771,7 @@
     kakeibo: 'nav.tabs.bottom{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;left:auto;right:@X;width:auto;max-width:none;transform:none;bottom:@Q;padding:4px;height:@H;box-sizing:border-box;grid-template-columns:repeat(2,62px);gap:0}nav.tabs.bottom::before{left:0;right:0;top:0;bottom:0;border-radius:999px}nav.tabs.bottom button{height:44px;min-height:44px;width:62px;padding:2px 0;border-radius:999px}' +
       '#kfabs{position:fixed;left:@X;bottom:@Q;z-index:9;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16)}#kfabs[hidden],#kfabs [hidden]{display:none}' +
       '#kfabs button{height:44px;border:0;background:none;padding:0;display:grid;place-items:center;border-radius:999px;color:#1c1c1e;cursor:pointer}#kfabs .kft{min-width:66px;font-size:17px;font-weight:400}#kfabs .kfal{width:44px}#kfabs .kfal i{width:26px;height:26px;border-radius:50%;background:#ff3b30;color:#fff;font-style:normal;font-weight:700;font-size:16px;line-height:26px;text-align:center}' +
-      '#kfBub{position:fixed;left:var(--kfL,@X);top:var(--kfT,auto);bottom:auto;z-index:30;max-width:calc(100vw - 16px)}#kfBub[hidden]{display:none}#kfBub .pn{background:#fff;border-radius:22px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:14px 16px;transform-origin:22px -8px;animation:mtNavIn .32s cubic-bezier(.2,.9,.25,1.12) both}#kfBub.out .pn{animation:mtNavOut .18s ease-in both}' +
+      '#kfBub{position:fixed;left:var(--kfL,@X);top:var(--kfT,auto);bottom:auto;z-index:30;max-width:calc(100vw - var(--kfL,8px) - 12px)}#kfBub[hidden]{display:none}#kfBub .pn{background:#fff;border-radius:22px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:14px 16px;transform-origin:22px -8px;animation:mtNavIn .32s cubic-bezier(.2,.9,.25,1.12) both}#kfBub.out .pn{animation:mtNavOut .18s ease-in both}' +
       '#kfBub .kfm{margin:0;font-size:15px;line-height:1.45;font-weight:600;color:#1c1c1e}#kfBub .kfm.neg{color:#ff3b30}#kfBub .kfn{display:block;width:100%;margin-top:10px;height:40px;border:0;border-radius:12px;background:#f2f2f7;font-size:15px;color:#1c1c1e}#kfBub .kfm:only-child{margin:0}' +
       '.ios .imsg{display:none}.monthnav .navbtn,.monthnav .alicon.inl{display:none}.pgnav .pgtag{padding:5px 12px;margin:0 0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.2;border-radius:999px}.pgnav.act .pgtag{background:#ecdcdd;color:#6b4a4e}.pgnav.bud .pgtag{background:#e5e5ea;color:#3a3a3c}' +
       // 2026-12-13（本人の希望）: 月の段を詰める。月は真ん中のまま、実績・予算はそのすぐ右（左はしは取りやめ）。右上のスプレッドシートのボタンは「…」の中へ移したので出さない
