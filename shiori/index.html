@@ -1452,13 +1452,18 @@ function mapPrefetch() {
 function mapOpen(d, sel) {
   if (!S) return;
   var ds = days();
-  MV.day = d || (ds.indexOf(day) >= 0 ? day : ds[0]); MV.sel = sel || ''; MV.msg = '地図を読み込み中…'; MV.fit = true;
+  // 2026-12-14（本人）：ポケットなど、予定を決めずに開いたときは、前に閉じたときの日・選んだ番号・大きさ・位置のまま開く
+  var L = !d && !sel && MV.last && MV.last.tid === S.trip.id && ds.indexOf(MV.last.day) >= 0 ? MV.last : null;
+  MV.day = L ? L.day : d || (ds.indexOf(day) >= 0 ? day : ds[0]); MV.sel = L ? L.sel : sel || ''; MV.msg = '地図を読み込み中…'; MV.fit = !L;
+  if (L) { MV.z = L.z; MV.ar = L.ar; MV.restore = { l: L.l, t: L.t }; }
   $('mapv').hidden = false; document.documentElement.classList.add('mapOpen');
   try { history.pushState({ mapv: 1 }, ''); } catch (e) {}
   mapDraw();
-  mapImgLoad(function (err) { MV.msg = err || ''; MV.fit = true; if (!$('mapv').hidden) mapDraw(); });
+  mapImgLoad(function (err) { MV.msg = err || ''; MV.fit = !L && !MV.restore ? true : MV.fit; if (!$('mapv').hidden) mapDraw(); });
 }
-function mapClose() { var v = $('mapv'); if (v.hidden) return; v.hidden = true; document.documentElement.classList.remove('mapOpen'); }
+function mapClose() { var v = $('mapv'); if (v.hidden) return; var sc = $('mvsc');
+  if (S && sc && $('mvbox')) MV.last = { tid: S.trip.id, day: MV.day, sel: MV.sel, z: MV.z, ar: MV.ar, l: sc.scrollLeft, t: sc.scrollTop };   // 次にポケットから開いたとき、このままの所から
+  v.hidden = true; document.documentElement.classList.remove('mapOpen'); }
 window.addEventListener('popstate', function () { mapClose(); });
 function mapStops() {
   var list = dayList(MV.day).slice().sort(function (a, b) { return mins(a.start) - mins(b.start); });
@@ -1512,10 +1517,10 @@ function mapDraw() {
   if (!img) return;
   var go = function () {
     if (img.naturalWidth) MV.ar = img.naturalHeight / img.naturalWidth;
-    if (MV.fit) { MV.fit = false; mapFit(st, selG); } else { mapSize(); if (keep) { sc.scrollLeft = keep.l; sc.scrollTop = keep.t; } }
+    if (MV.fit) { MV.fit = false; mapFit(st, selG); } else { mapSize(); var k2 = MV.restore || keep; MV.restore = null; if (k2) { sc.scrollLeft = k2.l; sc.scrollTop = k2.t; } }
     var on = v.querySelector('.mvlist .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   };
-  mapSize(); if (keep) { sc.scrollLeft = keep.l; sc.scrollTop = keep.t; }
+  mapSize(); var k1 = MV.restore || keep; if (k1) { sc.scrollLeft = k1.l; sc.scrollTop = k1.t; }
   if (img.complete && img.naturalWidth) go(); else img.onload = go;
 }
 function mapSize() { var sc = $('mvsc'), b = $('mvbox'); if (!sc || !b) return; var w = sc.clientWidth * MV.z; b.style.width = w + 'px'; b.style.height = (w * MV.ar) + 'px'; }
