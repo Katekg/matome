@@ -1165,6 +1165,9 @@ html.pc body:has(#mtUpd) #planBar { bottom: 72px; }
 .cprep li.pck > .pck3:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { min-width: 0; max-width: 100%; }
 .cprep li.pck > .pck3 .pc.pin:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { min-width: 0; max-width: 100%; }
 .cprep li.pck > .pck3 .pc.pin .qf:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: auto; min-width: 0; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
+/* 米の「13.2合分」の欄は、この1行の形では入らず材料名に重なったので出さない（kgの欄で直せる） */
+.cprep li.pck > .pck3 .pc.pin .qsub:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: none; }
+.cprep li.pck > .pckh > .puse:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { white-space: nowrap; }
 </style>
 </head>
 <body>
