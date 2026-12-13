@@ -1141,6 +1141,7 @@ html.pc body:has(#mtUpd) #planBar { bottom: 72px; }
 #app .daycard .mcard.done .dbox > .slcol.dhd.mico { color: #8e8e93; }
 #app .daycard .dbox > .slcol.dhd.mico svg { width: 1.45rem; height: 1.45rem; margin-top: calc((var(--rh) - 1.45rem) / 2 + 1px); }
 #app .daycard .dbox > .tag:not(#_):not(#_) { grid-column: 2; }
+.bsub { display: block; margin-top: 3px; font-size: .85em; color: #2f6f4f; font-weight: 600; }   /* 2026-12-13: 手順の下の代用の量 */
 .daycard .dbox .dt .dmk { display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1em; line-height: 1; vertical-align: -0.04em; font-style: normal; }   /* 2026-12-13: ❄️と・を同じ列・同じ高さにそろえる */
 .subk { color: var(--accent); font-size: .72rem; font-weight: 700; white-space: nowrap; }
 
@@ -3794,7 +3795,7 @@ function openSlot(d, m) {
           : subPlain(x) ? `<li><span class="nm">${esc(subPlain(x))}<small>${x.s ? `在庫: ${esc(x.s.qty)}` : ""}</small></span><b>${esc(i.amts.map(a => userSubAmt(i.name, a)).join(" ＋ "))}</b></li>`
           : x.st === "sub" ? subRows(i.name, subAmtOf(i.amts), amt).map(o => `<li><span class="nm">${esc(o.name)} <span class="subk">代用</span></span><b>${esc(o.qty)}</b></li>`).join("")
           : (h => h ? `<li><span class="nm">${esc(h.name)}<small>在庫: ${esc(s.qty)}</small></span><b>${esc(i.amts.map(a => cmAmt(h.name, homeAs(i.name, a).amount)).join(" ＋ "))}</b></li>` : `<li><span class="nm">${esc(i.name)}<small>${s ? `在庫: ${esc(s.qty)}` : "在庫なし"}</small></span><b>${amt}</b></li>`)(homeAs(i.name, i.amts[0])); }).join("")}</ul></div>
-      ${cooks.some(c => stepsOf(c.r).length) ? `<div class="card"><h3>作り方</h3>${cooks.map(c => `${cooks.length > 1 ? `<p class="note"><b>${esc(c.p.title)}</b></p>` : ""}<ol class="steps">${stepsOf(c.r).map(s => `<li>${esc(micStep(homeSteps(c.r, scaleSteps(s, c.k)), c.k))}</li>`).join("")}</ol>`).join("")}</div>` : ""}` : ""}
+      ${cooks.some(c => stepsOf(c.r).length) ? `<div class="card"><h3>作り方</h3>${cooks.map(c => `${cooks.length > 1 ? `<p class="note"><b>${esc(c.p.title)}</b></p>` : ""}<ol class="steps">${stepsOf(c.r).map((s, si) => `<li>${esc(micStep(homeSteps(c.r, scaleSteps(s, c.k)), c.k))}${subStepNotes(c, splitTool(s).text, si).map(t => `<small class="bsub">🔄 ${esc(t)}</small>`).join("")}</li>`).join("")}</ol>`).join("")}</div>` : ""}` : ""}
     ${uniq.some(p => !isOut(p) && !(+(recipeOf(p.recipeId) || {}).kcal > 0)) ? `<button class="btn ghost wide" id="slNut">🔢 カロリーを計算する（材料の量から）</button>` : ""}
     ${m === SIKOMI && !list.length ? `<div class="card"><h3>仕込みのレシピから選ぶ</h3><p class="note">浅漬けは、翌日の夜と翌々日の朝の副菜（作り置き）にも入ります。塩麹は、できたら在庫に入ります。</p><div class="grid2">${S.recipes.filter(r => /仕込み用/.test(r.memo || "")).map(r => `<button class="btn ghost" data-sik="${esc(r.id)}">${esc(r.title)}</button>`).join("")}</div></div>` : ""}
     ${!done && m !== SIKOMI ? `<div class="grid2 slalts"><button class="btn ghost" id="slAlt">🔁 違うものを食べたい</button>${list.some(p => p.status !== "作った") ? `<button class="btn ghost" id="slSkip">🚫 食べない</button>` : ""}</div>` : ""}
@@ -4044,7 +4045,7 @@ function subRows(name, amount, shown) {
   const qn = t => { t = cl(t).replace(/[（(][^）)]*[）)]/g, ""); const k = t.search(/大さじ|小さじ|カップ|\d/); if (k < 0) return null; t = t.slice(k); for (const u of ["ml", "g"]) { const v = convIn(pqAll(spoonQ("", t) || t), u); if (v != null && v > 0) return { u, v }; } return null; };
   const done = l => { const ns = l.map(o => o.name); return ns.length === new Set(ns).size ? l.map(o => ({ ...o, qty: cl(o.qty) })) : [{ name: use, qty: cl(shown) }]; };
   if (/＝/.test(a)) { const [left, right] = [a.slice(0, a.lastIndexOf("＝")), a.slice(a.lastIndexOf("＝") + 1)], l = right.split("＋").map(part);
-    if (l.length && l.every(Boolean)) { const b = qn(left.split("＝").pop()), n0 = qn(amount), np = (String(amount).match(/[（(]約?([^）)]*)[）)]/) || [])[1], n = n0 && b && n0.u === b.u ? n0 : (np && qn(np)) || n0, r = b && n && b.u === n.u ? n.v / b.v : 1;
+    if (l.length && l.every(Boolean)) { const b = qn(left.split("＝").pop()), n0 = qn(ruleAmt(name, amount)), np = (String(ruleAmt(name, amount)).match(/[（(]約?([^）)]*)[）)]/) || [])[1], n = n0 && b && n0.u === b.u ? n0 : (np && qn(np)) || n0, r = b && n && b.u === n.u ? n.v / b.v : 1;
       return done(Math.abs(r - 1) > .01 ? l.map(o => /^約?[\d.]/.test(o.qty) || /^(大さじ|小さじ|カップ)/.test(o.qty) ? { ...o, qty: (o.qty.startsWith("約") ? "約" : "") + scaleAmount(o.qty.replace(/^約/, ""), r, o.name) } : o) : l); } }
   const ps = a ? a.split("＋") : [], first = (ps.shift() || "").trim(), qOnly = first.match(new RegExp("^" + SUB_QTY_RE.source + "$"));
   const rest = ps.map(part); if (rest.some(o => !o)) return [{ name: use, qty: cl(shown) }];
@@ -5231,7 +5232,7 @@ function openRecipe(id) {
     ${srcLinkBtn(r, "margin:4px 0")}
     <h3>材料</h3><ul class="list">${ings.map(i => { const sb = !matchStock(i.name, null, true) && subOf(i.name); return `<li><span class="nm">${esc(i.name)}${sb ? `<small><span class="subk">代用</span> ${esc(subLine(i.name, i.amount))}</small>` : ""}</span><span>${esc(i.amount)}</span></li>`; }).join("") || "<li>（なし）</li>"}</ul>
     ${ingNotesOf(r).map(n => `<p class="note">※${esc(n.replace(/^※/, ""))}</p>`).join("")}
-    ${steps.length ? `<h3>作り方</h3><ol>${steps.map(s => `<li>${esc(stepNo(s))}</li>`).join("")}</ol>` : ""}
+    ${steps.length ? `<h3>作り方</h3><ol>${steps.map((s, si) => `<li>${esc(stepNo(s))}${subStepNotes({ r, k: 1 }, splitTool(s).text, si).map(t => `<small class="bsub">🔄 ${esc(t)}</small>`).join("")}</li>`).join("")}</ol>` : ""}
     <div class="grid2" style="margin-top:10px"><button class="btn" id="rEdit">直す</button><button class="btn ghost" id="rClose">閉じる</button></div></div>`);
   $("rClose").onclick = closeSheet; $("rEdit").onclick = () => editRecipe(id);
   if ($("rBook")) $("rBook").onclick = () => showBookPage([id]);
@@ -5580,6 +5581,18 @@ function timerSec(t) {
 const QTY_RE = /(大さじ|小さじ)\s*\d+(?:と\d+\/\d+|\/\d+|\.\d+)?|\d+(?:と\d+\/\d+|\.\d+|\/\d+)?\s*(?:g|kg|ml|mL|cc|個|本|枚|切れ|かけ|パック|袋|株|束|丁|節|cm|カップ)|少々|適量|ひとつまみ/g;
 // レシピの文に書かれていない切り方・火加減と時間（AIの段取りの cut・detail、無ければ器具の［…］）を、同じ文に足す
 const HEAT_RE = /\d+(?:\.\d+)?\s*W|\d+\s*分|\d+\s*秒|弱火|中火|強火|余熱/g;
+// 2026-12-13: 手順に出てくる材料（「（A）」のような分け方も）を在庫の物で代用するときは、手順の下に「代わりに入れる物と量」を出す（本人の希望。めんつゆ→醤油・みりんなど）
+//   c = { r: レシピ, k: 何倍か }。作る画面・調理モード・レシピの画面で使う
+function subStepNotes(c, text, si) {
+  let hs; try { hs = hitNames(c, text, si); } catch (e) { hs = new Set(); }
+  const out = [], ltag = n => ((String(n).match(/^\s*[〔［\[【(（]\s*([A-Za-zＡ-Ｚａ-ｚ])\s*[〕］\]】)）]/) || [])[1] || "").normalize("NFKC");   // 「〔A〕めんつゆ」のA（手順の「（A）を加え」に当てる）
+  ingsOf(c.r).forEach(g => { const lt = ltag(g.name); if (!hs.has(g.name) && !(lt && mentions(text, lt))) return; const x = ingState(g.name, g.amount, c.k); if (!x || x.st !== "sub") return;
+    const b = ingBase(c.r, g.name) || g.name, amt = scaleAmount(String(g.amount || "").replace(/[\s　]*[※＊*]+\s*$/, ""), c.k, g.name), sp = subPlain(x);
+    if (sp) { const ua = x.sub.user ? userSubAmt(g.name, amt) : amt; out.push(`${b}は${sp}${ua ? ` ${ua}` : ""}で`); return; }
+    const rows = subRows(g.name, amt, amt); if (!rows.length || (rows.length === 1 && rows[0].name === g.name)) return;
+    out.push(`${b}の代わりに ${rows.map(o => `${o.name} ${o.qty}`.trim()).join("＋")}`); });
+  return [...new Set(out)];
+}
 function stepExtra(s, st, full) {   // full: 文ごとに分けたときの、元の手順の全文（時間が書いてあるかを見る）
   const txt = st.text, out = [];
   if (s.cut) s.cut.split(/[／\/]/).forEach(p => { const [n = "", how = ""] = p.split(/[:：]/).map(x => (x || "").trim()); const nz = t => String(t || "").replace(/（[^）]*）|\([^)]*\)|[、。，,\s]/g, ""), base = nz(how); if (n && base && !nz(txt).includes(base)) out.push(`${n}は${how}`); });
@@ -5714,6 +5727,8 @@ function ingState(name, amount, k) {
   if (!m.has(key)) m.set(key, ingState0(name, amount, k));
   return m.get(key);
 }
+// 2026-12-13: 材料名の決まりで量を換えるもの（めんつゆ4倍→2倍の量など）は、代用の量もその量から出す（4倍のめんつゆ小さじ2が、醤油 約6gと半分で出ていた）
+const ruleAmt = (name, amount) => { try { const l = ingRule({ name, amount }); if (l && l.length === 1 && l[0].name === normName(name) && l[0].amount) return l[0].amount; } catch (e) {} return amount; };
 function ingState0(name, amount, k) {
   // 「白ワインまたは水」はどれか1つあればよい。「かたくり粉＋水」は全部そろえば在庫あり
   { const b = String(name).replace(/[（(].*$/, ""); const alt = b.split("または"), all = b.split(/[＋・]/).map(a => a.replace(/\d.*$/, ""));
@@ -5725,7 +5740,7 @@ function ingState0(name, amount, k) {
   // 2026-12-02: 在庫が同じ物の書き方違い（在庫「ホウレンソウ」とレシピ「ほうれん草」など）なら、代用ではなくそのまま使う（「冷凍ほうれん草で代用」と出ていた）
   const sameKind = own && (normName(own.name) === n0 || kanaN(normName(own.name)) === kanaN(n0) || (vegBase(own.name) && vegBase(name) && vegBase(own.name).name === vegBase(name).name));
   if (own && (sameKind || !(subsOf(n0) || []).some(o => !o.last))) return { st: "ok", s: own };
-  const sb = subOf(name) || (own && subsOf(n0) && !subsOf(n0)[0].last ? { s: own, ...subsOf(n0)[0] } : null); if (sb) return { st: "sub", s: sb.s, sub: { ...sb, amount: dashiSub(n0, sb, scaleAmount(amount, k || 1)) || sb.amount } };
+  const sb = subOf(name) || (own && subsOf(n0) && !subsOf(n0)[0].last ? { s: own, ...subsOf(n0)[0] } : null); if (sb) return { st: "sub", s: sb.s, sub: { ...sb, amount: dashiSub(n0, sb, scaleAmount(ruleAmt(name, amount), k || 1)) || sb.amount } };
   const nm = normName(name), seas = SPOON_G.some(([re]) => re.test(nm)) || LIQ_RE.test(nm) || /^(塩|砂糖|こしょう)/.test(nm);
   const a = scaleAmount(amount, k || 1), g = (pqAll(withGram(name, a)).find(p => p.u === "g") || {}).n;
   if ((!seas && (/少量|適量|好み|飾り/.test(a) || (g && g <= 30))) || isOptIng(name, a, seas)) return { st: "skip" };
@@ -6203,8 +6218,8 @@ function drawCook() {
   box.innerHTML = (tn && td === tn ? `<div class="bfin"><b>${CK.review ? "この食事は調理済みです" : "完成　おつかれさまでした"}</b><button class="btn" id="cEnd2">調理モードを終える</button></div>` : "")
     + items.map(x => { if (x.kind === "talk") return "";
       if (x.kind === "note") return `<div class="brow note"><span class="bt">${esc(show(x))}</span></div>`;
-      const dn = bkDone(c, x.id), secs = (l => l.length ? l : [timerSec(x.tool)].filter(Boolean))(x.text.split("。").map(timerSec).filter((v, q, l) => v && l.indexOf(v) === q)), st = { text: x.text, tool: x.tool }, ex = [...(x.tool ? [x.tool] : []), ...stepExtra({ c, i: x.j }, st, splitTool(steps[x.j]).text)];
-      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${x.id}"><span class="bl">${dn ? `<span class="hanko"${stamp === c.r.id + "|" + x.id ? " data-pop" : ""}>済</span>` : `<span class="bn${x.label.length > 2 ? " w" : ""}">${x.label}</span>`}${secs.map((v, q) => `<button class="bb" data-alsec="${v}" data-alkey="${esc(c.r.id)}|${x.id}${q ? "t" + q : ""}" data-txt="⏱${fmtPill(v)}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${x.label}">⏱${fmtPill(v)}</button>`).join("")}</span><span class="bt">${bkMark(c, show(x))}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}</span></div>`; }).join("")
+      const dn = bkDone(c, x.id), secs = (l => l.length ? l : [timerSec(x.tool)].filter(Boolean))(x.text.split("。").map(timerSec).filter((v, q, l) => v && l.indexOf(v) === q)), st = { text: x.text, tool: x.tool }, ex = [...(x.tool ? [x.tool] : []), ...stepExtra({ c, i: x.j }, st, splitTool(steps[x.j]).text)], sn = subStepNotes(c, x.text, x.j);
+      return `<div class="brow${dn ? " done" : ""}" role="button" data-si="${x.id}"><span class="bl">${dn ? `<span class="hanko"${stamp === c.r.id + "|" + x.id ? " data-pop" : ""}>済</span>` : `<span class="bn${x.label.length > 2 ? " w" : ""}">${x.label}</span>`}${secs.map((v, q) => `<button class="bb" data-alsec="${v}" data-alkey="${esc(c.r.id)}|${x.id}${q ? "t" + q : ""}" data-txt="⏱${fmtPill(v)}" data-allbl="${multi ? "①②③④⑤⑥"[CK.di] || "" : ""}手順${x.label}">⏱${fmtPill(v)}</button>`).join("")}</span><span class="bt">${bkMark(c, show(x))}${ex.length ? `<small>${esc(ex.join("・"))}</small>` : ""}${sn.map(t => `<small class="bsub">🔄 ${esc(t)}</small>`).join("")}</span></div>`; }).join("")
     + (talk.length ? `<details class="bmemo"><summary>💡 レシピのメモ（${talk.length}）</summary>${talk.map(x => `<p>${esc(show(x))}</p>`).join("")}</details>` : "");
   if ($("cEnd2")) $("cEnd2").onclick = e => { e.stopPropagation(); endCook(); };
   // 下: 料理の札（2品以上のとき）。済んだ数と、その料理のタイマーの残りを出す
