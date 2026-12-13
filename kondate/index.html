@@ -2622,7 +2622,7 @@ function fitDay() {
 }
 // 2026-12-01: 左の印を、料理の行と同じ高さに置く（行の高さは、料理名の長さ・字の大きさで変わるので、描いたあとに測る）
 document.addEventListener("click", e => { if (!e.target.closest("#pmQ")) return; e.stopPropagation();
-  openSheet(`<h2>印の見かた</h2><ul class="list"><li>印なし その日に作る</li><li>❄️ 作り置き・そのまま食べる</li><li>🍱 弁当</li><li>🍽 外食</li><li>❌ その人は食べない</li></ul><p class="note">印は料理名の頭に付きます。2人で中身が違う食事は、左が${esc(SET("人1") || "1人目")}・右が${esc(SET("人2") || "2人目")}の2列に分けて出します。</p><button class="btn wide" id="pmQc">閉じる</button>`); $("pmQc").onclick = () => closeSheet(); });
+  openSheet(`<h2>印の見かた</h2><ul class="list"><li>・ その日に作る</li><li>❄️ 作り置き・そのまま食べる</li><li>🍱 弁当</li><li>🍽 外食</li><li>❌ その人は食べない</li></ul><p class="note">印は料理名の頭に付きます。2人で中身が違う食事は、左が${esc(SET("人1") || "1人目")}・右が${esc(SET("人2") || "2人目")}の2列に分けて出します。</p><button class="btn wide" id="pmQc">閉じる</button>`); $("pmQc").onclick = () => closeSheet(); });
 function alignPm() {
   document.querySelectorAll("#app .daycard .mcard").forEach(card => {
     const col = card.querySelector(".pmcol"), rows = [...card.querySelectorAll(".dt")]; if (!col) return;
@@ -2815,7 +2815,8 @@ const pmk = (p, i) => `<i class="pm">${pmt(p, i)}</i>`;
 //   印のある行が1つでもある枠では、印のない行にも印の幅だけ空けて、料理名の頭をそろえる（本人の希望）
 //   2人で中身が違う食事は、純正カレンダーの重なった予定のように左右2列に分ける（左が人1・右が人2）
 function mealRowsHtml(uniq, sik) {
-  const vis = mk => mk && mk !== "🍳" && mk !== "❌" ? mk : "";
+  // 2026-12-13: その日に作る料理（🍳）は「・」を付ける（本人の希望）
+  const vis = mk => mk === "🍳" ? "・" : mk && mk !== "❌" ? mk : "";
   const ord = { "🍳": 0, "🍱": 1, "❄️": 2, "🍽": 3, "❌": 4, "": 5 }, o = c => ord[c] ?? 5;
   const rows = uniq.map((p, i) => ({ i, p, a: pmt(p, 1), b: pmt(p, 2) }))
     .concat(sik.map((p, i) => ({ i: 1000 + i, p, sik: true, a: "🍳", b: "🍳" })))
