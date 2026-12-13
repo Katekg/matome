@@ -1141,7 +1141,7 @@ html.pc body:has(#mtUpd) #planBar { bottom: 72px; }
 #app .daycard .mcard.done .dbox > .slcol.dhd.mico { color: #8e8e93; }
 #app .daycard .dbox > .slcol.dhd.mico svg { width: 1.45rem; height: 1.45rem; margin-top: calc((var(--rh) - 1.45rem) / 2 + 1px); }
 #app .daycard .dbox > .tag:not(#_):not(#_) { grid-column: 2; }
-.daycard .dbox .dt .dmk { display: inline-block; width: 1.35em; font-style: normal; text-align: left; }
+.daycard .dbox .dt .dmk { display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1em; line-height: 1; vertical-align: -0.04em; font-style: normal; }   /* 2026-12-13: ❄️と・を同じ列・同じ高さにそろえる */
 .subk { color: var(--accent); font-size: .72rem; font-weight: 700; white-space: nowrap; }
 
 /* 2026-12-13: 「何人分で始めますか？」の2つのボタン。はじめる＝青く塗る（主のボタン）、やめる＝灰色（純正アプリの形）。前は主のボタンが灰色・やめるが青い枠で逆に見えていた */

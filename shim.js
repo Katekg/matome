@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v582';
+  var CACHE = 'matome-v584';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '582', updOff = false, updLast = 0, updNew = false;
+  var SVER = '584', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1207,6 +1207,7 @@
     cal: "<rect x='3.5' y='5' width='17' height='15.5' rx='3'/><path d='M3.5 10h17M8 3v4M16 3v4'/>",
     list: "<path d='M9 6.5h10.5M9 12h10.5M9 17.5h10.5M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01'/>",
     pin: "<path d='M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z'/><circle cx='12' cy='10.5' r='2.3'/>",
+    map: "<path d='M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2zM9 4.5v13M15 6.5v13'/>",
     meal: "<path d='M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.2 1.2-3.5 4-3.5 7.5V13H17'/>",
     box: "<path d='M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7zM4 8.5l8 4.5 8-4.5M12 13v7'/>",
     book: "<path d='M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5zM5 17a3 3 0 0 1 3-3h11M9 8.5h6'/>",
@@ -1293,7 +1294,7 @@
   var EMOJI = { '🏠': 'home', '🛒': 'cart', '🔍': 'search', '🔎': 'search', '⚙': 'gear', '⚠': 'warn', '🚨': 'warn', '✅': 'ok', '❌': 'no', '🚫': 'ban',
     '📋': 'clip', '📝': 'pen', '✏': 'pen', '✎': 'pen', '🖍': 'pen', '🚃': 'train', '🚌': 'bus', '🚶': 'walk', '🚗': 'car', '🚢': 'ship', '✈': 'plane', '📸': 'camera',
     '👍': 'thumb', '👎': 'thumbd', '✨': 'spark', '🎉': 'spark', '🎊': 'spark', '❄': 'snow', '🧊': 'snow', '⏰': 'clock', '⏱': 'clock', '⏳': 'clock', '🔄': 'redo', '🔁': 'redo', '🔗': 'link', '💡': 'bulb',
-    '💴': 'yen', '💰': 'yen', '📊': 'chart', '💹': 'chart', '📅': 'cal', '🗓': 'cal', '☰': 'list', '📍': 'pin', '📌': 'pin', '📖': 'book', '📓': 'book', '📗': 'book', '📔': 'book', '📦': 'box',
+    '💴': 'yen', '💰': 'yen', '📊': 'chart', '💹': 'chart', '📅': 'cal', '🗓': 'cal', '☰': 'list', '🗺': 'map', '📍': 'pin', '📌': 'pin', '📖': 'book', '📓': 'book', '📗': 'book', '📔': 'book', '📦': 'box',
     '🍽': 'meal', '🍴': 'meal', '🍳': 'pan', '🎬': 'film', '🎧': 'phones', '🧳': 'bag', '🎒': 'bag', '💼': 'bag', '🧴': 'bottle', '🍚': 'rice', '🍱': 'bento', '🥕': 'leaf', '🥒': 'leaf', '🥬': 'leaf', '🐟': 'fish',
     '🔔': 'ring', '🎤': 'mic', '👬': 'people', '🤝': 'people', '👤': 'person', '💾': 'save', '🧾': 'receipt', '📜': 'receipt', '🏨': 'bldg', '🏥': 'bldg', '♨': 'onsen',
     '☀': 'sun', '☁': 'cloud', '🌫': 'cloud', '🌤': 'suncloud', '⛅': 'suncloud', '🌥': 'suncloud', '🌦': 'rain', '☔': 'rain', '⛈': 'rain', '🌧': 'rain', '🌙': 'moon', '🚪': 'door', '🔑': 'key', '🛡': 'shield', '🎲': 'dice', '🛍': 'shop',
