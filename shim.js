@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v648';
+  var CACHE = 'matome-v649';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '648', updOff = false, updLast = 0, updNew = false;
+  var SVER = '649', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1328,10 +1328,13 @@
     tools: "<rect x='3.5' y='8' width='17' height='11.5' rx='2'/><path d='M9 8V5.5h6V8M3.5 13h17M10.5 13v2h3v-2'/>",
     ringg: "<circle cx='12' cy='15' r='5.5'/><path d='M9.5 9.5 8 6l2-2.5h4L16 6l-1.5 3.5M10 3.5l2 2.5 2-2.5'/>",
     sq: "<rect x='5' y='5' width='14' height='14' rx='3' fill='black'/>",
-    tv: "<rect x='3.5' y='7' width='17' height='12' rx='2.5'/><path d='M8.5 3.5 12 7l3.5-3.5M8 21h8'/>"
+    tv: "<rect x='3.5' y='7' width='17' height='12' rx='2.5'/><path d='M8.5 3.5 12 7l3.5-3.5M8 21h8'/>",
+    // 2026-12-13（本人の希望）: 2人の顔（🧑🏻＝和也さん：短髪の天パ・耳つき、👩🏼＝美穂さん：セミロング・流した前髪）を線の絵に
+    kazu: "<g transform='scale(.5)' stroke-width='3.8'><path d='M13 25 C13 35 18 40 24 40 C30 40 35 35 35 25'/><path d='M13 26 C10 22 12 17 15 17 C14 13 19 11 21 13 C22 9.5 27 9.5 28 13 C30 11 35 13 33.5 17 C37 17 38 22 35 26 C33 24 31 22.5 29 23.5 C27 21.5 25 21.5 23.5 23 C21.5 21.5 18.5 22 17.5 24 C16 23 14 24 13 26Z'/><path d='M13 29 c-2.6 -0.4 -3 3.8 0.2 4.2'/><path d='M35 29 c2.6 -0.4 3 3.8 -0.2 4.2'/><circle cx='19.5' cy='29.5' r='1.7' fill='black' stroke='none'/><circle cx='28.5' cy='29.5' r='1.7' fill='black' stroke='none'/><path d='M21.5 34.5 q2.5 2 5 0'/></g>",
+    miho: "<g transform='scale(.5)' stroke-width='3.8'><path d='M10.5 38 C9 26 12 11 24 11 C36 11 39 26 37.5 38'/><path d='M15 24 C15 33 19 37 24 37 C29 37 33 33 33 24'/><path d='M34 23.5 C30 23 24 20 21 14.5'/><path d='M21 14.5 C19 18.5 16.5 21 14 22.5'/><circle cx='20' cy='27.5' r='1.7' fill='black' stroke='none'/><circle cx='28' cy='27.5' r='1.7' fill='black' stroke='none'/><path d='M21.5 32.5 q2.5 2 5 0'/></g>"
   };
-  // 絵文字 → 絵の名前。ここに無い絵文字（顔、めずらしい物）は、絵文字のまま出る。顔（👩🏼 🧑🏻）は「だれか」を表す印なので変えない
-  var EMOJI = { '🏠': 'home', '🛒': 'cart', '🔍': 'search', '🔎': 'search', '⚙': 'gear', '⚠': 'warn', '🚨': 'warn', '✅': 'ok', '❌': 'no', '🚫': 'ban',
+  // 絵文字 → 絵の名前。ここに無い絵文字（めずらしい物）は、絵文字のまま出る。顔（👩🏼 🧑🏻）は 2026-12-13 から2人の線の絵（kazu・miho）にする（字は絵文字のままなので、だれかの判定は変わらない）
+  var EMOJI = { '🧑🏻': 'kazu', '👩🏼': 'miho', '🏠': 'home', '🛒': 'cart', '🔍': 'search', '🔎': 'search', '⚙': 'gear', '⚠': 'warn', '🚨': 'warn', '✅': 'ok', '❌': 'no', '🚫': 'ban',
     '📋': 'clip', '📝': 'pen', '✏': 'pen', '✎': 'pen', '🖍': 'pen', '🚃': 'train', '🚌': 'bus', '🚶': 'walk', '🚗': 'car', '🚢': 'ship', '✈': 'plane', '📸': 'camera',
     '👍': 'thumb', '👎': 'thumbd', '✨': 'spark', '🎉': 'spark', '🎊': 'spark', '❄': 'snow', '🧊': 'snow', '⏰': 'clock', '⏱': 'clock', '⏳': 'clock', '🔄': 'redo', '🔁': 'redo', '🔗': 'link', '💡': 'bulb',
     '💴': 'yen', '💰': 'yen', '📊': 'chart', '💹': 'chart', '📅': 'cal', '🗓': 'cal', '☰': 'list', '🗺': 'map', '📍': 'pin', '📌': 'pin', '📖': 'book', '📓': 'book', '📗': 'book', '📔': 'book', '📦': 'box',
