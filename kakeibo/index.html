@@ -1868,7 +1868,7 @@ UI.icat = ""; UI.imiss = false; UI.hcat = "";
 UI.box = "";
 const shomoF = () => SHOMO && !document.documentElement.classList.contains("pc");
 const fAct = () => shomoF() && !!UI.box;
-const BOXL2 = {soon: "なくなりそう", wait: "買ったけど、まだ使っていない", items: "消耗品の一覧", howto: "使い道"}, BOXI = {soon: "clock", wait: "box", items: "list", howto: "book"};
+const BOXL2 = {soon: "なくなりそう", wait: "買い置き", items: "消耗品の一覧", howto: "使い道"}, BOXI = {soon: "clock", wait: "box", items: "list", howto: "book"};
 const boxIcon = n => { try { return window.MATOME && MATOME.icon ? MATOME.icon(n, 26) : ""; } catch (e) { return ""; } };
 function boxCount(k){ const all = essentials("consumable").filter(mine), L = Object.fromEntries(all.map(it => [it.id, lifeOf(it)]));
   if (k === "soon") return all.filter(it => isGone(it) || (L[it.id] && L[it.id].dOut <= SOON_DAYS)).length;
@@ -2016,8 +2016,8 @@ function itemsView(){
   // 2026-12-09：「買うもの」は soonView() で画面の一番上に出す
   // 2026-11-29：買ったけど、まだ使い始めていない物（品目ごとに次に使う1回分）。押さなくても、予定の日が来たら自動で使い始めた扱い
   const wait = all.map(it => { const w = (L[it.id]?.segs || []).filter(x => x.p && x.start > TODAY); return w.length ? {it, x: w[0], more: w.length - 1} : null; }).filter(Boolean).sort((a, b) => a.x.start < b.x.start ? -1 : 1);
-  const waitH = wait.length ? `<div class="group unused"><h3><span>買ったけど、まだ使っていない${info("押さなくても、前の分がなくなる予定の日に自動で切り替わります。早く使い始めたときに押すと、前の分のもった日数が正しくなります。")}</span><span class="num">${wait.length}品</span></h3><ul class="list">${wait.map(({it, x, more}) => `<li class="wbar" style="--wc:${whoCol(cwhoOf(it))}"><div class="irow"><button class="ibtn" data-act="hist" data-id="${it.id}" data-s=""><span class="nm">${esc(it.name)}</span><span class="sub">${esc([`${mdY(x.p.date)}に買った`, `${mdY(x.start)}から使う予定`, more ? `ほかに${more}回分` : ""].filter(Boolean).join("・"))}</span></button><button class="sbtn" data-act="startuse" data-id="${x.p._id}">使い始めた</button></div></li>`).join("")}</ul></div>` : "";
-  if (fAct() && UI.box === "wait") return waitH || `<p class="note" style="padding:0 6px">買ったけど、まだ使っていない物はありません。</p>`;
+  const waitH = wait.length ? `<div class="group unused"><h3><span>買い置き${info("押さなくても、前の分がなくなる予定の日に自動で切り替わります。早く使い始めたときに押すと、前の分のもった日数が正しくなります。")}</span><span class="num">${wait.length}品</span></h3><ul class="list">${wait.map(({it, x, more}) => `<li class="wbar" style="--wc:${whoCol(cwhoOf(it))}"><div class="irow"><button class="ibtn" data-act="hist" data-id="${it.id}" data-s=""><span class="nm">${esc(it.name)}</span><span class="sub">${esc([`${mdY(x.p.date)}に買った`, `${mdY(x.start)}から使う予定`, more ? `ほかに${more}回分` : ""].filter(Boolean).join("・"))}</span></button><button class="sbtn" data-act="startuse" data-id="${x.p._id}">使い始めた</button></div></li>`).join("")}</ul></div>` : "";
+  if (fAct() && UI.box === "wait") return waitH || `<p class="note" style="padding:0 6px">買い置き（買ったけど、まだ使っていない物）はありません。</p>`;
   if (waitH && !(fAct() && UI.box === "items")) out.push(waitH);
   // カテゴリーごとに折りたたみ（タップで開く）
   const its = essentials("consumable").filter(mine);   // 2026-11-21：買うものに出ている品目も、いつもの一覧に残す（黄色で印）

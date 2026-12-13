@@ -135,7 +135,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v521';
+  var CACHE = 'matome-v522';
   try {
     var rc = window.caches;
     if (rc) {
@@ -543,7 +543,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '521', updOff = false, updLast = 0, updNew = false;
+  var SVER = '522', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -684,6 +684,8 @@
     'html.qtyping #mtNav,html.lifewide #mtNav,html.sheetOpen #mtNav,html.land #mtNav{display:none!important}' +
     '#mtNav .nb{justify-self:start;display:flex;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}' +
     '#mtNav button' + TN + '{all:unset;display:grid;place-items:center;width:44px;height:40px;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
+    // 押した瞬間に、押した矢印だけがすっと薄くなり、離すと戻る（2026-12-13 本人の希望・ファイルアプリの矢印のように）
+    '#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.2;transition:none}' +
     '#mtNav button:disabled' + TN + '{color:#c7c7cc;cursor:default}#mtNav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
     '#mtNav h2' + TN + '{margin:0;font-size:17px;font-weight:700;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}' +
     '#mtNav .more' + TN + '{justify-self:end;width:40px;height:40px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}#mtNav .more svg{fill:currentColor;stroke:none}' +
@@ -721,6 +723,8 @@
     navW.innerHTML = '<div class="nb"><button type="button" class="bk" aria-label="戻る" disabled><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="fw" aria-label="進む" disabled><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>' +
       '<h2></h2><button type="button" class="more" aria-label="メニュー"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg></button>';
     navW.querySelector('.bk').onclick = function () { navGo(-1); }; navW.querySelector('.fw').onclick = function () { navGo(1); }; navW.querySelector('.more').onclick = navMenu;
+    navW.addEventListener('pointerdown', function (e) { var b = e.target.closest('button'); if (b && !b.disabled) b.classList.add('dn'); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { navW.addEventListener(t, function () { navW.querySelectorAll('.dn').forEach(function (b) { b.classList.remove('dn'); }); }); });
     document.body.appendChild(navW); navPaint();
     try { new MutationObserver(function () { navSync(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
   }
@@ -879,7 +883,7 @@
     squat: ['ニュースは1時間ごとに自動で増えます。すぐ集めたいときは ⚙︎ の「今すぐ集める」（1分ほど）', '記事に 👍 やフラグを付けると、好みに合う記事が上に出るようになります。一覧で左から右へスワイプ＝開封、右から左＝フラグ', '運動は「開始」を押してスクワット。スマホが動きで数えます（＋ − でも直せます）', '⚙︎ で回数や音を変えられます'],
     sakuhin: ['下の検索窓に作品名を入れて「＋」を押すと、ネットで探して足せます', '「新しく追いかける候補」から「これにする」を選ぶと、毎週見る作品になります', '見たら「見た」を押します。新しい話は毎朝、自動で確かめます', '左下の歯車で、契約している配信サイトと好みを入れられます'],
     kakeibo: ['「トップ」は今月の収入・支出・貯蓄です。数字を押すと、くわしい中身が見られます', '上の ‹ › で月を変えます', '「ライフ」は、これから先のお金の見通しです', '消耗品は、別のアプリ「消耗品帳」に分かれました（トップの一番下から行けます）'],
-    shomo: ['洗剤や電球など、なくなったら買う物を並べておくアプリです', 'トップに月平均と4つのフォルダ（なくなりそう・買ったけどまだ使っていない・消耗品の一覧・使い道）。フォルダの中で左下の顔を押すとその人の分だけになり、同じ顔をもう一度押すと両方に戻ります。右下の＋で品目や使い道を足し、虫めがねで探せます', '買ったら「買った」で記録します。次になくなる日の目安が出ます', '予算の数字は、家計予算帳とつながっています', '「使い道」は、こんなときに何を使ってどうするかの一覧です。札を押すと、使うものと手順が開きます。🛒の付いた札は、まだ買っていない物の代わりの方法を出しています'],
+    shomo: ['洗剤や電球など、なくなったら買う物を並べておくアプリです', 'トップに月平均と4つのフォルダ（なくなりそう・買い置き＝買ったけどまだ使っていない物・消耗品の一覧・使い道）。フォルダの中で左下の顔を押すとその人の分だけになり、同じ顔をもう一度押すと両方に戻ります。右下の＋で品目や使い道を足し、虫めがねで探せます', '買ったら「買った」で記録します。次になくなる日の目安が出ます', '予算の数字は、家計予算帳とつながっています', '「使い道」は、こんなときに何を使ってどうするかの一覧です。札を押すと、使うものと手順が開きます。🛒の付いた札は、まだ買っていない物の代わりの方法を出しています'],
     sanpo: ['最初の画面の「Apple Podcast」と「YouTube」を押すと、今日の一覧が出ます。右の数字は、まだ聞いていない数です。右下の虫眼鏡で、ポッドキャスト・YouTube・スクワットニュースをまとめて検索できます。歯車は設定（好み診断も）です', '「スクワットニュース」を押すと、スクワットニュースが開きます（右の数字は、まだ開いていない記事の数）。上のタブのこのアプリを押すと、ここに戻ります', '散歩のルートで「Appleマップに登録する」を押すと、日々記録帳のその日に「散歩」の記録が入ります。「散歩の記録」を押すと、日々記録帳を散歩だけにしぼって開きます', '一覧の青い点は、まだ聞いていない印です。左から右へ大きくなぞると「聞いた」になります。途中で止めると「聞いた」と「次も聞く」（YouTube は「いいね」）のボタンが出ます', '右から左になぞると、聞いた印といっしょに、右に赤いバッドの印が付きます（いまいち）。もう一度なぞると外れます', '1つ押すと、その回の説明が出ます。一覧の中で、左の端から右へなぞると最初の画面に戻ります', '印を変えると、上のボタンが「更新する」に変わります。押すと、聞いた回といまいちの回が一覧とプレイリストから外れ（いまいちの番組・似た動画は出る回数が減ります）、その分だけ新しいものが入って「聞く」に戻ります。押すまでは何も変わりません', '「散歩のルート」は、歩く距離を選ぶと、出発点から行って帰る道（または、ぐるっと1周する道）を作ります。最初に1回だけ、出発点を決めます'],
     kondate: ['「献立」の 1〜5 を上から順に押すと、1週間の献立と買い物リストができます', '買い物リストは「在庫」に出ます', '上の日にちを押すと、その日の朝・昼・夜が見られます', '「レシピ」で作り方を探せます', '買い物リストは、買った物に印を付けると、置き場所と期限が出ます。量・置き場所・期限が違えば直してから「在庫へ」を押すと、まとめて在庫に入ります', '食費の記録・予算、献立のルール、在庫の確認は、在庫の右上の「…」から開けます', 'レシピ帳は、料理名・材料で探せます。「、」で区切ると、両方を含むレシピだけ出ます']
   };
@@ -1516,7 +1520,7 @@
     function txt(list) { var t = ''; for (var i = 0; i < list.length && t.length < 200; i++) { var n = list[i]; if (n.nodeType === 1 && /^mt/.test(n.id || '')) continue; t += n.textContent || ''; } return t; }
     function inMt(el) { for (var e = el; e && e !== document.body; e = e.parentElement) if (/^mt/.test(e.id || '')) return true; return false; }
     function release() { var now = Date.now();
-      held = held.filter(function (h) { if (now - last < 40 && now - h.t < 400) return true;
+      held = held.filter(function (h) { if (false) return true;
         try { h.a.cancel(); h.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); } catch (e) { } return false; });
       if (held.length) setTimeout(release, 20); }
     var mo = new MutationObserver(function (ms) { cb(ms); });
@@ -1546,8 +1550,9 @@
       pieces = pieces.filter(function (el) { if (!el.isConnected) return false; var cs = getComputedStyle(el); if (cs.position === 'fixed' || cs.display === 'none') return false;
         var r = el.getBoundingClientRect(); area += Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)); return true; });
       if (!pieces.length || area < vw * vh * 0.2) return;
-      pieces.forEach(function (el) { try { held.push({ el: el, t: now, a: el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 100000, fill: 'both' }) }); } catch (e) { } });
-      if (start && held.length) setTimeout(release, 20);
+      // 2026-12-13（本人の指摘：行き来の反応が遅い）: そろうのを待たずに、出した瞬間から短くふわっと（待つ時間をなくし、0.18秒 → 0.14秒）
+      held = held.filter(function (h) { return now - h.t < 160; });
+      pieces.forEach(function (el) { try { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' }); held.push({ el: el, t: now }); } catch (e) { } });
     }
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
