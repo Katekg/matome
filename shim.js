@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v646';
+  var CACHE = 'matome-v647';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '646', updOff = false, updLast = 0, updNew = false;
+  var SVER = '647', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1298,7 +1298,37 @@
     pause: "<path d='M9 6v12M15 6v12'/>",
     ff: "<path d='M5 7l6 5-6 5zM13 7l6 5-6 5z'/>",
     down: "<path d='M12 5v14M6 13l6 6 6-6'/>",
-    up: "<path d='M12 19V5M6 11l6-6 6 6'/>"
+    up: "<path d='M12 19V5M6 11l6-6 6 6'/>",
+    // 2026-12-13（本人の希望）：まだ絵文字のまま出ていた物にも絵を足す
+    choco: "<rect x='6' y='3.5' width='12' height='17' rx='1.5'/><path d='M6 8.5h12M6 13.5h12M12 3.5v10M6 16l3 1.5 3-1.5 3 1.5 3-1.5'/>",
+    flower: "<circle cx='12' cy='12' r='2'/><path d='M12 10a3 3 0 1 1 0-6 3 3 0 1 1 0 6zM12 14a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM10 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0zM14 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z'/>",
+    watch: "<rect x='7' y='7' width='10' height='10' rx='2.5'/><path d='M9 7l.5-3.5h5L15 7M9 17l.5 3.5h5L15 17M12 10v2.2l1.5 1'/>",
+    post: "<path d='M8 7h9a3 3 0 0 1 3 3v8H4v-8a4 4 0 0 1 4-4zM8 7a4 4 0 0 1 4 4v7M15 11h2M12 18v3'/>",
+    prev: "<path d='M6 6v12M18 6l-9 6 9 6z'/>",
+    next: "<path d='M18 6v12M6 6l9 6-9 6z'/>",
+    flask: "<path d='M9.5 3.5h5M10 3.5v6L5 18.5a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9.5v-6M7.5 14.5h9'/>",
+    heart: "<path d='M12 19.5s-7.5-4.6-7.5-10A4 4 0 0 1 12 7a4 4 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z'/>",
+    calc: "<rect x='5.5' y='3.5' width='13' height='17' rx='2.5'/><path d='M8.5 7h7v3h-7zM9 13.5h.01M12 13.5h.01M15 13.5h.01M9 17h.01M12 17h.01M15 17h.01'/>",
+    takeout: "<path d='M5 9h14l-1.5 11h-11zM6 9l2-5h8l2 5M10 4l-1 5M14 4l1 5'/>",
+    scale: "<path d='M12 4v16M8 20h8M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z'/>",
+    knife: "<path d='M14.5 9.5 20 4c.5 3-1 6-3.5 7.5L4 20c1.5-3.5 5-7.5 10.5-10.5zM14.5 9.5l2 2'/>",
+    ruler: "<path d='M3.5 15.5 15.5 3.5l5 5-12 12zM7 12l2 2M10 9l1.5 1.5M13 6l2 2'/>",
+    doc: "<path d='M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6M9 15.5h6'/>",
+    tray: "<path d='M4 13.5 6.5 5h11l2.5 8.5v6H4zM4 13.5h5l1 2.5h4l1-2.5h5'/>",
+    pic: "<rect x='3.5' y='5' width='17' height='14' rx='2.5'/><circle cx='9' cy='10' r='1.6'/><path d='M3.5 17l5-4.5 4 3.5 3-2.5 5 4'/>",
+    bowl: "<path d='M3.5 11h17a8.5 8 0 0 1-17 0zM9 20h6M15 4.5 12 11'/>",
+    bubble: "<path d='M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z'/>",
+    trash: "<path d='M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14M10 10.5v6M14 10.5v6'/>",
+    mush: "<path d='M3.5 12a8.5 7.5 0 0 1 17 0zM9.5 12v6a2.5 2.5 0 0 0 5 0v-6'/>",
+    beans: "<path d='M8 4.5c3 0 4 3 3 5.5s1 4-1 6.5-6.5.5-6-4 1-8 4-8zM16 9c2.5 0 4.5 2.5 3.5 6s-3.5 5-6 4.5-2.5-3-1.5-5.5 1.5-5 4-5z'/>",
+    meat: "<path d='M5 8.5C7 4 14 3 18 6s3.5 9-1.5 11.5-8 3-11-.5-2.5-5-.5-8.5z'/><circle cx='15' cy='10' r='2'/>",
+    egg: "<path d='M12 3.5c-3.5 0-6.5 6-6.5 10a6.5 6.5 0 0 0 13 0c0-4-3-10-6.5-10z'/>",
+    can: "<ellipse cx='12' cy='6' rx='6' ry='2'/><path d='M6 6v12c0 1.1 2.7 2 6 2s6-.9 6-2V6M6 10.5h12M6 14.5h12'/>",
+    salt: "<path d='M8.5 8h7l1 12.5h-9zM9 8a3 3 0 0 1 6 0M11 5h.01M13 5.5h.01M10.5 13h3'/>",
+    tools: "<rect x='3.5' y='8' width='17' height='11.5' rx='2'/><path d='M9 8V5.5h6V8M3.5 13h17M10.5 13v2h3v-2'/>",
+    ringg: "<circle cx='12' cy='15' r='5.5'/><path d='M9.5 9.5 8 6l2-2.5h4L16 6l-1.5 3.5M10 3.5l2 2.5 2-2.5'/>",
+    sq: "<rect x='5' y='5' width='14' height='14' rx='3' fill='black'/>",
+    tv: "<rect x='3.5' y='7' width='17' height='12' rx='2.5'/><path d='M8.5 3.5 12 7l3.5-3.5M8 21h8'/>"
   };
   // 絵文字 → 絵の名前。ここに無い絵文字（顔、めずらしい物）は、絵文字のまま出る。顔（👩🏼 🧑🏻）は「だれか」を表す印なので変えない
   var EMOJI = { '🏠': 'home', '🛒': 'cart', '🔍': 'search', '🔎': 'search', '⚙': 'gear', '⚠': 'warn', '🚨': 'warn', '✅': 'ok', '❌': 'no', '🚫': 'ban',
@@ -1309,8 +1339,9 @@
     '🔔': 'ring', '🎤': 'mic', '👬': 'people', '🤝': 'people', '👤': 'person', '💾': 'save', '🧾': 'receipt', '📜': 'receipt', '🏨': 'bldg', '🏥': 'bldg', '♨': 'onsen',
     '☀': 'sun', '☁': 'cloud', '🌫': 'cloud', '🌤': 'suncloud', '⛅': 'suncloud', '🌥': 'suncloud', '🌦': 'rain', '☔': 'rain', '⛈': 'rain', '🌧': 'rain', '🌙': 'moon', '🚪': 'door', '🔑': 'key', '🛡': 'shield', '🎲': 'dice', '🛍': 'shop',
     '☕': 'cup', '👕': 'shirt', '💭': 'think', '🔒': 'lock', '🔐': 'lock', '🗯': 'think', '💪': 'bell', '🧭': 'compass', '⏸': 'pause', '⏩': 'ff', '⬇': 'down', '⬆': 'up',
-    '🤖': 'robot', '🎄': 'tree', '🗼': 'tower', '🍷': 'wine', '🎡': 'wheel', '🥐': 'bread', '🍞': 'bread', '🌅': 'sunrise', '🌄': 'sunrise', '🐰': 'rabbit', '🍔': 'burger', '🚤': 'ship', '⛴': 'ship', '🎢': 'coaster' };
-  var EMCOL = { warn: 'var(--warn)', ok: 'var(--ok)', no: 'var(--bad)', ban: 'var(--bad)' };
+    '🤖': 'robot', '🎄': 'tree', '🗼': 'tower', '🍷': 'wine', '🎡': 'wheel', '🥐': 'bread', '🍞': 'bread', '🌅': 'sunrise', '🌄': 'sunrise', '🐰': 'rabbit', '🍔': 'burger', '🚤': 'ship', '⛴': 'ship', '🎢': 'coaster',
+    '🍫': 'choco', '💮': 'flower', '🌸': 'flower', '⌚': 'watch', '📮': 'post', '📷': 'camera', '⏮': 'prev', '⏭': 'next', '🧪': 'flask', '❤': 'heart', '📕': 'book', '📘': 'book', '📙': 'book', '🔢': 'calc', '🧮': 'calc', '🥡': 'takeout', '⚖': 'scale', '🔪': 'knife', '📏': 'ruler', '📐': 'ruler', '📄': 'doc', '📃': 'doc', '📥': 'tray', '📤': 'tray', '🖼': 'pic', '🥣': 'bowl', '💬': 'bubble', '🗨': 'bubble', '🗑': 'trash', '🍄': 'mush', '🫘': 'beans', '🥩': 'meat', '🍖': 'meat', '🥚': 'egg', '🥫': 'can', '🧂': 'salt', '🧰': 'tools', '💍': 'ringg', '🟦': 'sq', '📺': 'tv' };
+  var EMCOL = { warn: 'var(--warn)', ok: 'var(--ok)', no: 'var(--bad)', ban: 'var(--bad)', sq: '#007aff' };
   var EMRE = null; try { EMRE = new RegExp('(' + Object.keys(EMOJI).join('|') + ')[\\uFE0E\\uFE0F]?', 'u'); } catch (e) { }
   var EMCSS = '.mt-e:not(#_):not(#_){display:inline-block!important;width:1.15em!important;height:1.15em!important;background:currentColor!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}.mt-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:-9em;font-style:normal;flex:none}';
   var EMVAR = ''; (function () { var seen = {}; for (var k in EMOJI) { var n = EMOJI[k]; if (!seen[n]) { seen[n] = 1; EMVAR += '.mt-e-' + n + '{--mi:' + IC(ICONS[n]) + (EMCOL[n] ? ';color:' + EMCOL[n] : '') + '}'; } } })();
@@ -1650,6 +1681,8 @@
       'html:not(.pc) .modal.on,html:not(.pc) .ov:not([hidden]){animation:mtShBc .3s ease-out}' +
       P + '{border-top-left-radius:34px!important;border-top-right-radius:34px!important;padding-top:0!important}' +
       P + ' > .sheet-grip,' + P + ' > .grab{display:none!important}' +
+      // 2026-12-13（本人の希望）：上の真ん中に、つかんで上下に動かせると分かる横線（iPhone の地図アプリと同じ）
+      '.mtShG{display:none}html:not(.pc) .mtShP > .mtShG' + TN + '{display:block;position:sticky;top:0;height:0;margin:0;padding:0;border:0;z-index:31;pointer-events:none}html:not(.pc) .mtShP > .mtShG' + TN + '::after{content:"";position:absolute;left:50%;top:6px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(60,60,67,.3)}' +
       '.mtShX{display:none}html:not(.pc) .mtShP > .mtShX' + TN + '{position:sticky;top:12px;z-index:30;display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;min-width:0;min-height:0;margin:12px 0 10px -6px;padding:0;border-radius:50%;background:#fff;border:.5px solid rgba(0,0,0,.1);box-shadow:0 2px 10px rgba(0,0,0,.12);color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
       'html:not(.pc) .mtShP > .mtShX' + TN + ':active{opacity:1!important;background:#fff!important}.mtShX svg{width:19px;height:19px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none;transition:opacity .25s}.mtShX.dn svg{opacity:.2;transition:opacity .12s}';
     if (CLS) {
@@ -1674,13 +1707,15 @@
         var r = p.getBoundingClientRect(), ok = r.height > 0 && r.bottom >= H - 3 && (r.top >= 40 || r.bottom - r.height >= 40);
         if (!ok) { p.classList.remove('mtShP'); return; }
         p.classList.add('mtShP');
-        var x = p.firstElementChild; if (x && x.classList.contains('mtShX')) return;
-        var b = p.querySelector(':scope > .mtShX'); if (b) { p.insertBefore(b, p.firstChild); return; }
+        var g0 = p.querySelector(':scope > .mtShG'); if (!g0) { g0 = document.createElement('i'); g0.className = 'mtShG'; g0.setAttribute('aria-hidden', 'true'); }
+        if (p.firstElementChild !== g0) p.insertBefore(g0, p.firstChild);
+        var x = g0.nextElementSibling; if (x && x.classList.contains('mtShX')) return;
+        var b = p.querySelector(':scope > .mtShX'); if (b) { p.insertBefore(b, g0.nextSibling); return; }
         b = document.createElement('button'); b.type = 'button'; b.className = 'mtShX'; b.setAttribute('aria-label', '閉じる'); b.innerHTML = XSVG;
         b.addEventListener('pointerdown', function () { b.classList.add('dn'); });
         ['pointerup', 'pointercancel'].forEach(function (n) { b.addEventListener(n, function () { setTimeout(function () { b.classList.remove('dn'); }, 200); }); });
         b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); leave(p); });
-        p.insertBefore(b, p.firstChild);
+        p.insertBefore(b, g0.nextSibling);
       });
     }
     var lt = 0; function lookSoon() { if (!lt) lt = requestAnimationFrame(function () { lt = 0; look(); }); }
