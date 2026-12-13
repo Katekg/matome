@@ -974,6 +974,14 @@ dl.kv dd { margin: 0; font-weight: 600; }
 .daycard .pmg .pm { width: 1.7rem; text-align: center; font-style: normal; font-size: .95rem; }
 .daycard .pmg .pm.both { width: auto; }
 .daycard .dbox .dt.mcsik { font-size: .8rem; color: var(--accent); }
+/* 2026-12-13: 2人で中身が違う食事は左右2列（純正カレンダーの重なった予定のように）。各列は左に色の線、上に名前 */
+.daycard .dbox .dsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; min-width: 0; }
+.daycard .dbox .dcol { display: grid; align-content: start; min-width: 0; border-radius: 8px; padding: 1px 6px 2px 8px; position: relative; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.daycard .dbox .dcol::before { content: ""; position: absolute; left: 2px; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--accent); }
+.daycard .dbox .dcol + .dcol { background: color-mix(in srgb, #ff9f0a 9%, transparent); }
+.daycard .dbox .dcol + .dcol::before { background: #c77700; }
+.daycard .dbox .dwho { font-size: .62rem; line-height: 1.2; color: var(--muted); font-weight: 700; }
+.daycard .dbox .dt.dnone { color: var(--muted); font-size: .8rem; }
 .daycard .mcard.hasph .dbox .dt { text-shadow: 0 0 5px var(--surface), 0 0 3px var(--surface), 0 0 2px var(--surface), 0 0 1px var(--surface); }
 .daycard .pmr .pm { width: 1.7rem; text-align: center; font-style: normal; font-size: .95rem; }
 .daycard .pmr .pm.both { width: var(--pmw); }
@@ -2533,7 +2541,7 @@ function fitDay() {
 }
 // 2026-12-01: 左の印を、料理の行と同じ高さに置く（行の高さは、料理名の長さ・字の大きさで変わるので、描いたあとに測る）
 document.addEventListener("click", e => { if (!e.target.closest("#pmQ")) return; e.stopPropagation();
-  openSheet(`<h2>左の印の見かた</h2><ul class="list"><li>印なし その日に作る</li><li>❄️ 作り置き・そのまま食べる</li><li>🍱 弁当</li><li>🍽 外食</li><li>❌ その人は食べない</li></ul><p class="note">印は料理1行に1つ。2人で違うときは、左が${esc(SET("人1") || "1人目")}・右が${esc(SET("人2") || "2人目")}です。</p><button class="btn wide" id="pmQc">閉じる</button>`); $("pmQc").onclick = () => closeSheet(); });
+  openSheet(`<h2>印の見かた</h2><ul class="list"><li>印なし その日に作る</li><li>❄️ 作り置き・そのまま食べる</li><li>🍱 弁当</li><li>🍽 外食</li><li>❌ その人は食べない</li></ul><p class="note">印は料理名の頭に付きます。2人で中身が違う食事は、左が${esc(SET("人1") || "1人目")}・右が${esc(SET("人2") || "2人目")}の2列に分けて出します。</p><button class="btn wide" id="pmQc">閉じる</button>`); $("pmQc").onclick = () => closeSheet(); });
 function alignPm() {
   document.querySelectorAll("#app .daycard .mcard").forEach(card => {
     const col = card.querySelector(".pmcol"), rows = [...card.querySelectorAll(".dt")]; if (!col) return;
@@ -2720,17 +2728,20 @@ const pmt = (p, i) => { const so = soloOf(p.date, p.meal), w = dishWho(p); retur
 const pmk = (p, i) => `<i class="pm">${pmt(p, i)}</i>`;
 // 2026-11-30: トップ画面の1食分の行と印。印ごとに料理をまとめて並べ（🍳→🍱→❄️→❌）、仕込みも🍳の行に入れる。
 //   同じ印が続く行は、うすいグレーの線で囲んで印を1つだけ出す
+// 2026-12-13: 左の印の列はやめて、料理名の頭に印（❄️🍱🍽）を付ける（料理名の幅を広げる。本人の希望）。🍳（その日に作る）は印なし。
+//   2人で中身が違う食事（片方だけ外食・片方だけ食べない・片方だけ弁当など）は、純正カレンダーの重なった予定のように左右2列に分ける（左が人1・右が人2）
 function mealRowsHtml(uniq, sik) {
-  const mk = p => { const a = pmt(p, 1), b = pmt(p, 2); return { a, b, k: a + "|" + b, h: a === b ? `<i class="pm both">${a}</i>` : `<i class="pm">${a}</i><i class="pm">${b}</i>` }; };
+  const pre = mk => mk && mk !== "🍳" && mk !== "❌" ? `${mk} ` : "";
+  const nameOf = (p, mk) => isFree(p) ? `<span class="dt dout">🍚 適当に食べた</span>` : isOut(p) ? `<span class="dt dout">🍽 外食 <span class="tag">食後に内容を入力</span></span>` : `<span class="dt">${pre(mk)}${esc(p.title)}</span>`;
   const ord = { "🍳": 0, "🍱": 1, "❄️": 2, "🍽": 3, "❌": 4, "": 5 }, o = c => ord[c] ?? 5;
-  const rows = uniq.map((p, i) => ({ i, m: mk(p), t: isFree(p) ? `<span class="dt dout">🍚 適当に食べた</span>` : isOut(p) ? `<span class="dt dout">🍽 外食 <span class="tag">食後に内容を入力</span></span>` : `<span class="dt">${esc(p.title)}</span>` }))
-    .concat(sik.map((p, i) => ({ i: 1000 + i, m: { a: "🍳", b: "🍳", k: "🍳|🍳", h: `<i class="pm both">🍳</i>` }, t: `<span class="dt mcsik">🥒 ＋仕込み: ${esc(p.title)}${p.status === "作った" ? ` <span class="tag">済</span>` : ""}</span>` })))
-    .sort((x, y) => o(x.m.a) - o(y.m.a) || o(x.m.b) - o(y.m.b) || x.i - y.i);
-  // 2026-12-01: 印は料理1行に1つ。位置は描いたあとに、その行の高さに合わせる（alignPm）
-  // 2026-12-09: 印は、いつもと違う行（❄️🍱🍽❌）にだけ出す。2人とも「🍳作る」の行は印なし。全部の行が🍳の食事は、印の列ごと詰める（本人の決定）
-  const gs = rows.map(r => ({ k: r.m.k, h: r.m.k === "🍳|🍳" ? "" : r.m.h, n: 1 }));
-  if (gs.every(g => !g.h)) return { pm: "", dt: rows.map(r => r.t).join("") };
-  return { pm: `<span class="pmcol">${gs.map(g => `<span class="pmg${g.n > 1 ? " multi" : ""}" style="--n:${g.n}">${g.h}</span>`).join("")}</span>`, dt: rows.map(r => r.t).join("") };
+  const rows = uniq.map((p, i) => ({ i, p, a: pmt(p, 1), b: pmt(p, 2) }))
+    .concat(sik.map((p, i) => ({ i: 1000 + i, p, sik: true, a: "🍳", b: "🍳" })))
+    .sort((x, y) => o(x.a) - o(y.a) || o(x.b) - o(y.b) || x.i - y.i);
+  const sikRow = r => `<span class="dt mcsik">🥒 ＋仕込み: ${esc(r.p.title)}${r.p.status === "作った" ? ` <span class="tag">済</span>` : ""}</span>`;
+  const one = (r, mk) => r.sik ? sikRow(r) : nameOf(r.p, mk);
+  if (rows.every(r => r.a === r.b)) return { pm: "", dt: rows.map(r => one(r, r.a)).join("") };
+  const col = (i, k) => { const l = rows.filter(r => r[k] !== "❌"); return `<span class="dcol"><small class="dwho">${esc(SET("人" + i) || (i === 1 ? "1人目" : "2人目"))}</small>${l.length ? l.map(r => one(r, r[k])).join("") : `<span class="dt dnone">食べない</span>`}</span>`; };
+  return { pm: "", dt: `<span class="dsplit">${col(1, "a")}${col(2, "b")}</span>` };
 }
 // 1行分の印: 2人とも同じなら真ん中に1つ、違えば人1・人2の順に
 const pmrow = p => { const a = pmt(p, 1), b = pmt(p, 2); return `<span class="pmr">${a === b ? `<i class="pm both">${a}</i>` : `<i class="pm">${a}</i><i class="pm">${b}</i>`}</span>`; };
@@ -3483,7 +3494,7 @@ function drawMenu() {
     ${(l => l.length ? `<section class="card jobbn stack"><div><b>📕 本のレシピではない料理</b><small>${esc(uniqPlans(l).map(p => `${+p.date.slice(5, 7)}/${+p.date.slice(8)}${MEAL_LABEL[p.meal]}「${p.title}」`).join("・"))}</small></div><button class="chip" id="nbOpen" data-d="${l[0].date}" data-m="${l[0].meal === SIKOMI ? "夜" : l[0].meal}">開く</button></section>` : "")(notBookPlans())}
     ${future ? planCardHtml(ws) : ""}
     <section class="card daycard">
-      <button type="button" class="pmq" id="pmQ" aria-label="左の印の見かた">？</button>
+      <button type="button" class="pmq" id="pmQ" aria-label="印の見かた">？</button>
       <button class="kcalrow kc2" id="kcal"><span class="kr"><i class="pm">${esc(SET("人1"))}</i><span><b class="${kOk(nutP(S.day, 1).kcal, t1.kcal)}">${Math.round(nutP(S.day, 1).kcal)}</b>/${t1.kcal}<span class="kunit"> kcal</span></span></span><span class="kr"><i class="pm"></i><i class="pm">${esc(SET("人2"))}</i><span><b class="${kOk(nutP(S.day, 2).kcal, t2.kcal)}">${Math.round(nutP(S.day, 2).kcal)}</b>/${t2.kcal}<span class="kunit"> kcal</span></span></span></button>
       <div class="mcards">${(() => { const nx = nextRec(); return MEALS_ALL.map(m => {
         const list = ps.filter(p => p.meal === m), uniq = uniqPlans(list);
