@@ -1154,6 +1154,7 @@ html:not(.pc) .sheet-body.ms.msdrag { transition: none; }
 .sheet-body.ms .msmenu button { flex: 1; border: 0; border-radius: 14px; padding: 10px 4px; font: inherit; font-size: .85rem; font-weight: 600; background: rgba(0, 122, 255, .12); color: #007aff; cursor: pointer; }
 .sheet-body.ms .msmenu button[aria-pressed="true"] { background: #007aff; color: #fff; }
 .sheet-body.ms .msdish, .sheet-body.ms .msdrop, .sheet-body.ms #slNut { display: none; }
+html:not(.pc) #sheet #sheetBody.ms > .mtShX:not(#_a):not(#_b):not(#_c) { display: none !important; }   /* 全アプリ共通の左上の白い×は出さない（右上に丸い×があるため） */
 .sheet-body.ms .mstb button { border: 0; background: none; font: inherit; font-size: .74rem; font-weight: 600; color: #1c1c1e; padding: 7px 14px; border-radius: 999px; display: grid; justify-items: center; gap: 1px; cursor: pointer; white-space: nowrap; }
 .sheet-body.ms .mstb button span { font-size: 1.15rem; line-height: 1.1; }
 .sheet-body.ms .mstb button:active { background: #e5e5ea; }
