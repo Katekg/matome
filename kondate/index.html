@@ -1120,10 +1120,10 @@ html:not(.pc) #app.fill .jobbn.stack .chip { padding: 3px 12px; }
 html:not(.pc) .sheet.ms .sheet-bg { background: rgba(30, 25, 45, .06); transition: background .3s; }
 html:not(.pc) .sheet.ms.msmin .sheet-bg { background: transparent; }
 html:not(.pc) .sheet.ms.msfull .sheet-bg { background: rgba(30, 25, 45, .35); }
-html:not(.pc) .sheet-body.ms { position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); top: auto; height: 58vh; max-height: none; border-radius: 34px; padding: 0 14px calc(78px + env(safe-area-inset-bottom, 0px)); background: #f2f2f7; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); overflow: hidden; align-content: start; transition: left .32s cubic-bezier(.2, .9, .25, 1), right .32s cubic-bezier(.2, .9, .25, 1), bottom .32s cubic-bezier(.2, .9, .25, 1), height .32s cubic-bezier(.2, .9, .25, 1), border-radius .32s; }
+html:not(.pc) .sheet-body.ms { grid-auto-rows: max-content; position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); top: auto; height: 58vh; max-height: none; border-radius: 34px; padding: 0 14px calc(78px + env(safe-area-inset-bottom, 0px)); background: #f2f2f7; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); overflow: hidden; align-content: start; transition: left .32s cubic-bezier(.2, .9, .25, 1), right .32s cubic-bezier(.2, .9, .25, 1), bottom .32s cubic-bezier(.2, .9, .25, 1), height .32s cubic-bezier(.2, .9, .25, 1), border-radius .32s; }
 html:not(.pc) .sheet-body.ms.msfull { left: 0; right: 0; bottom: 0; border-radius: 34px 34px 0 0; height: calc(100% - env(safe-area-inset-top, 0px) - 10px); max-height: none; overflow: auto; }
 /* 2026-12-13: マップと同じく、いちばん小さい形（名前だけの浮いた帯）も作る。下に引くと 全画面→半分→小さい→閉じる */
-html:not(.pc) .sheet-body.ms.msmin { height: 86px; padding-bottom: 0; cursor: pointer; }
+html:not(.pc) .sheet-body.ms.msmin { height: 72px; padding-bottom: 0; cursor: pointer; }
 html:not(.pc) .sheet-body.ms.msmin .mstb { display: none; }
 html:not(.pc) .sheet-body.ms.msin { animation: msUp .38s cubic-bezier(.2, .9, .25, 1); }
 html:not(.pc) .sheet-body.ms.msdrag { transition: none; }
