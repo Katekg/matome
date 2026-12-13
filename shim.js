@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v625';
+  var CACHE = 'matome-v626';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '625', updOff = false, updLast = 0, updNew = false;
+  var SVER = '626', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -872,7 +872,7 @@
     var I = { ss: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16M10 9v12"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.8" r=".4" fill="#1c1c1e"/>', key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2.5 2.5M14 9l2 2"/>' };
     var it = function (k, t) { return '<a data-k="' + k + '"><svg viewBox="0 0 24 24">' + I[k] + '</svg>' + t + '</a>'; };
     var m = document.createElement('div'); m.id = 'mtNavM'; if (ex && ex.bl) m.className = 'bl';
-    m.innerHTML = '<div class="pn" role="menu">' + (ex ? ex.items.map(function (x, i) { return '<a data-x="' + i + '">' + x[0] + '</a>'; }).join('') + '<hr>' : '') + (HELP[FACE] ? it('help', 'このアプリの使い方') : '') + (ssUrl() ? it('ss', '元のスプレッドシート') : '') + it('key', '合言葉') + '<hr><p class="ver">版 ' + SVER + '（全アプリ共通）<br><small>' + scrInfo() + '</small></p></div>';
+    m.innerHTML = '<div class="pn" role="menu">' + (ex ? ex.items.map(function (x, i) { return '<a data-x="' + i + '">' + x[0] + '</a>'; }).join('') + '<hr>' : '') + (HELP[FACE] ? it('help', 'このアプリの使い方') : '') + (ssUrl() ? it('ss', '元のスプレッドシート') : '') + it('key', '合言葉') + '<hr><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';
     var close = function (then) { if (m.classList.contains('out')) return; m.classList.add('out'); setTimeout(function () { m.remove(); if (then) then(); }, 200); };
     m.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { var k = a.dataset.k, x = a.dataset.x; close(function () { if (x != null) { try { ex.items[+x][1](); } catch (er) { } } else if (k === 'help') openHelp(); else if (k === 'ss') window.open(ssUrl(), '_blank', 'noopener'); else if (k === 'key') location.href = ROOT + '?key'; }); return; } if (!e.target.closest('.pn')) close(); });
     document.body.appendChild(m);
@@ -908,7 +908,7 @@
     }, true);
   }
   function topMenu() {
-    var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><p class="ver">版 ' + SVER + '（全アプリ共通）<br><small>' + scrInfo() + '</small></p></div>';   // 2026-12-12: 今の版の番号（本人の希望）
+    var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';   // 2026-12-12: 今の版の番号（本人の希望）
     var born = Date.now();
     m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') location.href = ROOT + '?key'; });
     document.body.appendChild(m);
