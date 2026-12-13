@@ -1934,7 +1934,7 @@ const homeSteps = (r, t) => { let x = String(t || ""); ingsOf(r).forEach(g => { 
   [...new Set([b, b.replace(/^袋入り/, "")])].filter(w => w.length >= 3).sort((p, q) => q.length - p.length).forEach(w => { x = x.split(w).join(h.name); }); });
   // 2026-12-13: 代用した材料は、手順の文の名前も代用後の物にする（材料の欄は「米酢・砂糖・塩」なのに、手順は「調味酢」のままだった）
   const subW = []; ingsOf(r).forEach(g => { if (homeAs(g.name, g.amount)) return; const st = ingState(g.name, g.amount, 1); if (st.st !== "sub") return; const to = subPlain(st) || [...new Set(subRows(g.name, g.amount, g.amount).map(o => o.name))].join("・"); if (!to) return;
-    [...new Set([ingCore(g.name), normName(g.name)].filter(Boolean))].filter(w => w.length >= 2 && !to.includes(w)).forEach(w => subW.push([w, to])); });
+    [...new Set([ingCore(g.name), normName(g.name)].filter(Boolean).flatMap(w => [w, w.replace(/^(輪切り|小口切り|粗びき|刻み|乾燥|市販の)/, "").replace(/(の小口切り|の輪切り)$/, "")]))].filter(w => w.length >= 2 && !to.includes(w)).forEach(w => subW.push([w, to])); });
   subW.sort((p, q) => q[0].length - p[0].length).forEach(([w, to]) => { x = x.split(w).join(to); });
   return x; };
 function subOf(name, stock) {
