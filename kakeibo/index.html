@@ -1630,6 +1630,9 @@ html.pc #subnav { max-width: 520px; }
     <button data-tab="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5Z"/></svg><span>トップ</span></button>
     <button data-tab="life"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>ライフ</span></button>
   </nav>
+  <!-- 2026-12-13 本人の希望：献立買物帳と同じく、左下に「今月」と「！」（一言・お知らせは押すと広がる）。右下はトップ・ライフ -->
+  <div id="kfabs" hidden><button type="button" class="kft" data-tab="top">今月</button><button type="button" class="kfal" id="kfAl" aria-label="一言とお知らせ" aria-expanded="false"><i>!</i></button></div>
+  <div id="kfBub" hidden></div>
   <main id="view" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px"><div class="empty">データを読み込んでいます…</div></main>
 </div>
 <div class="sheet-wrap" id="sheetWrap" hidden lang="ja"><div class="sheet-bg" data-act="bgclose"></div><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
@@ -1823,6 +1826,18 @@ function notices(){
   if (ymList().length && S.catmap){ const ym = curYm(), a = monthAgg(ym); if (a.unkN) out.push({t: `未分類の明細（${ymLabel(ym)}）`, body: `<p>未分類が${a.unkN}件（${yen(a.unk)}）あります。支出計に入っています。</p><button type="button" class="btn ghost" data-act="gounk">家計簿で振り分ける</button>`}); }
   return out;
 }
+/* 2026-12-13 本人の希望：トップの一言（毎月○万オーバーすると…）とお知らせは、左下の「！」にしまい、押すと広がる */
+function kfUpd(){ const fb = $("kfabs"); if (!fb) return; const on = !SHOMO && UI.tab === "top" && !UI.nav.length && S.ready >= 2; fb.hidden = !on; if (!on){ kfClose(); return; }
+  if (document.documentElement.classList.contains("pc")){ fb.hidden = true; return; }
+  const m = document.querySelector("#view .topmsg[data-ym]"), t = m ? m.textContent.trim() : "", n = notices().length; $("kfAl").hidden = !t && !n;
+  if (!kfUpd.mo){ kfUpd.mo = new MutationObserver(() => { if (!kfUpd.t) kfUpd.t = requestAnimationFrame(() => { kfUpd.t = 0; kfUpd(); }); }); kfUpd.mo.observe($("view"), {childList: true, subtree: true, characterData: true}); }
+  if (!$("kfBub").hidden) kfFill(); }
+function kfFill(){ const m = document.querySelector("#view .topmsg[data-ym]"), t = m ? m.textContent.trim() : "", cls = m && m.classList.contains("neg") ? "neg" : "", n = notices().length;
+  $("kfBub").innerHTML = `<div class="pn">${t ? `<p class="kfm ${cls}">${esc(t)}</p>` : ""}${n ? `<button type="button" class="kfn" data-act="sysal">⚠️ お知らせ（${n}件）を見る</button>` : ""}</div>`; }
+function kfClose(){ const b = $("kfBub"); if (!b || b.hidden) return; b.classList.add("out"); $("kfAl").setAttribute("aria-expanded", "false"); setTimeout(() => { b.hidden = true; b.classList.remove("out"); }, 180); }
+document.addEventListener("click", e => { const b = $("kfBub"); if (!b) return;
+  if (e.target.closest("#kfAl")){ if (b.hidden){ kfFill(); b.hidden = false; $("kfAl").setAttribute("aria-expanded", "true"); } else kfClose(); return; }
+  if (!b.hidden && (!e.target.closest("#kfBub") || e.target.closest(".kfn"))) kfClose(); }, true);
 function render(){
   const isqF = document.activeElement && document.activeElement.id === "isq";   // 2026-12-04：さがす欄に打っている途中で画面が作り直されても、続けて打てるように
   syncBadge();
@@ -1847,7 +1862,7 @@ function render(){
     if (tc && bg && tc.content !== bg){ const nm = document.createElement("meta"); nm.name = "theme-color"; nm.content = bg; tc.replaceWith(nm); } }   // 2026-11-21：上のステータスバーの色をページの色に合わせる（ほかのタブで上がもやっと見えないように）
   document.documentElement.classList.toggle("mjon", UI.muji !== false && UI.tab === "top");
   document.documentElement.classList.toggle("wigon", !!UI.wig && UI.tab === "cons" && UI.sub === "items" && !UI.nav.length);
-  placeTabs(); if (UI.tab === "top" && !UI.nav.length && 1) fitTop(); if (UI.tab === "life" && !UI.nav.length){ fitLife(); lifeScrollBack(); }
+  kfUpd(); placeTabs(); if (UI.tab === "top" && !UI.nav.length && 1) fitTop(); if (UI.tab === "life" && !UI.nav.length){ fitLife(); lifeScrollBack(); }
   if (typeof sqSoon === "function") sqSoon();
   if (UI.tab === "cons" && !UI.nav.length) applyIsq();
   if (isqF){ const q = $("isq"); if (q){ q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
@@ -4156,7 +4171,7 @@ const mvArrow = (j, m, p, act, k, nm) => { const {y, b, r} = mvParts(m, p); if (
   return `<button class="ca ${r ? "up" : "down"} mvc" ${tAt(j, 5)} data-act="${act}" data-id="${k}" aria-label="${nm}：${[y ? `積立${kY(y)}万` : "", b ? `余り${kY(b)}万` : "", r ? `貯蓄から${kY(r)}万を使った` : ""].filter(Boolean).join("・")}"><span class="pair">${y ? one("py", y, "積立") : ""}${b ? one("pb", b, y ? "余り" : "万円") : ""}${r ? one("pr", r, "貯蓄から", "↑") : ""}</span></button>`; };
 const cnm = c => `<span class="cnm" style="--gc:${c.inv ? GCOL.invest : GCOL[c.k]}">${c.n}</span>`;
 function topNav(ym){ const L = topYms(), i = L.indexOf(ym);
-  return `<div class="monthnav mn2 stk pgnav ${TPG()}">${layHtml()}<button class="navbtn" data-act="cym" data-ym="${L[i - 1] || ""}" ${i > 0 ? "" : "disabled"} aria-label="前の月">‹</button><strong>${ymLabel(ym)}<span class="pgtag">${isAct(ym) ? "実績" : "予算"}</span>${notices().length ? `<button class="alicon inl" data-act="sysal" aria-label="お知らせ ${notices().length}件">!</button>` : ""}</strong><button class="navbtn" data-act="cym" data-ym="${L[i + 1] || ""}" ${L[i + 1] ? "" : "disabled"} aria-label="次の月">›</button><span class="ckic" aria-hidden="true" style="visibility:hidden"></span>${`<button type="button" class="ssbtn" data-act="topmenu" aria-label="メニュー（スプレッドシート・家計簿のつけ方・消耗品帳）" title="メニュー"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></button>`}</div>`; }
+  return `<div class="monthnav mn2 stk pgnav ${TPG()}">${layHtml()}<button class="navbtn" data-act="cym" data-ym="${L[i - 1] || ""}" ${i > 0 ? "" : "disabled"} aria-label="前の月">‹</button><strong>${ymLabel(ym)}</strong><span class="pgtag">${isAct(ym) ? "実績" : "予算"}</span>${notices().length ? `<button class="alicon inl" data-act="sysal" aria-label="お知らせ ${notices().length}件">!</button>` : ""}<button class="navbtn" data-act="cym" data-ym="${L[i + 1] || ""}" ${L[i + 1] ? "" : "disabled"} aria-label="次の月">›</button><span class="ckic" aria-hidden="true" style="visibility:hidden"></span>${`<button type="button" class="ssbtn" data-act="topmenu" aria-label="メニュー（スプレッドシート・家計簿のつけ方・消耗品帳）" title="メニュー"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></button>`}</div>`; }
 /* 2026-11-23：トップの見た目。左の縦の名前（収入・分配・支出・移行額・貯蓄）はやめて、「収入」「支出」「貯蓄」を横いっぱいの見出しにする。
    見出しの行を足すため、topView0 が作った行の番号を付けかえる（1収入→2、3分配→4、4支出→6、5移行額→7、6貯蓄→9）。
    各列は、カテゴリーの色で左右の縁を太めに塗り、真ん中に向かって背景に溶けるようにする（数字の後ろは背景のまま） */

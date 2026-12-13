@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v553';
+  var CACHE = 'matome-v554';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '553', updOff = false, updLast = 0, updNew = false;
+  var SVER = '554', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -715,6 +715,8 @@
         var i = k.indexOf(':'), t = k.slice(0, i), id = k.slice(i + 1);
         try { if (t === 'cat') return g('keyTitle')(id); if (t === 'acct') return (g('ACCT_KEY') || {})[id] || '口座';
           var c = (g('colsOf')(g('curYm')()) || []).find(function (x) { return x.k === id; }); return (g('GN') || {})[id] || (c && c.n) || (id === 'sav' ? '貯蓄' : '家計予算帳'); } catch (e) { return '家計予算帳'; } },
+      arrow: function (k) { var U = g('UI'); if (k !== 'top' || !U || U.tab !== 'top' || (U.nav && U.nav.length) || document.documentElement.classList.contains('pc')) return null;
+        var L = g('topYms')(), ym = g('curYm')(), i = L.indexOf(ym); return { b: i > 0, f: i >= 0 && i < L.length - 1, go: function (d) { var t = L[i + d]; if (!t) return; U.cym = t; g('render')(); } }; },
       sel: '#view [data-act="cat"],#view [data-act="acct"],#view .cgrp [data-act="grp"]', key: function () { return null; }, el: '#view', dirOf: function () { return 1; },
       glyph: '.monthnav .navbtn,.monthnav .ssbtn,.alicon,.fab', hide: '.mnback',
       room: '#app.wrap{margin-top:48px}#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel{top:@B}' },
@@ -747,7 +749,13 @@
   var BTM = {
     shomo: '#cdock{left:@X;right:@X;bottom:@Q;height:48px}',
     kondate: '#fabs{left:@X;bottom:@Q;padding:3px}#fabs .fab,#fabs .fab2{height:42px}#tabs{right:@X;bottom:@Q;padding:3px}#tabs button{height:42px;min-height:42px}',
-    kakeibo: 'nav.tabs.bottom{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;left:@X;right:@X;width:auto;max-width:none;transform:none;bottom:@Q;padding:3px;height:48px;box-sizing:border-box;grid-template-columns:1fr 1fr}nav.tabs.bottom::before{left:0;right:0;top:0;bottom:0;border-radius:999px}nav.tabs.bottom button{height:42px;min-height:42px;padding-top:2px;padding-bottom:2px}',
+    // 家計予算帳（2026-12-13 本人の希望）: 右下はトップ・ライフ（献立買物帳の献立・台所と同じ形）、左下は「今月」と「！」。月の ‹ › は上の段の ‹ › で兼ねる。「実績・予算」は月の枠の外に月と同じくらいの字で
+    kakeibo: 'nav.tabs.bottom{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;left:auto;right:@X;width:auto;max-width:none;transform:none;bottom:@Q;padding:3px;height:48px;box-sizing:border-box;grid-template-columns:repeat(2,56px);gap:0}nav.tabs.bottom::before{left:0;right:0;top:0;bottom:0;border-radius:999px}nav.tabs.bottom button{height:42px;min-height:42px;width:56px;padding:2px 0;border-radius:999px}' +
+      '#kfabs{position:fixed;left:@X;bottom:@Q;z-index:9;display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:0 2px 14px rgba(0,0,0,.16)}#kfabs[hidden],#kfabs [hidden]{display:none}' +
+      '#kfabs button{height:42px;border:0;background:none;padding:0;display:grid;place-items:center;border-radius:999px;color:#1c1c1e;cursor:pointer}#kfabs .kft{min-width:59px;font-size:17px;font-weight:400}#kfabs .kfal{width:46px}#kfabs .kfal i{width:24px;height:24px;border-radius:50%;background:#d70015;color:#fff;font-style:normal;font-weight:700;font-size:15px;line-height:24px;text-align:center}' +
+      '#kfBub{position:fixed;left:@X;bottom:calc(@Q + 56px);z-index:30;max-width:calc(100vw - 16.8vw)}#kfBub[hidden]{display:none}#kfBub .pn{background:#fff;border-radius:22px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:14px 16px;transform-origin:20px calc(100% + 30px);animation:mtNavIn .32s cubic-bezier(.2,.9,.25,1.12) both}#kfBub.out .pn{animation:mtNavOut .18s ease-in both}' +
+      '#kfBub .kfm{margin:0;font-size:15px;line-height:1.45;font-weight:600;color:#1c1c1e}#kfBub .kfm.neg{color:#d70015}#kfBub .kfn{display:block;width:100%;margin-top:10px;height:40px;border:0;border-radius:12px;background:#f2f2f7;font-size:15px;color:#1c1c1e}#kfBub .kfm:only-child{margin:0}' +
+      '.ios .imsg{display:none}.monthnav .navbtn,.monthnav .alicon.inl{display:none}.pgnav .pgtag{background:none;padding:0;margin:0 0 0 2px;font-size:1.15rem;font-weight:700;color:#6c6c70;border-radius:0}.pgnav.act .pgtag{background:none;color:#6c6c70}.pgnav.bud .pgtag{background:none;color:#6c6c70}',
     shiori: '.nbar{position:fixed;left:@X;right:@X;bottom:@Q;padding:0;height:48px;gap:8px}.pill{padding:3px}.pill button{height:42px;min-width:84px;padding:0 12px;font-size:10px;gap:0}.pill svg{width:21px;height:21px}.plus{width:48px;height:48px}.plus svg{width:23px;height:23px}.nbar .xbtn{width:48px;height:48px;margin-right:0}#list .dvl{padding-bottom:calc(@Q + 64px)}'
   }[FACE] || '';
   var BTMCSS = BTM ? BTM.replace(/@Q/g, BQ).replace(/@X/g, BX).replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return TQ + x.trim() + TN + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '';
@@ -794,7 +802,8 @@
     '#mtNavM hr{border:0;border-top:.5px solid #e5e5ea;margin:6px 0}#mtNavM .ver{margin:0;padding:6px 18px 8px;font-size:12px;color:#8e8e93}';
   function navSave() { try { sessionStorage.setItem('mtNav:' + FACE, JSON.stringify(navS)); } catch (e) { } }
   function navPaint() { if (!navW) return; var c = navS.c == null ? NAVC.home : navS.c; document.documentElement.classList.toggle('mtNB', !NAVC.bar || !!NAVC.bar(c)); var ac = navW.querySelector('.acts'); if (ac) ac.classList.toggle('ns', !document.getElementById('fabS'));
-    navW.querySelector('.bk').disabled = !navS.b.length; navW.querySelector('.fw').disabled = !navS.f.length; var t = NAVC.title(c); var h = navW.querySelector('h2'); if (h.textContent !== t) h.textContent = t; }
+    var ar = NAVC.arrow ? NAVC.arrow(c) : null;   // 画面によっては、‹ › が別の役（家計予算帳のトップは、前の月・次の月）
+    navW.querySelector('.bk').disabled = ar ? !ar.b : !navS.b.length; navW.querySelector('.fw').disabled = ar ? !ar.f : !navS.f.length; var t = NAVC.title(c); var h = navW.querySelector('h2'); if (h.textContent !== t) h.textContent = t; }
   function navSync() { if (!NAVC || navBusy) return; var s = NAVC.get(); if (s == null || s === navS.c) return;
     if (navS.c == null) { if (s !== NAVC.home && !navS.b.length) navS.b = [NAVC.home]; }
     else if (navS.b.length && navS.b[navS.b.length - 1] === s) { navS.b.pop(); navS.f.push(navS.c); }      // アプリ自身の「戻る」（左はしのスワイプなど）
@@ -837,7 +846,7 @@
     var done = false, end = function () { if (done) return; done = true; run(); try { W.remove(); } catch (e) { } try { a.cancel(); } catch (e) { } if (tok !== slideN) return; E.__mtKeep = null; E.setAttribute('style', keep); if (!keep) E.removeAttribute('style'); try { W.remove(); } catch (e) { } if (slideW === W) slideW = null; R.classList.remove('mtVT'); };
     a.finished.then(end, end); setTimeout(end, 700);
   }
-  function navGo(d) { var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
+  function navGo(d) { var ar = NAVC.arrow ? NAVC.arrow(navS.c == null ? NAVC.home : navS.c) : null; if (ar) { if (d < 0 ? ar.b : ar.f) ar.go(d); setTimeout(navPaint, 30); return; } var from = d < 0 ? navS.b : navS.f, to = d < 0 ? navS.f : navS.b; if (!from.length) return; var k = from.pop(); to.push(navS.c); navS.c = k; navSave(); navPaint();
     slide(d, function () { navBusy = true; try { NAVC.set(k); } catch (e) { } navBusy = false; }); }
   function navMenu(ex) {
     if (document.getElementById('mtNavM')) return; ex = ex && ex.items ? ex : null;
