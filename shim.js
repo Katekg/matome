@@ -136,7 +136,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v569';
+  var CACHE = 'matome-v570';
   try {
     var rc = window.caches;
     if (rc) {
@@ -546,7 +546,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '569', updOff = false, updLast = 0, updNew = false;
+  var SVER = '570', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -750,7 +750,7 @@
   var CIRC = function (box, cir, pill) { return box + '{bottom:@Q;height:@H}' + cir.split(',').map(function (c) { return box + ' ' + c; }).join(',') + '{width:@H;height:@H}' + cir.split(',').map(function (c) { return box + ' ' + c + ' svg'; }).join(',') + '{width:25px;height:25px}' + (pill ? box + ' ' + pill + '{height:@H}' : ''); };
   var BTM = {
     hibi: CIRC('#bar', '.cir', '.qp'),
-    sakuhin: CIRC('#qForm', '.qside', '.qpill') + '#qForm .qpill{min-width:118px}',
+    sakuhin: CIRC('#qForm', '.qside', '.qpill'),
     squat: CIRC('#qbar', '.cir', '.qp'),
     sanpo: CIRC('#fab', '.cir', ''),
     shomo: '#cdock{left:@X;right:@X;bottom:@Q;height:@H}#cdock .cds,#cdock .cda{width:@H;height:@H}#cdock .cds svg{width:25px;height:25px}#cdock .cda svg{width:28px;height:28px}#cdock .cdw{height:@H;padding:4px}#cdock .cdw button{height:54px;min-width:54px}#cdock nav{height:@H}',
@@ -765,6 +765,8 @@
     shiori: '.nbar{position:fixed;left:@X;right:@X;bottom:@Q;padding:0;height:@H;gap:8px}.pill{padding:4px}.pill button{height:54px;min-width:88px;padding:0 12px;font-size:11px;gap:1px}.pill svg{width:23px;height:23px}.plus{width:@H;height:@H}.plus svg{width:25px;height:25px}.nbar .xbtn{width:@H;height:@H;margin-right:0}#list .dvl{padding-bottom:calc(@Q + 78px)}'
   }[FACE] || '';
   var BTMCSS = BTM ? BTM.replace(/@Q/g, BQ).replace(/@X/g, BX).replace(/@H/g, BH).replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { x = x.trim(); var i = x.indexOf('::'); return i < 0 ? TQ + x + TN + TN : TQ + x.slice(0, i) + TN + TN + x.slice(i); }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '';
+  // 作品鑑賞帳のトップでは、絞り込みのボタンは見えないのに場所だけ取っていた。大きくしたボタンで検索の枠がせまくなるので、場所も取らないようにする
+  if (FACE === 'sakuhin') BTMCSS += 'html.skhome:not(.pc) #qForm #fbtn' + TN + TN + '{display:none!important}';
   var navW = null, navS = { b: [], f: [], c: null }, navBusy = false, NQ = 'html.mtNB:not(.pc):not(.qtyping):not(.sheetOpen):not(.lifewide):not(.land) ';
   var NAVCSS = '#mtNav{display:none}html:not(.pc) #mtNav{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;position:fixed;left:0;right:0;top:' + TT + ';height:48px;padding:0 12px;box-sizing:border-box;background:#f2f2f7;z-index:21;-webkit-user-select:none;user-select:none}' +
     'html.qtyping #mtNav,html.lifewide #mtNav,html.sheetOpen #mtNav,html.land #mtNav{display:none!important}' +
