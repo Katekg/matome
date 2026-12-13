@@ -1353,7 +1353,7 @@ const TKEY = "テスト用データ";
 const isTestJob = j => !!(j && /"test":true/.test(String(j.meta || "")));
 // ===== データと呼び出し =====
 const S = { stock: [], recipes: [], plans: [], settings: {}, tab: "menu", draft: null };
-const run = (fn, ...a) => { if (fn === "saveStock" && Array.isArray(a[0])) a[0] = negiSave(a[0]); return QW.has(fn) ? wq(fn, a) : run0(fn, ...a); };
+const run = (fn, ...a) => { PGN_ = null; if (fn === "saveStock" && Array.isArray(a[0])) a[0] = negiSave(a[0]); return QW.has(fn) ? wq(fn, a) : run0(fn, ...a); };
 function negiSave(list) {
   const out = [];
   for (const it of list) {
@@ -1523,6 +1523,7 @@ function saveCache(d) {
 }
 function showStale(on) { const b = $("staleBn"); if (b) b.hidden = !on; }
 async function load() {
+  PGN_ = null;
   if (SRV) return;
   // 送っていない保存があるときは、送り終わってから読み直す（それまでは画面のデータで表示）
   if (WQ.length) { S.needLoad = true; draw(); wqFlush(); return; }
@@ -2204,7 +2205,12 @@ function orphanLo0(p, depth) {
 const restDish = r => stepsOf(r).some(t => String(t).split(/[。．]/).some(x => /一晩|ひと晩|1晩|一昼夜|半日/.test(x) && /おく|置く|漬け|寝かせ|食べごろ|なじませ|冷やし固め/.test(x) && !/(\d+|数)\s*(分|時間)\s*[〜~～]\s*(一晩|ひと晩|1晩|一昼夜|半日)|できれば|でもよい|でもいい|でも可|すぐに食べ/.test(x)));
 const notYet = p => p.status !== "作った" && p.date >= today();
 // これから食べる予定を、日付・料理・食事ごとにまとめる（作り置きは、その前に作る予定があるときだけ数える）
+// 2026-12-14: 日を替えるたびに5回作り直していた（スワイプがカクつく）。データが同じ間は使い回す。書き込み（run）・読み込みで捨てる
+let PGN_ = null;
 function planGroups(plans, keep) {
+  if (!plans && !keep && !PGC_) { const k = [S.plans, S.stock, S.recipes, S.settings, (S.plans || []).length, (S.stock || []).length, today()];
+    if (PGN_ && PGN_.k.every((x, i) => x === k[i]) && Date.now() - PGN_.at < 20000) return PGN_.v;
+    const v = planGroups0(); PGN_ = { k, v, at: Date.now() }; return v; }
   // 2026-12-03: 献立を組んでいる間は、同じ献立の配列から作った結果を使い回す（買い物の見積もりで2回ずつ作っていた）
   if (PGC_ && plans && !keep) { let v = PGC_.get(plans); if (!v) { v = planGroups0(plans); PGC_.set(plans, v); } return v; }
   return planGroups0(plans, keep);
@@ -2848,16 +2854,17 @@ document.addEventListener("touchmove", e => {
   if (swipe0 && swipe0.el) {
     const t = e.touches[0], dx = t.clientX - swipe0.x, dy = t.clientY - swipe0.y;
     if (!swipe0.dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) swipe0.dir = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
-    if (swipe0.dir === "h") { [swipe0.el, document.querySelector("#app .caldate")].forEach(el => { if (!el) return; el.style.transition = "none"; el.style.willChange = "transform"; el.style.transform = `translate3d(${dx}px,0,0)`; }); e.preventDefault(); return; }
+    if (swipe0.dir === "h") { const nt = performance.now(); if (swipe0.lt) { const k = Math.min(1, (nt - swipe0.lt) / 50); swipe0.v = (swipe0.v || 0) * (1 - k) + ((t.clientX - swipe0.lx) / Math.max(1, nt - swipe0.lt)) * k; } swipe0.lx = t.clientX; swipe0.lt = nt;
+      [swipe0.el, document.querySelector("#app .caldate")].forEach(el => { if (!el) return; el.style.transition = "none"; el.style.willChange = "transform"; el.style.transform = `translate3d(${dx}px,0,0)`; }); e.preventDefault(); return; }
   }
   if (lock) e.preventDefault();
 }, { passive: false });
 // 2026-12-13: 日を替えるときの動き（iPhoneの「カレンダー」と同じ）。今の日の献立と日付が横へ出ていき、
 //   同時に次の日が反対側から入ってくる。薄くはしない。指で引いた時は、引いた所から続けて動く（本人の希望・動画）
-function pageSlide(fwd, redraw, dx0) {
+function pageSlide(fwd, redraw, dx0, v0) {
   // 2026-12-13: カクつきを減らす。①動く物は GPU の層にのせる（translate3d・will-change）②新しい日を描いてから、
   //   描き終わった次の画面の更新を待って動き始める（描く重さが動きの最初の数コマにかからないように）③影や写真の色の計算は動き終わるまで止めない物だけ
-  const W = innerWidth, dur = 360, ease = `transform ${dur}ms cubic-bezier(.22,.7,.3,1)`, tx = x => `translate3d(${x}px,0,0)`;
+  const W = innerWidth, rest = W - Math.abs(dx0 || 0), sp = Math.max(1.4, Math.abs(v0 || 0)), dur = Math.round(Math.min(340, Math.max(200, rest / sp * 1.6))), ease = `transform ${dur}ms cubic-bezier(.2,.75,.25,1)`, tx = x => `translate3d(${x}px,0,0)`;
   const olds = [...document.querySelectorAll("#app .daycard, #app .caldate")].map(el => {
     const r = el.getBoundingClientRect(), c = el.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
     Object.assign(c.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", zIndex: "3", pointerEvents: "none", transition: "none", opacity: "1", willChange: "transform", backfaceVisibility: "hidden", transform: tx(dx0 || 0) });
@@ -2876,13 +2883,13 @@ function pageSlide(fwd, redraw, dx0) {
 const swipeEnd = e => {
   const sw = swipe0; swipe0 = null; if (!sw || sw.dir !== "h" || !sw.el) return;
   const el = sw.el, dx = (e.changedTouches[0] || {}).clientX - sw.x;
-  if (!(Math.abs(dx) >= 60) || e.type === "touchcancel") { [el, document.querySelector("#app .caldate")].forEach(x => { if (!x) return; x.style.transition = "transform .24s cubic-bezier(.22,.7,.3,1)"; x.style.transform = ""; x.style.opacity = ""; setTimeout(() => { x.style.willChange = ""; }, 260); }); return; }
+  const vv = sw.v || 0, flick = Math.abs(vv) > .35 && Math.abs(dx) > 20 && Math.sign(vv) === Math.sign(dx); if (!(Math.abs(dx) >= innerWidth * .22 || flick) || e.type === "touchcancel") { [el, document.querySelector("#app .caldate")].forEach(x => { if (!x) return; x.style.transition = "transform .24s cubic-bezier(.22,.7,.3,1)"; x.style.transform = ""; x.style.opacity = ""; setTimeout(() => { x.style.willChange = ""; }, 260); }); return; }
   const next = dx < 0;
   [el, document.querySelector("#app .caldate")].forEach(x => { if (x) { x.style.transform = ""; x.style.opacity = ""; } });
   pageSlide(next, () => {
     // 買い出しの日は「昼まで」→「夜から」の順に2ページある
     { const d0 = S.day || today(); if (next && isWeekStart(d0) && S.pg && S.pg !== d0) S.pg = d0; else if (!next && isWeekStart(d0) && S.pg === d0) S.pg = weekStartOf(shiftDay(d0, -1)); else S.day = shiftDay(d0, next ? 1 : -1); }
-    drawMenu(); }, dx);
+    drawMenu(); }, dx, sw.v);
 };
 document.addEventListener("touchend", swipeEnd);
 document.addEventListener("touchcancel", swipeEnd);
@@ -3833,7 +3840,7 @@ function openToday(d) {
 }
 // 献立の画面の左上の小さなボタン（✨提案・📋やること・🗓来週）。カードは出さず、押すと中身を開く
 function topChips(ws) {
-  const t = today(), ts = todayTasks(t), dn = (lsGet("todayDone") || {})[t] || [], left = ts.filter(x => !dn.includes(x.k)).length;
+  const t = today();   // 2026-12-14: 「やること」は出さなくなったので、数えるのもやめた（日を替えるたびに重かった）
   const nws = nextWeekOf(ws), nw = ws === weekStartOf(t) && t >= shiftDay(weekEndOf(ws), -2) && !hasWeekPlans(nws);
   const cs = [S.autoDraft ? `<button class="tchip hot" id="tcSug" aria-label="AIからの提案">✨提案</button>` : "", /* 2026-12-12: 「やること」は献立の画面に出さない（本人の希望） */ nw ? `<button class="tchip" id="tcNw" aria-label="次の買い物の週の献立を作る">🗓次の週</button>` : ""].join("");
   return cs ? `<span class="tchips">${cs}</span>` : "";
