@@ -1652,7 +1652,8 @@ const MAIN_SRC = document.currentScript ? document.currentScript.text : "";
 let updLast = 0;
 async function checkUpdate(){
   if (!/github\.io$/.test(location.hostname) || !MAIN_SRC || Date.now() - updLast < 60000 || document.getElementById("updBar")) return; updLast = Date.now();
-  try {
+  try {   // 2026-12-14：まず小さな version.txt だけを見て、版が変わったときだけページ全体（約900KB）を読む
+    const vt = (await (await fetch("../version.txt?b=" + Date.now(), {cache: "no-store"})).text()).trim(); if (vt && vt === checkUpdate.v) return; checkUpdate.v = vt;   // 最初の1回は、これまでどおりページと見比べる
     const base = location.href.split("#")[0].split("?")[0], res = await fetch(base + "?v=" + Date.now(), {cache: "no-store"}), html = await res.clone().text();
     const srcs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length);
     if (!res.ok || !srcs[0] || srcs[0].length < 1000 || srcs[0] === MAIN_SRC) return;
@@ -1775,7 +1776,10 @@ function chainOf(it){
 const unitsOf = p => { const k = Number(p.packs) || 1; if (k > 1) return k; const q = qtyNum(p.qty); return q && /^(個|本)$/.test(q.u) && q.n > 1 && q.n <= 50 ? Math.round(q.n) : 1; };
 function avgDays(it){ const a = chainOf(it).filter(x => x.done && x.days > 0); return {n: a.length, d: a.length ? Math.round(a.reduce((t, x) => t + x.days, 0) / a.length) : 0}; }
 /* 今使っている分（cur）、その中の次の交換の目安（swap：もつ日数÷個数ごと）、全部なくなる日（out）、まだ開けていない個数（stock） */
-function lifeOf(it){ const segs = chainOf(it); if (!segs.length) return null; const last = segs[segs.length - 1]; if (!last.plan) return null;
+/* 2026-12-14：lifeOf は1回の描画で同じ品目に何度も呼ばれるので、品目・購入記録・今日が同じ間は前の答えを使う */
+const LIFEC = new WeakMap();
+function lifeOf(it){ const c = LIFEC.get(it); if (c && c.p === S.purchases && c.t === TODAY) return c.v; const v = lifeOf0(it); LIFEC.set(it, {p: S.purchases, t: TODAY, v}); return v; }
+function lifeOf0(it){ const segs = chainOf(it); if (!segs.length) return null; const last = segs[segs.length - 1]; if (!last.plan) return null;
   const cur = segs.find(x => x.start <= TODAY && TODAY < x.end) || (TODAY < segs[0].start ? segs[0] : last), k = cur.packs, unit = cur.days / k;
   const used = cur.start <= TODAY ? Math.min(k - 1, Math.max(0, Math.floor(dBetween(cur.start, TODAY) / unit))) : -1;
   const swap = k > 1 && used < k - 1 && unit > 0 ? addD(cur.start, unit * (used + 1)) : null;
@@ -1791,7 +1795,9 @@ function summary(kind){
   const cats = {}; known.forEach(it => { const c = it.cat || "その他"; cats[c] = (cats[c] || 0) + monthly(it); });
   return {its, known, missing: its.filter(it => monthly(it) == null), total, budget, free: budget - total, cats: Object.entries(cats).sort((a, b) => b[1] - a[1])};
 }
-const histOf = id => Object.values(S.purchases).filter(p => p.itemId === id).sort((a, b) => (b.date || "") > (a.date || "") ? 1 : -1);
+/* 2026-12-14（使わない計算の点検）：品目ごとの購入記録は、購入記録が読み直されたとき（S.purchases が入れかわったとき）だけ作り直す */
+let HISTC = null, HISTSRC = null;
+const histOf = id => { if (HISTSRC !== S.purchases){ HISTSRC = S.purchases; HISTC = {}; for (const p of Object.values(S.purchases)) (HISTC[p.itemId] ||= []).push(p); for (const k in HISTC) HISTC[k].sort((a, b) => (b.date || "") > (a.date || "") ? 1 : -1); } return (HISTC[id] || []).slice(); };
 
 /* 2026-12-04：品目をさがす。打つたびに一覧の行を隠すだけ（画面は作り直さないので、打っている途中でも消えない）。ひらがな・カタカナは区別しない */
 const kana = t => String(t || "").toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -1814,6 +1820,7 @@ document.addEventListener("keydown", e => { if (e.target && e.target.id === "cq"
 /* ---------- views ---------- */
 /* 右上の「シート未反映」。送信中は、くるくると進み具合を出してボタンを押せなくする */
 function syncBadge(){
+  if (!MCP){ const ss = $("syncState"); if (ss && ss.innerHTML) ss.innerHTML = ""; return; }   // 2026-12-14：シートへ書く道（MCP）がないときは数えない（ホーム画面のアプリでは常にない）
   const u = unsyncedCount(), txc = u.tx + u.bal, cc = u.pur;
   document.querySelector('.tabs [data-tab="tx"]')?.classList.toggle("rdot", txc > 0);
   document.querySelector('.tabs [data-tab="cons"]')?.classList.toggle("rdot", cc > 0);
@@ -1909,7 +1916,7 @@ function whoSheet(){ const ck = `<svg class="ck" viewBox="0 0 24 24"><path d="m5
 let SALE_ON = false;   /* 2026-12-09：「買うもの」の見出しの横の「セール中」。入れると${SALE_DAYS}日以内になくなる物まで出す（端末に覚えない。開くたびに切） */
 const consMainView = () => !shomoF() ? avgView() + soonView() + itemsView() : !UI.box ? avgView() + boxRows() : bhead() + (UI.box === "soon" ? soonView() : UI.box === "howto" ? howtoView() : itemsView());   /* 2026-12-12 本人の希望：平均金額 → 2人の合計 → なくなりそうなもの → 買ったけど使っていない → 品目の一覧 */
 function soonView(){ const all = essentials("consumable").filter(mine), L = Object.fromEntries(all.map(it => [it.id, lifeOf(it)])), d = SALE_ON ? SALE_DAYS : SOON_DAYS;
-  const soon = all.filter(it => isGone(it) || (L[it.id] && L[it.id].dOut <= d)).sort((a, b) => (isGone(b) - isGone(a)) || ((L[a.id]?.dOut ?? -999) - (L[b.id]?.dOut ?? -999)));
+  const G = new Map(all.map(it => [it, isGone(it)])), soon = all.filter(it => G.get(it) || (L[it.id] && L[it.id].dOut <= d)).sort((a, b) => (G.get(b) - G.get(a)) || ((L[a.id]?.dOut ?? -999) - (L[b.id]?.dOut ?? -999)));
   return `<div class="group soon soon1"><h3><span>なくなりそう<small>あと${d}日以内・${soon.length}品</small></span><button type="button" class="salesw" role="switch" aria-checked="${SALE_ON}" data-act="salesw"><i></i>セール中</button></h3>${soon.length ? `<ul class="list">${soon.map(it => itemRow(it, true)).join("")}</ul>` : `<p class="note" style="padding:0 6px">あと${d}日以内になくなる品目はありません。</p>`}</div>`; }
 function avgView(){   // 2026-11-21：スクロールしなくても1画面で見られるように（合計・👩🏼と🧑🏻を横に並べる）
   const sAll = summary("consumable"), bAll = CWHO.reduce((t, [w]) => t + consBud(w), 0), food = Object.keys(KINDS).filter(k => k !== "consumable").map(k => [k, summary(k)]).filter(([, f]) => f.its.length);
@@ -2025,8 +2032,6 @@ function itemsView(){
   const out = [];
   // そろそろなくなりそうな物（前回の購入日＋もつ期間から、あと14日以内・過ぎたもの）を一番上に
   const all = essentials("consumable").filter(mine), L = Object.fromEntries(all.map(it => [it.id, lifeOf(it)]));
-  const soon = all.filter(it => isGone(it) || (L[it.id] && L[it.id].dOut <= SOON_DAYS)).sort((a, b) => (isGone(b) - isGone(a)) || ((L[a.id]?.dOut ?? -999) - (L[b.id]?.dOut ?? -999)));
-  const swap = [];
   const sales = salesNow(), stockUp = sales.length ? all.filter(it => L[it.id] && L[it.id].dOut <= SALE_DAYS).sort((a, b) => (L[a.id]?.dOut ?? 0) - (L[b.id]?.dOut ?? 0)) : [];
   if (sales.length) out.push(`<div class="group sale"><h3><span>セール中・買いだめ候補</span><span class="num">${stockUp.length}品</span></h3>
     <div class="salechips">${sales.map(x => `<span class="schip${x.from > TODAY ? " soon" : ""}"><b>${esc(x.shop)}</b> ${esc(x.name)}<small>${x.from > TODAY ? `${md(x.from)}から` : `${md(x.to)}まで`}</small></span>`).join("")}</div>
@@ -2948,7 +2953,8 @@ function txAll(){
   out.forEach(x => { x.k = classify(x); x.key = txKey(x); x.v = x.k.kind === "income" ? num0(x.a) : -num0(x.a); x.key0 = x.key || (!x.tr && !x.del ? (k => txKey({...x, k}))(classify({...x, t: true, lk: "done"})) : null); });
   return TXC = out;
 }
-function ymList(){ const s = new Set([TODAY.slice(0, 7), ...Object.keys(S.plans || {}), ...Object.keys(S.tx)]); const nx = y => { const [a, b] = y.split("-").map(Number); return b === 12 ? `${a + 1}-01` : `${a}-${String(b + 1).padStart(2, "0")}`; }; let end = TODAY.slice(0, 7); for (let i = 0; i < 12; i++) end = nx(end); for (let y = "2025-11"; y <= end; y = nx(y)) s.add(y); Object.values(S.txapp).forEach(v => v.d && s.add(v.d.slice(0, 7))); return [...s].sort(); }
+function ymList(){ const c = ymList.c; if (c && c.p === S.plans && c.x === S.tx && c.a === S.txapp && c.t === TODAY) return c.v.slice(); const v = ymList0(); ymList.c = {p: S.plans, x: S.tx, a: S.txapp, t: TODAY, v}; return v.slice(); }   // 2026-12-14：1回の描画で何度も呼ばれるので覚えておく
+function ymList0(){ const s = new Set([TODAY.slice(0, 7), ...Object.keys(S.plans || {}), ...Object.keys(S.tx)]); const nx = y => { const [a, b] = y.split("-").map(Number); return b === 12 ? `${a + 1}-01` : `${a}-${String(b + 1).padStart(2, "0")}`; }; let end = TODAY.slice(0, 7); for (let i = 0; i < 12; i++) end = nx(end); for (let y = "2025-11"; y <= end; y = nx(y)) s.add(y); Object.values(S.txapp).forEach(v => v.d && s.add(v.d.slice(0, 7))); return [...s].sort(); }
 // 2026-11-14：トップは今月まで（来月以降のページは出さない）
 const topYms = () => { const now = TODAY.slice(0, 7); return ymList().filter(y => y <= now); };
 function curYm(){ const L = UI.tab === "top" ? topYms() : ymList(), now = TODAY.slice(0, 7); return L.includes(UI.cym) ? UI.cym : L.includes(now) ? now : L[L.length - 1]; }
@@ -3035,7 +3041,8 @@ function autoInfo(){ if (AUTOC.l === S.life && AUTOC.t === S.tax && AUTOC.d === 
 const POOL_GOALS = [{id: "g_cons", name: "👬消耗品", grp: "irregular", cats: [CONS_CAT.miho, CONS_CAT.kazu], start: "2026-11"}];
 const isPool = g => Array.isArray(g?.cats) && g.cats.length > 0;
 const goalCats = g => isPool(g) ? g.cats : [g.name], goalSpent = (ym, g) => goalCats(g).reduce((t, n) => t + num0(catSpent(ym, n)), 0), goalSpendDef = (ym, g) => goalCats(g).reduce((t, n) => t + num0(spendDef(ym, n)), 0);
-const goalsAll = () => { const st = Array.isArray(S.plan?.goals) ? S.plan.goals : GOAL0, au = [...autoInfo().goals, ...POOL_GOALS];
+const goalsAll = () => { const ai = autoInfo(); if (GCACHE.__goals) return GCACHE.__goals; return (GCACHE.__goals = goalsAll0(ai)); };   // 2026-12-14：GCACHE で覚える（txDirty・autoInfo の作り直しで捨てる）
+const goalsAll0 = ai => { const st = Array.isArray(S.plan?.goals) ? S.plan.goals : GOAL0, au = [...ai.goals, ...POOL_GOALS];
   return [...st.filter(g => !g.auto || au.some(a => a.id === g.id)).map(g => (a => a ? {...a, ...(g.auto ? {} : {monthly: g.monthly}), off: !!g.off, start: g.auto ? g.start || AUTO_START : a.start} : g)(au.find(a => a.id === g.id))), ...au.filter(a => !st.some(g => g.id === a.id))]; };   // 2026-11-21：税保険等は、保存してある目標を自動の積立に置きかえる
 const goalsOn = () => goalsAll().filter(g => !g.off && g.name);
 /* 2026-12-04：目標額。自動の積立（税保険等・車・子ども）は、ライフプランの「次の1年に払う額」（1年に払うものがなければ次の支払いの額）を目標額にする */
@@ -5142,7 +5149,7 @@ function placeTabs(){ const t = document.querySelector(".tabs"); if (!t || !matc
   const r = document.documentElement.style; r.setProperty("--fabTop", `${top - 70}px`); r.setProperty("--hidB", `${innerHeight - visH()}px`); r.setProperty("--visH", `${visH()}px`); } else { t.style.top = ""; t.style.bottom = ""; ["--fabTop", "--hidB", "--visH"].forEach(k => document.documentElement.style.removeProperty(k)); } }
 /* 2026-11-23：iPhone風のトップは、下のタブの上までの高さにして、支出と貯蓄のカードで余白を分け合う */
 function fitIOS(){ const el = document.querySelector("section.ios"); if (!el) return false; const tb = document.querySelector(".tabs")?.getBoundingClientRect().top || visH(), h = Math.floor(tb - el.getBoundingClientRect().top - 10); if (h > 200) el.style.height = h + "px";
-  el.classList.remove("cmp", "cmp2", "cmp3"); if (!el.dataset.fx){ el.dataset.fx = 1; setTimeout(fitIOS, 350); } if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp"); if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp2"); if (el.scrollHeight > el.clientHeight + 1) el.classList.add("cmp3"); } }
+  el.classList.remove("cmp", "cmp2", "cmp3"); if (!fitIOS.inT){ clearTimeout(fitIOS.t); fitIOS.t = setTimeout(() => { fitIOS.inT = 1; try { fitIOS(); } finally { fitIOS.inT = 0; } }, 350); }   /* 2026-12-14：画面は描くたびに作り直されるので、印は関数の側に */ if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp"); if (el.scrollHeight > el.clientHeight + 1){ el.classList.add("cmp2"); if (el.scrollHeight > el.clientHeight + 1) el.classList.add("cmp3"); } }
   /* 2026-12-13（本人の指摘：証券が見切れる）: 詰めても入らない小さな画面では、下のボタンの後ろまで使い、残りはスクロールで見られるようにする（ボタンの後ろは透けている） */
   el.style.paddingBottom = ""; if (el.scrollHeight > el.clientHeight + 1){ const vh = visH(), t = el.getBoundingClientRect().top; el.style.boxSizing = "border-box"; el.style.height = Math.floor(vh - t) + "px"; el.style.paddingBottom = Math.ceil(vh - tb + 10) + "px"; }
   return true; }   /* 2026-11-23：入りきらない時は、余白→文字の順に詰める */
