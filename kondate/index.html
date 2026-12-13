@@ -994,6 +994,13 @@ main.fill .daycard .mcards { justify-content: space-evenly; }
 .h2row .btns .btn { white-space: nowrap; padding-left: 9px; padding-right: 9px; }
 .stkTop { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 18; background: var(--bg); margin: -12px -14px 0; padding: 8px 14px 8px; display: grid; gap: 8px; box-shadow: 0 6px 8px -8px rgba(0, 0, 0, .25); }
 .stkTop .h2row { margin: 0; }
+/* 2026-12-13: 純正アプリのように、大きい題名が上に隠れたら、上の段のまん中に小さい題名を出す（本人の希望。ショートカットアプリの「すべてのショートカット」と同じ動き）。
+   上にいるときは段に色も影もつけず、スクロールしたら半透明のすりガラスにする */
+.stkTop.lt { position: sticky; background: transparent; box-shadow: none; transition: background-color .2s, box-shadow .2s; }
+.stkTop.lt .h2row { position: relative; }
+.stkTop.lt.scrolled { background: rgb(242 242 247 / .78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 .5px 0 rgb(0 0 0 / .18); }
+.ntitle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: calc(100% - 140px); font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .2s; pointer-events: none; color: var(--ink); }
+.stkTop.lt.scrolled .ntitle { opacity: 1; }
 .stkSub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
 .stkSub button { border: 0; background: transparent; border-radius: 999px; padding: 7px 2px; font: inherit; font-size: .8rem; font-weight: 700; color: var(--muted); white-space: nowrap; cursor: pointer; }
 .stkSub button[aria-current] { background: var(--accent); color: #fff; }
@@ -2338,6 +2345,21 @@ function tileStyle(name) {
     const sat = d ? Math.round(d / (1 - Math.abs(2 * l - 1)) * 100) : 20; return `--h:${h};--s:${Math.min(70, Math.max(25, sat))}%`; }
   let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360; return `--h:${h};--s:45%`;
 }
+// 2026-12-13: 大きい題名（.bigt）のある画面では、題名がスクロールで上に隠れたら上の段に小さい題名を出す（純正アプリと同じ。本人の希望）
+const LT_ = { io: null, key: "" };
+function largeTitle() {
+  const app = $("app"), bt = app && app.querySelector("h1.bigt"); if (!bt) { if (LT_.io) { LT_.io.disconnect(); LT_.io = null; } LT_.key = ""; return; }
+  let top = app.querySelector(".stkTop");
+  if (!top) { const row = app.querySelector(".h2row"); if (!row) return; top = document.createElement("div"); top.className = "stkTop"; row.before(top); top.appendChild(row); }
+  top.classList.add("lt"); const row = top.querySelector(".h2row"); if (!row) return;
+  let nt = row.querySelector(".ntitle"); if (!nt) { nt = document.createElement("span"); nt.className = "ntitle"; nt.setAttribute("aria-hidden", "true"); row.appendChild(nt); }
+  nt.textContent = bt.textContent;
+  if (LT_.io) LT_.io.disconnect();
+  const h = Math.round(top.getBoundingClientRect().bottom);
+  LT_.io = new IntersectionObserver(es => es.forEach(e => top.classList.toggle("scrolled", !e.isIntersecting && e.boundingClientRect.top < h)), { rootMargin: `-${h}px 0px 0px 0px`, threshold: 0 });
+  LT_.io.observe(bt);
+}
+new MutationObserver(() => { clearTimeout(LT_.t); LT_.t = setTimeout(largeTitle, 0); }).observe(document.getElementById("app") || document.body, { childList: true });
 const expSoon = s => s.exp && s.exp <= shiftDay(today(), 2);
 // 色の順（赤→橙→黄→緑→青→紫）。色の薄い物（灰色っぽい物）は後ろ。カテゴリの中はこの順に並べる
 const hueKey = name => { const m = tileStyle(name).match(/--h:(\d+);--s:(\d+)%/); if (!m) return 999; let h = +m[1]; if (h >= 345) h -= 360; return (+m[2] < 30 ? 400 : 0) + h; };
