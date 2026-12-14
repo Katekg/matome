@@ -121,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v725';
+  var CACHE = 'matome-v726';
   try {
     var rc = window.caches;
     if (rc) {
@@ -553,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '725', updOff = false, updLast = 0, updNew = false;
+  var SVER = '726', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2119,7 +2119,7 @@
             var L = lum(b);
             if (isBlue(b)) { sty.setProperty('background-color', ACC, 'important'); sty.setProperty('color', WIN, 'important'); e.setAttribute('data-rk', '1'); }
             else if (L > 0.955 && !inWin && (r.height > innerHeight * 0.55 || e === document.body || e.id === 'app')) sty.setProperty('background-color', 'transparent', 'important');
-            else if (L > 0.955 && r.width > 40 && r.height > 24 && !inWin) { sty.setProperty('background-color', WIN, 'important'); sty.setProperty('border', '3px solid ' + LINE, 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }
+            else if ((L > 0.955 || (L > 0.84 && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) > 12)) && r.width > 40 && r.height > 24 && !inWin)  { sty.setProperty('background-color', WIN, 'important'); sty.setProperty('border', '3px solid ' + LINE, 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }
             else if (L > 0.86 && L <= 0.955 && !inWin && r.width > 200) sty.setProperty('background-color', 'transparent', 'important');
             else if (L > 0.75 && inWin) sty.setProperty('background-color', 'rgba(243,236,216,.12)', 'important');
           }
