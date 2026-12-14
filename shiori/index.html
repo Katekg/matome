@@ -1050,7 +1050,7 @@ $('dlg').onclick = function (ev) {
     var fe = byId(editing.id) || editing, fon = !isFixed(fe);
     if (busy) { $('err').textContent = '通信中です。少し待ってから、もう一度押してください'; return; }
     el.disabled = true; el.innerHTML = '⏳ 保存しています…';   // 押したらすぐ出す（2026-12-12 本人）
-    return call('saveEvent', [S.trip.id, evPayload(fe, { memo: fon ? setField(fe, '固定', 'はい') : setField(fe, '固定', '').replace(/(^|\n)(\s*)⚠️?\s*/g, '$1$2') })], function () { close_(); var still = !fon && isFixed(byId(fe.id) || fe); toast(fon ? '⚠ を付けました（動かせません）' : still ? '名前が⚠️で始まる予定は、名前を直すと外せます' : '⚠ を外しました'); });
+    return call('saveEvent', [S.trip.id, evPayload(fe, { memo: fon ? setField(fe, '固定', 'はい') : setField(fe, '固定', '') })], function () { close_(); var still = !fon && isFixed(byId(fe.id) || fe); toast(fon ? '⚠ を付けました（動かせません）' : still ? '名前が⚠️で始まる予定は、名前を直すと外せます' : '⚠ を外しました'); });
   }
   if (a === 'saveLeg') {
     var ge = byId(editing.id) || editing, how = $('f_how').value, mn = Number($('f_min').value);
@@ -1591,8 +1591,9 @@ function tripsHtml() {
 var editMode = false, ordering = false, drag = null, dragEnd = 0;
 var PEN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 19.8l.9-4L15.8 5.1a2 2 0 0 1 2.8 0l.3.3a2 2 0 0 1 0 2.8L8.2 18.9l-4 .9z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M13.6 7.3l3.1 3.1" stroke="currentColor" stroke-width="2.1"/></svg>';
 var DONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.4 4.4L19 7.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-// 2026-12-12（本人）：🔒はやめて⚠だけにする。⚠の付いた予定（メモに⚠️の行／名前が⚠️で始まる／固定：はい）は動かせない
-function isFixed(e) { return !!field(e, '固定') || /(^|\n)\s*⚠/.test(e.memo || '') || parts(e.title).icon === '⚠️'; }
+// 2026-12-12（本人）：🔒はやめて⚠だけにする。⚠の付いた予定は動かせない
+// 2026-12-14（本人）：⚠が多すぎて目立たないので、メモの「⚠️」の注意の行では付けない。「固定：はい」か、名前が⚠️で始まる予定（時間が動かせない物）だけ
+function isFixed(e) { return !!field(e, '固定') || parts(e.title).icon === '⚠️'; }
 function evPayload(e, o) { var x = { id: e.id, title: e.title, day: e.day, start: e.start, end: e.end, place: e.place, memo: e.memo }; for (var k in (o || {})) x[k] = o[k]; return x; }
 function hm2(n) { return pad(Math.floor(n / 60)) + ':' + pad(n % 60); }
 function editHtml(d, today, nm) {
