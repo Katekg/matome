@@ -121,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v728';
+  var CACHE = 'matome-v729';
   try {
     var rc = window.caches;
     if (rc) {
@@ -553,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '728', updOff = false, updLast = 0, updNew = false;
+  var SVER = '729', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -759,6 +759,13 @@
   //   日々記録帳・作品鑑賞帳・さんぽっどキャスト・スクワットニュースは、もともとこの形。旅のしおりは、ボタンの後ろの帯をなくして、後ろの画面を透かす
   // 2026-12-13（本人の希望・電話アプリの画像）: 上の縁の位置は変えずに、下へ大きく（高さ48px → 62px）。下のすき間は ホームバーの高さ−14px（iPhone 13 mini で20px）
   var BQ = 'max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))', BX = 'max(8px,calc(env(safe-area-inset-bottom,0px) - 16px))', BH = '52px';
+  // 2026-12-14（本人の希望）: 機種ごとに画面の角の丸みがちがうので、下のボタンのすき間を 画面の角の丸み − ボタンの角の丸み（52÷2＝26）にする。
+  //   画面の大きさ（縦向きの幅×高さ）で機種を見分ける。表にない機種は上の数（iPhone 13 mini 向け）のまま。開くたびに自動で決まる
+  (function () {
+    var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
+    var R = { '375x812': 44, '393x852': 55, '402x874': 62 }[w + 'x' + h];   // iPhone 13 mini ／ iPhone 15 ／ iPhone 17
+    if (R && /iPhone/.test(navigator.userAgent)) { BQ = BX = (R - 26) + 'px'; }
+  })();
   var CIRC = function (box, cir, pill, side) { return box + '{bottom:@Q;height:@H' + (side === 'r' ? ';right:@X' : ';left:@X;right:@X') + '}' + cir.split(',').map(function (c) { return box + ' ' + c; }).join(',') + '{width:@H;height:@H}' + cir.split(',').map(function (c) { return box + ' ' + c + ' svg'; }).join(',') + '{width:25px;height:25px}' + (pill ? box + ' ' + pill + '{height:@H}' : ''); };
   var BTM = {
     hibi: CIRC('#bar', '.cir', '.qp'),
