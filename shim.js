@@ -121,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v708';
+  var CACHE = 'matome-v709';
   try {
     var rc = window.caches;
     if (rc) {
@@ -553,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '708', updOff = false, updLast = 0, updNew = false;
+  var SVER = '709', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1984,8 +1984,45 @@
       try { if (ready && document.fonts && (document.fonts.status === 'loading' || !document.fonts.check('16px "BIZ UDPGothic"') || !document.fonts.check('bold 16px "BIZ UDPGothic"'))) ready = false; } catch (e) { }
       if (ready || now - t0 > 4000) show(); else setTimeout(tick, 20); })();
   }
+  // ---- 角の丸みの決まり（2026-12-14 本人の希望・全アプリ共通）: 枠の中の枠やボタンの角は「外の角の丸み − すき間」にする ----
+  //   同じ丸み（外16・中12など）にすると、角の所だけすき間が広がって「なんか変」に見える。画面ができるたびに、新しく出た物だけ測ってそろえる。
+  //   両端が半円の丸いボタンはそのまま（形の決まり：ボタンは丸）。外の枠に切られている物（すき間0で外が overflow:hidden）もそのまま
+  function concentric() {
+    if (window !== window.top || APP === 'home') return;
+    var seen = new WeakSet(), T = 0, R = document.documentElement;
+    var KS = [['borderTopLeftRadius', 'border-top-left-radius', 0, 0], ['borderTopRightRadius', 'border-top-right-radius', 1, 0], ['borderBottomLeftRadius', 'border-bottom-left-radius', 0, 1], ['borderBottomRightRadius', 'border-bottom-right-radius', 1, 1]];
+    var vis = function (cs) { var bg = cs.backgroundColor; return (bg && bg !== 'transparent' && !/rgba\(0, 0, 0, 0\)/.test(bg)) || parseFloat(cs.borderTopWidth) > 0 || (cs.boxShadow && cs.boxShadow !== 'none'); };
+    var pass = function () { T = 0;
+      if (R.classList.contains('mtVT') || R.classList.contains('mtFade') || document.getElementById('mtSlide')) { T = setTimeout(pass, 300); return; }
+      var all = document.body.querySelectorAll('*'), n = 0;
+      for (var i = 0; i < all.length && n < 4000; i++) { var el = all[i]; if (seen.has(el)) continue; n++;
+        try {
+          if (el.closest('#mtTop,#mtNav,#mtNavM,#mtTopM,#mtVeil')) { seen.add(el); continue; }
+          var cs = getComputedStyle(el); if (cs.display === 'none') continue; if (!vis(cs)) { seen.add(el); continue; }
+          var r = el.getBoundingClientRect(); if (!r.width && !r.height) continue; seen.add(el); if (r.width < 8 || r.height < 8) continue;
+          var half = Math.min(r.width, r.height) / 2;
+          var A = el.parentElement, ac = null; while (A && A !== document.body) { ac = getComputedStyle(A); if (vis(ac)) break; A = A.parentElement; } if (!A || A === document.body) continue;
+          var ar = A.getBoundingClientRect(), bw = parseFloat(ac.borderTopWidth) || 0;
+          KS.forEach(function (k) {
+            var ro = Math.min(parseFloat(ac[k[0]]) || 0, ar.width / 2, ar.height / 2) - bw; if (ro <= 2) return;
+            var gx = k[2] ? ar.right - bw - r.right : r.left - ar.left - bw, gy = k[3] ? ar.bottom - bw - r.bottom : r.top - ar.top - bw;
+            if (gx < -0.5 || gy < -0.5 || gx >= ro || gy >= ro) return;
+            var g = Math.max(0, Math.min(gx, gy)); if (g < 1 && ac.overflow !== 'visible') return;
+            var ri = Math.min(parseFloat(cs[k[0]]) || 0, half); if (ri >= half - 1 && ri > 0) return;   // 丸いボタン
+            var want = Math.max(0, Math.round(ro - g)); if (Math.abs(ri - want) <= 2) return;
+            el.style.setProperty(k[1], want + 'px', 'important');
+          });
+        } catch (e) { }
+      }
+      if (n >= 4000) T = setTimeout(pass, 200);
+    };
+    var kick = function () { if (!T) T = setTimeout(pass, 250); };
+    try { new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+    window.addEventListener('load', kick); kick();
+  }
   function start() {
     try { palJs(); } catch (e) { }
+    try { concentric(); } catch (e) { }
     earlyStyle(); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
