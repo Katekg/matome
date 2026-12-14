@@ -1677,7 +1677,7 @@ const candBad = new Set(store.get("cand-bad") || []), recBad = new Set(store.get
 const BAD_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M8 11v8.5H5V11zM8 11l3.5-6.5a2 2 0 0 1 2.5 2.3L13.5 10H18a2 2 0 0 1 2 2.4l-1.2 5.5a2 2 0 0 1-2 1.6H8"/></g></svg>';
 const candList = () => cands.filter(c => !itemsOf(daily[c.day]).some(x => normT(x.title) === normT(c.title)));
 const FLAG_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.2 4L17 12H6" fill="currentColor"/></svg>';
-const KEMO = { anime: "🌸", drama: "📺", movie: "🎬", manga: "💬", book: "📖", other: "✨" };
+const KEMO = {};   // 2026-12-14: 共通の決まり（絵文字を使わない）。絵の無い作品は灰色の四角だけにする
 function swWrap(sk, sid, o, dot, bad, lab) {
   const R = bad ? "いまいちを外す" : lab || { f: "見た", c: "追いかける", q: "見た", r: "観たいに入れる" }[sk];   // 2026-12-12: いまいちの行は、右になぞってもいまいちを外すだけ（もう一度なぞると話数が進む。ユーザー決定）
   const dp = o.pid ? ` data-pic="${esc(o.pid)}"` : "";   // 2026-12-13: 絵を押すと拡大
