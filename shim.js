@@ -8,7 +8,7 @@
   'use strict';
   // 2026-12-14（本人の希望・iPhone 17の画面写真）: 画面の上に黒い島がある機種（iPhone 15・17）は、時計の所の下にiPhoneがかけるうすいかすみが、上のタブの段の上半分まで届く。
   //   この2機種だけ、上の安全な場所（--sat）を34px深く見せて、タブの段と各アプリの中身をかすみより下に下げる。全アプリの CSS は env(safe-area-inset-top) の代わりに var(--sat) を使う
-  try { (function () { var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height); var di = /iPhone/.test(navigator.userAgent) && (w + 'x' + h === '393x852' || w + 'x' + h === '402x874'); document.documentElement.style.setProperty('--sat', di ? 'calc(env(safe-area-inset-top,0px) + 34px)' : 'env(safe-area-inset-top,0px)'); })(); } catch (e) { }
+  try { (function () { var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height); var di = /iPhone/.test(navigator.userAgent) && (w + 'x' + h === '393x852' || w + 'x' + h === '402x874'); document.documentElement.style.setProperty('--sat', di ? 'calc(env(safe-area-inset-top,0px) + 34px)' : 'env(safe-area-inset-top,0px)'); document.documentElement.style.setProperty('--satx', di ? '34px' : '0px'); })(); } catch (e) { }
   var cur = document.currentScript;
   var APP = (cur && cur.getAttribute('data-app')) || 'home';
   // data-face：見せ方だけ別のアプリにする印（例：消耗品帳は、データとサーバーは家計予算帳のまま、柱・切り替え・使い方では別のアプリとして出す）
@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v730';
+  var CACHE = 'matome-v731';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '730', updOff = false, updLast = 0, updNew = false;
+  var SVER = '731', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -744,7 +744,7 @@
       sel: '#app .hub [data-go],#app [data-hub]', key: function (el) { return el.hasAttribute('data-hub') ? 'hub' : (el.dataset.go || null); }, el: 'main#app',
       dirOf: function (el) { return el.hasAttribute('data-hub') ? -1 : 1; },
       glyph: '#fabs #fabS,#fabs #fabA,#fabs #reb,#fabs #fabM,.calacts button', hide: '.backb[data-hub],.stkTop .h2row h2,h1.bigt,.ntitle,#moreBtn', acts: true,
-      room: 'main#app{margin-top:76px}.stkTop{top:@B}' },
+      room: 'main#app{margin-top:calc(76px + var(--satx,0px))}.stkTop{top:@B}' },
     squat: { home: 'list', get: function () { return document.documentElement.classList.contains('indet') ? (snCur ? 'a:' + snCur : 'art') : 'list'; },
       set: function (k) { if (k === 'list') { history.back(); return; } if (k.indexOf('a:') !== 0) return; var L = document.getElementById('list'); if (!L) return;
         var rw = document.createElement('div'); rw.className = 'row'; rw.hidden = true; rw.dataset.id = k.slice(2); L.appendChild(rw); snCur = k.slice(2); rw.click(); if (rw.isConnected) rw.remove(); },
