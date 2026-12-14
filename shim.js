@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v739';
+  var CACHE = 'matome-v740';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '739', updOff = false, updLast = 0, updNew = false;
+  var SVER = '740', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1454,6 +1454,26 @@
   var EMCOL = { warn: 'var(--warn)', ok: 'var(--ok)', no: 'var(--bad)', ban: 'var(--bad)', sq: '#007aff' };
   var EMRE = null; try { EMRE = new RegExp('(' + Object.keys(EMOJI).join('|') + ')[\\uFE0E\\uFE0F]?', 'u'); } catch (e) { }
   var EMCSS = '.mt-e:not(#_):not(#_){text-align:left!important;text-indent:-999px!important;display:inline-block!important;width:1.15em!important;height:1.15em!important;background:currentColor!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}.mt-e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;background:currentColor;-webkit-mask:var(--mi) center/contain no-repeat;mask:var(--mi) center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:-9em;font-style:normal;flex:none}';
+  // 2026-12-14（本人の希望）: 昔のゲーム風のときは、線の絵を全部ドット絵（16×16のます目）にする。はじめてオンにしたとき、絵を小さく描いてます目を数え、
+  //   この端末に覚えておく（次からはすぐ使う）。2人の顔は、自分で描いたドット絵にする（ゲームのキャラクターには似せない）
+  var PXKEY = 'mtPxIc:2', RETRO0 = false; try { RETRO0 = RS.getItem('mtRetro') === '1'; } catch (e) { }
+  var PXFACE = { kazu: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 16 16\' shape-rendering=\'crispEdges\'%3E%3Cpath fill=\'%233b3236\' d=\'M4 1h8v1h-8zM3 2h10v1h-10zM2 3h12v1h-12zM2 4h3v1h-3zM7 4h2v1h-2zM12 4h2v1h-2zM2 5h1v1h-1zM13 5h1v1h-1z\'/%3E%3Cpath fill=\'%23f3d6bf\' d=\'M5 4h2v1h-2zM9 4h3v1h-3zM3 5h10v1h-10zM2 6h12v1h-12zM1 7h3v1h-3zM6 7h4v1h-4zM12 7h3v1h-3zM1 8h3v1h-3zM6 8h4v1h-4zM12 8h3v1h-3zM2 9h12v1h-12zM2 10h1v1h-1zM4 10h8v1h-8zM13 10h1v1h-1zM2 11h4v1h-4zM10 11h4v1h-4zM3 12h4v1h-4zM9 12h4v1h-4zM4 13h8v1h-8zM5 14h6v1h-6z\'/%3E%3Cpath fill=\'%232b2326\' d=\'M4 7h2v1h-2zM10 7h2v1h-2zM4 8h2v1h-2zM10 8h2v1h-2z\'/%3E%3Cpath fill=\'%23eea89a\' d=\'M3 10h1v1h-1zM12 10h1v1h-1z\'/%3E%3Cpath fill=\'%23c4675a\' d=\'M6 11h4v1h-4zM7 12h2v1h-2z\'/%3E%3C/svg%3E")', miho: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 16 16\' shape-rendering=\'crispEdges\'%3E%3Cpath fill=\'%239a6a48\' d=\'M5 1h6v1h-6zM3 2h10v1h-10zM2 3h12v1h-12zM1 4h14v1h-14zM1 5h14v1h-14zM1 6h2v1h-2zM13 6h2v1h-2zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM1 11h1v1h-1zM14 11h1v1h-1zM1 12h2v1h-2zM13 12h2v1h-2zM1 13h3v1h-3zM12 13h3v1h-3zM1 14h3v1h-3zM12 14h3v1h-3zM1 15h2v1h-2zM13 15h2v1h-2z\'/%3E%3Cpath fill=\'%23f3d6bf\' d=\'M3 6h10v1h-10zM2 7h2v1h-2zM6 7h4v1h-4zM12 7h2v1h-2zM2 8h2v1h-2zM6 8h4v1h-4zM12 8h2v1h-2zM2 9h12v1h-12zM2 10h1v1h-1zM4 10h8v1h-8zM13 10h1v1h-1zM2 11h4v1h-4zM10 11h4v1h-4zM3 12h4v1h-4zM9 12h4v1h-4zM4 13h8v1h-8zM6 14h4v1h-4z\'/%3E%3Cpath fill=\'%232b2326\' d=\'M4 7h2v1h-2zM10 7h2v1h-2zM4 8h2v1h-2zM10 8h2v1h-2z\'/%3E%3Cpath fill=\'%23eea89a\' d=\'M3 10h1v1h-1zM12 10h1v1h-1z\'/%3E%3Cpath fill=\'%23c4675a\' d=\'M6 11h4v1h-4zM7 12h2v1h-2z\'/%3E%3C/svg%3E")' };
+  function pxBuild(done) {
+    var names = [], srcs = [], n, k;
+    for (n in ICONS) { names.push('i:' + n); srcs.push("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'>" + ICONS[n] + '</svg>'); }
+    for (k in TOPPIC) { names.push('t:' + k); srcs.push("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' color='black'>" + TOPPIC[k] + '</svg>'); }
+    var out = {}, cv = document.createElement('canvas'); cv.width = cv.height = 16; var cx = cv.getContext('2d', { willReadFrequently: true });
+    var one = function (i) { if (i >= names.length) { done(out); return; } var im = new Image();
+      im.onload = im.onerror = function () { try { cx.clearRect(0, 0, 16, 16); cx.drawImage(im, 0, 0, 16, 16); var d = cx.getImageData(0, 0, 16, 16).data, p = '';
+          for (var y = 0; y < 16; y++) { var x = 0; while (x < 16) { if (d[(y * 16 + x) * 4 + 3] > 100) { var s0 = x; while (x < 16 && d[(y * 16 + x) * 4 + 3] > 100) x++; p += 'M' + s0 * 1.5 + ' ' + y * 1.5 + 'h' + (x - s0) * 1.5 + 'v1.5h-' + (x - s0) * 1.5 + 'z'; } else x++; } }
+          if (p) out[names[i]] = p; } catch (e) { } one(i + 1); };
+      im.src = 'data:image/svg+xml,' + encodeURIComponent(srcs[i]); };
+    one(0);
+  }
+  if (RETRO0) { var PX = null; try { PX = JSON.parse(RS.getItem(PXKEY) || 'null'); } catch (e) { }
+    if (PX) { for (var pn in ICONS) if (PX['i:' + pn]) ICONS[pn] = "<path d='" + PX['i:' + pn] + "' fill='currentColor' stroke='none'/>"; for (var pk2 in TOPPIC) if (PX['t:' + pk2]) TOPPIC[pk2] = "<path d='" + PX['t:' + pk2] + "' fill='currentColor' stroke='none'/>"; }
+    else if (window === window.top) setTimeout(function () { pxBuild(function (o) { try { RS.setItem(PXKEY, JSON.stringify(o)); if (!sessionStorage.getItem('mtPxR')) { sessionStorage.setItem('mtPxR', '1'); location.reload(); } } catch (e) { } }); }, 400);
+    EMPAINT.kazu = PXFACE.kazu; EMPAINT.miho = PXFACE.miho; }
   var EMVAR = ''; for (var pk in EMPAINT) EMVAR += '.mt-e.mt-e-' + pk + ':not(#_):not(#_):not(#_){background:' + EMPAINT[pk] + ' center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}';
   (function () { var seen = {}; for (var k in EMOJI) { var n = EMOJI[k]; if (!seen[n]) { seen[n] = 1; EMVAR += '.mt-e-' + n + '{--mi:' + IC(ICONS[n] || '') + (EMCOL[n] ? ';color:' + EMCOL[n] : '') + '}'; } } })();
   // 字の中の絵文字を、線の絵に置きかえる。字そのもの（textContent）は変えないので、アプリの中の判定には影響しない。入力らん・選ぶらんの中は変えない
@@ -2093,22 +2113,22 @@
   function retroTheme() {
     if (!RETRO || window !== window.top) return;
     document.documentElement.classList.add('retro');
-    // 2026-12-14（本人の希望）: もっとマザーっぽい色合いに。地は明るいミントの緑、窓は黒に白い太い枠（角は少し丸く、外側に黒いふち）、字は白
-    var PAGE = '#a8d8b0', WIN = '#101010', LINE = '#f8f8f8', INK = '#f8f8f8', MUTE = '#b4b4cc', ACC = '#f8d860', RED = '#ff7a6e', GRN = '#94ea7c', BRN = '#f2ba6a';
+    // 2026-12-14（本人の希望）: もっとマザーっぽい色合いに。地はくすんだ赤（本人：マザー2は赤っぽい）、窓は黒に白い太い枠（角は少し丸く、外側に黒いふち）、字は白
+    var PAGE = '#cf6a5c', WIN = '#101010', LINE = '#f8f8f8', INK = '#f8f8f8', MUTE = '#b4b4cc', ACC = '#f8d860', RED = '#ff7a6e', GRN = '#94ea7c', BRN = '#f2ba6a';
     var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=block'; document.head.appendChild(lk);
     var st = document.createElement('style'); st.id = 'mtRetro';
     st.textContent = 'html.retro,html.retro body{background:' + PAGE + '!important}' +
       'html.retro body,html.retro body *{font-family:"DotGothic16",monospace!important;letter-spacing:0!important}' +
       'html.retro *{box-shadow:none!important;text-shadow:none!important}' +
       'html.retro #topband{background:' + PAGE + '!important}' +
-      'html.retro img{image-rendering:pixelated}';
+      'html.retro img{image-rendering:pixelated}html.retro svg{shape-rendering:crispEdges}';
     document.head.appendChild(st);
     var seen = new WeakSet();
     var rgb = function (c) { var m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(c || ''); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null; };
     var lum = function (v) { return (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255; };
     var RL = function (v) { var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(v[0]) + 0.7152 * f(v[1]) + 0.0722 * f(v[2]); };
     var CR = function (a, b) { var x = RL(a), y = RL(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-    var bgOf = function (e) { for (var p = e; p && p !== document.documentElement; p = p.parentElement) { var v = rgb(getComputedStyle(p).backgroundColor); if (v && v[3] > 0.4) return v; } return rgb('rgb(168, 216, 176)'); };
+    var bgOf = function (e) { for (var p = e; p && p !== document.documentElement; p = p.parentElement) { var v = rgb(getComputedStyle(p).backgroundColor); if (v && v[3] > 0.4) return v; } return rgb('rgb(207, 106, 92)'); };
     var INKV = rgb('rgb(248, 248, 248)'), WINV = rgb('rgb(16, 16, 16)');
     // 字と地の見やすさ：字・線の絵・印の色が地と近すぎたら（2026-12-14 本人の指摘：黒い地に黒い字）、地が暗ければクリーム色、明るければ濃い紫にする
     var fixInk = function (e) {
