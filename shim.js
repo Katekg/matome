@@ -121,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v712';
+  var CACHE = 'matome-v713';
   try {
     var rc = window.caches;
     if (rc) {
@@ -553,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '712', updOff = false, updLast = 0, updNew = false;
+  var SVER = '713', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -1994,7 +1994,6 @@
     var KS = [['borderTopLeftRadius', 'border-top-left-radius', 0, 0], ['borderTopRightRadius', 'border-top-right-radius', 1, 0], ['borderBottomLeftRadius', 'border-bottom-left-radius', 0, 1], ['borderBottomRightRadius', 'border-bottom-right-radius', 1, 1]];
     var vis = function (cs) { var bg = cs.backgroundColor; return (bg && bg !== 'transparent' && !/rgba\(0, 0, 0, 0\)/.test(bg)) || parseFloat(cs.borderTopWidth) > 0 || (cs.boxShadow && cs.boxShadow !== 'none'); };
     var pass = function () { T = 0;
-      if (R.classList.contains('mtVT') || R.classList.contains('mtFade') || document.getElementById('mtSlide')) { T = setTimeout(pass, 300); return; }
       var all = document.body.querySelectorAll('*'), n = 0;
       // 余白の決まり（2026-12-14 本人の希望）: 字や枠のまわりのすき間は 4 の倍数（4・8・12・16…）。3 以上の半端な数は近い 4 の倍数へ（ちょうど真ん中は小さい方）。
       //   1〜2 の細かいすき間と、横の外側の余白（左右の中央寄せなど）はそのまま。先に全部読んでから書く（読み書きを交互にしない）
@@ -2024,9 +2023,10 @@
           });
         } catch (e) { }
       }
-      if (n >= 4000) T = setTimeout(pass, 200);
+      if (n >= 4000) T = setTimeout(pass, 0);
     };
-    var kick = function () { if (!T) T = setTimeout(pass, 250); };
+    // 2026-12-14: 画面に出たあとで形が動いて見えた（本人の指摘）。新しい物が足された直後、iPhoneが描く前（同じ流れの中）にそろえる
+    var kick = function () { if (T) clearTimeout(T); pass(); };
     try { new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     window.addEventListener('load', kick); kick();
   }
