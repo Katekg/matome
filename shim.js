@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v742';
+  var CACHE = 'matome-v743';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '742', updOff = false, updLast = 0, updNew = false;
+  var SVER = '743', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2115,7 +2115,9 @@
     if (!RETRO || window !== window.top) return;
     document.documentElement.classList.add('retro');
     // 2026-12-14（本人の希望）: もっとマザーっぽい色合いに。地はくすんだ赤（本人：マザー2は赤っぽい）、窓は黒に白い太い枠（角は少し丸く、外側に黒いふち）、字は白
-    var PAGE = '#cf6a5c', WIN = '#101010', LINE = '#f8f8f8', INK = '#f8f8f8', MUTE = '#b4b4cc', ACC = '#f8d860', RED = '#ff7a6e', GRN = '#94ea7c', BRN = '#f2ba6a';
+    var PAGE = '#cf6a5c', WIN = '#101010', LINE = '#f8f8f8', INK = '#f8f8f8', MUTE = '#b4b4cc', ACC = '#f8d860', RED = '#ff8fb8', GRN = '#94ea7c', BRN = '#d99a5a';
+    // 2026-12-14（本人が決めた色の決まり）: 地が赤なので、強調の2色は ふだんの「赤と青」→「ピンクと黄色」。黄色は押せる所・選んでいる所だけ、ピンクは急ぎ・超えた。
+    //   緑（稼げた分）とオレンジ（積立などのプラス）は黄色とまざらないように少し暗め。強調の色は黒い窓の中だけで使い、赤い地の上にじかに置く字は白にする
     var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=block'; document.head.appendChild(lk);
     var st = document.createElement('style'); st.id = 'mtRetro';
     st.textContent = 'html.retro,html.retro body{background:' + PAGE + '!important}' +
@@ -2158,6 +2160,7 @@
           if (b && b[3] > 0.4) {
             var L = lum(b);
             if (isBlue(b)) { sty.setProperty('background-color', ACC, 'important'); sty.setProperty('color', WIN, 'important'); e.setAttribute('data-rk', '1'); }
+            else if (isRed(b)) { sty.setProperty('background-color', RED, 'important'); sty.setProperty('color', WIN, 'important'); e.setAttribute('data-rk', '1'); }   // 赤い丸や札（今日の日付など）は、赤い地にまぎれるのでピンクに
             else if (L > 0.955 && !inWin && (r.height > innerHeight * 0.55 || e === document.body || e.id === 'app')) sty.setProperty('background-color', 'transparent', 'important');
             else if ((L > 0.955 || (L > 0.84 && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) > 12)) && r.width > 40 && r.height > 24 && !inWin)  { sty.setProperty('background-color', WIN, 'important'); sty.setProperty('border', '3px solid ' + LINE, 'important'); sty.setProperty('border-radius', '10px', 'important'); sty.setProperty('outline', '2px solid ' + WIN, 'important'); sty.setProperty('outline-offset', '0', 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }
             else if (L > 0.86 && L <= 0.955 && !inWin && r.width > 200) sty.setProperty('background-color', 'transparent', 'important');
@@ -2167,7 +2170,8 @@
             var cc = null, w = inWin || e.hasAttribute('data-rw');
             if (isBlue(c)) cc = ACC; else if (isRed(c)) cc = RED; else if (isGrn(c)) cc = GRN; else if (isBrn(c)) cc = BRN;
             else if (w) { var cl = lum(c); if (cl < 0.35) cc = INK; else if (cl < 0.7) cc = MUTE; }
-            if (cc && (w || cc === RED)) sty.setProperty('color', cc, 'important');
+            if (cc && w) sty.setProperty('color', cc, 'important');
+            else if (cc && !w) sty.setProperty('color', INK, 'important');   // 窓の外（赤い地の上）の色つきの字は白に
           }
           if (inWin && parseFloat(cs.borderTopWidth) > 0 && !e.hasAttribute('data-rw')) sty.setProperty('border-color', 'rgba(248,248,248,.35)', 'important');
           fixInk(e);
