@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v738';
+  var CACHE = 'matome-v739';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '738', updOff = false, updLast = 0, updNew = false;
+  var SVER = '739', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2089,11 +2089,12 @@
   //   色あいは本人の好きなゲームの雰囲気（黄緑・黄土・うすい紫）を参考に自前で決めた。ゲームの絵・字・窓の模様は写さない。
   //   画面ができるたびに、新しく出た物だけ色を置きかえる（描く前に済ませる）。戻すときは開き直す
   var RETRO = false; try { RETRO = RS.getItem('mtRetro') === '1'; } catch (e) { }   // 全アプリで同じ（アプリごとの保存場所ではなく、共通の場所に覚える）
-  var RETRO_IC = '<svg viewBox="0 0 8 8" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true" style="vertical-align:-3px;margin-right:8px;pointer-events:none"><path fill="#c8a020" d="M3 0h2v2h3v2h-1v1h1v3h-2v-1h-2v1h-2v-3h1v-1h-1v-2h3z"/><path fill="#2b2433" d="M2 3h1v1h-1zM5 3h1v1h-1z"/></svg>';
+  var RETRO_IC = '<svg viewBox="0 0 8 8" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true" style="vertical-align:-3px;margin-right:8px;pointer-events:none"><path fill="#c8a020" d="M3 0h2v2h3v2h-1v1h1v3h-2v-1h-2v1h-2v-3h1v-1h-1v-2h3z"/><path fill="#101010" d="M2 3h1v1h-1zM5 3h1v1h-1z"/></svg>';
   function retroTheme() {
     if (!RETRO || window !== window.top) return;
     document.documentElement.classList.add('retro');
-    var PAGE = '#d9dea6', WIN = '#2b2433', LINE = '#f3ecd8', INK = '#f3ecd8', MUTE = '#b9b0c8', ACC = '#ffd36a', RED = '#ff8a7a', GRN = '#a6e07a', BRN = '#e8b878';
+    // 2026-12-14（本人の希望）: もっとマザーっぽい色合いに。地は明るいミントの緑、窓は黒に白い太い枠（角は少し丸く、外側に黒いふち）、字は白
+    var PAGE = '#a8d8b0', WIN = '#101010', LINE = '#f8f8f8', INK = '#f8f8f8', MUTE = '#b4b4cc', ACC = '#f8d860', RED = '#ff7a6e', GRN = '#94ea7c', BRN = '#f2ba6a';
     var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=block'; document.head.appendChild(lk);
     var st = document.createElement('style'); st.id = 'mtRetro';
     st.textContent = 'html.retro,html.retro body{background:' + PAGE + '!important}' +
@@ -2107,8 +2108,8 @@
     var lum = function (v) { return (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255; };
     var RL = function (v) { var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(v[0]) + 0.7152 * f(v[1]) + 0.0722 * f(v[2]); };
     var CR = function (a, b) { var x = RL(a), y = RL(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-    var bgOf = function (e) { for (var p = e; p && p !== document.documentElement; p = p.parentElement) { var v = rgb(getComputedStyle(p).backgroundColor); if (v && v[3] > 0.4) return v; } return rgb('rgb(217, 222, 166)'); };
-    var INKV = rgb('rgb(243, 236, 216)'), WINV = rgb('rgb(43, 36, 51)');
+    var bgOf = function (e) { for (var p = e; p && p !== document.documentElement; p = p.parentElement) { var v = rgb(getComputedStyle(p).backgroundColor); if (v && v[3] > 0.4) return v; } return rgb('rgb(168, 216, 176)'); };
+    var INKV = rgb('rgb(248, 248, 248)'), WINV = rgb('rgb(16, 16, 16)');
     // 字と地の見やすさ：字・線の絵・印の色が地と近すぎたら（2026-12-14 本人の指摘：黒い地に黒い字）、地が暗ければクリーム色、明るければ濃い紫にする
     var fixInk = function (e) {
       var tg = e.tagName.toLowerCase(), isE = e.classList.contains('mt-e'), isS = tg === 'svg';
@@ -2137,9 +2138,9 @@
             var L = lum(b);
             if (isBlue(b)) { sty.setProperty('background-color', ACC, 'important'); sty.setProperty('color', WIN, 'important'); e.setAttribute('data-rk', '1'); }
             else if (L > 0.955 && !inWin && (r.height > innerHeight * 0.55 || e === document.body || e.id === 'app')) sty.setProperty('background-color', 'transparent', 'important');
-            else if ((L > 0.955 || (L > 0.84 && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) > 12)) && r.width > 40 && r.height > 24 && !inWin)  { sty.setProperty('background-color', WIN, 'important'); sty.setProperty('border', '3px solid ' + LINE, 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }
+            else if ((L > 0.955 || (L > 0.84 && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) > 12)) && r.width > 40 && r.height > 24 && !inWin)  { sty.setProperty('background-color', WIN, 'important'); sty.setProperty('border', '3px solid ' + LINE, 'important'); sty.setProperty('border-radius', '10px', 'important'); sty.setProperty('outline', '2px solid ' + WIN, 'important'); sty.setProperty('outline-offset', '0', 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }
             else if (L > 0.86 && L <= 0.955 && !inWin && r.width > 200) sty.setProperty('background-color', 'transparent', 'important');
-            else if (L > 0.75 && inWin) sty.setProperty('background-color', 'rgba(243,236,216,.12)', 'important');
+            else if (L > 0.75 && inWin) sty.setProperty('background-color', 'rgba(248,248,248,.12)', 'important');
           }
           if (c && !e.hasAttribute('data-rk')) {
             var cc = null, w = inWin || e.hasAttribute('data-rw');
@@ -2147,7 +2148,7 @@
             else if (w) { var cl = lum(c); if (cl < 0.35) cc = INK; else if (cl < 0.7) cc = MUTE; }
             if (cc && (w || cc === RED)) sty.setProperty('color', cc, 'important');
           }
-          if (inWin && parseFloat(cs.borderTopWidth) > 0 && !e.hasAttribute('data-rw')) sty.setProperty('border-color', 'rgba(243,236,216,.35)', 'important');
+          if (inWin && parseFloat(cs.borderTopWidth) > 0 && !e.hasAttribute('data-rw')) sty.setProperty('border-color', 'rgba(248,248,248,.35)', 'important');
           fixInk(e);
         } catch (x) { }
       }
