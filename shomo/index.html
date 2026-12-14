@@ -1937,7 +1937,7 @@ function itemRow(it, soon = false, mode = ""){
   const m = monthly(it), l = lifeOf(it), mk = UI.mark && consUnsynced(it), gone = isGone(it);
   const when = (d, n) => `${mdY(d)}ごろ${n < 0 ? `（${-n}日過ぎ）` : n === 0 ? "（今日）" : n <= SOON_DAYS ? `（あと${n}日）` : ""}`;
   // 2026-12-04：足りない情報は、何をすればいいかを書く
-  const hint = m == null ? "タップして、金額ともつ日数を入れてください" : !l && !gone && !it.lastBought ? (document.documentElement.classList.contains("unslop") ? "日付は次の「買った」から" : "次に「買った」で記録すると、なくなる日が出ます") : "";
+  const hint = m == null ? "タップして、金額ともつ日数を入れてください" : !l && !gone && !it.lastBought ? "日付は次の「買った」から" : "";
   const life = gone ? "なくなった" : l ? [l.swap && l.dSwap < l.dOut ? `交換 ${when(l.swap, l.dSwap)}` : "", `なくなる ${when(l.out, l.dOut)}`, l.stock ? `在庫${l.stock}個` : ""].filter(Boolean).join("・") : it.lastBought ? `前回${md(it.lastBought)}` : "", pr = m != null ? `${yen(m)}／月` : "";
   const sub = [...(soon ? [life, pr] : [pr, life]), hint, it.note, it.product].filter(Boolean).join("　");
   const subH = [...(soon ? [life, pr] : [pr, life]), hint, it.note, it.product].filter(Boolean).map(x => x === life ? `<span class="lf">${esc(x)}</span>` : esc(x)).join("　");   // 2026-12-14：なくなる日だけ色を変えられるように   // 2026-12-12：純正メモのように、名前の下の1行に金額・なくなる日の順で並べる
