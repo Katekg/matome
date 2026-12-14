@@ -8,7 +8,7 @@
   'use strict';
   // 2026-12-14（本人の希望・iPhone 17の画面写真）: 画面の上に黒い島がある機種（iPhone 15・17）は、時計の所の下にiPhoneがかけるうすいかすみが、上のタブの段の上半分まで届く。
   //   この2機種だけ、上の安全な場所（--mtsat）を34px深く見せて、タブの段と各アプリの中身をかすみより下に下げる。全アプリの CSS は env(safe-area-inset-top) の代わりに var(--mtsat) を使う
-  try { (function () { var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height); var di = (/iPhone/.test(navigator.userAgent) && (w + 'x' + h === '393x852' || w + 'x' + h === '402x874')) || window.localStorage.getItem('mtDItest') === '1'; var pr = document.createElement('div'); pr.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden'; document.documentElement.appendChild(pr); var tl = pr.offsetHeight > 0; pr.remove(); if (tl) document.documentElement.classList.add('mtTL'); document.documentElement.style.setProperty('--mtsat', 'max(env(safe-area-inset-top,0px), 8px)'); document.documentElement.style.setProperty('--mtsatx', '0px'); if (di) { document.documentElement.classList.add('mtDI'); var st = document.createElement('style'); st.textContent = 'html.mtDI.mtTL #mtTop nav:not(#_):not(#_):not(#_){background:linear-gradient(#fff 0,#fdfdfe 8px,#fafafb 16px,#f9f9fa 22px,#f7f7f9 28px)!important}'; (document.head || document.documentElement).appendChild(st); } })(); } catch (e) { }
+  try { (function () { var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height); var di = (/iPhone/.test(navigator.userAgent) && (w + 'x' + h === '393x852' || w + 'x' + h === '402x874')) || window.localStorage.getItem('mtDItest') === '1'; var pr = document.createElement('div'); pr.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden'; document.documentElement.appendChild(pr); var tl = pr.offsetHeight > 0; pr.remove(); if (tl) document.documentElement.classList.add('mtTL'); document.documentElement.style.setProperty('--mtsat', 'max(env(safe-area-inset-top,0px), 1px)'); document.documentElement.style.setProperty('--mtsatx', '0px'); if (di) { document.documentElement.classList.add('mtDI'); var st = document.createElement('style'); st.textContent = 'html.mtDI.mtTL #mtTop nav:not(#_):not(#_):not(#_){background:linear-gradient(#fff 0,#fdfdfe 8px,#fafafb 16px,#f9f9fa 22px,#f7f7f9 28px)!important}'; (document.head || document.documentElement).appendChild(st); } })(); } catch (e) { }
   var cur = document.currentScript;
   var APP = (cur && cur.getAttribute('data-app')) || 'home';
   // data-face：見せ方だけ別のアプリにする印（例：消耗品帳は、データとサーバーは家計予算帳のまま、柱・切り替え・使い方では別のアプリとして出す）
@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v735';
+  var CACHE = 'matome-v736';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '735', updOff = false, updLast = 0, updNew = false;
+  var SVER = '736', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -673,6 +673,9 @@
     '#mtTop nav{display:grid;grid-template-columns:repeat(' + TOPORDER.length + ',1fr);height:52px;box-sizing:border-box;padding:3px;border-radius:999px;background:#fff;box-shadow:0 4px 10px -3px rgba(0,0,0,.13)}' +
     '#mtTop button' + TN + '{--b:#fff;position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:auto;height:46px;margin:0;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;color:#1c1c1e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
     '#mtTop button' + TN + '::after{content:"";position:absolute;inset:-6px 0}#mtTop button.cur' + TN + '{background:#e3e3e8;--b:#e3e3e8;color:#007aff}#mtTop button.tap' + TN + '{background:#e3e3e8;--b:#e3e3e8}' +
+    // 2026-12-14：タブの段の白・選んだ所の灰色は、要素の地ではなく ::before で描く。iPhoneは時計の所の色を、上の段の「地の色」（灰色）から取るので、白い段を時計のすぐ下まで上げても時計の所が白くならない
+    '#mtTop nav' + TN + '{position:relative;isolation:isolate;background:transparent!important;box-shadow:none!important}#mtTop nav' + TN + '::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:#fff;box-shadow:0 4px 10px -3px rgba(0,0,0,.13);pointer-events:none}' +
+    '#mtTop button' + TN + '{isolation:isolate}#mtTop button' + TN + '::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:transparent;pointer-events:none}#mtTop button.cur' + TN + ',#mtTop button.tap' + TN + '{background:transparent!important}#mtTop button.cur' + TN + '::before,#mtTop button.tap' + TN + '::before{background:#e3e3e8}' +
     '#mtTop svg{width:25px;height:25px;pointer-events:none}#mtTop.mt-ld button.cur svg{animation:mtpulse .8s ease-in-out infinite alternate}@keyframes mtpulse{to{opacity:.25}}' +
     '#mtTopM .ver{margin:0;padding:10px 18px 12px;font-size:12px;color:#8e8e93;border-top:.5px solid #e5e5ea;text-align:center}#mtTopM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.35)}#mtTopM div{position:absolute;left:50%;top:calc(var(--mtsat,env(safe-area-inset-top,0px)) + 60px);transform:translateX(-50%);width:230px;background:#fff;border-radius:18px;overflow:hidden}#mtTopM a{display:block;padding:14px 18px;font-size:16px;color:#000;text-decoration:none;cursor:pointer}#mtTopM a + a{border-top:1px solid #e5e5ea}';
   var TOPROOM = {
