@@ -4478,13 +4478,13 @@ function goalDelSheet(id){ const g = goalsAll().find(x => x.id === id); if (!g) 
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">移して消す</button></div></form>`); }
 const goalSaveAll = (out, msg) => save(() => db.doc("settings/plan").set({...(S.plan || {}), goals: out, updatedAt: new Date().toISOString()}), msg);
 /* 2026-11-21：貯蓄の金額だけを直す（生活費・👩🏼・🧑🏻）。開始額を差の分だけ動かして、今の月末がその額になるようにする */
-/* 2026-11-21：生活費・美穂・和弥の貯蓄は、月ごとの残高の棒グラフ（金額はここでは変えない） */
+/* 2026-11-21：生活費・👩🏼・🧑🏻の貯蓄は、月ごとの残高の棒グラフ（金額はここでは変えない） */
 function savChartSheet(k){ const ym = curYm(), ys = [ym]; for (let i = 0; i < 11; i++) ys.unshift(prevYmOf(ys[0]));
   const v = y => { const b = bucketBal(y); return k === "__liv" ? num0(b.common) + num0(b.emergency) : num0(b[k]); }, vals = ys.map(v), mx = Math.max(1, ...vals.map(Math.abs)), nm = k === "__liv" ? "生活費" : GN[k];
   openSheet(`<h3>${nm}の貯蓄（月末）</h3><div class="schart">${ys.map((y, i) => `<div class="sb${y === ym ? " on" : ""}"><b>${kY(vals[i])}</b><i class="${vals[i] < 0 ? "neg" : ""}" style="height:${Math.max(2, Math.round(Math.abs(vals[i]) / mx * 100))}px"></i><span>${Number(y.slice(5))}月</span></div>`).join("")}</div>
     <p class="note">万円。貯蓄の金額は、下の「計」の貯蓄で合計を合わせます。</p>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="savtotal">残高を合わせる</button><button type="button" class="btn" data-act="close">閉じる</button></div>`); }
-/* 2026-11-21：貯蓄の合計だけを入れて合わせる。美穂・和弥は変えない。増えた分は「余った収入の行き先」の順、減った分は「足りないとき」の順に、残りは生活費で合わせる */
+/* 2026-11-21：貯蓄の合計だけを入れて合わせる。👩🏼・🧑🏻は変えない。増えた分は「余った収入の行き先」の順、減った分は「足りないとき」の順に、残りは生活費で合わせる */
 function savTotalPlan(ym, delta){ const out = []; let rest = Math.round(delta); const bal = bucketBal(ym), p = planOf(ym), ge = goalEnd(ym);
   if (rest > 0){ const keep = num0(p.alloc?.living) * keepM(ym), liv = num0(bal.common) + num0(bal.emergency);
     rulePlus().forEach(k => { if (rest <= 0) return;
