@@ -121,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v724';
+  var CACHE = 'matome-v725';
   try {
     var rc = window.caches;
     if (rc) {
@@ -553,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '724', updOff = false, updLast = 0, updNew = false;
+  var SVER = '725', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2088,6 +2088,20 @@
     var seen = new WeakSet();
     var rgb = function (c) { var m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(c || ''); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null; };
     var lum = function (v) { return (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255; };
+    var RL = function (v) { var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(v[0]) + 0.7152 * f(v[1]) + 0.0722 * f(v[2]); };
+    var CR = function (a, b) { var x = RL(a), y = RL(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    var bgOf = function (e) { for (var p = e; p && p !== document.documentElement; p = p.parentElement) { var v = rgb(getComputedStyle(p).backgroundColor); if (v && v[3] > 0.4) return v; } return rgb('rgb(217, 222, 166)'); };
+    var INKV = rgb('rgb(243, 236, 216)'), WINV = rgb('rgb(43, 36, 51)');
+    // 字と地の見やすさ：字・線の絵・印の色が地と近すぎたら（2026-12-14 本人の指摘：黒い地に黒い字）、地が暗ければクリーム色、明るければ濃い紫にする
+    var fixInk = function (e) {
+      var tg = e.tagName.toLowerCase(), isE = e.classList.contains('mt-e'), isS = tg === 'svg';
+      var own = false; for (var k = e.firstChild; k; k = k.nextSibling) if (k.nodeType === 3 && k.nodeValue.trim()) { own = true; break; }
+      if (!own && !isE && !isS && tg !== 'input' && tg !== 'textarea' && tg !== 'select') return;
+      var cs = getComputedStyle(e), fg = rgb(isE ? cs.backgroundColor : cs.color); if (!fg) return;
+      var bg = bgOf(isE ? e.parentElement : e); if (CR(fg, bg) >= 3.2) return;
+      var to = RL(bg) < 0.25 ? INKV : WINV, col = 'rgb(' + to[0] + ',' + to[1] + ',' + to[2] + ')';
+      if (CR(fg, bg) < 3.2) e.style.setProperty(isE ? 'background-color' : 'color', col, 'important');
+    };
     var isBlue = function (v) { return v && v[2] > 200 && v[0] < 60 && v[1] > 90 && v[1] < 160; };
     var isRed = function (v) { return v && v[0] > 180 && v[1] < 90 && v[2] < 90; };
     var isGrn = function (v) { return v && v[1] > 110 && v[0] < 110 && v[2] < 110; };
@@ -2116,11 +2130,14 @@
             if (cc && (w || cc === RED)) sty.setProperty('color', cc, 'important');
           }
           if (inWin && parseFloat(cs.borderTopWidth) > 0 && !e.hasAttribute('data-rw')) sty.setProperty('border-color', 'rgba(243,236,216,.35)', 'important');
+          fixInk(e);
         } catch (x) { }
       }
     };
-    try { new MutationObserver(pass).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
-    window.addEventListener('load', pass); pass();
+    var again = function () { var all = document.body.querySelectorAll('*'); for (var i = 0; i < all.length; i++) { try { fixInk(all[i]); } catch (x) { } } };
+    try { new MutationObserver(function (ms) { pass(); for (var i = 0; i < ms.length; i++) if (ms[i].type === 'attributes') { var t = ms[i].target; try { fixInk(t); var d = t.querySelectorAll('*'); for (var j = 0; j < d.length && j < 200; j++) fixInk(d[j]); } catch (x) { } } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+    document.addEventListener('click', function () { setTimeout(again, 30); }, true);
+    window.addEventListener('load', function () { pass(); again(); }); pass();
   }
   function start() {
     try { palJs(); } catch (e) { }
