@@ -1937,15 +1937,16 @@ function itemRow(it, soon = false, mode = ""){
   const m = monthly(it), l = lifeOf(it), mk = UI.mark && consUnsynced(it), gone = isGone(it);
   const when = (d, n) => `${mdY(d)}ごろ${n < 0 ? `（${-n}日過ぎ）` : n === 0 ? "（今日）" : n <= SOON_DAYS ? `（あと${n}日）` : ""}`;
   // 2026-12-04：足りない情報は、何をすればいいかを書く
-  const hint = m == null ? "タップして、金額ともつ日数を入れてください" : !l && !gone && !it.lastBought ? "次に「買った」で記録すると、なくなる日が出ます" : "";
+  const hint = m == null ? "タップして、金額ともつ日数を入れてください" : !l && !gone && !it.lastBought ? (document.documentElement.classList.contains("unslop") ? "日付は次の「買った」から" : "次に「買った」で記録すると、なくなる日が出ます") : "";
   const life = gone ? "なくなった" : l ? [l.swap && l.dSwap < l.dOut ? `交換 ${when(l.swap, l.dSwap)}` : "", `なくなる ${when(l.out, l.dOut)}`, l.stock ? `在庫${l.stock}個` : ""].filter(Boolean).join("・") : it.lastBought ? `前回${md(it.lastBought)}` : "", pr = m != null ? `${yen(m)}／月` : "";
-  const sub = [...(soon ? [life, pr] : [pr, life]), hint, it.note, it.product].filter(Boolean).join("　");   // 2026-12-12：純正メモのように、名前の下の1行に金額・なくなる日の順で並べる
+  const sub = [...(soon ? [life, pr] : [pr, life]), hint, it.note, it.product].filter(Boolean).join("　");
+  const subH = [...(soon ? [life, pr] : [pr, life]), hint, it.note, it.product].filter(Boolean).map(x => x === life ? `<span class="lf">${esc(x)}</span>` : esc(x)).join("　");   // 2026-12-14：なくなる日だけ色を変えられるように   // 2026-12-12：純正メモのように、名前の下の1行に金額・なくなる日の順で並べる
   const btns = `<button class="sbtn ghost2" data-act="compare" data-id="${it.id}" aria-label="${esc(it.name)}の値段を比べる">比べる</button><button class="sbtn" data-act="buy" data-id="${it.id}" aria-label="${esc(it.name)}を買った記録">買った</button>`;
   // 2026-11-21：品目の一覧ではボタンを出さない（タップした先に 比べる・買った・なくなった）。買うものの行は左に誰の色
   const opn = UI.itOpen === it.id + (soon ? ":s" : "");   // 2026-11-21：タップで一覧の中に開く
   const low = !soon && (gone || (l && l.dOut <= SOON_DAYS)), over = !gone && l && l.dOut < 0;
   return `<li class="${mk ? "mk" : ""}${soon ? " wbar" : ""}${opn ? " iopen" : ""}${low ? " lowst" : ""}${over ? " over" : ""}" data-id="${it.id}" style="--wc:${whoCol(cwhoOf(it))}"><div class="irow">
-    <button class="ibtn" data-act="hist" data-id="${it.id}" data-s="${soon ? 1 : ""}" aria-expanded="${opn}"><span class="nm">${esc(it.name)}</span><span class="sub">${esc(sub) || "&nbsp;"}</span></button>
+    <button class="ibtn" data-act="hist" data-id="${it.id}" data-s="${soon ? 1 : ""}" aria-expanded="${opn}"><span class="nm">${esc(it.name)}</span><span class="sub">${subH || "&nbsp;"}</span></button>
     <button class="ival" data-act="hist" data-id="${it.id}" data-s="${soon ? 1 : ""}" tabindex="-1" aria-hidden="true">${m != null ? "" : `<span class="badge warn">未入力</span>`}</button><button class="ichev" data-act="hist" data-id="${it.id}" data-s="${soon ? 1 : ""}" aria-label="${opn ? "閉じる" : "詳しく見る"}"><svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${UI.wig && !soon ? `<span class="whand" aria-label="つかんで動かす">☰</span>` : ""}
   </div>${opn ? `<div class="iexp">${histBody(it, true)}<button type="button" class="iclose" data-act="hist" data-id="${it.id}" data-s="${soon ? 1 : ""}"><svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>閉じる</button></div>` : ""}${soon && !opn ? `<div class="ibtns">${mode === "sale" ? "" : gone ? `<button class="sbtn ghost2" data-act="ungone" data-id="${it.id}">まだあった</button>` : `<button class="sbtn ghost2" data-act="later" data-id="${it.id}">まだ少し持ちそう</button>`}${btns}</div>` : ""}</li>`;
 }
