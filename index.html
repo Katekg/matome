@@ -25,7 +25,7 @@ try { (function () { var L = localStorage, a = L.getItem('mt1:last');
 html,body{height:100%;background:#f2f2f7;color:#000;overscroll-behavior:none;color-scheme:light;-webkit-text-size-adjust:100%}
 body{font-size:15px;line-height:1.5}
 button,input{font:inherit;color:inherit;border:0;background:none;outline:0}
-#box{max-width:420px;margin:0 auto;padding:calc(var(--sat,env(safe-area-inset-top,0px)) + 64px) 20px 40px}
+#box{max-width:420px;margin:0 auto;padding:calc(var(--mtsat,env(safe-area-inset-top,0px)) + 64px) 20px 40px}
 h1{font-size:25px;font-weight:800;margin-bottom:16px}
 form{background:#fff;border-radius:26px;padding:20px 18px}
 h2{font-size:17px;margin-bottom:6px}
@@ -51,7 +51,7 @@ input{width:100%;font-size:16px;padding:12px 14px;background:#f2f2f7;border-radi
 </div>
 <script>
 'use strict';
-var VER = '731';
+var VER = '732';
 var M = window.MATOME;
 function $(id) { return document.getElementById(id); }
 function last() { try { var a = M.last(); return MTAPPS.test(a) ? a : 'hibi'; } catch (e) { return 'hibi'; } }

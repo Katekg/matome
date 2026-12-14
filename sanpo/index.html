@@ -25,7 +25,7 @@ button{cursor:pointer}
 .sq{border-radius:18px}
 @supports (corner-shape:squircle){.sq{border-radius:26px;corner-shape:squircle}}
 /* 上部のモヤ対策：全体を1つの固定のスクロール領域にし、上は安全領域から始める */
-#scr{position:fixed;left:0;right:0;bottom:0;top:var(--sat,env(safe-area-inset-top,0px));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none}
+#scr{position:fixed;left:0;right:0;bottom:0;top:var(--mtsat,env(safe-area-inset-top,0px));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none}
 header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:6px;padding:10px 14px 8px}
 h1{font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;color:var(--sub)}
@@ -137,7 +137,7 @@ html.pc:not(.mt-rail) #pl{left:0!important}
 #np .vote button[aria-pressed="true"]{background:#dff0e4;color:#1f6b40}
 /* 重ねて出す画面（背景を押すと閉じる） */
 .ov{position:fixed;inset:0;z-index:60;background:rgba(30,34,26,.45);display:flex;justify-content:center;align-items:flex-end}
-.sheet{background:var(--card);width:100%;max-width:520px;max-height:calc(100% - var(--sat,env(safe-area-inset-top,0px)) - 24px);overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:24px 24px 0 0}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:calc(100% - var(--mtsat,env(safe-area-inset-top,0px)) - 24px);overflow-y:auto;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:24px 24px 0 0}
 .sheet h2{font-size:17px;margin-bottom:4px}
 .sheet .lead{font-size:13px;color:var(--sub);margin-bottom:12px}
 .sheet .step{font-size:12px;color:var(--sub);margin-bottom:2px}
@@ -167,7 +167,7 @@ html.pc .ov{align-items:center}
 html.pc .sheet{border-radius:24px;max-height:86%}
 body.playing{--tup:50px}
 html.pc #toast{bottom:24px}
-body.npo #toast{top:calc(var(--sat,env(safe-area-inset-top,0px)) + 14px);bottom:auto}   /* 再生の画面が開いている間は、ボタンに重ならないよう上に出す */
+body.npo #toast{top:calc(var(--mtsat,env(safe-area-inset-top,0px)) + 14px);bottom:auto}   /* 再生の画面が開いている間は、ボタンに重ならないよう上に出す */
 html.pc #route{width:100%;max-width:760px;margin:0 auto}
 /* 散歩のルート */
 .kms{display:flex;gap:6px;margin:2px 0 8px}
@@ -214,7 +214,7 @@ html.srch.styping #sbar{left:10px;right:10px;bottom:calc(var(--kb,0px) + 8px)}
 #sq{flex:1 1 0;min-width:0;height:44px;font-size:16px;border:0;background:none;outline:0;padding:0;margin:0;color:#1c1c1e;-webkit-appearance:none;appearance:none}#sq::-webkit-search-cancel-button{display:none}
 #sqx{flex:none;width:36px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;color:#aeaeb2}#sqx[hidden]{display:none}
 #sclose{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;border:0;background:rgba(255,255,255,.88);box-shadow:0 2px 14px rgba(0,0,0,.16);color:#1c1c1e}
-#sres{position:fixed;left:0;right:0;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 50px);bottom:0;z-index:20;background:#f2f2f7;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px calc(max(12px,env(safe-area-inset-bottom,0px)) + 76px);box-sizing:border-box}
+#sres{position:fixed;left:0;right:0;top:calc(var(--mtsat,env(safe-area-inset-top,0px)) + 50px);bottom:0;z-index:20;background:#f2f2f7;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px calc(max(12px,env(safe-area-inset-bottom,0px)) + 76px);box-sizing:border-box}
 html.styping #sres{bottom:var(--kb,0px);padding-bottom:76px}
 html.pc #sres{top:0}
 #sres h3{font-size:13px;font-weight:600;color:var(--sub,#6c6c70);margin:16px 4px 6px}
