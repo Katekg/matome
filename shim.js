@@ -121,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v722';
+  var CACHE = 'matome-v723';
   try {
     var rc = window.caches;
     if (rc) {
@@ -553,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '722', updOff = false, updLast = 0, updNew = false;
+  var SVER = '723', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -935,7 +935,7 @@
     var m = document.createElement('div'); m.id = 'mtNavM'; if (ex && ex.bl) m.className = 'bl';
     m.innerHTML = '<div class="pn" role="menu">' + (ex ? ex.items.map(function (x, i) { return '<a data-x="' + i + '">' + x[0] + '</a>'; }).join('') + '<hr>' : '') + (HELP[FACE] ? it('help', 'このアプリの使い方') : '') + (ssUrl() ? it('ss', '元のスプレッドシート') : '') + it('key', '合言葉') + '<hr><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';
     var close = function (then) { if (m.classList.contains('out')) return; m.classList.add('out'); setTimeout(function () { m.remove(); if (then) then(); }, 200); };
-    m.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { var k = a.dataset.k, x = a.dataset.x; close(function () { if (x != null) { try { ex.items[+x][1](); } catch (er) { } } else if (k === 'help') openHelp(); else if (k === 'ss') window.open(ssUrl(), '_blank', 'noopener'); else if (k === 'key') (leaving = true, location).href = ROOT + '?key'; else if (k === 'retro') { try { localStorage.setItem('mtRetro', RETRO ? '0' : '1'); } catch (x) { } leaving = true; location.reload(); } }); return; } if (!e.target.closest('.pn')) close(); });
+    m.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { var k = a.dataset.k, x = a.dataset.x; close(function () { if (x != null) { try { ex.items[+x][1](); } catch (er) { } } else if (k === 'help') openHelp(); else if (k === 'ss') window.open(ssUrl(), '_blank', 'noopener'); else if (k === 'key') (leaving = true, location).href = ROOT + '?key'; else if (k === 'retro') { try { RS.setItem('mtRetro', RETRO ? '0' : '1'); } catch (x) { } leaving = true; location.reload(); } }); return; } if (!e.target.closest('.pn')) close(); });
     document.body.appendChild(m);
   }
   function navMake() {
@@ -971,7 +971,7 @@
   function topMenu() {
     var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><a data-k="retro">' + RETRO_IC + (RETRO ? 'ふつうの見た目に戻す' : '昔のゲーム風にする') + '</a><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';   // 2026-12-12: 今の版の番号（本人の希望）
     var born = Date.now();
-    m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') (leaving = true, location).href = ROOT + '?key'; else if (k === 'retro') { try { localStorage.setItem('mtRetro', RETRO ? '0' : '1'); } catch (x) { } leaving = true; location.reload(); } });
+    m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') (leaving = true, location).href = ROOT + '?key'; else if (k === 'retro') { try { RS.setItem('mtRetro', RETRO ? '0' : '1'); } catch (x) { } leaving = true; location.reload(); } });
     document.body.appendChild(m);
   }
   function topMake() {
@@ -2071,7 +2071,7 @@
   //   上のタブの長押しメニューで切り替え（この端末に覚える）。1990年代のゲームの雰囲気：明るい黄緑の地、濃い色の窓に太いクリーム色の枠、ドットの字。
   //   色あいは本人の好きなゲームの雰囲気（黄緑・黄土・うすい紫）を参考に自前で決めた。ゲームの絵・字・窓の模様は写さない。
   //   画面ができるたびに、新しく出た物だけ色を置きかえる（描く前に済ませる）。戻すときは開き直す
-  var RETRO = false; try { RETRO = localStorage.getItem('mtRetro') === '1'; } catch (e) { }
+  var RETRO = false; try { RETRO = RS.getItem('mtRetro') === '1'; } catch (e) { }   // 全アプリで同じ（アプリごとの保存場所ではなく、共通の場所に覚える）
   var RETRO_IC = '<svg viewBox="0 0 8 8" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true" style="vertical-align:-3px;margin-right:8px;pointer-events:none"><path fill="#c8a020" d="M3 0h2v2h3v2h-1v1h1v3h-2v-1h-2v1h-2v-3h1v-1h-1v-2h3z"/><path fill="#2b2433" d="M2 3h1v1h-1zM5 3h1v1h-1z"/></svg>';
   function retroTheme() {
     if (!RETRO || window !== window.top) return;
@@ -2103,6 +2103,7 @@
           if (b && b[3] > 0.4) {
             var L = lum(b);
             if (isBlue(b)) { sty.setProperty('background-color', ACC, 'important'); sty.setProperty('color', WIN, 'important'); e.setAttribute('data-rk', '1'); }
+            else if (L > 0.955 && !inWin && (r.height > innerHeight * 0.55 || e === document.body || e.id === 'app')) sty.setProperty('background-color', 'transparent', 'important');
             else if (L > 0.955 && r.width > 40 && r.height > 24 && !inWin) { sty.setProperty('background-color', WIN, 'important'); sty.setProperty('border', '3px solid ' + LINE, 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }
             else if (L > 0.86 && L <= 0.955 && !inWin && r.width > 200) sty.setProperty('background-color', 'transparent', 'important');
             else if (L > 0.75 && inWin) sty.setProperty('background-color', 'rgba(243,236,216,.12)', 'important');
