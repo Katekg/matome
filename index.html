@@ -14,7 +14,7 @@ try { (function () { var L = localStorage, a = L.getItem('mt1:last');
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="生活改善帳">
 <link rel="manifest" href="manifest.json?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -51,7 +51,7 @@ input{width:100%;font-size:16px;padding:12px 14px;background:#f2f2f7;border-radi
 </div>
 <script>
 'use strict';
-var VER = '734';
+var VER = '735';
 var M = window.MATOME;
 function $(id) { return document.getElementById(id); }
 function last() { try { var a = M.last(); return MTAPPS.test(a) ? a : 'hibi'; } catch (e) { return 'hibi'; } }
