@@ -121,7 +121,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v718';
+  var CACHE = 'matome-v719';
   try {
     var rc = window.caches;
     if (rc) {
@@ -553,7 +553,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '718', updOff = false, updLast = 0, updNew = false;
+  var SVER = '719', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2042,10 +2042,6 @@
       U + '.ptile{background:#fff!important;color:#1c1c1e!important;box-shadow:none!important}',
       U + '.ptile .ptn{color:#1c1c1e!important;font-weight:700!important}',
       U + '.ptile .ptl,' + U + '.ptile .pts{color:#6e6e73!important;font-weight:400!important}',
-      // 2. 進み具合の棒：青をやめて落ち着いた灰色（足りない分の赤はそのまま）
-      U + '.cpbar i{background:#8e8e93!important}',
-      // 3. 一覧の印：字と同じ灰色
-      U + '.hrow i,' + U + '.hrow svg.mt-ic{color:#8e8e93!important}',
       // 4. 行ごとのボタン：「買った」だけ札、ほかは字だけ
       U + '.ibtns .sbtn.ghost2{background:none!important;box-shadow:none!important;border:0!important;color:#6e6e73!important;padding-left:4px!important;padding-right:4px!important}',
       // 5. 使い道：🛒は灰色の線の印、お知らせは白い地に灰色の字
@@ -2059,8 +2055,21 @@
     ].join('');
     var st = document.createElement('style'); st.id = 'mtUnslop'; st.textContent = css; (document.head || R).appendChild(st);
   }
+  // ---- 印と棒の色（2026-12-14 本人の決まり・全アプリ共通）: 一覧の行の印と、進み具合の棒は灰色。青は押せる所・選んだ所だけ、赤は超えた・足りない所だけ ----
+  function quietMarks() {
+    if (window !== window.top) return;
+    var U = 'html' + new Array(16).join(':not(#_q)') + ' ', G = '#8e8e93';
+    var css = [
+      U + '.hrow > i,' + U + '.hrow > svg.mt-ic{color:' + G + '!important}',                       // 作品鑑賞帳・消耗品帳のトップの一覧
+      U + '.lrows > button > i,' + U + '.lrows > button > svg{color:' + G + '!important}',        // ニュースとレーニングのトップの一覧
+      U + '.grp .ln > .mt-e{background-color:' + G + '!important;color:' + G + '!important}',      // 日々記録帳の行の印
+      U + '.cpbar i{background:' + G + '!important}'                                               // 消耗品帳の進み具合の棒（足りない分の赤はそのまま）
+    ].join('');
+    var st = document.createElement('style'); st.id = 'mtQuiet'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  }
   function start() {
     try { palJs(); } catch (e) { }
+    try { quietMarks(); } catch (e) { }
     try { unslopTry(); } catch (e) { }
     try { concentric(); } catch (e) { }
     earlyStyle(); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
