@@ -23,7 +23,7 @@ button,input,textarea,select{font:inherit;color:inherit;border:0;background:none
 button{cursor:pointer}
 .sq{border-radius:14px;corner-shape:squircle}
 @supports (corner-shape:squircle){.sq{border-radius:22px}}
-#app{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:4px;padding:6px 12px 0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+#app{position:fixed;top:var(--sat,env(safe-area-inset-top,0px));left:0;right:0;bottom:0;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:4px;padding:6px 12px 0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 /* 全体が少しもスクロールできないと、ホーム画面アプリで上にもやが出るので、2pxだけはみ出させる */
 #app::after{content:'';position:absolute;top:100%;left:0;width:1px;height:2px}
 #top{position:sticky;top:-6px;z-index:6;background:var(--bg);display:flex;flex-direction:column;gap:4px;padding-top:6px;margin-top:-6px;flex:0 0 auto}
@@ -227,7 +227,7 @@ html.v-col #col,html.v-trips #trips{display:flex}
 /* 地図（2026-12-13 本人）。全画面。下地は合言葉つきのサーバーから受け取る公式マップ、印は予定のメモの「地図：x,y」 */
 #mapv{position:fixed;inset:0;z-index:60;background:#e9eef3;display:flex;flex-direction:column}#mapv[hidden]{display:none}
 /* 2026-12-13（本人）：上の段と下の列は、ほかのアプリの上のタブ・下のボタンと同じ高さ（52px）と位置。下は画面の角に沿う丸み */
-.mvtop{flex:none;display:flex;align-items:flex-start;gap:6px;height:calc(env(safe-area-inset-top) + 64px);box-sizing:border-box;padding:env(safe-area-inset-top) 8px 0;background:#f2f2f7}
+.mvtop{flex:none;display:flex;align-items:flex-start;gap:6px;height:calc(var(--sat,env(safe-area-inset-top,0px)) + 64px);box-sizing:border-box;padding:var(--sat,env(safe-area-inset-top,0px)) 8px 0;background:#f2f2f7}
 .mvx{flex:none;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 4px 10px -3px rgba(0,0,0,.13);font-size:22px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
 .mvdays{flex:1;display:flex;gap:2px;height:52px;box-sizing:border-box;padding:4px;border-radius:999px;background:#fff;box-shadow:0 4px 10px -3px rgba(0,0,0,.13);min-width:0}
 .mvdays button{flex:1;height:44px;border-radius:999px;font-size:13.5px;font-weight:600;color:#3c3c43;white-space:nowrap}.mvdays button.on{background:#e9e9ee;color:#007aff}
@@ -244,7 +244,7 @@ html.v-col #col,html.v-trips #trips{display:flex}
 .mvpin.on{background:#ff3b30;z-index:3;transform:translate(-50%,-50%) scale(1.25)}
 .mvpin.past{background:#8e8e93}
 .mvlab{position:absolute;transform:translate(-50%,calc(-100% - 22px));background:#fff;color:#1c1c1e;font-size:12.5px;font-weight:700;line-height:1.35;padding:5px 9px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);white-space:nowrap;z-index:4;pointer-events:none}
-.mvzoom{position:absolute;right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));top:calc(env(safe-area-inset-top) + 76px);display:flex;flex-direction:column;gap:8px;z-index:5}
+.mvzoom{position:absolute;right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));top:calc(var(--sat,env(safe-area-inset-top,0px)) + 76px);display:flex;flex-direction:column;gap:8px;z-index:5}
 .mvzoom button{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2);font-size:24px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
 .mvzoom .mvnum{font-size:13px;font-weight:700}.mvzoom .mvnum.on{color:#007aff}
 #mapv.nonum .mvpin,#mapv.nonum .mvvia,#mapv.nonum .mvlab,#mapv.nonum .mvbox svg{display:none}

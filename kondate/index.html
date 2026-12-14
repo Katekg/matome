@@ -22,8 +22,8 @@ html, body { overflow-x: hidden; max-width: 100%; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
 main { padding: 12px 14px 96px; max-width: 40rem; margin: 0 auto; display: grid; gap: 12px; }
 /* 上の「帯」: 画面の一番上に、ページと同じ色の不透明な帯を固定する。iPhoneは、上に固定の帯があるとその色をそのまま出し、無いとグラデーションのもやをかける（作品鑑賞帳と同じ対策） */
-#topband { position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top, 0px) + 6px); background: var(--bg); z-index: 19; }
-main { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+#topband { position: fixed; top: 0; left: 0; right: 0; height: calc(var(--sat,env(safe-area-inset-top,0px)) + 6px); background: var(--bg); z-index: 19; }
+main { padding-top: calc(var(--sat,env(safe-area-inset-top,0px)) + 12px); }
 h2 { font-size: 1.05rem; margin: 4px 0; }
 h3 { font-size: .95rem; margin: 0 0 6px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
@@ -65,10 +65,10 @@ label { font-size: .8rem; font-weight: 700; color: var(--muted); display: grid; 
 #staleBn { position: fixed; bottom: calc(62px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 30; background: var(--ink); color: var(--surface); font-size: .72rem; border-radius: 999px; padding: 3px 12px; opacity: .85; white-space: nowrap; pointer-events: none; }
 #staleBn[hidden] { display: none; }
 /* テスト版の帯（?test） */
-#testBn { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; z-index: 25; display: flex; align-items: center; gap: 6px; padding: 5px 8px; white-space: nowrap; overflow: hidden; background: #f59e0b; color: #1f1300; font-size: .74rem; }
+#testBn { position: fixed; top: var(--sat,env(safe-area-inset-top,0px)); left: 0; right: 0; z-index: 25; display: flex; align-items: center; gap: 6px; padding: 5px 8px; white-space: nowrap; overflow: hidden; background: #f59e0b; color: #1f1300; font-size: .74rem; }
 #testBn span { opacity: .8; margin-right: auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #testBn button, #testBn a { flex: none; font: inherit; font-weight: 600; color: inherit; background: rgba(255,255,255,.55); border: 0; border-radius: 999px; padding: 3px 8px; text-decoration: none; }
-body.test main { padding-top: calc(env(safe-area-inset-top, 0px) + 44px); }
+body.test main { padding-top: calc(var(--sat,env(safe-area-inset-top,0px)) + 44px); }
 body.test #topband { background: #f59e0b; }
 /* 2026-12-12: 上のアプリ切り替えに重なるので、下のタブのすぐ上（計算中のお知らせの上）に出す */
 #wqPill { position: fixed; bottom: calc(102px + env(safe-area-inset-bottom)); right: 10px; z-index: 35; background: var(--ink); color: var(--surface); font-size: .72rem; border-radius: 999px; padding: 3px 10px; opacity: .88; pointer-events: none; }
@@ -308,7 +308,7 @@ ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
 .tilebtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .tile.drag { opacity: .25; }
-#dropZones { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 50; background: color-mix(in srgb, var(--surface) 94%, transparent); border-radius: var(--r); box-shadow: var(--shadow); padding: 10px; display: grid; gap: 8px; }
+#dropZones { position: fixed; left: 8px; right: 8px; top: calc(var(--sat,env(safe-area-inset-top,0px)) + 10px); z-index: 50; background: color-mix(in srgb, var(--surface) 94%, transparent); border-radius: var(--r); box-shadow: var(--shadow); padding: 10px; display: grid; gap: 8px; }
 #dropZones p { margin: 0; text-align: center; font-size: .8rem; font-weight: 700; color: var(--muted); }
 #dropZones .dzs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #dropZones .dz { border: 2px dashed var(--line); border-radius: var(--r-md); padding: 18px 6px; text-align: center; font-weight: 700; background: var(--bg); }
@@ -358,7 +358,7 @@ details.add summary { font-weight: 700; cursor: pointer; }
 .phbox img { display: block; width: 100%; max-height: 40vh; object-fit: cover; }
 .phv { position: fixed; inset: 0; z-index: 50; background: rgba(20, 18, 28, .92); display: grid; place-items: center; padding: 10px; }
 .phv[hidden] { display: none; }
-.phv:has(.bkpv) { place-items: stretch; grid-template-columns: minmax(0, 1fr); background: rgba(20, 18, 28, .97); padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); }
+.phv:has(.bkpv) { place-items: stretch; grid-template-columns: minmax(0, 1fr); background: rgba(20, 18, 28, .97); padding: calc(8px + var(--sat,env(safe-area-inset-top,0px))) 8px calc(8px + env(safe-area-inset-bottom)); }
 .bkpv { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; height: 100%; }
 .bkpt { display: flex; gap: 6px; overflow-x: auto; flex: none; }
 .bkpt .chip { white-space: nowrap; }
@@ -424,7 +424,7 @@ button.kcalrow { width: 100%; border: 0; background: none; font: inherit; color:
 .dpcell span { position: absolute; top: 6px; left: 8px; background: rgba(0,0,0,.55); border-radius: 999px; padding: 0 10px; font-size: .74rem; }
 .dpcell.none { color: #77737f; }
 .phv:has(.dp3) { place-items: stretch; }
-.cook { position: fixed; inset: 0; z-index: 35; background: var(--bg); display: grid; grid-template-rows: auto auto minmax(0, .95fr) minmax(0, 1.3fr) auto auto; gap: 4px; transition: background-color .25s; padding: calc(8px + env(safe-area-inset-top)) 14px calc(4px + env(safe-area-inset-bottom)); }
+.cook { position: fixed; inset: 0; z-index: 35; background: var(--bg); display: grid; grid-template-rows: auto auto minmax(0, .95fr) minmax(0, 1.3fr) auto auto; gap: 4px; transition: background-color .25s; padding: calc(8px + var(--sat,env(safe-area-inset-top,0px))) 14px calc(4px + env(safe-area-inset-bottom)); }
 .cook[hidden] { display: none; }
 .cook .chead:has(.crev) { flex-wrap: wrap; }
 .cook .crev { flex-basis: 100%; background: var(--fill); color: var(--fill-ink); font-size: .8rem; font-weight: 700; border-radius: 999px; padding: 3px 12px; margin: 6px 0 2px; justify-self: start; width: fit-content; }
@@ -928,7 +928,7 @@ dl.kv dd { margin: 0; font-weight: 600; }
 #toast.on.act { pointer-events: auto; }
 #toast button { flex: none; background: none; border: 0; color: #007aff; font: inherit; font-weight: 700; padding: 10px 2px; margin: -10px 0; min-height: 44px; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
-#updBar { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 9998; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--accent, #3c7a5a); color: #fff; font-size: .86rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#updBar { position: fixed; left: 8px; right: 8px; top: calc(8px + var(--sat,env(safe-area-inset-top,0px))); z-index: 9998; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--accent, #3c7a5a); color: #fff; font-size: .86rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 #updBar span { flex: 1; font-weight: 700; }
 #updBar button { border: 0; border-radius: 10px; padding: 6px 12px; font: inherit; font-weight: 700; background: #fff; color: var(--accent, #3c7a5a); }
 #updBar .updX { background: transparent; color: #fff; padding: 6px 8px; }
@@ -1006,7 +1006,7 @@ main.fill .daycard .mcards { justify-content: space-evenly; }
 /* 2026-12-01: 在庫タブの上のボタン（食費・ルール・確認・追加）が2行に折れないように */
 .h2row h2 { white-space: nowrap; }
 .h2row .btns .btn { white-space: nowrap; padding-left: 9px; padding-right: 9px; }
-.stkTop { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 18; background: var(--bg); margin: -12px -14px 0; padding: 8px 14px 8px; display: grid; gap: 8px; box-shadow: 0 6px 8px -8px rgba(0, 0, 0, .25); }
+.stkTop { position: sticky; top: var(--sat,env(safe-area-inset-top,0px)); z-index: 18; background: var(--bg); margin: -12px -14px 0; padding: 8px 14px 8px; display: grid; gap: 8px; box-shadow: 0 6px 8px -8px rgba(0, 0, 0, .25); }
 .stkTop .h2row { margin: 0; }
 /* 2026-12-13: 純正アプリのように、大きい題名が上に隠れたら、上の段のまん中に小さい題名を出す（本人の希望。ショートカットアプリの「すべてのショートカット」と同じ動き）。
    上にいるときは段に色も影もつけず、スクロールしたら半透明のすりガラスにする */
@@ -1154,7 +1154,7 @@ html:not(.pc) .sheet.ms .sheet-bg { background: rgba(30, 25, 45, .06); transitio
 html:not(.pc) .sheet.ms.msmin .sheet-bg { background: transparent; }
 html:not(.pc) .sheet.ms.msfull .sheet-bg { background: rgba(30, 25, 45, .35); }
 html:not(.pc) .sheet-body.ms { grid-auto-rows: max-content; position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); top: auto; height: 58vh; max-height: none; border-radius: 34px 34px 36px 36px; padding: 0 14px calc(78px + env(safe-area-inset-bottom, 0px)); background: #f2f2f7; box-shadow: 0 8px 30px rgba(0, 0, 0, .22); overflow: hidden; align-content: start; transition: left .32s cubic-bezier(.2, .9, .25, 1), right .32s cubic-bezier(.2, .9, .25, 1), bottom .32s cubic-bezier(.2, .9, .25, 1), height .32s cubic-bezier(.2, .9, .25, 1), border-radius .32s; }
-html:not(.pc) .sheet-body.ms.msfull { left: 0; right: 0; bottom: 0; border-radius: 34px 34px 44px 44px; height: calc(100% - env(safe-area-inset-top, 0px) - 10px); max-height: none; overflow: auto; }
+html:not(.pc) .sheet-body.ms.msfull { left: 0; right: 0; bottom: 0; border-radius: 34px 34px 44px 44px; height: calc(100% - var(--sat,env(safe-area-inset-top,0px)) - 10px); max-height: none; overflow: auto; }
 /* 2026-12-13: マップと同じく、いちばん小さい形（名前だけの浮いた帯）も作る。下に引くと 全画面→半分→小さい→閉じる */
 html:not(.pc) .sheet-body.ms.msmin { height: 72px; padding-bottom: 0; cursor: pointer; }
 html:not(.pc) .sheet-body.ms.msmin .mstb { display: none; }
@@ -1205,7 +1205,7 @@ html:not(.pc) #sheet #sheetBody.ms.msfull:not(#_a):not(#_b):not(#_c) { border-ra
 /* 2026-12-13: 月のカレンダー（iPhoneの「カレンダー」の月の画面の形） */
 .ovl.mcov { padding: 0; background: #fff; overflow: hidden; }
 .mcal { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; color: #1c1c1e; }
-.mcal .mcbar { display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 4px; }
+.mcal .mcbar { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--sat,env(safe-area-inset-top,0px)) + 8px) 16px 4px; }
 .mcal .calacts button { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; color: #1c1c1e; border-radius: 50%; cursor: pointer; }
 .mcal .calacts button svg { width: 22px; height: 22px; }
 .mcal .calacts button[aria-pressed="true"] { background: #007aff; color: #fff; }

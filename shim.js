@@ -6,6 +6,9 @@
    各アプリの画面のコードは、本番のものをそのまま使う。 */
 (function () {
   'use strict';
+  // 2026-12-14（本人の希望・iPhone 17の画面写真）: 画面の上に黒い島がある機種（iPhone 15・17）は、時計の所の下にiPhoneがかけるうすいかすみが、上のタブの段の上半分まで届く。
+  //   この2機種だけ、上の安全な場所（--sat）を34px深く見せて、タブの段と各アプリの中身をかすみより下に下げる。全アプリの CSS は env(safe-area-inset-top) の代わりに var(--sat) を使う
+  try { (function () { var w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height); var di = /iPhone/.test(navigator.userAgent) && (w + 'x' + h === '393x852' || w + 'x' + h === '402x874'); document.documentElement.style.setProperty('--sat', di ? 'calc(env(safe-area-inset-top,0px) + 34px)' : 'env(safe-area-inset-top,0px)'); })(); } catch (e) { }
   var cur = document.currentScript;
   var APP = (cur && cur.getAttribute('data-app')) || 'home';
   // data-face：見せ方だけ別のアプリにする印（例：消耗品帳は、データとサーバーは家計予算帳のまま、柱・切り替え・使い方では別のアプリとして出す）
@@ -121,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v729';
+  var CACHE = 'matome-v730';
   try {
     var rc = window.caches;
     if (rc) {
@@ -284,7 +287,7 @@
     'mt-busy i{flex:none;display:block;box-sizing:border-box;width:1em;height:1em;min-width:12px;min-height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:mtspin .8s linear infinite}' +
     'mt-busy[data-s=ok]{box-shadow:none}mt-busy[data-s=ng]{background:#b3261e!important;color:#fff!important;box-shadow:none}' +
     '@keyframes mtspin{to{transform:rotate(360deg)}}' +
-    '#mtPill{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:rgba(40,40,46,.92);color:#fff;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}' +
+    '#mtPill{position:fixed;left:50%;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 8px);transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:rgba(40,40,46,.92);color:#fff;font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}' +
     // 2026-12-09: 押した手ごたえ（全アプリ共通）。押している間だけ少し薄くする。2度押しでの拡大や、押してから動くまでの間をなくす（touch-action）。長押しの灰色の影は消す
     'button,a,summary,[role=button],[role=tab],label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
     '*{-webkit-tap-highlight-color:transparent!important}' +   // 2026-12-13（本人の指摘）: iPhone が押した所に描く四角い灰色（ボタンの丸い枠からはみ出す）を出さない。押した手ごたえは下の「薄くなる」で出す
@@ -315,7 +318,7 @@
     // 2026-12-09: 「最新の内容を読み込んでいます…」「最新に更新中…」の札は出さず、顔の印の右上で小さい輪を回す（パソコン版の左の列があるときは、今までの札のまま）
     'html:not(.mt-rail) #staleBadge,html:not(.mt-rail) #staleBn{display:none!important}' +
     '#mtHome.mt-ld::before{content:"";position:absolute;right:-4px;top:-4px;width:8px;height:8px;border-radius:50%;border:2px solid #2f7a5f;border-right-color:transparent;background:#fff;animation:mtspin .8s linear infinite}' +
-    '#mtHint{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99997;box-sizing:border-box;max-width:520px;margin:0 auto;padding:9px 14px;border-radius:14px;background:#b3261e;color:#fff;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.25);pointer-events:none}' +
+    '#mtHint{position:fixed;left:10px;right:10px;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 8px);z-index:99997;box-sizing:border-box;max-width:520px;margin:0 auto;padding:9px 14px;border-radius:14px;background:#b3261e;color:#fff;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.25);pointer-events:none}' +
     '#mtPill i{display:block;box-sizing:border-box;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:mtspin .8s linear infinite}';
   // アプリが自分で大きな「読み込み中」を出している間は、ボタンには重ねない
   var OWN = { kondate: '#busy:not([hidden])' };
@@ -553,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '729', updOff = false, updLast = 0, updNew = false;
+  var SVER = '730', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -655,15 +658,15 @@
     kakeibo: "<path d='M5.8 4.6H16a1.6 1.6 0 0 1 1.6 1.6V7H6a1 1 0 0 0 0 1.6h12.4A2.6 2.6 0 0 1 21 11.2v6.4a2.6 2.6 0 0 1-2.6 2.6H5.8A2.8 2.8 0 0 1 3 17.4V7.4A2.8 2.8 0 0 1 5.8 4.6z' fill='currentColor'/><path d='M21 12.2h-4.2a2.1 2.1 0 0 0 0 4.2H21' fill='var(--b)'/><circle cx='17.1' cy='14.3' r='.95' fill='currentColor'/>",
     hibi: "<rect x='3' y='4.5' width='18' height='16.5' rx='3.6' fill='currentColor'/><rect x='7' y='2.4' width='2.2' height='4.6' rx='1.1' fill='currentColor'/><rect x='14.8' y='2.4' width='2.2' height='4.6' rx='1.1' fill='currentColor'/><path d='M5.2 10h13.6' stroke='var(--b)' stroke-width='1.3'/><path d='M7 13.6h10M7 17.2h6' stroke='var(--b)' stroke-width='1.6' stroke-linecap='round'/>" };
   var topW = null;
-  var TQ = 'html:not(.pc) ', TN = ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)', TT = 'calc(env(safe-area-inset-top,0px) + 64px)';
+  var TQ = 'html:not(.pc) ', TN = ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)', TT = 'calc(var(--sat,env(safe-area-inset-top,0px)) + 64px)';
   var TSTK = function (l) { return l.split(',').map(function (s) { return 'html:not(.pc):not(.lifewide) ' + s + TN; }).join(',') + '{top:' + TT + '!important}'; };
   var THIDE = function (s) { return TQ + s + TN + '::before{display:none!important}'; }, TGHOST = function (s) { return TQ + s + TN + '::before{visibility:hidden!important}'; };
-  var TOPCSS = '#mtTop{display:none}html:not(.pc) #mtTop{display:block;position:fixed;left:0;right:0;top:0;z-index:21;height:' + TT + ';background:#f2f2f7;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 8px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+  var TOPCSS = '#mtTop{display:none}html:not(.pc) #mtTop{display:block;position:fixed;left:0;right:0;top:0;z-index:21;height:' + TT + ';background:#f2f2f7;box-sizing:border-box;padding:var(--sat,env(safe-area-inset-top,0px)) 8px 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     'html.qtyping #mtTop,html.lifewide #mtTop,html.sheetOpen #mtTop,html.land #mtTop{display:none!important}' +
     // 2026-12-12 点検（本人の希望）：上に出る知らせ（更新の知らせ・小さな知らせ・送り待ちの印・試しの帯・警告の印など）は、タブにかぶらないよう、タブの下に出す
-    TQ + '#updBar' + TN + ',' + TQ + '#mtPill' + TN + ',' + TQ + '#mtHint' + TN + ',' + TQ + '#testBn' + TN + ',' + TQ + '#wqPill' + TN + ',' + TQ + '#dropZones' + TN + ',' + (FACE === 'squat' ? '' : TQ + '.toast' + TN + ',') + '' + TQ + '.sysalert' + TN + ',' + TQ + '#staleBadge' + TN + '{top:calc(env(safe-area-inset-top,0px) + 58px)!important}' +
+    TQ + '#updBar' + TN + ',' + TQ + '#mtPill' + TN + ',' + TQ + '#mtHint' + TN + ',' + TQ + '#testBn' + TN + ',' + TQ + '#wqPill' + TN + ',' + TQ + '#dropZones' + TN + ',' + (FACE === 'squat' ? '' : TQ + '.toast' + TN + ',') + '' + TQ + '.sysalert' + TN + ',' + TQ + '#staleBadge' + TN + '{top:calc(var(--sat,env(safe-area-inset-top,0px)) + 58px)!important}' +
     // 各アプリの上の帯（#topband。もや対策）は、タブの上はしに少しかぶるので、時計の所の高さだけにする
-    TQ + '#topband' + TN + '{height:env(safe-area-inset-top,0px)!important}' +
+    TQ + '#topband' + TN + '{height:var(--sat,env(safe-area-inset-top,0px))!important}' +
     // 2026-12-13（本人のスクショ）：時計の所を透明にしたら、時計の所の帯がタブの上はしにかぶって、線のように見えた。帯はタブより下に置く
     TQ + '#topband' + TN + ',' + TQ + '#mtBand' + TN + '{z-index:20!important}' +
     'html:not(.pc):not(.qtyping):not(.lifewide):not(.sheetOpen):not(.land) #topband' + TN + ',html:not(.pc):not(.qtyping):not(.lifewide):not(.sheetOpen):not(.land) #mtBand' + TN + '{display:none!important}' +
@@ -671,10 +674,10 @@
     '#mtTop button' + TN + '{--b:#fff;position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:auto;height:46px;margin:0;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;color:#1c1c1e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
     '#mtTop button' + TN + '::after{content:"";position:absolute;inset:-6px 0}#mtTop button.cur' + TN + '{background:#e3e3e8;--b:#e3e3e8;color:#007aff}#mtTop button.tap' + TN + '{background:#e3e3e8;--b:#e3e3e8}' +
     '#mtTop svg{width:25px;height:25px;pointer-events:none}#mtTop.mt-ld button.cur svg{animation:mtpulse .8s ease-in-out infinite alternate}@keyframes mtpulse{to{opacity:.25}}' +
-    '#mtTopM .ver{margin:0;padding:10px 18px 12px;font-size:12px;color:#8e8e93;border-top:.5px solid #e5e5ea;text-align:center}#mtTopM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.35)}#mtTopM div{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 60px);transform:translateX(-50%);width:230px;background:#fff;border-radius:18px;overflow:hidden}#mtTopM a{display:block;padding:14px 18px;font-size:16px;color:#000;text-decoration:none;cursor:pointer}#mtTopM a + a{border-top:1px solid #e5e5ea}';
+    '#mtTopM .ver{margin:0;padding:10px 18px 12px;font-size:12px;color:#8e8e93;border-top:.5px solid #e5e5ea;text-align:center}#mtTopM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.35)}#mtTopM div{position:absolute;left:50%;top:calc(var(--sat,env(safe-area-inset-top,0px)) + 60px);transform:translateX(-50%);width:230px;background:#fff;border-radius:18px;overflow:hidden}#mtTopM a{display:block;padding:14px 18px;font-size:16px;color:#000;text-decoration:none;cursor:pointer}#mtTopM a + a{border-top:1px solid #e5e5ea}';
   var TOPROOM = {
     hibi: 'html:not(.pc):not(.qtyping) #app' + TN + '{top:' + TT + '!important}' + TQ + '#app>header h1' + TN + '{display:none!important}' + TQ + '#app>header' + TN + '{min-height:0!important;padding:2px 0!important}' +
-      TQ + '#bar' + TN + '{right:var(--qx)!important}html.qtyping:not(.pc) #bar' + TN + '{right:10px!important}' + TQ + '#map' + TN + '{height:calc(100dvh - env(safe-area-inset-top,0px) - var(--hh,20px) - var(--qb) - 130px)!important}',
+      TQ + '#bar' + TN + '{right:var(--qx)!important}html.qtyping:not(.pc) #bar' + TN + '{right:10px!important}' + TQ + '#map' + TN + '{height:calc(100dvh - var(--sat,env(safe-area-inset-top,0px)) - var(--hh,20px) - var(--qb) - 130px)!important}',
     sakuhin: 'html:not(.pc):not(.qtyping) #scr' + TN + '{top:' + TT + '!important}' + THIDE('#app.wrap') + TQ + '.qbar' + TN + '{right:var(--qx)!important}html.qtyping:not(.pc) .qbar' + TN + '{right:10px!important}',
     squat: THIDE('#scr'),
     sanpo: TQ + '#scr' + TN + '{top:' + TT + '!important}' + TQ + '#pl' + TN + '{right:12px!important}' + TQ + 'header' + TN + '{padding-top:2px!important}',
@@ -682,7 +685,7 @@
     kondate: TGHOST('main#app') + TSTK('.stkTop'),
     kakeibo: 'html:not(.pc)' + TN + '{padding-top:0!important}' + TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel'),
     shomo: 'html:not(.pc)' + TN + '{padding-top:0!important}' + TQ + '#app.wrap' + TN + '::before{margin-top:11px!important}' + TGHOST('#app.wrap') + TSTK('#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel,#view > .isearch').replace(/64px\)!important/, '120px)!important') + TQ + '#cdock' + TN + '{right:14px!important}' +
-      TQ + '#app.wrap' + TN + '{margin-top:calc(76px + env(safe-area-inset-top,0px))!important}' + TQ + '#view .bhead' + TN + ',' + TQ + '.apph1' + TN + '{display:none!important}'
+      TQ + '#app.wrap' + TN + '{margin-top:calc(76px + var(--sat,env(safe-area-inset-top,0px)))!important}' + TQ + '#view .bhead' + TN + ',' + TQ + '.apph1' + TN + '{display:none!important}'
   };
   // ---- 上の段（2026-12-13 本人の希望・ファイルアプリのような形。まず消耗品帳で試す）：左に「戻る・進む」、真ん中に今の画面の名前、右に「…」 ----
   //   戻る・進むは、このアプリの中で開いた画面を覚えておいて行き来する（トップに戻ってから、さっきの画面へ「進む」で戻れる）。
@@ -698,7 +701,7 @@
         if (k && k !== 'map') k.split(',').forEach(function (x) { if (x.indexOf('🔒') === 0) F.lock.push(x.slice(2)); else F.kinds.push(x); });
         F.n = 80; var a = document.getElementById('app'); if (a) a.scrollTop = 0; R(); },
       title: function (k) { return !k ? '日々記録帳' : k === 'map' ? '地図' : k.replace(/🔒/g, '').replace(/,/g, '・'); },
-      el: '#main', glyph: '#bar #fbtn,#bar #qbtn,#bar #add,#bar #qend,#bar #qx', room: '#app{top:@B}#map{height:calc(100dvh - env(safe-area-inset-top,0px) - var(--hh,20px) - var(--qb) - 186px)}' },
+      el: '#main', glyph: '#bar #fbtn,#bar #qbtn,#bar #add,#bar #qend,#bar #qx', room: '#app{top:@B}#map{height:calc(100dvh - var(--sat,env(safe-area-inset-top,0px)) - var(--hh,20px) - var(--qb) - 186px)}' },
     sanpo: { home: 'box', get: function () { var v = g('view'); return v == null ? null : v; },
       set: function (k) { var go = g('go'); if (document.documentElement.classList.contains('srch') && g('sClose')) g('sClose')(); if (go) go(k || 'box'); },
       title: function (k) { var T = g('TITLES'); return (T && T[k]) || 'ニュースとレーニング'; },
@@ -731,7 +734,7 @@
       items: function () { var h = g('howtoSheet'); return [['📖 家計簿のつけ方', function () { if (h) h(); }], ['🧴 消耗品帳', function () { (leaving = true, location).href = ROOT + 'shomo/'; }]]; },   // 2026-12-13: 右上のメニューの中身を「…」へ
       sel: '#view [data-act="cat"],#view [data-act="acct"],#view .cgrp [data-act="grp"]', key: function () { return null; }, el: '#view', dirOf: function () { return 1; },
       glyph: '.monthnav .navbtn,.monthnav .ssbtn,.alicon,.fab', hide: '.mnback',
-      room: '#app.wrap{margin-top:calc(76px + env(safe-area-inset-top,0px))}#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel{top:@B}' },
+      room: '#app.wrap{margin-top:calc(76px + var(--sat,env(safe-area-inset-top,0px)))}#subnav,.subtabs,.monthnav.stk,.txseg,.lifetop,.wigbar,.linkbar,.advsel{top:@B}' },
     kondate: { home: '', get: function () { var S = g('S'); if (!S) return null; if (S.tab === 'menu') return ''; if (S.tab === 'stock') return S.stockSub || 'hub'; return S.tab; },
       set: function (k) { var S = g('S'), D = g('draw'); if (!S || !D) return; S.stockSort = false;
         if (!k) S.tab = 'menu'; else if (k === 'hub') { S.tab = 'stock'; S.stockSub = ''; } else if (k === 'recipes' || k === 'tools') S.tab = k; else { S.tab = 'stock'; S.stockSub = k; }
@@ -810,9 +813,9 @@
     '#mtNav button' + TN + '{all:unset;display:grid;place-items:center;width:50px;height:52px;color:#1c1c1e;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
     // 押した瞬間に、押した矢印だけがすっと薄くなり、離すと戻る（2026-12-13 本人の希望・ファイルアプリの矢印のように）
     //   お手本の動画に合わせて：押すと 0.12 秒でなめらかに薄くなり、画面が変わったあと 0.25 秒で新しい色に戻る。ボタン全体が薄くなる共通の動き・四角い灰色は出さない
-    (NAVC && NAVC.room ? NAVC.room.replace(/@B/g, 'calc(env(safe-area-inset-top,0px) + 120px)').replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '') +
+    (NAVC && NAVC.room ? NAVC.room.replace(/@B/g, 'calc(var(--sat,env(safe-area-inset-top,0px)) + 120px)').replace(/(^|\})([^{}]+)\{/g, function (m, a, sl) { return a + sl.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{'; }).replace(/;/g, '!important;').replace(/([^;!])\}/g, '$1!important}') : '') +
     (NAVC && NAVC.hide ? NAVC.hide.split(',').map(function (x) { return NQ + x.trim() + TN; }).join(',') + '{display:none!important}' : '') +
-    (NAVC && FACE !== 'shomo' ? ['#updBar', '#mtPill', '#mtHint', '#testBn', '#wqPill', '#dropZones', '.sysalert', '#staleBadge'].map(function (x) { return NQ + x + TN + TN; }).join(',') + '{top:calc(env(safe-area-inset-top,0px) + 126px)!important}' : '') +
+    (NAVC && FACE !== 'shomo' ? ['#updBar', '#mtPill', '#mtHint', '#testBn', '#wqPill', '#dropZones', '.sysalert', '#staleBadge'].map(function (x) { return NQ + x + TN + TN; }).join(',') + '{top:calc(var(--sat,env(safe-area-inset-top,0px)) + 126px)!important}' : '') +
     'html:not(.mtNB) #mtNav{display:none!important}' + BTMCSS + SAME +
     '.mtWait>*{visibility:hidden!important}#mtNav button svg{transition:opacity .25s ease-out}#mtNav button.dn svg{opacity:.12;transition:opacity .12s ease-out}' +
     //   2026-12-13（本人の希望）: 下の虫眼鏡・＋・検索の×も、矢印と同じ「絵だけ薄くなる」手ごたえにする。全体が薄くなる共通の動きは重ねない
@@ -1266,7 +1269,7 @@
       else if (st.position) { st.position = ''; st.top = ''; st.left = ''; st.bottom = ''; st.right = ''; st.transform = ''; st.zIndex = ''; st.marginRight = '6px'; st.background = 'rgba(127,127,127,.14)'; st.boxShadow = ''; st.color = 'inherit'; }
     } else if (!btn.isConnected && Date.now() - t0 > 2500) {
       btn.dataset.float = '1';
-      btn.style.position = 'fixed'; btn.style.zIndex = '99990'; btn.style.left = '8px'; btn.style.top = 'calc(env(safe-area-inset-top, 0px) + 6px)';
+      btn.style.position = 'fixed'; btn.style.zIndex = '99990'; btn.style.left = '8px'; btn.style.top = 'calc(var(--sat,env(safe-area-inset-top,0px)) + 6px)';
       document.body.appendChild(btn);
     }
   }
@@ -1494,7 +1497,7 @@
   var HPABS = '';
   var HOMEPOS = {
     hibi: HP + 'html:not(.pc) #app>header{min-height:46px!important;box-sizing:border-box}', sanpo: HP + '',
-    kondate: HP + HPABS + 'html:not(.pc) main#app:not(:has(.stkTop)){padding-top:calc(env(safe-area-inset-top,0px) + 64px)!important}',
+    kondate: HP + HPABS + 'html:not(.pc) main#app:not(:has(.stkTop)){padding-top:calc(var(--sat,env(safe-area-inset-top,0px)) + 64px)!important}',
     sakuhin: HP + HPABS + '',
     shomo: HP + HPABS,
     squat: HP + '',
@@ -1720,7 +1723,7 @@
   function titleCss() {
     if (APP === 'home') return '';
     var name = ''; APPS.forEach(function (a) { if (a[0] === FACE) name = a[1]; }); if (!name) return '';
-    var SA = 'env(safe-area-inset-top,0px)', P = 'html:not(.pc) ';
+    var SA = 'var(--sat,env(safe-area-inset-top,0px))', P = 'html:not(.pc) ';
     var BOX = 'box-sizing:border-box;height:33px;font-size:19px;font-weight:700;line-height:29px;letter-spacing:.02em;padding:2px 10px;border-radius:8px;white-space:nowrap;';
     if (LOOK) BOX = 'box-sizing:border-box;height:33px;font-size:25px;font-weight:800;line-height:33px;letter-spacing:.01em;padding:0 2px;border-radius:0;white-space:nowrap;';
     var T = 'content:"' + name + '";display:block;width:fit-content;' + BOX + 'background:' + (LOOK ? 'transparent' : 'var(--surface)') + ';color:#1c1c1e;flex:none;justify-self:start;align-self:flex-start;';
@@ -2156,7 +2159,7 @@
     earlyStyle(); paintScopes(); window.addEventListener('load', paintScopes); setTimeout(paintScopes, 1500);   // 消耗品帳は data-app=kakeibo・data-face=shomo なので、FACE の分も足す
     // 上のもや対策（全アプリ共通の決まり）：iPhoneのホーム画面アプリは、いちばん上に「不透明で固定の帯」が無いと、ステータスバーの下にグラデーションのもやをかける。
     //   自分で帯を持っていないアプリには、ここで地と同じ黒の帯を足す（作品鑑賞帳・日々記録帳・献立買物帳・スクワットニュースは自分の #topband を持っている）
-    if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:' + (LOOK ? '#f2f2f7' : '#000') + ';z-index:40;pointer-events:none'; document.body.appendChild(bd); }
+    if (!document.getElementById('topband') && !document.getElementById('mtBand')) { var bd = document.createElement('div'); bd.id = 'mtBand'; bd.setAttribute('aria-hidden', 'true'); bd.style.cssText = 'position:fixed;top:0;left:0;right:0;height:var(--sat,env(safe-area-inset-top,0px));background:' + (LOOK ? '#f2f2f7' : '#000') + ';z-index:40;pointer-events:none'; document.body.appendChild(bd); }
     place(); markLoading(); emojiWatch(); sheetSwipe(); try { sheetLook(); } catch (e) { }
     lookA();
     // 2026-12-12: 画面が少し変わるたびに place()（位置を測る＝描き直しを待たせる）をその場で呼んでいて重かった。1こまに1回にまとめる

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><script src="../shim.js" data-app="sakuhin"></script><meta charset="utf-8"><title>作品鑑賞帳</title><link rel="manifest" href="../manifest.json?v=2"><link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3"><link rel="icon" href="../icon-192.png?v=3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="作品鑑賞帳"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f3f4fb"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<html lang="ja"><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><script src="../shim.js" data-app="sakuhin"></script><meta charset="utf-8"><title>作品鑑賞帳</title><link rel="manifest" href="../manifest.json?v=2"><link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3"><link rel="icon" href="../icon-192.png?v=3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="作品鑑賞帳"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f3f4fb"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:var(--sat,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:var(--sat,env(safe-area-inset-top,0px))}body{margin:0;padding:0;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 
 input, select, textarea { font-size: 16px !important; }
 /* 2026-12-13: トップの画面の上にアプリの名前（ニュースとレーニングと同じ大きさ。本人の希望） */
@@ -70,7 +70,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .msg { color: var(--alert); font-size: .88rem; margin: 0; }
 .ok { color: var(--accent); font-size: .85rem; font-weight: 700; }
 
-.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--lav); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 3px; gap: 2px; box-shadow: 0 0 0 6px var(--bg); }
+.tabs { position: sticky; top: var(--sat,env(safe-area-inset-top,0px)); z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--lav); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 3px; gap: 2px; box-shadow: 0 0 0 6px var(--bg); }
 .tabs button { border: 0; background: none; border-radius: var(--r-md); padding: 5px 2px; font-weight: 700; font-size: .82rem; line-height: 1.4; cursor: pointer; color: var(--muted); }
 .tabs button[aria-current="page"] { background: var(--fill); color: var(--fill-ink); }
 
@@ -345,7 +345,7 @@ html.pc .acts{bottom:-18px;padding-bottom:12px;margin-bottom:-10px}
 html.pc #updBar{max-width:640px}
 html.qtyping:not(.pc) .qbar { left: 10px; right: 10px; bottom: calc(var(--kb, 0px) + 8px); }
 html.qtyping:not(.pc) .qbar .gearb:not(#_):not(#_), html.qtyping:not(.pc) .qbar #fbtn:not(#_):not(#_), html.qtyping:not(.pc) #mtFanB:not(#_):not(#_) { display: none !important; }
-html.qtyping:not(.pc) #scr:not(#_) { top: max(calc(env(safe-area-inset-top, 0px) + 6px), var(--vt, 0px)); bottom: var(--kb, 0px); }
+html.qtyping:not(.pc) #scr:not(#_) { top: max(calc(var(--sat,env(safe-area-inset-top,0px)) + 6px), var(--vt, 0px)); bottom: var(--kb, 0px); }
 .qhead { margin: 18px 0 6px; font-size: 1.05rem; }
 .qhead .qcnt { margin-left: 6px; font-size: 13px; font-weight: 600; color: #8a8a8e; }   /* 2026-12-12: 一覧と並び順は3本線で選ぶので、見出しに今の状態だけ出す */
 .qhead .qsrt { float: right; margin-top: 3px; font-size: 12.5px; font-weight: 600; color: #8a8a8e; }
@@ -664,7 +664,7 @@ html, body { overflow-x: hidden; }
 /* 画面全体はスクロールさせず、ステータスバーの下に置いた枠（#scr）の中だけを動かす。iPhone（iOS 26）で、ステータスバーの下に潜り込む内容に、システムがぼかし（もや）をかけるのを避けるため */
 html, body { height: 100%; overflow: hidden; background: var(--bg); }
 :root { padding-top: 0 !important; padding-bottom: 0 !important; }
-#scr { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+#scr { position: fixed; top: var(--sat,env(safe-area-inset-top,0px)); left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
 /* 下のバーは、画面の一番下まで下げる（隙間なし）。下の安全領域（ホームバー）の分は、バーの中の余白にする */
 .tabs { left: 0; right: 0; bottom: 0; transform: none; width: 100%; max-width: none; border-radius: 22px 22px 0 0; border-width: 1px 0 0 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(50, 60, 140, .10); }
 .wrap { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
@@ -702,8 +702,8 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); }
 .tbadge.nw { background: var(--alert-fill); color: var(--alert); }
 .dbodyw { display: grid; gap: 8px; min-width: 0; padding: 8px 10px 10px; border-top: 1px dashed var(--line); }
 /* 上の「帯」: 画面の一番上（ステータスバーの高さ）に、ページと同じ色の帯を固定する。iPhoneは、上に不透明な固定の帯があるとその色をそのまま出し、無いとグラデーションのもやをかける */
-#topband { position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top, 0px) + 6px); background: var(--bg); z-index: 40; }
-#scr { top: calc(env(safe-area-inset-top, 0px) + 6px); }
+#topband { position: fixed; top: 0; left: 0; right: 0; height: calc(var(--sat,env(safe-area-inset-top,0px)) + 6px); background: var(--bg); z-index: 40; }
+#scr { top: calc(var(--sat,env(safe-area-inset-top,0px)) + 6px); }
 .svcpick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .svcb { font: inherit; font-size: .72rem; font-weight: 700; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer; }
 .svcb.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -722,7 +722,7 @@ window.updBusy = 0;
 </script>
 <script src="app.js"></script>
 <style>
-#updBar { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 9998; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--accent, #3a4db3); color: #fff; font-size: .86rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#updBar { position: fixed; left: 8px; right: 8px; top: calc(8px + var(--sat,env(safe-area-inset-top,0px))); z-index: 9998; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--accent, #3a4db3); color: #fff; font-size: .86rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 #updBar span { flex: 1; font-weight: 700; }
 #updBar button { border: 0; border-radius: 10px; padding: 6px 12px; font: inherit; font-weight: 700; background: #fff; color: var(--accent, #3a4db3); cursor: pointer; }
 #updBar .updX { background: transparent; color: #fff; padding: 6px 8px; }
