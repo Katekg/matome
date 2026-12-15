@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v756';
+  var CACHE = 'matome-v757';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '756', updOff = false, updLast = 0, updNew = false;
+  var SVER = '757', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2165,9 +2165,10 @@
       for (var i = 0; i < all.length; i++) { var e = all[i]; if (seen.has(e)) continue;
         try {
           var tg = e.tagName.toLowerCase(); if (tg === 'path' || tg === 'g' || tg === 'circle' || tg === 'rect' || tg === 'line' || tg === 'polyline' || tg === 'polygon') { seen.add(e); continue; }
-          var cs = getComputedStyle(e); if (cs.display === 'none') continue; seen.add(e);
+          var cs = getComputedStyle(e); if (cs.display === 'none') continue;
+          var sty = e.style, r = e.getBoundingClientRect(); if (r.width === 0 && r.height === 0) continue;   // 2026-12-15: 閉じている画面（設定など）の中は、開いてから調べる（閉じている間に「済み」にして、開いても白いままだった）
+          seen.add(e);
           var b = rgb(cs.backgroundColor), c = rgb(cs.color), inWin = !!(e.parentElement && e.parentElement.closest('[data-rw]'));
-          var sty = e.style, r = e.getBoundingClientRect();
           if (!inWin && /gradient/.test(cs.backgroundImage) && r.width > 40 && r.height > 24 && r.height < innerHeight * 0.55) { sty.setProperty('background-image', 'none', 'important'); b = [255, 255, 255, 1]; }   // 色の流れる札（旅のしおりの予定など）も窓に
           // 小さい窓（旅のしおりの予定など、たくさん並ぶ物）は枠を細くして、重たく見えないように（2026-12-14 AIっぽさの点検）
           if (b && b[3] > 0.4) {
@@ -2198,8 +2199,8 @@
       }
     };
     var again = function () { var all = document.body.querySelectorAll('*'); for (var i = 0; i < all.length; i++) { try { fixInk(all[i]); } catch (x) { } } };
-    try { new MutationObserver(function (ms) { pass(); for (var i = 0; i < ms.length; i++) if (ms[i].type === 'attributes') { var t = ms[i].target; try { fixInk(t); var d = t.querySelectorAll('*'); for (var j = 0; j < d.length && j < 200; j++) fixInk(d[j]); } catch (x) { } } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { }
-    document.addEventListener('click', function () { setTimeout(again, 30); setTimeout(again, 450); setTimeout(again, 1000); }, true);
+    try { new MutationObserver(function (ms) { pass(); for (var i = 0; i < ms.length; i++) if (ms[i].type === 'attributes') { var t = ms[i].target; try { fixInk(t); var d = t.querySelectorAll('*'); for (var j = 0; j < d.length && j < 200; j++) fixInk(d[j]); } catch (x) { } } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open', 'hidden'] }); } catch (e) { }
+    document.addEventListener('click', function () { setTimeout(pass, 30); setTimeout(pass, 450); setTimeout(again, 30); setTimeout(again, 450); setTimeout(again, 1000); }, true);
     window.addEventListener('load', function () { pass(); again(); }); pass();
   }
   function start() {
