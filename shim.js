@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v755';
+  var CACHE = 'matome-v756';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '755', updOff = false, updLast = 0, updNew = false;
+  var SVER = '756', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2156,7 +2156,7 @@
     // 2026-12-15（中の画面の点検）: 大きな白い地を透明にしてよいのは、中に白い札を並べるだけの「地」のときだけ。
     //   献立買物帳の買い物リストのように、行をじかにのせた白い板まで透明にして、赤い地の上に行がばらばらに出ていた
     var holdsCards = function (e) { var k = e.querySelectorAll(':scope > *, :scope > * > *'), c = 0;
-      for (var i = 0; i < k.length && i < 60; i++) { var x = k[i], b2 = rgb(getComputedStyle(x).backgroundColor); if (b2 && b2[3] > 0.4 && lum(b2) > 0.84 && x.offsetHeight > 24 && x.offsetWidth > 40) { if (++c >= 1) return true; } }
+      for (var i = 0; i < k.length && i < 60; i++) { var x = k[i], b2 = rgb(getComputedStyle(x).backgroundColor); if (b2 && b2[3] > 0.4 && lum(b2) > 0.84 && x.offsetHeight > 40 && x.offsetWidth > e.offsetWidth * 0.3 && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(x.tagName)) { if (++c >= 1) return true; } }
       return false; };
     var pass = function () { var t0 = performance.now(); try { pass0(); } finally { RT.ms += performance.now() - t0; RT.n++; } };
     var pass0 = function () {
