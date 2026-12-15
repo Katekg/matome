@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v764';
+  var CACHE = 'matome-v765';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '764', updOff = false, updLast = 0, updNew = false;
+  var SVER = '765', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2159,12 +2159,12 @@
     // 2026-12-15（中の画面の点検）: 大きな白い地を透明にしてよいのは、中に白い札を並べるだけの「地」のときだけ。
     //   献立買物帳の買い物リストのように、行をじかにのせた白い板まで透明にして、赤い地の上に行がばらばらに出ていた
     // 固定の板（下から出る画面・ポップアップ）の中にある物か。日々記録帳の絞りこみの見出しの板が透明になっていた（2026-12-15）
-    var underFixed = function (e) { for (var p = e.parentElement; p && p !== document.body; p = p.parentElement) { var ps = getComputedStyle(p).position; if (ps === 'fixed' || ps === 'sticky') return true; } return false; };
+    var underFixed = function (e) { for (var p = e.parentElement; p && p !== document.body; p = p.parentElement) { var ps = getComputedStyle(p).position; if ((ps === 'fixed' || ps === 'sticky') && p.getBoundingClientRect().height < innerHeight * 0.9) return true; } return false; };
     var holdsCards = function (e) { var k = e.querySelectorAll(':scope > *, :scope > * > *'), c = 0;
       for (var i = 0; i < k.length && i < 60; i++) { var x = k[i], b2 = rgb(getComputedStyle(x).backgroundColor); if (b2 && b2[3] > 0.4 && lum(b2) > 0.84 && x.offsetHeight > 40 && x.offsetWidth > e.offsetWidth * 0.3 && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(x.tagName)) { if (++c >= 1) return true; } }
       return false; };
-    // 同じ形のボタンが並んでいて、これだけ地の色がある（＝選んでいる）か
-    var isSel = function (e) { var p = e.parentElement; if (!p) return false; var n = 0; for (var k = p.firstElementChild; k; k = k.nextElementSibling) { if (k === e || k.tagName !== e.tagName) continue; n++; var kb = rgb(getComputedStyle(k).backgroundColor); if (kb && kb[3] > 0.4 && lum(kb) > 0.75 && !k.hasAttribute('data-rk')) return false; } return n >= 1; };
+    // 選んでいる印（aria-current や class の on など）があるか。地の色でくらべると、調べる順番で答えが変わった
+    var isSel = function (e) { if (/^(page|true|step|location)$/.test(e.getAttribute('aria-current') || '') || e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true') return true; return /(^|[\s-])(on|active|sel|selected|cur|current|is-on)($|\s)/.test(typeof e.className === 'string' ? e.className : ''); };
     // 選ぶ物が変わった（class が変わった）ら、前に置いた色を外して、もう一度調べる。家計予算帳でライフを選ぶと、白い地にうすい字のままだった（2026-12-15）
     var redo = function (t) { if (!seen.has(t)) return; var l = [t]; for (var k = t.firstElementChild; k; k = k.nextElementSibling) l.push(k); l.forEach(function (x) { seen.delete(x); ['background-color', 'color'].forEach(function (pr) { if (x.style.getPropertyPriority(pr) === 'important') x.style.removeProperty(pr); }); x.removeAttribute('data-rk'); }); };
     var pass = function () { var t0 = performance.now(); try { pass0(); } finally { RT.ms += performance.now() - t0; RT.n++; } };
@@ -2187,7 +2187,7 @@
             else if (isRed(b)) { sty.setProperty('background-color', RED, 'important'); sty.setProperty('color', WIN, 'important'); e.setAttribute('data-rk', '1'); }   // 赤い丸や札（今日の日付など）は、赤い地にまぎれるのでピンクに
             else if (L > 0.955 && !inWin && cs.position !== 'fixed' && cs.position !== 'sticky' && !e.closest('dialog,[role=dialog],.sheet,.sheet-wrap,#sheet,.modal,.ov') && !underFixed(e) && (r.height > innerHeight * 0.55 || e === document.body || e.id === 'app') && (e === document.body || e.id === 'app' || (!(e.tagName === 'TABLE' || e.querySelector('table')) && holdsCards(e)))) sty.setProperty('background-color', 'transparent', 'important');   // 2026-12-15（本人の指摘：地が透明になる）: 下から出る画面や固定の板まで透明にして、うしろが透けていた。ふつうの流れの大きな地だけ透明に
             else if ((L > 0.955 || (L > 0.84 && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) > 12)) && r.width > 40 && r.height > 24 && !inWin)  { sty.setProperty('background-color', WIN, 'important'); var sm = r.height < 120; sty.setProperty('border', (sm ? '2px' : '3px') + ' solid ' + LINE, 'important'); sty.setProperty('border-radius', sm ? '8px' : '10px', 'important'); sty.setProperty('outline', sm ? '0' : '2px solid ' + WIN, 'important'); sty.setProperty('outline-offset', '0', 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }
-            else if (L > 0.86 && L <= 0.955 && !inWin && r.width > 200 && (cs.position === 'fixed' || underFixed(e))) { sty.setProperty('background-color', WIN, 'important'); sty.setProperty('border', '3px solid ' + LINE, 'important'); sty.setProperty('border-radius', '10px', 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }   // ポップアップの灰色の地は、透明にせず窓に
+            else if (L > 0.86 && L <= 0.955 && !inWin && r.width > 200 && r.height > 120 && r.width < innerWidth * 0.9 && (cs.position === 'fixed' || underFixed(e))) { sty.setProperty('background-color', WIN, 'important'); sty.setProperty('border', '3px solid ' + LINE, 'important'); sty.setProperty('border-radius', '10px', 'important'); sty.setProperty('color', INK, 'important'); e.setAttribute('data-rw', '1'); }   // ポップアップの灰色の地は、透明にせず窓に
             else if (L > 0.86 && L <= 0.955 && !inWin && r.width > 200) sty.setProperty('background-color', 'transparent', 'important');
             else if (L > 0.75 && inWin && r.height < 64 && isSel(e)) { sty.setProperty('background-color', ACC, 'important'); sty.setProperty('color', WIN, 'important'); e.setAttribute('data-rk', '1'); }   // 並んだボタンのうち選んでいる1つ（家計予算帳のトップ・ライフなど）は黄色に
             else if (L > 0.75 && inWin && (cs.position === 'sticky' || cs.position === 'fixed')) sty.setProperty('background-color', WIN, 'important');   // 表の固定の列・行は、うしろが透けないように窓と同じ黒
