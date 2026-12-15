@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v770';
+  var CACHE = 'matome-v771';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '770', updOff = false, updLast = 0, updNew = false;
+  var SVER = '771', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2144,6 +2144,7 @@
     var INKV = rgb('rgb(248, 248, 248)'), WINV = rgb('rgb(16, 16, 16)');
     // 字と地の見やすさ：字・線の絵・印の色が地と近すぎたら（2026-12-14 本人の指摘：黒い地に黒い字）、地が暗ければクリーム色、明るければ濃い紫にする
     var fixInk = function (e) {
+      if (e.closest('#mtTop')) return;   // 上のアプリの並びは CSS で色を決めている
       var tg = e.tagName.toLowerCase(), isE = e.classList.contains('mt-e'), isS = tg === 'svg';
       var own = false; for (var k = e.firstChild; k; k = k.nextSibling) if (k.nodeType === 3 && k.nodeValue.trim()) { own = true; break; }
       if (!own && !isE && !isS && tg !== 'input' && tg !== 'textarea' && tg !== 'select') return;
