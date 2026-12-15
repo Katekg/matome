@@ -1811,7 +1811,7 @@
       'html:not(.pc) .mtShP > .mtShX' + TN + ':active{opacity:1!important;background:#fff!important}.mtShX svg{width:19px;height:19px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none;transition:opacity .25s}.mtShX.dn svg{opacity:.2;transition:opacity .12s}';
     if (CLS) {
       var L = CLS.split(','), IN = function (s) { return L.map(function (x) { return P + ' ' + s.replace(/@/g, x.trim()); }).join(','); };
-      css += IN('@') + '{display:none!important}' +
+      css += IN('@:not(.flok):not(#fok)') + '{display:none!important}' +   // フィルタの ✓（.flok／#fok）は閉じるボタンを兼ねていても隠さない
         // 「閉じる」と並んでいた物は、空いた分を分け合う。「閉じる」だけの段は消す
         IN(':is(div,footer,p,nav):has(> @):not(:has(> :not(button,a,@)))') + '{display:flex!important;gap:8px!important}' +
         IN(':is(div,footer,p,nav):has(> @):not(:has(> :not(button,a,@))) > :not(@)') + '{flex:1 1 0!important;min-width:0!important}' +
@@ -1833,6 +1833,8 @@
         p.classList.add('mtShP');
         var g0 = p.querySelector(':scope > .mtShG'); if (!g0) { g0 = document.createElement('i'); g0.className = 'mtShG'; g0.setAttribute('aria-hidden', 'true'); }
         if (p.firstElementChild !== g0) p.insertBefore(g0, p.firstChild);
+        // 2026-12-15（本人の希望・全アプリ共通）：フィルタの画面は、iPhoneのメールと同じく右上の ✓ だけ。左上の × は出さない（閉じるのは ✓・背景・下へスワイプ）
+        if (p.querySelector('#fok,.flok')) { var ox = p.querySelector(':scope > .mtShX'); if (ox) ox.remove(); return; }
         var x = g0.nextElementSibling; if (x && x.classList.contains('mtShX')) return;
         var b = p.querySelector(':scope > .mtShX'); if (b) { p.insertBefore(b, g0.nextSibling); return; }
         b = document.createElement('button'); b.type = 'button'; b.className = 'mtShX'; b.setAttribute('aria-label', '閉じる'); b.innerHTML = XSVG;
