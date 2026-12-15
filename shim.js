@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v780';
+  var CACHE = 'matome-v781';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '780', updOff = false, updLast = 0, updNew = false;
+  var SVER = '781', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -985,10 +985,11 @@
       e.preventDefault(); e.stopImmediatePropagation(); slide(NAVC.dirOf(el), function () { el.click(); });
     }, true);
   }
+  // 2026-12-15: iPhoneアプリ「ライフブック」（~/Projects/lifebook）の中で開いたときだけ、長押しの一覧の一番上に「写真の整理」を出す（アプリ側の写真の画面を開く）
   function topMenu() {
-    var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><a data-k="retro">' + RETRO_IC + (RETRO ? 'ふつうの見た目に戻す' : '昔のゲーム風にする') + '</a><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';   // 2026-12-12: 今の版の番号（本人の希望）
+    var m = document.createElement('div'); m.id = 'mtTopM'; m.innerHTML = '<div>' + (window.LIFEBOOK && window.LIFEBOOK.photos ? '<a data-k="photos">📷 写真の整理</a>' : '') + (HELP[FACE] ? '<a data-k="help">このアプリの使い方</a>' : '') + '<a data-k="key">合言葉</a><a data-k="retro">' + RETRO_IC + (RETRO ? 'ふつうの見た目に戻す' : '昔のゲーム風にする') + '</a><p class="ver">版 ' + SVER + '（全アプリ共通）</p></div>';   // 2026-12-12: 今の版の番号（本人の希望）
     var born = Date.now();
-    m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'help') openHelp(); else if (k === 'key') (leaving = true, location).href = ROOT + '?key'; else if (k === 'retro') { try { RS.setItem('mtRetro', RETRO ? '0' : '1'); } catch (x) { } leaving = true; location.reload(); } });
+    m.addEventListener('click', function (e) { if (Date.now() - born < 350) return; var k = e.target.dataset.k; m.remove(); if (k === 'photos') { try { window.LIFEBOOK.photos(); } catch (x) { } } else if (k === 'help') openHelp(); else if (k === 'key') (leaving = true, location).href = ROOT + '?key'; else if (k === 'retro') { try { RS.setItem('mtRetro', RETRO ? '0' : '1'); } catch (x) { } leaving = true; location.reload(); } });
     document.body.appendChild(m);
   }
   function topMake() {
