@@ -167,6 +167,15 @@ dialog h2{font-size:14px;margin-bottom:8px;display:flex;justify-content:space-be
 .phs .p{position:relative;width:72px;height:72px}
 .phs img{width:72px;height:72px;object-fit:cover;border-radius:12px;background:var(--line)}
 .phs .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px}
+.docs{display:flex;flex-direction:column;gap:8px}.docs .row{gap:8px}.docs .row label.btn{cursor:pointer}
+.doc{position:relative;display:flex}.doc .dn{flex:1;display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 36px 10px 10px;min-width:0}
+.doc .dn>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.doc small{display:block;color:var(--sub);font-size:11px}
+.doc .di{flex:none;width:34px;height:34px;border-radius:8px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.doc .x{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px}
+#doc{padding:0;max-height:100dvh;height:100dvh;max-width:100vw;width:100vw;border-radius:0;background:#e5e5ea}
+#doc .dh2{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--card);border-bottom:1px solid var(--line)}
+#doc .dh2 b{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#doc .pgs{padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px}#doc canvas{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);max-width:100%}
 .phs .addp{width:72px;height:72px;border:1px dashed var(--faint);border-radius:12px;color:var(--sub);font-size:12px;display:grid;place-items:center}
 #mini{height:170px;border:1px solid var(--line);border-radius:12px;margin-top:6px;z-index:0}
 .cands button{display:block;width:100%;text-align:left;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13px}
@@ -188,7 +197,7 @@ html.pc #topband{display:none}html.pc #app{top:0}
 html.pc header{padding:18px 0 10px}
 html.pc main{padding-bottom:40px}
 html.pc #map{height:calc(100dvh - var(--hh,46px) - 100px)}
-html.pc dialog:not(#big){inset:0;margin:auto;max-width:800px;max-height:88dvh;border-radius:24px;padding:18px 24px}
+html.pc dialog:not(#big):not(#doc){inset:0;margin:auto;max-width:800px;max-height:88dvh;border-radius:24px;padding:18px 24px}
 html.pc .acts{bottom:-18px;padding-bottom:12px;margin-bottom:-10px}
 html.pc #updBar{max-width:640px}
 </style>
@@ -210,6 +219,7 @@ html.pc #updBar{max-width:640px}
 <dialog id="fl"></dialog>
 <dialog id="keydlg"><h2>合言葉を入れてください</h2><p class="note" style="margin-bottom:8px">最初の1回だけです。スプレッドシート「日々記録帳 - データベース」の「設定」タブにあります。</p><form class="row" id="keyform"><div class="f" style="flex:1;margin:0"><input type="text" id="keyin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx"></div><button class="btn">開く</button></form></dialog>
 <dialog id="big"><img alt=""></dialog>
+<dialog id="doc"></dialog>
 <div id="toast" hidden></div>
 <script>
 'use strict';
@@ -253,7 +263,11 @@ function addDays(s, n) { var d = dOf(s); d.setDate(d.getDate() + n); return ymd(
 function diff(a, b) { return Math.round((dOf(a) - dOf(b)) / 864e5); }
 function md(s) { var d = dOf(s); return (d.getMonth() + 1) + '/' + d.getDate(); }
 function stars(n) { n = +n || 0; return n ? '★'.repeat(n) : ''; }
-function photosOf(r) { try { return r.photos ? JSON.parse(r.photos) : []; } catch (e) { return []; } }
+function allPh(r) { try { return r.photos ? JSON.parse(r.photos) : []; } catch (e) { return []; } }
+// 2026-12-15：説明書（PDF＝{d,n,s}、ページのアドレス＝{u,n}）も photos の中に一緒に入れる（列を増やさない）。写真は t がある物
+function photosOf(r) { return allPh(r).filter(function (p) { return p.t; }); }
+function docsOf(r) { return allPh(r).filter(function (p) { return !p.t; }); }
+function setPh(ps, ds) { var a = ps.concat(ds); E.photos = a.length ? JSON.stringify(a) : ''; }
 // 小さい知らせ。btn と fn を渡すと「元に戻す」などのボタンが付き、少し長く出る。end は、消えるまで押されなかったときに呼ぶ
 function toastFlush() { var f = toast.end; toast.end = null; if (f) f(); }
 function toast(m, btn, fn, end) { toastFlush(); var t = $('toast'); t.textContent = m; toast.end = end || null;
@@ -450,6 +464,8 @@ function drawEd() {
   }
   h += '<div class="f"><label>' + (dia ? '長く書きたいとき' : 'くわしく') + '</label><textarea id="e_body">' + esc(E.body) + '</textarea></div>';
   h += '<div class="f"><label>写真</label><div class="phs">' + ps.map(function (p, i) { return '<div class="p"><img data-ph="' + p.t + '" data-big="' + p.f + '" alt=""><button class="x" data-rm="' + i + '">×</button></div>'; }).join('') + '<label class="addp" id="addp">＋ 写真<input type="file" id="e_file" accept="image/*" multiple hidden></label></div></div>';
+  if (!dia) h += '<div class="f"><label>説明書（PDF・ページのアドレス）</label><div class="docs">' + docsOf(E).map(function (x, i) { return '<div class="doc"><button class="dn" data-dopen="' + i + '"><span class="di">' + (x.u ? '🔗' : 'PDF') + '</span><span>' + esc(x.n) + (x.s ? '<small>' + (x.s < 1048576 ? Math.max(1, Math.round(x.s / 1024)) + 'KB' : (x.s / 1048576).toFixed(1) + 'MB') + '</small>' : x.u ? '<small>' + esc(x.u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + '</small>' : '') + '</span></button><button class="x" data-drm="' + i + '" aria-label="外す">×</button></div>'; }).join('') +
+    '<div class="row"><label class="btn ghost">＋ PDF<input type="file" id="e_pdf" accept="application/pdf,.pdf" multiple hidden></label><button class="btn ghost" data-a="durl">＋ アドレス</button></div></div></div>';
   if (!dia) {
     h += '<div class="f"><label>場所</label><input type="text" id="e_place" value="' + esc(E.place) + '" placeholder="店名や住所" autocomplete="off"><div class="row" style="margin-top:6px"><button class="btn ghost" data-a="here">現在地</button><button class="btn ghost" data-a="find">探す</button>' + (E.lat ? '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + E.lat + ',' + E.lng + '" style="font-size:12px">Googleマップで開く</a><button class="btn ghost" data-a="nopin">ピンを消す</button>' : '') + '</div><div class="cands" id="cands"></div>' + (E.lat ? '<div id="mini"></div><p class="note">地図を押すと、ピンの位置を直せます。</p>' : '') + '</div>';
   }
@@ -480,7 +496,13 @@ $('ed').addEventListener('click', function (ev) {
   else if (d.a === 'kadd') { KOPEN = !KOPEN; drawEd(); }
   else if (d.star) { E.rating = String(E.rating) === d.star ? '' : d.star; drawEd(); }
   else if (d.tag) { var cur = (E.tags || '').split(/[、,]/).map(function (x) { return x.trim(); }).filter(Boolean), i = cur.indexOf(d.tag); if (i >= 0) cur.splice(i, 1); else cur.push(d.tag); E.tags = cur.join('、'); drawEd(); }
-  else if (d.rm) { var ps = photosOf(E); ps.splice(+d.rm, 1); E.photos = ps.length ? JSON.stringify(ps) : ''; drawEd(); }
+  else if (d.rm) { var ps = photosOf(E); ps.splice(+d.rm, 1); setPh(ps, docsOf(E)); drawEd(); }
+  else if (d.drm) { var ds = docsOf(E); if (!confirm('「' + ds[+d.drm].n + '」を外しますか？')) return; ds.splice(+d.drm, 1); setPh(photosOf(E), ds); drawEd(); }
+  else if (d.dopen) { var dd = docsOf(E)[+d.dopen]; if (dd.u) window.open(dd.u, '_blank', 'noopener'); else openDoc(dd); }
+  else if (d.a === 'durl') {
+    var u = (prompt('説明書のページのアドレス（https://…）を貼ってください') || '').trim(); if (!u) return;
+    if (!/^https?:\/\//.test(u)) return toast('https:// で始まるアドレスを貼ってください');
+    var nm = (prompt('名前（例：取扱説明書）', '取扱説明書') || '取扱説明書').trim(), ds2 = docsOf(E); ds2.push({ u: u, n: nm }); setPh(photosOf(E), ds2); drawEd(); }
   else if (d.a === 'close') $('ed').close();
   // 2026-12-13（そろえる）：2回押させずにすぐ消し、「元に戻す」を出す。押されなかったら、サーバーにも消したことを送る
   else if (d.a === 'del') { var id = E.id, keep = S.list.slice(); $('ed').close(); S.list = S.list.filter(function (x) { return x.id !== id; }); render();
@@ -515,11 +537,59 @@ $('ed').addEventListener('change', function (ev) {
   readEd(); toast('写真を送っています…');
   files.reduce(function (p, f) {
     return p.then(function () { return Promise.all([shrink(f, 1280, 0.8), shrink(f, 240, 0.7)]); }).then(function (a) {
-      return api('addPhoto', a).then(function (o) { mem[o.t] = 'data:image/jpeg;base64,' + a[1]; mem[o.f] = 'data:image/jpeg;base64,' + a[0]; var ps = photosOf(E); ps.push(o); E.photos = JSON.stringify(ps); });
+      return api('addPhoto', a).then(function (o) { mem[o.t] = 'data:image/jpeg;base64,' + a[1]; mem[o.f] = 'data:image/jpeg;base64,' + a[0]; var ps = photosOf(E); ps.push(o); setPh(ps, docsOf(E)); });
     });
   }, Promise.resolve()).then(function () { readEd(); drawEd(); toast('写真を付けました（保存を押すと記録に残ります）'); }).catch(function () { drawEd(); toast('写真を送れませんでした'); });
 });
 $('big').onclick = function () { $('big').close(); };
+// 説明書のPDF：そのまま（小さくしない）ドライブの自分だけのフォルダに送る。25MBまで
+$('ed').addEventListener('change', function (ev) {
+  if (ev.target.id !== 'e_pdf') return;
+  var files = [].slice.call(ev.target.files || []); if (!files.length) return;
+  var big = files.filter(function (f) { return f.size > 25 * 1048576; }); if (big.length) return toast('25MBより大きいPDFは付けられません（ページのアドレスを残してください）');
+  readEd(); toast('PDFを送っています…');
+  files.reduce(function (p, f) {
+    return p.then(function () { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(',')[1]); }; fr.onerror = rej; fr.readAsDataURL(f); }); }).then(function (b64) {
+      return api('addFile', [b64, f.name]).then(function (o) { mem['d:' + o.d] = b64; var ds = docsOf(E); ds.push(o); setPh(photosOf(E), ds); });
+    });
+  }, Promise.resolve()).then(function () { readEd(); drawEd(); toast('説明書を付けました（保存を押すと記録に残ります）'); }).catch(function () { drawEd(); toast('PDFを送れませんでした'); });
+});
+// 説明書を見る：アプリの中で1ページずつ絵にして出す（pdf.js）。「共有」で「ファイル」やブックへ渡せる
+function docGet(id) {
+  var k = 'd:' + id; if (mem[k]) return Promise.resolve(mem[k]);
+  return new Promise(function (res) { if (!idb) return res(null); var rq = idb.transaction('ph').objectStore('ph').get(k); rq.onsuccess = function () { res(rq.result || null); }; rq.onerror = function () { res(null); }; })
+    .then(function (v) { if (v) return (mem[k] = v); return api('photo', [id]).then(function (b) { mem[k] = b; try { idb && idb.transaction('ph', 'readwrite').objectStore('ph').put(b, k); } catch (e) {} return b; }); });
+}
+var pdfLib = null;
+function loadPdf() {
+  if (pdfLib) return pdfLib;
+  return (pdfLib = new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'; sc.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; res(window.pdfjsLib); }; sc.onerror = function () { pdfLib = null; rej(); }; document.head.appendChild(sc); }));
+}
+function b64bytes(b) { var s = atob(b), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+function openDoc(x) {
+  var dl = $('doc'), cur = { x: x };
+  dl.innerHTML = '<div class="dh2"><button class="btn ghost" data-dx="1">閉じる</button><b>' + esc(x.n) + '</b><button class="btn ghost" data-dsh="1">共有</button></div><div class="pgs" id="pgs"><p class="note">読み込んでいます…</p></div>';
+  dl.showModal(); dl._cur = cur;
+  docGet(x.d).then(function (b) { cur.b = b; return loadPdf().then(function (lib) { return lib.getDocument({ data: b64bytes(b) }).promise; }); }).then(function (pdf) {
+    if (!dl.open || dl._cur !== cur) return;
+    var box = $('pgs'); box.innerHTML = ''; var w = Math.min(box.clientWidth || 360, 900), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var step = function (n) {
+      if (n > pdf.numPages || !dl.open || dl._cur !== cur) return;
+      return pdf.getPage(n).then(function (pg) { var v0 = pg.getViewport({ scale: 1 }), sc = w / v0.width, v = pg.getViewport({ scale: sc * dpr }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.style.width = w + 'px'; box.appendChild(c); return pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; }).then(function () { return step(n + 1); });
+    };
+    return step(1);
+  }).catch(function () { if (dl.open && dl._cur === cur) $('pgs').innerHTML = '<p class="note">開けませんでした。電波のよい所でもう一度開くか、「共有」から別のアプリで開いてください。</p>'; });
+}
+$('doc').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'), dl = $('doc'), cur = dl._cur; if (!b) return;
+  if (b.dataset.dx) return dl.close();
+  if (b.dataset.dsh) {
+    var go = function (bb) { var f = new File([b64bytes(bb)], cur.x.n + '.pdf', { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: cur.x.n }).catch(function () {});
+      var u = URL.createObjectURL(f); window.open(u, '_blank'); };
+    if (cur.b) go(cur.b); else docGet(cur.x.d).then(go).catch(function () { toast('まだ読み込めていません'); });
+  }
+});
 
 // ---- 押したとき ----
 $('main').addEventListener('click', function (ev) {
