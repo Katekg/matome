@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v769';
+  var CACHE = 'matome-v770';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '769', updOff = false, updLast = 0, updNew = false;
+  var SVER = '770', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2128,6 +2128,7 @@
       'html.retro *{box-shadow:none!important;text-shadow:none!important}' +
       'html.retro #topband{background:' + PAGE + '!important}' +
       'html.retro [data-rp=b]::before,html.retro [data-rp=a]::after{background:' + WIN + '!important;border:2px solid ' + LINE + '!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-sizing:border-box}' +
+      'html.retro #mtTop nav,html.retro #mtTop nav::before{background:' + WIN + '!important;border:2px solid ' + LINE + '!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.retro #mtTop nav::before{inset:-2px!important}html.retro #mtTop nav button{color:' + INK + '!important}html.retro #mtTop nav button::before{border:0!important}html.retro #mtTop nav button.cur::before{background:' + ACC + '!important}html.retro #mtTop nav button.cur{color:' + WIN + '!important}' +   // スマホの形の上のアプリの並び（白い板だった）も窓に。今いるアプリは黄色
       'html.retro img{image-rendering:pixelated}html.retro svg{shape-rendering:crispEdges}';
     document.head.appendChild(st);
     // 2026-12-15（点検）: スクワットニュースの一覧は部品が約1万個あり、1つずつ色を調べると数秒かかった。一覧の行の中は、決まった色を書いた CSS でぬり、調べない
@@ -2174,6 +2175,7 @@
       for (var i = 0; i < all.length; i++) { var e = all[i]; if (seen.has(e)) continue;
         try {
           var tg = e.tagName.toLowerCase(); if (tg === 'path' || tg === 'g' || tg === 'circle' || tg === 'rect' || tg === 'line' || tg === 'polyline' || tg === 'polygon') { seen.add(e); continue; }
+          if (e.closest('#mtTop')) { seen.add(e); continue; }
           var cs = getComputedStyle(e); if (cs.display === 'none') continue;
           var sty = e.style, r = e.getBoundingClientRect(); if (r.width === 0 && r.height === 0) continue;   // 2026-12-15: 閉じている画面（設定など）の中は、開いてから調べる（閉じている間に「済み」にして、開いても白いままだった）
           seen.add(e);
