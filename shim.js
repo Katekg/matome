@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v752';
+  var CACHE = 'matome-v753';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '752', updOff = false, updLast = 0, updNew = false;
+  var SVER = '753', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2186,7 +2186,7 @@
           if (/rgba?\((0|10), (122|132), 255/.test(cs.boxShadow)) sty.setProperty('box-shadow', cs.boxShadow.replace(/rgba?\((0|10), (122|132), 255(, [\d.]+)?\)/g, ACC), 'important');   // 選んでいる所の青い輪（影で描いた枠）も黄色に
           if (parseFloat(cs.outlineWidth) > 0 && cs.outlineStyle !== 'none' && isBlue(rgb(cs.outlineColor))) sty.setProperty('outline-color', ACC, 'important');
           else if (inWin && parseFloat(cs.borderTopWidth) > 0 && !e.hasAttribute('data-rw')) sty.setProperty('border-color', 'rgba(248,248,248,.35)', 'important');
-          if (!inWin && !e.hasAttribute('data-rp')) { for (var pi = 0; pi < 2; pi++) { var pcs = getComputedStyle(e, pi ? '::after' : '::before'), pb = rgb(pcs.backgroundColor); if (pcs.content !== 'none' && pb && pb[3] > 0.4 && lum(pb) > 0.84 && r.width > 40 && r.height > 24) { e.setAttribute('data-rp', pi ? 'a' : 'b'); break; } } }   // 地を ::before などで描いた白い板（下のタブなど）も窓に
+          if (!inWin && !e.hasAttribute('data-rp') && !e.closest('#mtTop,#mtNav,#mtTopM,#mtNavM')) { for (var pi = 0; pi < 2; pi++) { var pcs = getComputedStyle(e, pi ? '::after' : '::before'), pb = rgb(pcs.backgroundColor); if (pcs.content !== 'none' && pb && pb[3] > 0.4 && lum(pb) > 0.84 && r.width > 40 && r.height > 24) { e.setAttribute('data-rp', pi ? 'a' : 'b'); break; } } }   // 地を ::before などで描いた白い板（下のタブなど）も窓に
           fixInk(e);
         } catch (x) { }
       }
