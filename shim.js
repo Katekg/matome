@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v774';
+  var CACHE = 'matome-v775';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '774', updOff = false, updLast = 0, updNew = false;
+  var SVER = '775', updOff = false, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2215,7 +2215,11 @@
     };
     var again = function () { var all = document.body.querySelectorAll(RSEL); for (var i = 0; i < all.length; i++) { try { fixInk(all[i]); } catch (x) { } } };
     try { new MutationObserver(function (ms) { var need = false; for (var i0 = 0; i0 < ms.length; i0++) { var m0 = ms[i0]; if (m0.type !== 'attributes') { need = true; continue; } var tt = m0.target; if (m0.attributeName === 'style') { if (seen.has(tt) && !tt.getAttribute('style')) { seen.delete(tt); tt.removeAttribute('data-rw'); tt.removeAttribute('data-rk'); need = true; } } else { need = true; if (m0.attributeName !== 'open' && m0.attributeName !== 'hidden') { try { redo(tt); } catch (x) { } } } } if (!need) return; pass(); for (var i = 0; i < ms.length; i++) if (ms[i].type === 'attributes' && ms[i].attributeName !== 'style') { var t = ms[i].target; try { fixInk(t); var d = t.querySelectorAll('*'); for (var j = 0; j < d.length && j < 200; j++) fixInk(d[j]); } catch (x) { } } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open', 'hidden', 'aria-current', 'aria-selected', 'aria-pressed', 'aria-checked', 'style'] }); } catch (e) { }
-    document.addEventListener('click', function () { setTimeout(pass, 30); setTimeout(pass, 450); setTimeout(again, 30); setTimeout(again, 450); setTimeout(again, 1000); }, true);
+    // 固定の板（下の切りかえなど）は、最初に調べたときはまだ地の色がなく、あとで html の class で色が付くことがある。そのときは調べ直す（献立買物帳の下の切りかえが白いままだった 2026-12-15）
+    var refix = function () { var k = document.body.querySelectorAll(':scope > *, :scope > * > *'); for (var i = 0; i < k.length; i++) { var x = k[i]; if (!seen.has(x) || x.style.getPropertyValue('background-color')) continue; var p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') { seen.delete(x); for (var y = x.firstElementChild; y; y = y.nextElementSibling) seen.delete(y); } } pass(); };
+    try { new MutationObserver(function () { refix(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+    setTimeout(refix, 1200);
+    document.addEventListener('click', function () { setTimeout(refix, 500); setTimeout(pass, 30); setTimeout(pass, 450); setTimeout(again, 30); setTimeout(again, 450); setTimeout(again, 1000); }, true);
     window.addEventListener('load', function () { pass(); again(); }); pass();
   }
   function start() {
