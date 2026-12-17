@@ -118,7 +118,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v792';
+  var CACHE = 'matome-v793';
   try {
     var rc = window.caches;
     if (rc) {
@@ -550,7 +550,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '792', updOff = 0, updLast = 0, updNew = false;
+  var SVER = '793', updOff = 0, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -827,7 +827,7 @@
     (NAVC && NAVC.sel ? NAVC.sel.split(',').map(function (x) { return x + TN + TN + ':active'; }).join(',') + '{opacity:1!important;background:inherit}' : '') +
     '#mtNav button' + TN + ':active{opacity:1!important}#mtNav button' + TN + '{background:none!important;-webkit-tap-highlight-color:transparent!important}#mtNav .nb{overflow:hidden}#mtNav .nb button' + TN + '{border-radius:999px}' +
     '#mtNav button:disabled' + TN + '{color:#c7c7cc;cursor:default}#mtNav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}' +
-    '#mtNav h2' + TN + '{margin:0;font-size:min(17px,4.2vw);font-weight:600;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}' +
+    '#mtNav h2' + TN + '{margin:0;font-size:min(17px,4.2vw);font-weight:600;color:#000;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.04em}' +
     '#mtNav .more' + TN + '{justify-self:end;width:52px;height:52px;border-radius:999px;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12)}#mtNav .more svg{fill:currentColor;stroke:none}' +
     '#mtNavM{position:fixed;inset:0;z-index:99999}#mtNavM .pn{position:absolute;right:8px;top:calc(' + TT + ' + 4px);min-width:250px;max-width:calc(100vw - 24px);background:#fff;border-radius:22px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:6px 0;transform-origin:calc(100% - 20px) 20px;' +
     'animation:mtNavIn .32s cubic-bezier(.2,.9,.25,1.12) both}#mtNavM.out .pn{animation:mtNavOut .2s ease-in both}' +
