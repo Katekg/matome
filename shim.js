@@ -124,7 +124,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v784';
+  var CACHE = 'matome-v785';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +556,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '784', updOff = false, updLast = 0, updNew = false;
+  var SVER = '785', updOff = 0, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -571,12 +571,12 @@
     } catch (e) { return false; }
   }
   function showUpd() {
-    if (updOff || !document.body || document.getElementById('mtUpd')) return;
+    if (updOff > Date.now() || !document.body || document.getElementById('mtUpd')) return;
     if (autoOk()) { try { window.sessionStorage.setItem('mtAutoUpd', String(Date.now())); } catch (e) { } doUpd(); return; }
     var bar = document.createElement('div'); bar.id = 'mtUpd'; bar.setAttribute('role', 'status');
     bar.innerHTML = '<span>新しい版があります</span><button type="button">更新する</button><button type="button" class="updX" aria-label="閉じる">×</button>';
     bar.firstChild.nextSibling.onclick = doUpd;
-    bar.lastChild.onclick = function () { updOff = true; bar.remove(); };
+    bar.lastChild.onclick = function () { updOff = Date.now() + 30 * 60000; bar.remove(); };   // 2026-12-17：×で消しても、30分たったらまた出す（ずっと古いままにしない）
     document.body.appendChild(bar);
   }
   function doUpd() {
@@ -590,7 +590,7 @@
     if (updNew || document.hidden || Date.now() - updLast < 60000) return; updLast = Date.now();
     rf(ROOT + 'version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) { v = v.trim(); if (v && v.length < 12 && v !== SVER) { updNew = true; showUpd(); } }, function () { });
   }
-  document.addEventListener('visibilitychange', checkUpd); window.addEventListener('focus', checkUpd);
+  document.addEventListener('visibilitychange', checkUpd); window.addEventListener('focus', checkUpd); window.addEventListener('pageshow', checkUpd);   // pageshow：iPhone でホーム画面から戻ったとき
   setInterval(function () { if (ownUpd()) showUpd(); }, 3000); setInterval(checkUpd, 5 * 60 * 1000);
 
   // ---- 電波がないときの知らせ（2026-12-09）。navigator.onLine は「つながっていない」方だけ当てになるので、false のときだけ出す ----
