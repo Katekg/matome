@@ -19,17 +19,11 @@
   // 画面を出すのを待たせないよう、スタイルシートは「印刷用」として読み始め、読めたら画面用に切り替える。字のファイルは sw.js が端末に覚える（2回目からは電波が弱くてもすぐ出る）。
   // 数字だけは等幅の「BIZ UDGothic」にする（BIZ UDPGothic は「1」だけ幅が細く、金額のけたが縦にそろわないため）。数字10文字ぶんだけを読み込む（text=）。
   // 字を変えたくない所ができたら、その要素に class="mt-nofont" を付ける
-  var FONT = '"BIZ UDGothic","BIZ UDPGothic",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';
+  // 2026-12-17（本人「ウェブ版をアプリ版の見た目と同じに」）: ライフブックと同じ iPhone の字（端末の字）にした。字のファイルを読まないので、開くのも速くなる
+  var FONT = '-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';
   try {
     var hd = document.head || document.documentElement;
-    var pre = document.createElement('link'); pre.rel = 'preconnect'; pre.href = 'https://fonts.gstatic.com'; pre.crossOrigin = 'anonymous'; hd.appendChild(pre);
-    ['family=BIZ+UDPGothic:wght@400;700', 'family=BIZ+UDGothic:wght@400;700&text=0123456789'].forEach(function (q) {
-      // 2026-12-12: 前は字の表を描いたあとで読み（media=print → all）、字が出てから入れ替える（display=swap）作りだったので、開くたび・移るたびに、まずiPhoneの元の字で描かれてから字の形が変わっていた。
-      //   字の表は描く前に読み、字のファイルが来るまでは（端末に覚えてあるのでふつうは一瞬）元の字を出さずに待つ（display=block）
-      var l = document.createElement('link'); l.rel = 'stylesheet'; l.crossOrigin = 'anonymous'; l.setAttribute('blocking', 'render');
-      l.href = 'https://fonts.googleapis.com/css2?' + q + '&display=block'; hd.appendChild(l);
-    });
-    var fst = document.createElement('style'); fst.textContent = '*:not(.mt-nofont){font-family:' + FONT + '!important}'
+    var fst = document.createElement('style'); fst.textContent = '*:not(.mt-nofont){font-family:' + FONT + '!important}html{font-variant-numeric:tabular-nums}'
       // アプリを開くとき・移るとき、一瞬白くならずに前の画面からふわっと変わる（対応している端末だけ。iPhoneは iOS 18.2 から）。動きを減らす設定の人には出さない
       // 2026-12-13（本人の希望・Safariのタブの切り替えの動画）: 前のアプリの画面を上に重ねたまま0.3秒でうすくし、下で新しいアプリの画面が出てくる（白い間をはさまない）
       + '@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.3s}::view-transition-old(root){z-index:1;mix-blend-mode:normal;animation:mtVOut .3s cubic-bezier(.4,0,.6,1) both}::view-transition-new(root){mix-blend-mode:normal;animation:none}@keyframes mtVOut{from{opacity:1}to{opacity:0}}'
@@ -124,7 +118,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v785';
+  var CACHE = 'matome-v786';
   try {
     var rc = window.caches;
     if (rc) {
@@ -556,7 +550,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '785', updOff = 0, updLast = 0, updNew = false;
+  var SVER = '786', updOff = 0, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -677,7 +671,11 @@
     '#mtTop nav' + TN + '{position:relative;isolation:isolate;background:transparent!important;box-shadow:none!important}#mtTop nav' + TN + '::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:#fff;box-shadow:0 4px 10px -3px rgba(0,0,0,.13);pointer-events:none}' +
     '#mtTop button' + TN + '{isolation:isolate}#mtTop button' + TN + '::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:transparent;pointer-events:none}#mtTop button.cur' + TN + ',#mtTop button.tap' + TN + '{background:transparent!important}#mtTop button.cur' + TN + '::before,#mtTop button.tap' + TN + '::before{background:#e3e3e8}' +
     '#mtTop svg{width:25px;height:25px;pointer-events:none}#mtTop.mt-ld button.cur svg{animation:mtpulse .8s ease-in-out infinite alternate}@keyframes mtpulse{to{opacity:.25}}' +
-    '#mtTopM .ver{margin:0;padding:10px 18px 12px;font-size:12px;color:#8e8e93;border-top:.5px solid #e5e5ea;text-align:center}#mtTopM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.35)}#mtTopM div{position:absolute;left:50%;top:calc(var(--mtsat,env(safe-area-inset-top,0px)) + 60px);transform:translateX(-50%);width:230px;background:#fff;border-radius:18px;overflow:hidden}#mtTopM a{display:block;padding:14px 18px;font-size:16px;color:#000;text-decoration:none;cursor:pointer}#mtTopM a + a{border-top:1px solid #e5e5ea}';
+    '#mtTopM .ver{margin:0;padding:10px 18px 12px;font-size:12px;color:#8e8e93;border-top:.5px solid #e5e5ea;text-align:center}#mtTopM{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.35)}#mtTopM div{position:absolute;left:50%;top:calc(var(--mtsat,env(safe-area-inset-top,0px)) + 60px);transform:translateX(-50%);width:230px;background:#fff;border-radius:18px;overflow:hidden}#mtTopM a{display:block;padding:14px 18px;font-size:16px;color:#000;text-decoration:none;cursor:pointer}#mtTopM a + a{border-top:1px solid #e5e5ea}' +
+    // 2026-12-17（本人「ウェブ版をアプリ版の見た目と同じに」）: ライフブックの上のタブと同じ形。白い帯はやめ、1つずつ灰色の丸い札を左から並べ、選んでいるアプリは青い札に白い絵
+    'html:not(.retro) #mtTop nav' + TN + '{display:flex!important;align-items:center;justify-content:flex-start;gap:3px;padding:0 4px!important}html:not(.retro) #mtTop nav' + TN + '::before{display:none!important}' +
+    'html:not(.retro) #mtTop button' + TN + '{flex:none;width:37px!important;height:30px!important;color:#1c1c1e;--b:#e3e3e8}html:not(.retro) #mtTop button' + TN + '::after{inset:-8px -1.5px!important}html:not(.retro) #mtTop button' + TN + '::before{background:rgba(120,120,128,.16)!important}' +
+    'html:not(.retro) #mtTop button.cur' + TN + '{color:#fff!important;--b:#007aff}html:not(.retro) #mtTop button.cur' + TN + '::before{background:#007aff!important}html:not(.retro) #mtTop button.tap:not(.cur)' + TN + '::before{background:rgba(120,120,128,.3)!important}html:not(.retro) #mtTop svg' + TN + '{width:19px!important;height:19px!important}';
   var TOPROOM = {
     hibi: 'html:not(.pc):not(.qtyping) #app' + TN + '{top:' + TT + '!important}' + TQ + '#app>header h1' + TN + '{display:none!important}' + TQ + '#app>header' + TN + '{min-height:0!important;padding:2px 0!important}' +
       TQ + '#bar' + TN + '{right:var(--qx)!important}html.qtyping:not(.pc) #bar' + TN + '{right:10px!important}' + TQ + '#map' + TN + '{height:calc(100dvh - var(--mtsat,env(safe-area-inset-top,0px)) - var(--hh,20px) - var(--qb) - 130px)!important}',
@@ -2024,7 +2022,7 @@
       // 2026-12-14（本人の画面収録）: 字の形（BIZ UDPゴシック）が届く前に出すと、行の字だけ消えてアイコンだけ見えた。字の形がそろうまで待つ（4秒まで）
       // 2026-12-15（本人の指摘：ゲーム風だと家計予算帳が出るのが遅い）: ゲーム風はドットの字（DotGothic16）だけを使うので、BIZ UDPゴシックは読みこまれない。
       //   それを待ち続けて、毎回4秒の待ち切れで出ていた。ゲーム風のときは、ドットの字を待つ
-      try { var FN = R.classList.contains('retro') ? ['16px "DotGothic16"'] : ['16px "BIZ UDPGothic"', 'bold 16px "BIZ UDPGothic"'];
+      try { var FN = R.classList.contains('retro') ? ['16px "DotGothic16"'] : [];
         if (ready && document.fonts && FN.some(function (f) { return !document.fonts.check(f); })) ready = false; } catch (e) { }
       if (ready || now - t0 > 4000) show(); else setTimeout(tick, 20); })();
   }
