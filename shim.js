@@ -118,7 +118,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v790';
+  var CACHE = 'matome-v791';
   try {
     var rc = window.caches;
     if (rc) {
@@ -550,7 +550,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '790', updOff = 0, updLast = 0, updNew = false;
+  var SVER = '791', updOff = 0, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2272,7 +2272,10 @@
     if (PAL && FACE === 'kondate') css += '.s-朝 .slabel' + N + '{background:#dce7e7!important;color:#3f5f5f!important}.s-昼 .slabel' + N + '{background:#dfe3eb!important;color:#46526b!important}.s-おやつ .slabel' + N + '{background:#e4e0eb!important;color:#4f4566!important}.s-夜 .slabel' + N + '{background:#e8e5e0!important;color:#57514a!important}';
     if (PAL && FACE === 'shomo') css += 'html.shomo' + N + ':not(#_):not(#_) .pt-miho{background:linear-gradient(150deg,#c9a3a8,#a3777d)!important}html.shomo' + N + ':not(#_):not(#_) .pt-kazu{background:linear-gradient(150deg,#a9b4c8,#7c8ba6)!important}';
     if (PAL && FACE === 'squat') {
-      css += '#gLike' + N + '{background:linear-gradient(180deg,#c49ea3,#a3777d)!important}.goal.ok' + N + '{background:linear-gradient(180deg,#9fb59a,#6f8a6a)!important}';
+      // 2026-12-17（本人「ウェブ版をアプリ版の見た目と同じに」）: 上の2つの札はライフブックと同じく白い札・黒い字。達成した札だけうすい青緑。開始ボタンは青、±はうすい灰色
+      css += '.goal' + N + ',.mini' + N + ',#gLike' + N + '{background:#fff!important;color:#1c1c1e!important;border-radius:14px!important}.goal.ok' + N + '{background:#e5ecec!important}' +
+        '.goal .gv' + N + ',.goal .gv small' + N + ',.mtxt' + N + ',.mtxt .mar' + N + ',.fold' + N + '{color:#1c1c1e!important}.goal .gv small' + N + ',.glb small' + N + '{color:#8e8e93!important}.gic svg' + N + '{stroke:#8e8e93!important}' +
+        '.top .adj' + N + '{background:rgba(120,120,128,.16)!important;color:#007aff!important}.top .sqbtn' + N + '{background:#007aff!important;color:#fff!important}.goal.ok .glb' + N + ',.goal.ok .gv' + N + '{color:#46605f!important}';
       [['#d93025', '#b58e92'], ['#1e8e3e', '#8fa88a'], ['#f29900', '#b89878'], ['#1a73e8', '#8c9ab3'], ['#a142f4', '#9a8dae'], ['#e8710a', '#a39c90'], ['#12b5cb', '#7fa3a3'], ['#c5221f', '#a07479']].forEach(function (p) { css += '.av[style*="' + p[0] + '"]' + N + '{background:' + p[1] + '!important}'; });
     }
     // 青は「押す所・選んでいる所」だけ。押せない飾りや、2番目のボタンは灰色にする（2026-12-12 本人の希望）
