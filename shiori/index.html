@@ -243,6 +243,9 @@ html.v-col #col,html.v-trips #trips{display:flex}
 .mvpin{position:absolute;transform:translate(-50%,-50%);min-width:28px;height:28px;padding:0 6px;border-radius:999px;background:#007aff;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
 .mvpin.on{background:#ff3b30;z-index:3;transform:translate(-50%,-50%) scale(1.25)}
 .mvpin.past{background:#8e8e93}
+/* 2026-12-17（本人）：現在地。地図の範囲内なら青い点、範囲外なら上に小さく「範囲外」 */
+.mvme{position:absolute;width:16px;height:16px;border-radius:50%;background:#007aff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(0,122,255,.2),0 1px 4px rgba(0,0,0,.3);transform:translate(-50%,-50%);z-index:4;pointer-events:none}
+.mvout{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;background:rgba(28,28,30,.78);color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}
 .mvlab{position:absolute;transform:translate(-50%,calc(-100% - 22px));background:#fff;color:#1c1c1e;font-size:12.5px;font-weight:700;line-height:1.35;padding:5px 9px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);white-space:nowrap;z-index:4;pointer-events:none}
 .mvzoom{position:absolute;right:max(8px,calc(env(safe-area-inset-bottom,0px) - 16px));top:calc(var(--mtsat,env(safe-area-inset-top,0px)) + 76px);display:flex;flex-direction:column;gap:8px;z-index:5}
 .mvzoom button{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.2);font-size:24px;line-height:1;color:#1c1c1e;display:grid;place-items:center}
@@ -1440,10 +1443,32 @@ function mapOpen(d, sel) {
   if (L) { MV.z = L.z; MV.ar = L.ar; MV.restore = { l: L.l, t: L.t }; if (L.num === false) MV.num = false; }
   $('mapv').hidden = false; document.documentElement.classList.add('mapOpen');
   try { history.pushState({ mapv: 1 }, ''); } catch (e) {}
-  mapDraw();
+  mapDraw(); meStart();
   mapImgLoad(function (err) { MV.msg = err || ''; MV.fit = !L && !MV.restore ? true : MV.fit; if (!$('mapv').hidden) mapDraw(); });
 }
-function mapClose() { var v = $('mapv'); if (v.hidden) return; var sc = $('mvsc');
+// 2026-12-17（本人）：地図を開いている間だけ現在地を見る。位置は保存も送信もしない。断られたら何も出さない
+// GEO：旅ごとの「緯度・経度 → 地図の絵の上の％」の式（園内の目印6か所から求めた。誤差は1〜2％＝20〜40mほど）
+var GEO = { htb2612: { x: [882.0475754788746, -6405.414413123638, 802217.1548907566], y: [6287.142098559041, 88.90394586367103, -219497.8083649105] } };
+function meStart() {
+  meStop(); MV.me = null;
+  if (!S || !GEO[S.trip.id] || !navigator.geolocation) return;
+  try { MV.geoW = navigator.geolocation.watchPosition(function (pos) {
+    var g = GEO[S.trip.id]; if (!g || $('mapv').hidden) return;
+    var la = pos.coords.latitude, lo = pos.coords.longitude;
+    MV.me = { x: g.x[0] * la + g.x[1] * lo + g.x[2], y: g.y[0] * la + g.y[1] * lo + g.y[2] };
+    meShow();
+  }, function () {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 }); } catch (e) {}
+}
+function meStop() { if (MV.geoW != null) { try { navigator.geolocation.clearWatch(MV.geoW); } catch (e) {} MV.geoW = null; } }
+function meIn() { return MV.me && MV.me.x >= 0 && MV.me.x <= 100 && MV.me.y >= 0 && MV.me.y <= 100; }
+function meHtml() { return meIn() ? '<i class="mvme" id="mvme" style="left:' + MV.me.x + '%;top:' + MV.me.y + '%"></i>' : ''; }
+function meShow() {   // 描き直さずに点だけ動かす
+  var box = $('mvbox'), sc = $('mvsc'); if (!box || !sc) return;
+  var d = $('mvme'), o = $('mvout');
+  if (meIn()) { if (o) o.remove(); if (!d) { box.insertAdjacentHTML('beforeend', meHtml()); } else { d.style.left = MV.me.x + '%'; d.style.top = MV.me.y + '%'; } }
+  else { if (d) d.remove(); if (!o && MV.me) { var v = $('mapv'); v.insertAdjacentHTML('beforeend', '<div class="mvout" id="mvout">現在地は地図の範囲外です</div>'); var t = sc.getBoundingClientRect().top - v.getBoundingClientRect().top; $('mvout').style.top = (t + 8) + 'px'; } }
+}
+function mapClose() { var v = $('mapv'); if (v.hidden) return; var sc = $('mvsc'); meStop(); MV.me = null;
   if (S && sc && $('mvbox')) { MV.last = { tid: S.trip.id, day: MV.day, sel: MV.sel, z: MV.z, ar: MV.ar, l: sc.scrollLeft, t: sc.scrollTop, num: MV.num }; try { localStorage.setItem('shioriMapLast', JSON.stringify(MV.last)); } catch (e) {} }   // 次にポケットから開いたとき、このままの所から（アプリを開き直しても）
   v.hidden = true; document.documentElement.classList.remove('mapOpen'); }
 window.addEventListener('popstate', function () { mapClose(); });
@@ -1489,7 +1514,7 @@ function mapDraw() {
   var line = segs;
   v.innerHTML = '<div class="mvtop"><button type="button" class="mvx" data-m="x" aria-label="閉じる">×</button><div class="mvdays">' +
     ds.map(function (d, i) { return '<button type="button" data-m="day" data-d="' + d + '" class="' + (d === MV.day ? 'on' : '') + '">' + (i + 1) + '日目 ' + label(d) + '</button>'; }).join('') + '</div></div>' +
-    '<div class="mvsc" id="mvsc">' + (MV.url ? '<div class="mvbox" id="mvbox"><img src="' + MV.url + '" alt="地図" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + line + '</svg>' + vias + pins + lab + '</div>' : '') +
+    '<div class="mvsc" id="mvsc">' + (MV.url ? '<div class="mvbox" id="mvbox"><img src="' + MV.url + '" alt="地図" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + line + '</svg>' + vias + pins + lab + meHtml() + '</div>' : '') +
     (MV.msg && !MV.url ? '<div class="mvmsg">' + esc(MV.msg) + '</div>' : '') + '</div>' +
     '<div class="mvzoom" id="mvzoom"><button type="button" data-m="in" aria-label="拡大">＋</button><button type="button" data-m="out" aria-label="縮小">−</button><button type="button" class="mvnum' + (MV.num ? ' on' : '') + '" data-m="num" aria-label="番号を出す・消す" aria-pressed="' + MV.num + '">' + '番号' + '</button></div>' +
     '<div class="mvlist" id="mvlist">' + (st.length ? st.map(function (s) { var t = parts(s.e.title); return '<button type="button" data-pin="' + esc(s.e.id) + '" class="' + (s.e.id === MV.sel ? 'on' : '') + '"><b>' + s.n + '</b><small>' + clock(mins(s.e.start)) + '</small><span>' + esc(t.name.split('：')[0]) + '</span></button>' +
@@ -1497,6 +1522,7 @@ function mapDraw() {
   var sc = $('mvsc'), img = v.querySelector('.mvbox img');
   v.classList.toggle('nonum', !MV.num);
   if (!img) return;
+  if (MV.me && !meIn()) meShow();
   var go = function () {
     if (img.naturalWidth) MV.ar = img.naturalHeight / img.naturalWidth;
     if (MV.fit) { MV.fit = false; mapFit(st, selG); } else { mapSize(); var k2 = MV.restore || keep; MV.restore = null; if (k2) { sc.scrollLeft = k2.l; sc.scrollTop = k2.t; } }
