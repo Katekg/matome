@@ -118,7 +118,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v793';
+  var CACHE = 'matome-v794';
   try {
     var rc = window.caches;
     if (rc) {
@@ -550,7 +550,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '793', updOff = 0, updLast = 0, updNew = false;
+  var SVER = '794', updOff = 0, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -2134,7 +2134,7 @@
     document.head.appendChild(st);
     // 2026-12-15（点検）: スクワットニュースの一覧は部品が約1万個あり、1つずつ色を調べると数秒かかった。一覧の行の中は、決まった色を書いた CSS でぬり、調べない
     var RSEL = FACE === 'squat' ? '*:not(#list > .row):not(#list > .row *)' : '*';
-    if (FACE === 'squat') { var sq = document.createElement('style'); sq.textContent = 'html.retro #list > .row{background:' + WIN + '!important;border:2px solid ' + LINE + '!important;border-radius:8px!important}html.retro #list > .row *{color:' + INK + '!important}html.retro #list > .row .tm,html.retro #list > .row .ld{color:' + MUTE + '!important}html.retro #list > .row .rbg{background:' + WIN + '!important}html.retro #list > .row .fg{background:rgba(248,248,248,.12)!important}html.retro #list > .row .dot{background:' + MUTE + '!important}'; document.head.appendChild(sq); }
+    if (FACE === 'squat') { var sq = document.createElement('style'); sq.textContent = 'html.retro .dot:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:' + ACC + '!important}html.retro #list > .row{background:' + WIN + '!important;border:2px solid ' + LINE + '!important;border-radius:8px!important}html.retro #list > .row *{color:' + INK + '!important}html.retro #list > .row .tm,html.retro #list > .row .ld{color:' + MUTE + '!important}html.retro #list > .row .rbg{background:' + WIN + '!important}html.retro #list > .row .fg{background:rgba(248,248,248,.12)!important}html.retro #list > .row .dot{background:' + MUTE + '!important}'; document.head.appendChild(sq); }
     var seen = new WeakSet();
     var rgb = function (c) { var m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/.exec(c || ''); if (m) return [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]];
       m = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/.exec(c || ''); return m ? [m[1] * 255, m[2] * 255, m[3] * 255, m[4] == null ? 1 : +m[4]] : null; };   // 家計予算帳の「トップ・ライフ」の札は color(srgb …) の書き方で、読めずに白いまま残っていた
