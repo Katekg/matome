@@ -1347,7 +1347,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
 const BUD_TOL = { "2026-12": 1.1 };   // 2026-12-13: 月ごとに、予算をこえてよい上限（その月だけ）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 22;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 23;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -7281,7 +7281,7 @@ function planCardHtml(ws) {
     ${pane(3, spentHtml("spent"))}
     ${head(4, "希望の食材")}
     ${pane(4, `<label>使いたい食材・料理<input id="wish" value="${esc(S.wishText || "")}" placeholder="例: 魚を2回、鶏むね肉、カレー"></label>
-      ${(L => S.flyer ? `<div class="flywish"><div class="row" style="justify-content:space-between"><small>チラシの特売（押すと上の欄に入ります）</small><button type="button" class="chip" id="flyW">🗞 チラシを見る</button></div>${L.length ? `<div class="chips">${L.map(x => `<button type="button" class="chip flyc${(S.wishText || "").split(/[、,，\s]+/).includes(x.key || x.name) ? " on" : ""}" data-fk="${esc(x.key || x.name)}">${esc(x.key || x.name)} <small>${x.yen}円</small></button>`).join("")}</div>` : `<p class="note">${flyLeaflets().length ? "チラシを読み取っています…" : "今のチラシはまだ届いていません"}</p>`}</div>` : "")(flyItems().filter(x => /肉|魚|野菜|果物|卵|大豆|乳製品/.test(x.cat || "")).sort((a, b) => ["肉", "魚", "野菜", "卵", "大豆", "乳製品", "果物"].indexOf(a.cat) - ["肉", "魚", "野菜", "卵", "大豆", "乳製品", "果物"].indexOf(b.cat)).slice(0, 30))}
+      ${(L => S.flyer ? `<div class="flywish"><div class="row" style="justify-content:space-between"><small>チラシのお買い得（押すと上の欄に入ります）</small><button type="button" class="chip" id="flyW">🗞 チラシを見る</button></div>${L.length ? `<div class="chips">${L.map(x => `<button type="button" class="chip flyc${(S.wishText || "").split(/[、,，\s]+/).includes(x.key || x.name) ? " on" : ""}" data-fk="${esc(x.key || x.name)}">${esc(x.key || x.name)} <small>${x.yen}円</small></button>`).join("")}</div>` : `<p class="note">${flyLeaflets().length ? "チラシを読み取っています…" : "今のチラシはまだ届いていません"}</p>`}</div>` : "")(flyItems().filter(x => /肉|魚|野菜|果物|卵|大豆|乳製品/.test(x.cat || "") && flyDeal(x)).sort((a, b) => ["肉", "魚", "野菜", "卵", "大豆", "乳製品", "果物"].indexOf(a.cat) - ["肉", "魚", "野菜", "卵", "大豆", "乳製品", "果物"].indexOf(b.cat)).slice(0, 30))}
       <p class="note">書いた食材・料理を使う献立を優先します（「魚を2回」のように回数も書けます。書かなければ1回。「焼き鮭」「焼きさば」「焼き魚」と書くと、焼いた魚のおかずにします）。特売で買う物もここに書いてください。</p>`)}
     <button class="wstep wbtn go" id="goWeek"><span class="wno">5</span><span><b>✨ 献立と買い物リストを作る</b><small>在庫・予算・決まりに沿って、すぐ組んで決めます（数秒）</small></span><span class="wchev">›</span></button></section>`;
 }
@@ -7523,6 +7523,10 @@ const flyItems = () => { const F = S.flyer; if (FLYC_ && FLYC_.F === F && FLYC_.
 const flyHit = name => { const its = flyItems(); if (!its.length) return null; const M = FLYC_.hit || (FLYC_.hit = new Map()); if (M.has(name)) return M.get(name); const r = flyHit0(name, its); M.set(name, r); return r; };
 const flyHit0 = (name, its) => { const nm = normName(name), cn = canonOf(nm), kn = kanaN(nm), kc = cn ? kanaN(normName(cn)) : "";
   return its.find(x => x.k === nm || (cn && x.k === normName(cn))) || its.find(x => x.kk.length >= 2 && (kn.includes(x.kk) || x.kk.includes(kn) || (kc && (kc.includes(x.kk) || x.kk.includes(kc))))) || null; };
+// いつもの値段の目安（100gあたり）。チラシの値段は、これより安いときだけ使う（和牛・刺身など高い物で目安が上がらないように）
+const baseE = (nm, cn) => PRICE100.find(([re]) => re.test(nm) || re.test(kanaN(nm))) || (cn && PRICE100.find(([re]) => re.test(cn)));
+// お買い得: 量が分かって、いつもの目安の1.1倍以下（目安の無い物も入れる）
+const flyDeal = x => { if (x.y100 == null) return false; const nm = normName(x.key || x.name), b = baseE(nm, canonOf(nm)); return !b || x.y100 <= b[1] * 1.1; };
 const flyE = name => { const x = flyHit(name); return x && x.y100 != null && x.y100 >= 5 && x.y100 <= 3000 ? [null, Math.round(x.y100)] : null; };
 const flyTag = name => { const x = flyHit(name); return x ? `<span class="tag fly">特売 ${x.yen}円${x.amount ? `/${esc(x.amount)}` : ""}</span>` : ""; };
 // 画面を開いたら、新しいチラシがないか見に行く（サーバーが3時間に1回だけ実際に見る。読み残しがあれば1分ごとに続きを読む）
@@ -7541,7 +7545,7 @@ function openFlyer() {
 }
 // 材料1つの値段の目安（円）。調味料・米は rsEst
 // 2026-12-01: 唐辛子・ワイン・好みで入れる物は0円。量が分からない物（「1かけ分」「適量」など）は約15g分で見る（100gの8割で見ていて、にんにく1回120円になっていた）
-const ingYen = (name, amount) => { const nm = normName(name); if (isRice(name) || isSeasN(nm) || (canonOf(nm) && isSeasN(normName(canonOf(nm)))) || isWaterLike(name) || (/茶$|ティー$/.test(nm) && /カップ|ml|mL|cc|L/.test(String(amount || ""))) || /^(酒|水|湯|お湯|氷)$/.test(canonOf(nm) || nm) || /とうがらし|唐辛子|鷹の爪|ワイン|熱湯|冷水|ぬるま湯|氷水|ジップロック|アルミカップ|ラップ|クッキングシート|ティーバッグ/.test(nm) || isOptIng(name, String(amount || ""), false)) return 0; const cn = canonOf(nm), e = flyE(name) || PRICE100.find(([re]) => re.test(nm) || re.test(kanaN(nm))) || (cn && PRICE100.find(([re]) => re.test(cn))), g = gramsOf(name, String(amount || "").replace(/分/g, "")); if (g == null) {
+const ingYen = (name, amount) => { const nm = normName(name); if (isRice(name) || isSeasN(nm) || (canonOf(nm) && isSeasN(normName(canonOf(nm)))) || isWaterLike(name) || (/茶$|ティー$/.test(nm) && /カップ|ml|mL|cc|L/.test(String(amount || ""))) || /^(酒|水|湯|お湯|氷)$/.test(canonOf(nm) || nm) || /とうがらし|唐辛子|鷹の爪|ワイン|熱湯|冷水|ぬるま湯|氷水|ジップロック|アルミカップ|ラップ|クッキングシート|ティーバッグ/.test(nm) || isOptIng(name, String(amount || ""), false)) return 0; const cn = canonOf(nm), e = (f => { const b = baseE(nm, cn); return f && (!b || f[1] < b[1]) ? f : b; })(flyE(name)), g = gramsOf(name, String(amount || "").replace(/分/g, "")); if (g == null) {
     // 2026-12-09: 「小さじ1」「大さじ2」は、さじの量で見る（小さじ5g・大さじ15g。かつお節・乾物・スパイス・粉など軽い物はその4割）。量が分からない高い物（100g 400円以上）は約3g分で見る
     //   （どれも約15g分で見ていて、花椒 小さじ1 が75円、かつお節 適量 が285円、青じそ 適量 が180円になっていた）
     const pr = e ? e[1] : 80, sp = amtParse(String(amount || "")).match(/(大さじ|小さじ)\s*(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?/), dry = pr >= 400 || /粉|パウダー|ごま|ゴマ|節|のり|海苔|わかめ|ひじき|じゃこ|しらす|茶/.test(nm);
