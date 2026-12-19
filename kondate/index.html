@@ -55,6 +55,12 @@ label { font-size: .8rem; font-weight: 700; color: var(--muted); display: grid; 
 .dish.done { color: var(--muted); text-decoration: line-through; }
 .tag { display: inline-block; font-size: .68rem; font-weight: 700; border-radius: 999px; padding: 0 7px; margin-left: 4px; background: var(--lav); color: var(--accent); }
 .tag.lack { background: var(--alert-fill); color: var(--alert); }
+/* 2026-12-19: チラシ（特売の印・チラシの画像・希望の食材の特売） */
+.tag.fly { background: #fff1e0; color: #b45309; }
+.flyl { margin: 10px 0 14px; } .flyl b { margin-right: 8px; } .flyl small { color: var(--sub, #8e8e93); }
+.flyl img { display: block; width: 100%; height: auto; margin-top: 6px; border-radius: 14px; border: 1px solid rgba(0,0,0,.08); }
+.flyit li { display: flex; align-items: baseline; gap: 8px; } .flyit li span { flex: 1; } .flyit li small { color: var(--sub, #8e8e93); font-size: .72rem; }
+.flywish { margin: 8px 0 4px; } .flywish .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .flywish .chip small { opacity: .7; font-weight: 400; }
 .tag.lo { background: var(--butter); color: #7a5b00; }
 .list { list-style: none; margin: 0; padding: 0; display: grid; }
 .list li { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding: 7px 0; }
@@ -1341,7 +1347,7 @@ new MutationObserver(layEnsure).observe(document.getElementById("app"), { childL
 // 本番のシートは読むだけ。在庫・献立・設定などの変更は「テスト用データ」（設定シートの1行と、この端末）にだけ保存する
 // 2026-12-12: Google側（Apps Script）で、画面なしで献立を組むとき（サーバーがこの画面のプログラムをそのまま読み込み、__KDSRV を渡す。アプリを閉じても計算が進むように）
 const BUD_TOL = { "2026-12": 1.1 };   // 2026-12-13: 月ごとに、予算をこえてよい上限（その月だけ）
-const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 21;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
+const SRV = typeof __KDSRV !== "undefined" && __KDSRV ? __KDSRV : null, CALC_VER = 22;   // CALC_VER: 献立を組む決まりを変えたら上げる（サーバーに入れた写しと違うときは、今までどおりiPhoneの中で計算する）
 const TEST = (() => { try { return /(^|[?&])test(=1|=on)?($|&)/.test(location.search.slice(1)); } catch (e) { return false; } })();
 if (TEST) {
   // この端末に残すもの（読み込んだデータ・送っていない保存など）は、本番と分ける（鍵だけは共通）
@@ -1383,7 +1389,7 @@ function wqApply(D, fn, a) {
   const k = T[fn]; if (!k) return; D[k] = D[k] || [];
   if (/^delete/.test(fn)) D[k] = D[k].filter(x => !(a[0] || []).includes(x.id)); else upIn(D[k], a[0] || []);
 }
-const cacheS = () => saveCache({ stock: S.stock, recipes: S.recipes, plans: S.plans, deals: S.deals, photos: S.photos, equipment: S.equipment, settings: S.settings, cookPlans: S.cookPlans, hasKey: S.hasKey, sheetUrl: S.sheetUrl });
+const cacheS = () => saveCache({ stock: S.stock, recipes: S.recipes, plans: S.plans, deals: S.deals, flyer: S.flyer, photos: S.photos, equipment: S.equipment, settings: S.settings, cookPlans: S.cookPlans, hasKey: S.hasKey, sheetUrl: S.sheetUrl });
 function wq(fn, a) {
   if (QIDS.includes(fn)) a[0] = (a[0] || []).map(o => ({ ...clean(o), id: o.id || newId() }));
   if (fn === "markCooked") a[1] = (a[1] || []).map(o => ({ ...clean(o), id: o.id || newId() }));
@@ -1531,7 +1537,7 @@ async function load() {
   const d = await run0("getData");
   WQ.forEach(op => wqApply(d, op.fn, op.a));
   (d.stock || []).forEach(s => { s.qty = toFrac(s.qty); });
-  Object.assign(S, d); S.stale = false; showStale(false); saveCache(d); calcSee(d.calc); if (window.MATOME && MATOME.preDone) MATOME.preDone();
+  Object.assign(S, d); S.stale = false; showStale(false); saveCache(d); calcSee(d.calc); if (!FLYT_) setTimeout(() => flyLoad(), 1500); if (window.MATOME && MATOME.preDone) MATOME.preDone();
   vegMigrate(); unitMigrate(); unitMigrate2(); bookUnitMigrate(); countMigrate(); laurierMigrate();
   // 2026-11-30: AIで考える仕組みはやめた（AIの作業の記録は読まない。段取りの先作りもしない）
   S.job = null; S.jobWait = null; S.jobFail = null; try { localStorage.removeItem("jobFail"); } catch (e) {}
@@ -4999,11 +5005,11 @@ function drawStock0() {
   const hubWarn = () => { const nw = 0, ne = expiredList().length + soonList().length, nh = new Set(hkFix().map(x => x.d)).size;
     return nw || ne || nh ? `<section class="card"><ul class="hub">${nh ? `<li><button type="button" data-warn="health"><span class="hn">ヘルスケアで直す所</span><span class="hbadge">${nh}</span><span class="hv">›</span></button></li>` : ""}${ne ? `<li><button type="button" data-warn="exp"><span class="hn">期限の確認が必要な食材</span><span class="hbadge">${ne}</span><span class="hv">›</span></button></li>` : ""}${nw ? `<li><button type="button" data-warn="waste"><span class="hn">期限までに使い切れない食材</span><span class="hbadge">${nw}</span><span class="hv">›</span></button></li>` : ""}</ul></section>` : ""; };
   const hubRow = (k, ic, nm, n) => `<li><button type="button" data-go="${k}"><span class="hi">${ic}</span><span class="hn">${nm}</span><span class="hc">${n}</span><span class="hv">›</span></button></li>`;
-  const hubHtml = () => `<section class="card"><ul class="hub">${hubRow("buy", "🛒", "買い物リスト", items.length).replace('<span class="hc">', items.length ? '<span class="hbadge">' : '<span class="hc">')}${hubRow("use", "📌", "今週使う物", used.length)}${hubRow("later", "📅", "来週以降に使う物", laterList.length)}${hubRow("rest", `<svg viewBox="0 0 24 24" aria-hidden="true" class="hico"><path d="M3 10h18l-2 9.2a1.6 1.6 0 0 1-1.6 1.3H6.6A1.6 1.6 0 0 1 5 19.2L3 10z"/><path d="M7.5 10 11 3.5M16.5 10 13 3.5M9 14v3M12 14v3M15 14v3"/></svg>`, "残る物", restList.length)}${hubRow("recipes", "📖", "レシピ一覧", recipeBook().length)}${hubRow("tools", "🍳", "器具一覧", (S.equipment || []).length)}</ul></section>`;
+  const hubHtml = () => `<section class="card"><ul class="hub">${hubRow("buy", "🛒", "買い物リスト", items.length).replace('<span class="hc">', items.length ? '<span class="hbadge">' : '<span class="hc">')}${S.flyer ? hubRow("flyer", "🗞", "マルショクのチラシ", flyLeaflets().length) : ""}${hubRow("use", "📌", "今週使う物", used.length)}${hubRow("later", "📅", "来週以降に使う物", laterList.length)}${hubRow("rest", `<svg viewBox="0 0 24 24" aria-hidden="true" class="hico"><path d="M3 10h18l-2 9.2a1.6 1.6 0 0 1-1.6 1.3H6.6A1.6 1.6 0 0 1 5 19.2L3 10z"/><path d="M7.5 10 11 3.5M16.5 10 13 3.5M9 14v3M12 14v3M15 14v3"/></svg>`, "残る物", restList.length)}${hubRow("recipes", "📖", "レシピ一覧", recipeBook().length)}${hubRow("tools", "🍳", "器具一覧", (S.equipment || []).length)}</ul></section>`;
   $("app").innerHTML = `<div class="stkTop"><div class="h2row">${sub === "hub" ? `<h2>台所</h2>` : `<button type="button" class="backb" data-hub aria-label="一覧に戻る">‹</button>`}<div class="btns"><span data-mt-face></span><button class="btn ghost" id="moreBtn" aria-label="そのほか（食費・ルール・確認）">…</button></div></div></div>
     <div id="stkBody">
     ${sub === "hub" ? hubWarn() + hubHtml() : `<h1 class="bigt">${SUBT[sub]}</h1>`}
-    ${sub === "buy" ? (items.length ? items.length ? `<section class="card"><div class="secthead"><small class="shopsum">${items.length}品・目安 約${Math.round(items.reduce((t, x) => t + (isRice(x.name) ? 0 : isSeasN(normName(x.name)) ? 200 : ingYen(x.name, (x.buy || [])[0] || "")), 0) / 10) * 10}円</small><button class="chip" id="copy">コピー</button></div><button class="btn ghost wide" id="nbBtn" style="margin:2px 0 6px">🚫 売ってない物がある</button><ul class="list" id="sbList">${items.map((i, n) => { const s = matchStock(i.name), e = (S.buyEd || {})[i.name] || {}, ah = n === 0 || aisleOf(items[n - 1].name) !== aisleOf(i.name) ? `<li class="aisle">${AISLES[aisleOf(i.name)]}</li>` : ""; return ah + `<li class="qrow"><label class="bcck"><input type="checkbox" data-i="${n}" ${e.ck ? "checked" : ""}></label><button type="button" class="nmt sbinfo" data-i="${n}">${(lsGet("laterBuy") || {})[i.name] ? `<span class="tag">後で買う</span> ` : ""}${esc(i.name)}</button>${qtyBox(e.q || buyText(i), "q sbq", n, i.name)}${(d => { const c = e.cat != null ? e.cat : d.cat, x = e.exp != null ? e.exp : d.exp; return `<div class="exl sbex"><select class="sbCat">${[...cats, ...(c && !cats.includes(c) ? [c] : [])].map(o => `<option${o === c ? " selected" : ""}>${esc(o)}</option>`).join("")}${c ? "" : `<option selected value="">（置き場所）</option>`}</select>期限<input type="date" class="sbExp" value="${esc(x || "")}"></div>`; })(putDef(i))}</li>`; }).join("")}</ul><div class="grid2" style="margin-top:8px"><button class="btn ghost" id="sbAll">全部選ぶ</button><button class="btn" id="sbGo">在庫へ</button></div></section>` : "" : `<section class="card"><p class="note">買う物はありません</p></section>`) : ""}
+    ${sub === "buy" ? (items.length ? items.length ? `<section class="card"><div class="secthead"><small class="shopsum">${items.length}品・目安 約${Math.round(items.reduce((t, x) => t + (isRice(x.name) ? 0 : isSeasN(normName(x.name)) ? 200 : ingYen(x.name, (x.buy || [])[0] || "")), 0) / 10) * 10}円</small><span class="row" style="gap:6px;flex:none">${S.flyer ? `<button class="chip" id="flyBtn">🗞 チラシ</button>` : ""}<button class="chip" id="copy">コピー</button></span></div><button class="btn ghost wide" id="nbBtn" style="margin:2px 0 6px">🚫 売ってない物がある</button><ul class="list" id="sbList">${items.map((i, n) => { const s = matchStock(i.name), e = (S.buyEd || {})[i.name] || {}, ah = n === 0 || aisleOf(items[n - 1].name) !== aisleOf(i.name) ? `<li class="aisle">${AISLES[aisleOf(i.name)]}</li>` : ""; return ah + `<li class="qrow"><label class="bcck"><input type="checkbox" data-i="${n}" ${e.ck ? "checked" : ""}></label><button type="button" class="nmt sbinfo" data-i="${n}">${(lsGet("laterBuy") || {})[i.name] ? `<span class="tag">後で買う</span> ` : ""}${esc(i.name)}${flyTag(i.name)}</button>${qtyBox(e.q || buyText(i), "q sbq", n, i.name)}${(d => { const c = e.cat != null ? e.cat : d.cat, x = e.exp != null ? e.exp : d.exp; return `<div class="exl sbex"><select class="sbCat">${[...cats, ...(c && !cats.includes(c) ? [c] : [])].map(o => `<option${o === c ? " selected" : ""}>${esc(o)}</option>`).join("")}${c ? "" : `<option selected value="">（置き場所）</option>`}</select>期限<input type="date" class="sbExp" value="${esc(x || "")}"></div>`; })(putDef(i))}</li>`; }).join("")}</ul><div class="grid2" style="margin-top:8px"><button class="btn ghost" id="sbAll">全部選ぶ</button><button class="btn" id="sbGo">在庫へ</button></div></section>` : "" : `<section class="card"><p class="note">買う物はありません</p></section>`) : ""}
     ${sub === "use" ? `    <section class="card"><div class="secthead"><small>${used.length}品${period ? `・${period}` : ""}</small></div>
       ${used.length ? byCatUse(used) : `<p class="note">献立で使う在庫はありません</p>`}
       ${missing.length ? `<p class="note red">在庫に無い材料: ${esc(missing.join("、"))}</p>` : ""}
@@ -5014,7 +5020,7 @@ function drawStock0() {
   document.documentElement.classList.remove("lock");
   if (sub === "hub" && !isPc()) requestAnimationFrame(() => { if (S.tab !== "stock" || (S.stockSub || "hub") !== "hub") return; const fit = document.documentElement.scrollHeight <= innerHeight + 1; document.documentElement.classList.toggle("lock", fit); if (fit) window.scrollTo(0, 0); });
   $("app").querySelectorAll(".hub [data-warn]").forEach(b => b.onclick = () => b.dataset.warn === "exp" ? expirySheet() : b.dataset.warn === "health" ? hkFixSheet() : wasteSheet());
-  $("app").querySelectorAll(".hub [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; S.stockSort = false; if (/^(recipes|tools)$/.test(k)) { S.tab = k; draw(); } else { S.stockSub = k; drawStock(); } window.scrollTo(0, 0); });
+  $("app").querySelectorAll(".hub [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; S.stockSort = false; if (k === "flyer") { openFlyer(); return; } if (/^(recipes|tools)$/.test(k)) { S.tab = k; draw(); } else { S.stockSub = k; drawStock(); } window.scrollTo(0, 0); });
   $("app").querySelectorAll(".tilebtn").forEach(b => b.onclick = () => { if (S.stockSort || S.lpFired) { S.lpFired = false; return; } openStockItem(b.dataset.id); });
   expiredBind($("app"), () => drawStock());
   { const xf = $("expCard"); if (xf && xf.tagName === "DETAILS") xf.ontoggle = () => { S.expOpen = xf.open; }; }
@@ -5068,6 +5074,7 @@ function drawStock0() {
       chainLater(); draw();
     };
   }
+  if ($("flyBtn")) $("flyBtn").onclick = () => openFlyer();
   const c = $("copy"); if (c) c.onclick = () => { navigator.clipboard.writeText("買い物リスト\n" + items.map(i => `・${i.name} ${buyText(i)}`).join("\n")).then(() => c.textContent = "コピーしました"); };
   if ($("addBtn")) $("addBtn").onclick = () => openAdd(cats);
   const gf = $("goFix"); if (gf) gf.onclick = () => { S.tab = "menu"; S.day = today(); draw(); openRebuild(weekStartOf(today())); };
@@ -7274,6 +7281,7 @@ function planCardHtml(ws) {
     ${pane(3, spentHtml("spent"))}
     ${head(4, "希望の食材")}
     ${pane(4, `<label>使いたい食材・料理<input id="wish" value="${esc(S.wishText || "")}" placeholder="例: 魚を2回、鶏むね肉、カレー"></label>
+      ${(L => S.flyer ? `<div class="flywish"><div class="row" style="justify-content:space-between"><small>チラシの特売（押すと上の欄に入ります）</small><button type="button" class="chip" id="flyW">🗞 チラシを見る</button></div>${L.length ? `<div class="chips">${L.map(x => `<button type="button" class="chip flyc${(S.wishText || "").split(/[、,，\s]+/).includes(x.key || x.name) ? " on" : ""}" data-fk="${esc(x.key || x.name)}">${esc(x.key || x.name)} <small>${x.yen}円</small></button>`).join("")}</div>` : `<p class="note">${flyLeaflets().length ? "チラシを読み取っています…" : "今のチラシはまだ届いていません"}</p>`}</div>` : "")(flyItems().filter(x => /肉|魚|野菜|果物|卵|大豆|乳製品/.test(x.cat || "")).sort((a, b) => ["肉", "魚", "野菜", "卵", "大豆", "乳製品", "果物"].indexOf(a.cat) - ["肉", "魚", "野菜", "卵", "大豆", "乳製品", "果物"].indexOf(b.cat)).slice(0, 30))}
       <p class="note">書いた食材・料理を使う献立を優先します（「魚を2回」のように回数も書けます。書かなければ1回。「焼き鮭」「焼きさば」「焼き魚」と書くと、焼いた魚のおかずにします）。特売で買う物もここに書いてください。</p>`)}
     <button class="wstep wbtn go" id="goWeek"><span class="wno">5</span><span><b>✨ 献立と買い物リストを作る</b><small>在庫・予算・決まりに沿って、すぐ組んで決めます（数秒）</small></span><span class="wchev">›</span></button></section>`;
 }
@@ -7298,6 +7306,10 @@ function bindPlanCard(ws) {
     drawMenu();
   });
   $("spent").onchange = () => { keep(); saveSpent($("spent").value); drawMenu(); };
+  // 2026-12-19: チラシの特売の食材を押すと「希望の食材」の欄に足す（もう一度押すと外す）
+  if ($("flyW")) $("flyW").onclick = () => openFlyer();
+  $("app").querySelectorAll(".flyc").forEach(b => b.onclick = () => { const w = $("wish"), k = b.dataset.fk, l = w.value.split(/[、,，\s]+/).filter(Boolean), i = l.indexOf(k);
+    if (i >= 0) l.splice(i, 1); else l.push(k); w.value = l.join("、"); b.classList.toggle("on", i < 0); S.wishText = w.value; });
 }
 // 作る日変更（今週）: 今の状態（レシピ・作り置き・外食・なし）を出し、変えて「変更する」で組み直す
 function openRebuild(ws) {
@@ -7496,9 +7508,40 @@ function gramsOf(name, amount) {
   const DEF = { 切れ: 80, 尾: 80, 枚: /魚|さば|サバ|鮭|サケ|ザケ|たら|タラ|ダラ|あじ|アジ|ぶり|ブリ|いわし|イワシ|かじき|カジキ/.test(nm) ? 100 : /肉|ハム|ベーコン/.test(nm) ? 20 : /パン/.test(nm) ? 60 : 10, 個: /卵/.test(nm) ? 55 : /チーズ/.test(nm) ? 18 : 100, 丁: 300, 袋: 200, パック: 100, 缶: 70, 本: /ソーセージ|ウインナ/.test(nm) ? 20 : /小ねぎ|細ねぎ|わけぎ|万能ねぎ|青ねぎ/.test(nm) ? 5 : /とうがらし|唐辛子/.test(nm) ? 1 : 100, 束: 200, 株: 200, かけ: 10 };
   return DEF[p.u] != null ? p.n * DEF[p.u] : null;
 }
+// ===== 2026-12-19: マルショク 那珂川店のチラシ（本人の希望）=====
+// サーバーが毎日トクバイのチラシを見て、Gemini で食材と税込の値段を読み取っている（S.flyer）。
+// 今日以降も有効なチラシの食材は、量（g）が分かれば100gあたりの値段を、材料の値段の目安（ingYen）でいつもの表より優先する。
+// 献立の「希望の食材」には、特売の食材を押して入れられる。台所・買い物リストからチラシの画像を見られる。
+let FLYC_ = null;
+const flyLeaflets = () => ((S.flyer || {}).leaflets || []).filter(l => l.to >= today());
+const flyItems = () => { const F = S.flyer; if (FLYC_ && FLYC_.F === F && FLYC_.d === today()) return FLYC_.items;
+  const by = new Map();
+  flyLeaflets().forEach(l => (l.items || []).forEach(x => { const k = normName(x.key || x.name); if (!k) return; const y100 = x.g ? x.yen / x.g * 100 : null, o = { ...x, k, kk: kanaN(k), y100, from: l.from, to: l.to };
+    const h = by.get(k); if (!h || (y100 != null && (h.y100 == null || y100 < h.y100))) by.set(k, o); }));
+  const items = [...by.values()]; FLYC_ = { F, d: today(), items }; return items; };
+// 材料の名前に当たる特売の食材（「鶏もも肉」と「鶏もも肉（皮なし）」、「にんじん」と「人参」など）
+const flyHit = name => { const its = flyItems(); if (!its.length) return null; const M = FLYC_.hit || (FLYC_.hit = new Map()); if (M.has(name)) return M.get(name); const r = flyHit0(name, its); M.set(name, r); return r; };
+const flyHit0 = (name, its) => { const nm = normName(name), cn = canonOf(nm), kn = kanaN(nm), kc = cn ? kanaN(normName(cn)) : "";
+  return its.find(x => x.k === nm || (cn && x.k === normName(cn))) || its.find(x => x.kk.length >= 2 && (kn.includes(x.kk) || x.kk.includes(kn) || (kc && (kc.includes(x.kk) || x.kk.includes(kc))))) || null; };
+const flyE = name => { const x = flyHit(name); return x && x.y100 != null && x.y100 >= 5 && x.y100 <= 3000 ? [null, Math.round(x.y100)] : null; };
+const flyTag = name => { const x = flyHit(name); return x ? `<span class="tag fly">特売 ${x.yen}円${x.amount ? `/${esc(x.amount)}` : ""}</span>` : ""; };
+// 画面を開いたら、新しいチラシがないか見に行く（サーバーが3時間に1回だけ実際に見る。読み残しがあれば1分ごとに続きを読む）
+let FLYT_ = null, FLYN_ = 0;
+async function flyLoad(force) { if (SRV) return; clearTimeout(FLYT_);
+  try { const f = await run0("flyerGet", !!force); if (!f) return; S.flyer = f; FLYC_ = null; cacheS(); if (S.tab === "stock" || S.tab === "menu") draw();
+    if (f.leaflets.some(l => !l.items) && FLYN_++ < 6) FLYT_ = setTimeout(() => flyLoad(), 70000); } catch (e) {} }
+function openFlyer() {
+  const L = flyLeaflets(), F = S.flyer || {}, md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  openSheet(`<h3>🗞 ${esc(F.shop || "マルショク 那珂川店")}のチラシ</h3>
+    ${L.length ? L.map(l => `<section class="flyl"><b>${md(l.from)}〜${md(l.to)}</b>${l.items ? `<small>食材 ${l.items.length}品を読み取り済み</small>` : `<small>読み取り中…</small>`}
+      <a href="${esc(l.img)}" target="_blank" rel="noopener"><img src="${esc(l.img.replace(/\/o=true\//, "/w=1200/"))}" alt="${esc(l.alt)}" loading="lazy"></a></section>`).join("") : `<p class="note">今のチラシはまだ届いていません。</p>`}
+    ${flyItems().length ? `<h3>特売の食材</h3><ul class="list flyit">${flyItems().slice().sort((a, b) => String(a.cat).localeCompare(String(b.cat), "ja")).map(x => `<li><span>${esc(x.name)}</span><small>${esc(x.amount || "")}・${md(x.from)}〜${md(x.to)}</small><b>${x.yen}円</b></li>`).join("")}</ul>` : ""}
+    <p class="note">画像を押すと大きく開きます。値段は税込です（AIの読み取りなので、店で確かめてください）。</p>
+    <a class="btn ghost wide" href="${esc(F.url || "https://tokubai.co.jp/")}" target="_blank" rel="noopener">トクバイで見る</a>`);
+}
 // 材料1つの値段の目安（円）。調味料・米は rsEst
 // 2026-12-01: 唐辛子・ワイン・好みで入れる物は0円。量が分からない物（「1かけ分」「適量」など）は約15g分で見る（100gの8割で見ていて、にんにく1回120円になっていた）
-const ingYen = (name, amount) => { const nm = normName(name); if (isRice(name) || isSeasN(nm) || (canonOf(nm) && isSeasN(normName(canonOf(nm)))) || isWaterLike(name) || (/茶$|ティー$/.test(nm) && /カップ|ml|mL|cc|L/.test(String(amount || ""))) || /^(酒|水|湯|お湯|氷)$/.test(canonOf(nm) || nm) || /とうがらし|唐辛子|鷹の爪|ワイン|熱湯|冷水|ぬるま湯|氷水|ジップロック|アルミカップ|ラップ|クッキングシート|ティーバッグ/.test(nm) || isOptIng(name, String(amount || ""), false)) return 0; const cn = canonOf(nm), e = PRICE100.find(([re]) => re.test(nm) || re.test(kanaN(nm))) || (cn && PRICE100.find(([re]) => re.test(cn))), g = gramsOf(name, String(amount || "").replace(/分/g, "")); if (g == null) {
+const ingYen = (name, amount) => { const nm = normName(name); if (isRice(name) || isSeasN(nm) || (canonOf(nm) && isSeasN(normName(canonOf(nm)))) || isWaterLike(name) || (/茶$|ティー$/.test(nm) && /カップ|ml|mL|cc|L/.test(String(amount || ""))) || /^(酒|水|湯|お湯|氷)$/.test(canonOf(nm) || nm) || /とうがらし|唐辛子|鷹の爪|ワイン|熱湯|冷水|ぬるま湯|氷水|ジップロック|アルミカップ|ラップ|クッキングシート|ティーバッグ/.test(nm) || isOptIng(name, String(amount || ""), false)) return 0; const cn = canonOf(nm), e = flyE(name) || PRICE100.find(([re]) => re.test(nm) || re.test(kanaN(nm))) || (cn && PRICE100.find(([re]) => re.test(cn))), g = gramsOf(name, String(amount || "").replace(/分/g, "")); if (g == null) {
     // 2026-12-09: 「小さじ1」「大さじ2」は、さじの量で見る（小さじ5g・大さじ15g。かつお節・乾物・スパイス・粉など軽い物はその4割）。量が分からない高い物（100g 400円以上）は約3g分で見る
     //   （どれも約15g分で見ていて、花椒 小さじ1 が75円、かつお節 適量 が285円、青じそ 適量 が180円になっていた）
     const pr = e ? e[1] : 80, sp = amtParse(String(amount || "")).match(/(大さじ|小さじ)\s*(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?/), dry = pr >= 400 || /粉|パウダー|ごま|ゴマ|節|のり|海苔|わかめ|ひじき|じゃこ|しらす|茶/.test(nm);
