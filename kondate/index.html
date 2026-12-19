@@ -7525,8 +7525,8 @@ const flyHit0 = (name, its) => { const nm = normName(name), cn = canonOf(nm), kn
   return its.find(x => x.k === nm || (cn && x.k === normName(cn))) || its.find(x => x.kk.length >= 2 && (kn.includes(x.kk) || x.kk.includes(kn) || (kc && (kc.includes(x.kk) || x.kk.includes(kc))))) || null; };
 // いつもの値段の目安（100gあたり）。チラシの値段は、これより安いときだけ使う（和牛・刺身など高い物で目安が上がらないように）
 const baseE = (nm, cn) => PRICE100.find(([re]) => re.test(nm) || re.test(kanaN(nm))) || (cn && PRICE100.find(([re]) => re.test(cn)));
-// お買い得: 量が分かって、いつもの目安の1.1倍以下（目安の無い物も入れる）
-const flyDeal = x => { if (x.y100 == null) return false; const nm = normName(x.key || x.name), b = baseE(nm, canonOf(nm)); return !b || x.y100 <= b[1] * 1.1; };
+// お買い得: 量が分かって、いつもの目安の1.1倍以下（目安の無い物＝刺身の盛り合わせなどは出さない）
+const flyDeal = x => { if (x.y100 == null) return false; const nm = normName(x.key || x.name), b = baseE(nm, canonOf(nm)); return !!b && x.y100 <= b[1] * 1.1; };
 const flyE = name => { const x = flyHit(name); return x && x.y100 != null && x.y100 >= 5 && x.y100 <= 3000 ? [null, Math.round(x.y100)] : null; };
 const flyTag = name => { const x = flyHit(name); return x ? `<span class="tag fly">特売 ${x.yen}円${x.amount ? `/${esc(x.amount)}` : ""}</span>` : ""; };
 // 画面を開いたら、新しいチラシがないか見に行く（サーバーが3時間に1回だけ実際に見る。読み残しがあれば1分ごとに続きを読む）
