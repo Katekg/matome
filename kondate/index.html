@@ -1522,9 +1522,14 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const $ = id => document.getElementById(id);
 // 前回読んだデータをスマホに残しておき、開いたらまずそれを出す（裏で最新を読んで入れ替える）
 const DATA_KEY = "dataCache1";
-function saveCache(d) {
+// 2026-12-20（本人「献立から直して」）: 献立の全部（約3MB・8秒）を読む前に、サーバーに「変わったか」の印（getStamp・約2秒）だけ聞く。
+//   前回の内容と同じ印で、前回の内容を読んでから6時間以内なら、全部は読み直さない（シートを手で直したときは印が変わらないので、6時間で読み直す）。
+//   印は前回の内容と一緒に置く（KST＝その印、KAT＝読んだ時刻、KC＝前回の内容）。アプリ版（MATOME.bigPut が無い）は今までどおり
+let KST = null, KAT = 0, KC = null;
+const CANST = () => !TEST && !SRV && !inGAS && !!(window.MATOME && MATOME.bigPut);
+function saveCache(d, st) {
   // 2026-12-11: 約3.5MBあってiPhoneの localStorage には入りきらないので、大きいデータの置き場（shim.js の bigPut）に置く。使えないときだけ今までの場所
-  if (!TEST && window.MATOME && MATOME.bigPut) { const at = Date.now(); MATOME.bigPut("kondate", { at, json: JSON.stringify({ ...d, job: null }) }).then(ok => { if (ok) { try { localStorage.removeItem(DATA_KEY); } catch (e) {} } }); return; }
+  if (!TEST && window.MATOME && MATOME.bigPut) { const at = Date.now(); MATOME.bigPut("kondate", st ? { at, json: JSON.stringify({ ...d, job: null }), st } : { at, json: JSON.stringify({ ...d, job: null }) }).then(ok => { if (ok) { try { localStorage.removeItem(DATA_KEY); } catch (e) {} } }); return; }
   try { localStorage.setItem(DATA_KEY, JSON.stringify({ ...d, job: null })); }
   catch (e) { try { localStorage.setItem(DATA_KEY, JSON.stringify({ ...d, job: null, photos: [] })); } catch (e2) {} }
 }
@@ -1534,10 +1539,13 @@ async function load() {
   if (SRV) return;
   // 送っていない保存があるときは、送り終わってから読み直す（それまでは画面のデータで表示）
   if (WQ.length) { S.needLoad = true; draw(); wqFlush(); return; }
-  const d = await run0("getData");
-  WQ.forEach(op => wqApply(d, op.fn, op.a));
-  (d.stock || []).forEach(s => { s.qty = toFrac(s.qty); });
-  Object.assign(S, d); S.stale = false; showStale(false); saveCache(d); calcSee(d.calc); if (!FLYT_) setTimeout(() => flyLoad(), 1500); if (window.MATOME && MATOME.preDone) MATOME.preDone();
+  let st = null, same = false;
+  if (CANST()) { try { st = String(await runSrv("getStamp")); } catch (e) { st = null; } }
+  same = !!(st && KST && KC && st === KST && Date.now() - KAT < 6 * 3600e3);
+  const d = same ? KC : await run0("getData");
+  if (!same) { WQ.forEach(op => wqApply(d, op.fn, op.a)); (d.stock || []).forEach(s => { s.qty = toFrac(s.qty); }); }
+  Object.assign(S, d); S.stale = false; showStale(false);
+  if (!same) { saveCache(d, st); KST = st; KAT = Date.now(); KC = null; } calcSee(d.calc); if (!FLYT_) setTimeout(() => flyLoad(), 1500); if (window.MATOME && MATOME.preDone) MATOME.preDone();
   vegMigrate(); unitMigrate(); unitMigrate2(); bookUnitMigrate(); countMigrate(); laurierMigrate();
   // 2026-11-30: AIで考える仕組みはやめた（AIの作業の記録は読まない。段取りの先作りもしない）
   S.job = null; S.jobWait = null; S.jobFail = null; try { localStorage.removeItem("jobFail"); } catch (e) {}
@@ -10036,9 +10044,9 @@ const bootCache = (async () => {
   try {
     let c = null, at = 0;
     const x = !TEST && window.MATOME && MATOME.bigGet ? await MATOME.bigGet("kondate") : null;
-    if (x) { at = x.at; if (x.json) c = JSON.parse(x.json); else { const j = await unGz(JSON.parse(x.raw)); c = j && j.ok ? { ...j.r, job: null } : null; if (c) (c.stock || []).forEach(s => { s.qty = toFrac(s.qty); }); } }
+    if (x) { at = x.at; KST = x.st || null; KAT = x.at || 0; if (x.json) c = JSON.parse(x.json); else { const j = await unGz(JSON.parse(x.raw)); c = j && j.ok ? { ...j.r, job: null } : null; if (c) (c.stock || []).forEach(s => { s.qty = toFrac(s.qty); }); } }
     if (!c) c = JSON.parse(localStorage.getItem(DATA_KEY) || "null");
-    if (c) { WQ.forEach(op => wqApply(c, op.fn, op.a)); Object.assign(S, c); S.stale = true; draw(); showStale(Date.now() - at > 20 * 60e3); }
+    if (c) { if (KST && !WQ.length) KC = c; WQ.forEach(op => wqApply(c, op.fn, op.a)); Object.assign(S, c); S.stale = true; draw(); showStale(Date.now() - at > 20 * 60e3); }
   } catch (e) { S.stale = false; }
 })();
 // 2026-12-02: 残っている献立の案は、作ってから12時間たったら捨てる（前の日の古い案を「決める」で取り込み、献立が1週間分ふえていた）

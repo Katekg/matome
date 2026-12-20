@@ -1579,7 +1579,8 @@
   var PRE = [
     { app: 'kakeibo', fn: 'getAll', w: function (j, p) { var r = j.r; return !!(r && r.data) && jset(p + 'kkCache1', { data: r.data, stamp: r.stamp, me: r.me || '', url: r.url || '', at: Date.now() }); } },   // 消耗品帳も同じデータ
     { app: 'hibi', fn: 'load', skip: function (p) { return (jget(p + 'hibiQ') || []).length > 0; }, w: function (j, p) { return Array.isArray(j.data) && jset(p + 'hibi1', { list: j.data }); } },
-    { app: 'kondate', fn: 'getData', z: 1, gap: 60, w: function (j, p, t, at) { return core.bigGet('kondate').then(function (x) { return x && x.at > at ? true : core.bigPut('kondate', { at: at, raw: t }); }); } },
+    // 2026-12-20: 献立は先に「変わったか」の印（getStamp）だけ聞き、前回の内容と同じ印なら全部（約3MB）は読まない（st＝印。献立の画面の load と同じ）
+    { app: 'kondate', fn: 'getData', z: 1, gap: 60, st: 1, w: function (j, p, t, at, st) { return core.bigGet('kondate').then(function (x) { return x && x.at > at ? true : core.bigPut('kondate', st ? { at: at, raw: t, st: st } : { at: at, raw: t }); }); } },
     { app: 'sakuhin', fn: 'loadAll', w: function (j, p) { var d = j.r; return !!(d && d.works) && jset(p + 'sakuhinCache1', { v: 1, works: d.works, daily: d.daily || {}, cands: d.cands || [], taste: d.taste || {}, services: d.services || [], picks: d.picks || [], sheetUrl: d.sheetUrl || '', refreshInfo: d.refreshInfo && d.refreshInfo.lastRunAt ? d.refreshInfo : null, at: Date.now() }); } },
     { app: 'squat', fn: 'getData', w: function (j, p) { return !!(j.r && j.r.articles) && jset(p + 'sn_cache', j.r); } },
     { app: 'shiori', fn: 'load', args: function (p) { var c = jget(p + 'shiori1'); return [c && c.trip ? c.trip.id : null]; }, skip: function (p) { return Object.keys(jget(p + 'shioriQ') || {}).length > 0; },
@@ -1601,12 +1602,24 @@
     if (!x) return;
     preRun = true; var at = Date.now();
     function end() { preRun = false; setTimeout(preNext, 1500); }
+    function ask(fn, z) { return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: x.app, fn: fn, key: core.key(), args: [], z: z }) }).then(function (r) { return r.json(); }); }
+    if (x.st) {   // 印が前回の内容と同じなら読まない（時刻だけ覚える）。印が聞けないとき（古いサーバー）は今までどおり全部読む
+      Promise.all([ask('getStamp', 0).catch(function () { return null; }), core.bigGet(x.app)]).then(function (a) {
+        var st = a[0] && a[0].ok ? String(a[0].r) : '', c = a[1];
+        if (st && c && c.st === st && Date.now() - (c.at || 0) < 6 * 3600e3) { RS.setItem(preKey(x.app), String(at)); end(); return; }
+        full(st);
+      }).catch(function () { full(''); });
+      return;
+    }
+    full('');
+    function full(st) {
     rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: x.app, fn: x.fn, key: core.key(), args: x.args ? x.args(p) : [], z: x.z && typeof DecompressionStream === 'function' ? 1 : 0 }) })
       .then(function (r) { return r.text(); }).then(function (t) {
         if (Date.now() - at > 90e3 || (x.skip && x.skip(p))) return false;   // 画面が裏に回っていて、返事がとても遅れたときは使わない
         var j = JSON.parse(t); if (!j || j.ok === false || (!j.z && !j.ok)) return false;
-        return x.w(j, p, t, at);
+        return x.w(j, p, t, at, st);
       }).then(function (ok) { if (ok) RS.setItem(preKey(x.app), String(at)); else x.off = true; }).catch(function () { x.off = true; }).then(end);   // 失敗したアプリは、この画面ではもう試さない
+    }
   }
   // いま開いているアプリが自分で最新を読んだときも、時刻を覚える（core.times は通信の記録）
   function preMark() { try { var x = PRE.filter(function (c) { return c.app === APP; })[0]; var y = x && core.times.filter(function (c) { return c.fn === x.fn; }).pop(), t = y ? Math.round(performance.timeOrigin + y.at) : 0; if (t > (Number(RS.getItem(preKey(APP))) || 0)) RS.setItem(preKey(APP), String(t)); } catch (e) { } }
