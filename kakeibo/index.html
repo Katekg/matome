@@ -1589,7 +1589,7 @@ html.pc #subnav { max-width: 520px; }
   const run0 = (fn, ...a) => (inGAS ? new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng).api(fn, KEY(), a))
     : fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({fn, key: KEY(), args: a})}).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); return j.r; }))
     .catch(e => { throw keyErr(e); });
-  const run = (fn, ...a) => { const w = fn !== "getAll" && fn !== "getStamp"; if (w) window.KAKEI_WRITING = (window.KAKEI_WRITING || 0) + 1;   // 2026-12-02：保存中は「更新する」で読み直さない
+  const run = (fn, ...a) => { const w = !/^get/.test(fn); if (w) window.KAKEI_WRITING = (window.KAKEI_WRITING || 0) + 1;   // 2026-12-02：保存中は「更新する」で読み直さない
     return run0(fn, ...a).finally(() => { if (w) window.KAKEI_WRITING--; }); };
   const snapC = c => ({docs: Object.entries(CACHE[c] || {}).map(([id, v]) => ({id, data: () => v}))});
   const snapD = (c, id) => { const v = (CACHE[c] || {})[id]; return {exists: !!v, data: () => v}; };
@@ -1600,13 +1600,16 @@ html.pc #subnav { max-width: 520px; }
   const LKEY = "kkCache1", saveLocal = () => { if (inGAS) return; clearTimeout(saveLocal.t); saveLocal.t = setTimeout(() => { try { localStorage.setItem(LKEY, JSON.stringify({data: CACHE, stamp: STAMP, me: window.KAKEI_ME || "", url: window.KAKEI_SS || "", at: Date.now()})); } catch (e) {} }, 300); };
   const stale = on => { window.KAKEI_STALE = on; const f = () => { let b = document.getElementById("staleBadge"); if (on && !b){ b = document.createElement("div"); b.id = "staleBadge"; b.textContent = "最新に更新中…"; b.style.cssText = "position:fixed;top:calc(6px + var(--mtsat,env(safe-area-inset-top,0px)));right:8px;z-index:50;font:600 11px -apple-system,sans-serif;color:#5b6;background:rgba(255,255,255,.92);border:1px solid #cde;border-radius:999px;padding:2px 9px;pointer-events:none"; document.body.appendChild(b); } if (!on && b) b.remove(); }; document.body ? f() : document.addEventListener("DOMContentLoaded", f); };
   let fresh = null;
+  /* 2026-12-20：前の印からあとに変わった行だけを受け取る（getSince）。サーバーに書いた所の記録が無い古い印のときだけ、全部（getAll・6〜9秒）を読む */
+  const since = () => { const st0 = STAMP; return run("getSince", st0).then(r => { if (!r || r.full || !Array.isArray(r.ch)) return load(); if (STAMP !== st0) return;
+    r.ch.forEach(([c, id, v]) => { CACHE[c] = CACHE[c] || {}; if (v === null) delete CACHE[c][id]; else CACHE[c][id] = v; }); STAMP = r.stamp; saveLocal(); }, () => load()); };
   const cached = (() => { if (inGAS || !KEY()) return null; try { const c = JSON.parse(localStorage.getItem(LKEY) || "null"); return c && c.data ? c : null; } catch (e) { return null; } })();
   if (cached){ Object.assign(CACHE, cached.data); STAMP = cached.stamp; window.KAKEI_ME = cached.me; window.KAKEI_SS = cached.url; loaded = Promise.resolve(); stale(true);
-    fresh = run("getAll").then(r => { Object.keys(CACHE).forEach(k => delete CACHE[k]); Object.assign(CACHE, r.data); STAMP = r.stamp; window.KAKEI_ME = r.me || ""; window.KAKEI_SS = r.url || ""; saveLocal(); stale(false); fire(); }, e => { stale(false); throw e; });
+    fresh = (STAMP ? since() : run("getAll").then(r => { Object.keys(CACHE).forEach(k => delete CACHE[k]); Object.assign(CACHE, r.data); STAMP = r.stamp; window.KAKEI_ME = r.me || ""; window.KAKEI_SS = r.url || ""; saveLocal(); })).then(() => { stale(false); fire(); }, e => { stale(false); throw e; });
   } else load();
   const ready = () => fresh ? fresh.catch(() => {}) : Promise.resolve();
   // 相手のスマホで記録した分：1分ごと（と、画面に戻ったとき）に変わったかを見て、変わっていれば読み直す
-  const check = async () => { if (document.hidden || window.KAKEI_STALE) return; try { const st = await run("getStamp"); if (st !== STAMP){ await load(); fire(); } } catch (e) {} };
+  const check = async () => { if (document.hidden || window.KAKEI_STALE) return; try { const st = await run("getStamp"); if (st !== STAMP){ await since(); fire(); } } catch (e) {} };
   setInterval(check, 60000); document.addEventListener("visibilitychange", check);
   const local = (c, id, v, st) => { if (st) STAMP = st; CACHE[c] = CACHE[c] || {}; if (v === null) delete CACHE[c][id]; else CACHE[c][id] = v; fire([c]); saveLocal(); };
   const clean = o => JSON.parse(JSON.stringify(o));

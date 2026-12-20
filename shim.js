@@ -1577,7 +1577,8 @@
   function jget(k) { try { return JSON.parse(RS.getItem(k) || 'null'); } catch (e) { return null; } }
   function jset(k, v) { try { RS.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   var PRE = [
-    { app: 'kakeibo', fn: 'getAll', w: function (j, p) { var r = j.r; return !!(r && r.data) && jset(p + 'kkCache1', { data: r.data, stamp: r.stamp, me: r.me || '', url: r.url || '', at: Date.now() }); } },   // 消耗品帳も同じデータ
+    // 2026-12-20: 家計は、前回の内容の印からあとに変わった行だけ受け取る（since。getSince）。古すぎる印のときだけ全部
+    { app: 'kakeibo', fn: 'getAll', since: 'kkCache1', w: function (j, p) { var r = j.r; return !!(r && r.data) && jset(p + 'kkCache1', { data: r.data, stamp: r.stamp, me: r.me || '', url: r.url || '', at: Date.now() }); } },   // 消耗品帳も同じデータ
     { app: 'hibi', fn: 'load', skip: function (p) { return (jget(p + 'hibiQ') || []).length > 0; }, w: function (j, p) { return Array.isArray(j.data) && jset(p + 'hibi1', { list: j.data }); } },
     // 2026-12-20: 献立は先に「変わったか」の印（getStamp）だけ聞き、前回の内容と同じ印なら全部（約3MB）は読まない（st＝印。献立の画面の load と同じ）
     { app: 'kondate', fn: 'getData', z: 1, gap: 60, st: 1, w: function (j, p, t, at, st) { return core.bigGet('kondate').then(function (x) { return x && x.at > at ? true : core.bigPut('kondate', st ? { at: at, raw: t, st: st } : { at: at, raw: t }); }); } },
@@ -1602,7 +1603,17 @@
     if (!x) return;
     preRun = true; var at = Date.now();
     function end() { preRun = false; setTimeout(preNext, 1500); }
-    function ask(fn, z) { return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: x.app, fn: fn, key: core.key(), args: [], z: z }) }).then(function (r) { return r.json(); }); }
+    function ask(fn, z, a) { return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: x.app, fn: fn, key: core.key(), args: a || [], z: z }) }).then(function (r) { return r.json(); }); }
+    var c0 = x.since && jget(p + x.since);
+    if (c0 && c0.stamp && c0.data) {
+      ask('getSince', 0, [c0.stamp]).then(function (j) {
+        var r = j && j.ok && j.r; if (!r || r.full || !Array.isArray(r.ch)) { full(''); return; }
+        var c1 = jget(p + x.since); if (!c1 || c1.stamp !== c0.stamp || Date.now() - at > 90e3) { end(); return; }   // 待っている間に画面で書いた・とても遅れた
+        r.ch.forEach(function (a) { var m = c1.data[a[0]] = c1.data[a[0]] || {}; if (a[2] === null) delete m[a[1]]; else m[a[1]] = a[2]; });
+        c1.stamp = r.stamp; c1.at = Date.now(); if (jset(p + x.since, c1)) RS.setItem(preKey(x.app), String(at)); else x.off = true; end();
+      }).catch(function () { full(''); });
+      return;
+    }
     if (x.st) {   // 印が前回の内容と同じなら読まない（時刻だけ覚える）。印が聞けないとき（古いサーバー）は今までどおり全部読む
       Promise.all([ask('getStamp', 0).catch(function () { return null; }), core.bigGet(x.app)]).then(function (a) {
         var st = a[0] && a[0].ok ? String(a[0].r) : '', c = a[1];
