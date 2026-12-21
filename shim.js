@@ -79,7 +79,8 @@
 
   var core = {
     key: function () { return RS.getItem(NS + 'key') || ''; },
-    setKey: function (k) { if (k) RS.setItem(NS + 'key', k); else RS.removeItem(NS + 'key'); RS.removeItem(NS + 'who'); paint(); },
+    setKey: function (k) { var o = RS.getItem(NS + 'key') || ''; if (o.indexOf('mt1_') === 0 && o !== k) RS.setItem(NS + 'oldkey', o);   // 7日使わず止まった端末の鍵は、合言葉を入れ直すと戻せるので残しておく
+      if (k) RS.setItem(NS + 'key', k); else RS.removeItem(NS + 'key'); RS.removeItem(NS + 'who'); paint(); },
     who: function () { return RS.getItem(NS + 'who') || ''; },
     app: APP, face: FACE, root: ROOT, api: API, times: []
   };
@@ -101,7 +102,8 @@
       if (KEYNAMES[k]) { var s = v; if (KEYNAMES[k] === 'json') { try { s = JSON.parse(v); } catch (e) { } } core.setKey(String(s || '')); askWho(); return; }
       RS.setItem(P + k, v);
     },
-    removeItem: function (k) { k = String(k); if (KEYNAMES[k]) { core.setKey(''); return; } RS.removeItem(P + k); },
+    // アプリが「鍵がちがう」と言われて鍵を消したとき：合言葉と確認番号を入れる共通の画面へ（2026-12-21 端末の登録）
+    removeItem: function (k) { k = String(k); if (KEYNAMES[k]) { core.setKey(''); if (APP !== 'home') location.replace(ROOT + '?key'); return; } RS.removeItem(P + k); },
     clear: function () { ownKeys().forEach(function (k) { RS.removeItem(P + k); }); },
     key: function (i) { var a = ownKeys(); return i < a.length ? a[i] : null; }
   };
@@ -118,7 +120,7 @@
   if (window.localStorage !== fake) stop('保存場所を分けられなかったため、開くのをやめました。');
 
   // キャッシュ：このアプリ用（名前が matome- で始まるもの）だけを見せる
-  var CACHE = 'matome-v794';
+  var CACHE = 'matome-v800';
   try {
     var rc = window.caches;
     if (rc) {
@@ -550,7 +552,7 @@
   // ---- 「新しい版があります」の帯（6アプリと入口で共通・2026-12-07）----
   // version.txt がこの SVER と違うとき、またはアプリ自身が新しい版に気づいたとき（自分の帯は隠してある）に、同じ見た目の帯を上に出す。
   // 画面を変えたら、SVER・version.txt・index.html の VER・sw.js の CACHE を同じ番号に上げる
-  var SVER = '797', updOff = 0, updLast = 0, updNew = false;
+  var SVER = '800', updOff = 0, updLast = 0, updNew = false;
   function ownUpd() { return document.querySelector('#updBar button:not(.updX),#update:not([hidden])'); }
   // 2026-12-09: 開いてからまだ何も触っていないとき（開いた直後・触らずに戻ってきたとき）は、帯を出さずに自動で新しい版にする。
   //   一度でも触ったあと・入力欄を選んでいるとき・通信の途中・直前（2分以内）に自動で入れ替えたばかりのときは、今までどおり帯を出す（入力や調理モードの途中で画面が変わらないように）
@@ -609,6 +611,9 @@
     post('core', 'who').then(function (j) { asking = false; if (j && j.ok && j.r && j.r.who) { RS.setItem(NS + 'who', j.r.who); paint(); slotCheck(); } }, function () { asking = false; });
   }
   core.askWho = askWho; core.post = post;
+  // 鍵を指定して共通の窓口（core）を呼ぶ：端末の登録（regStart・regCode・renew）用
+  core.ask = function (fn, args, key) { return rf(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'core', fn: fn, key: key || '', args: args || [] }) }).then(function (r) { return r.json(); }); };
+  core.oldKey = function () { var k = core.key(); return k.indexOf('mt1_') === 0 ? k : RS.getItem(NS + 'oldkey') || ''; };
   core.setWho = function (w) { if (w) RS.setItem(NS + 'who', w); paint(); slotCheck(); };
 
   // ---- 入口に戻るボタン（誰かの印つき）。スマホ／パソコン切り替えアイコン（.layb）の横に置く ----

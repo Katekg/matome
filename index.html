@@ -45,13 +45,14 @@ input{width:100%;font-size:16px;padding:12px 14px;background:#f2f2f7;border-radi
     <h2>合言葉を入れてください</h2>
     <p id="now">2人それぞれの合言葉があります。入れた合言葉で、だれとして開くかが決まります。</p>
     <input id="keyin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx">
+    <input id="codein" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="確認番号" hidden>
     <div id="err"></div>
-    <div class="row"><button type="button" class="btn sub" id="keycancel" hidden>やめる</button><button class="btn" data-busy="確かめています…">開く</button></div>
+    <div class="row"><button type="button" class="btn sub" id="keycancel" hidden>やめる</button><button type="button" class="btn sub" id="keyback" hidden>合言葉に戻る</button><button class="btn" data-busy="確かめています…">開く</button></div>
   </form>
 </div>
 <script>
 'use strict';
-var VER = '797';
+var VER = '800';
 var M = window.MATOME;
 function $(id) { return document.getElementById(id); }
 function last() { try { var a = M.last(); return MTAPPS.test(a) ? a : 'hibi'; } catch (e) { return 'hibi'; } }
@@ -62,23 +63,49 @@ function showKey(msg) {
   if (M.who()) $('now').textContent = '今は ' + M.who() + ' として開いています。入れた合言葉で、だれとして開くかが変わります。';
 }
 $('keycancel').onclick = function () { if ($('keyin').value.trim() && !confirm('入れた合言葉を捨てて閉じますか？')) return; go(); };
+// 2026-12-21 端末の登録：合言葉 → メールに届く6けたの番号 → この端末だけの鍵を覚える。前に登録してあれば、合言葉だけで戻る
+var ERR = { KEY: '合言葉が違います', LOCKED: 'まちがいが続いたため、登録を止めています。1時間ほど待ってください', MAILMAX: '番号を何度も送ったため、止めています。1時間ほど待ってください', CODE: '番号が違います', CODEOLD: '番号が使えなくなりました。合言葉から、やり直してください' };
+var rid = '';
+function errOf(j) { return ERR[j && j.error] || 'うまくいきませんでした。もう一度試してください'; }
+function devName() { var u = navigator.userAgent; return (/iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Mac/.test(u) ? 'Mac' : /Android/.test(u) ? 'Android' : 'パソコン') + ' の' + (/CriOS|Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'ブラウザ'); }
+function step(code) {
+  $('keyin').hidden = code; $('codein').hidden = !code; $('keyback').hidden = !code;
+  $('keyform').querySelector('h2').textContent = code ? '確認番号を入れてください' : '合言葉を入れてください';
+  $('now').textContent = code ? 'メールに届いた6けたの番号を入れてください（10分以内）。' : '2人それぞれの合言葉があります。初めての端末では、このあとメールに番号が届きます。';
+  $(code ? 'codein' : 'keyin').focus();
+}
+$('keyback').onclick = function () { rid = ''; $('codein').value = ''; $('err').textContent = ''; step(false); };
+var busy = false;
 $('keyform').onsubmit = function (e) {
-  e.preventDefault();
-  var k = $('keyin').value.trim(); if (!k) return;
-  $('err').textContent = '確かめています…';
-  var old = M.key();
-  M.setKey(k);
-  M.post('core', 'who').then(function (j) {
-    if (j && j.ok) { M.setWho(j.r.who); go(); }
-    else { M.setKey(old); M.askWho(); $('err').textContent = '合言葉が違います'; }
-  }, function () { M.setKey(old); M.askWho(); $('err').textContent = '電波がないため確かめられません'; });
+  e.preventDefault(); if (busy) return;
+  var k = $('keyin').value.trim(), c = $('codein').value.replace(/[０-９]/g, function (x) { return String.fromCharCode(x.charCodeAt(0) - 65248); }).replace(/\D/g, '');
+  if (rid ? c.length !== 6 : !k) return;
+  $('err').textContent = rid ? '確かめています…' : '確かめて、番号をメールで送っています…'; busy = true;
+  var p;
+  if (rid) p = M.ask('regCode', [rid, c, devName()]).then(function (j) {
+    if (j.ok) { M.setKey(j.r.key); M.setWho(j.r.who); go(); return; }
+    if (j.error === 'CODEOLD') { rid = ''; $('codein').value = ''; step(false); }
+    $('err').textContent = errOf(j);
+  });
+  else {
+    var old = M.oldKey();
+    p = (old ? M.ask('renew', [old], k) : Promise.resolve({ ok: false, error: 'NODEV' })).then(function (j) {
+      if (j.ok) { M.setKey(old); M.setWho(j.r.who); go(); return; }
+      if (j.error !== 'NODEV') { $('err').textContent = errOf(j); return; }
+      return M.ask('regStart', [devName()], k).then(function (j) {
+        if (!j.ok) { $('err').textContent = errOf(j); return; }
+        rid = j.r.rid; $('err').textContent = ''; step(true);
+      });
+    });
+  }
+  p.catch(function () { $('err').textContent = '電波がないため確かめられません'; }).then(function () { busy = false; });
 };
 function begin() {
   if (/[?&]key\b/.test(location.search) || !M.key()) return showKey();
   if (M.who()) return go();
   M.post('core', 'who').then(function (j) {
     if (j && j.ok) { M.setWho(j.r.who); go(); }
-    else { M.setKey(''); showKey('合言葉が違います'); }
+    else { M.setKey(''); showKey('もう一度、合言葉を入れてください'); }
   }, function () { go(); });   // 電波がないだけなら、覚えてある合言葉のまま開く
 }
 window.addEventListener('pageshow', function (e) { if (e.persisted) begin(); });   // 「戻る」でここに来たとき
