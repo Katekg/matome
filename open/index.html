@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ライフブックで開く</title>
+<style>
+body{font-family:-apple-system,system-ui,sans-serif;background:#f2f2f7;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.c{background:#fff;border-radius:22px;padding:28px 24px;text-align:center;max-width:320px;margin:16px}
+a{display:block;background:#007aff;color:#fff;text-decoration:none;border-radius:14px;padding:14px;font-weight:600;margin-top:16px}
+p{color:#6e6e73;font-size:14px;margin:8px 0 0}
+</style></head><body>
+<div class="c"><div style="font-size:17px;font-weight:600">ライフブックで開きます</div>
+<p>開かないときは、下のボタンを押してください。</p>
+<a id="go" href="#">ライフブックで開く</a></div>
+<script>
+// 日々記録帳の記録へのリンク（メッセージで送る用。2026-12-24）。中身は何も持たず、記録の番号だけをアプリに渡す
+var id=(new URLSearchParams(location.search).get('id')||'').replace(/[^a-z0-9]/gi,'');
+var u='lifebook:'+'\/\/open?app=hibi&go=rec:'+id;
+document.getElementById('go').href=u;
+if(id)location.href=u;
+</script>
+</body></html>
